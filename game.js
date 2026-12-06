@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.2 : expérience, montée de niveau, choix 1 parmi 3, 11 pouvoirs qui se combinent.
 (() => {
-  const VERSION = 'v0.2';
+  const VERSION = 'v0.2.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -75,30 +75,41 @@
   // ---------------------------------------------------------------------------
   const POWERS = [
     { id: 'multi', name: 'Tir multiple', max: 4, color: '#9ff3ff',
+      total: (n) => `${n + 1} projectiles en éventail`,
       desc: (n) => `Tire ${n + 1} projectiles en éventail` },
     { id: 'rate', name: 'Cadence', max: 5, color: '#4de8ff',
+      total: (n) => `+${20 * n} % de cadence de tir`,
       desc: () => '+20 % de cadence de tir' },
     { id: 'power', name: 'Puissance', max: 5, color: '#ff6b6b',
+      total: (n) => `+${30 * n} % de dégâts`,
       desc: () => '+30 % de dégâts pour toutes les armes' },
     { id: 'pierce', name: 'Perforation', max: 3, color: '#c7f464',
+      total: (n) => `Traverse ${n} ennemi${n > 1 ? 's' : ''}`,
       desc: (n) => `Les tirs traversent ${n} ennemi${n > 1 ? 's' : ''} de plus` },
     { id: 'ricochet', name: 'Ricochet', max: 3, color: '#ffd166',
+      total: (n) => `${n} rebond${n > 1 ? 's' : ''} après impact`,
       desc: (n) => `Après un impact, le tir rebondit vers l'ennemi le plus proche (${n} rebond${n > 1 ? 's' : ''})` },
     { id: 'burn', name: 'Incendiaire', max: 3, color: '#ff8c42',
+      total: (n) => ['Brûlure', 'Brûlure ×2', 'Brûlure ×3, explosions en chaîne'][n - 1],
       desc: (n) => [
         'Les tirs enflamment les ennemis : dégâts pendant 2 s',
         'Brûlure deux fois plus forte',
         'Les ennemis en feu explosent en mourant et enflamment leurs voisins',
       ][n - 1] },
     { id: 'missile', name: 'Missiles', max: 4, color: '#ff9d3a',
+      total: (n) => `${n} missile${n > 1 ? 's' : ''} toutes les 1,6 s`,
       desc: (n) => (n === 1 ? 'Un missile à tête chercheuse toutes les 1,6 s' : `${n} missiles par salve`) },
     { id: 'orbs', name: 'Drones orbitaux', max: 4, color: '#8ec5ff',
+      total: (n) => `${n} drone${n > 1 ? 's' : ''} en orbite`,
       desc: (n) => (n === 1 ? 'Un drone tourne autour du vaisseau : il blesse les ennemis et bloque les tirs' : `${n} drones en orbite`) },
     { id: 'shield', name: 'Bouclier', max: 4, color: '#5ef2c2',
+      total: (n) => `Bloque un coup, recharge en ${12 - 2 * (n - 1)} s`,
       desc: (n) => (n === 1 ? 'Absorbe un coup, se recharge en 12 s' : `Se recharge en ${12 - 2 * (n - 1)} s`) },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
+      total: (n) => `+${n} point${n > 1 ? 's' : ''} de vie max`,
       desc: () => '+1 point de vie maximum, et répare 1' },
     { id: 'magnet', name: 'Aimant', max: 3, color: '#7dff9b',
+      total: (n) => `+${70 * n} % de rayon de collecte`,
       desc: () => '+70 % de rayon de collecte des cristaux' },
   ];
   const POWER_BY_ID = Object.fromEntries(POWERS.map((p) => [p.id, p]));
@@ -141,8 +152,8 @@
   function spawnEnemy(type, x, y) {
     const def = ENEMY[type];
     const k = wave - 1;
-    const hpMult = 1 + 0.15 * k + 0.012 * k * k;
-    const spdMult = 1 + 0.04 * k;
+    const hpMult = 1 + 0.22 * k + 0.02 * k * k;
+    const spdMult = 1 + 0.05 * k;
     const e = {
       type, def,
       x: x ?? rand(def.r + 10, W - def.r - 10),
@@ -201,7 +212,7 @@
           e.shootCd -= dt;
           if (e.shootCd <= 0) {
             e.charge = 0.45; // télégraphe avant le tir
-            e.shootCd = Math.max(0.9, 1.8 - wave * 0.06);
+            e.shootCd = Math.max(0.8, 1.8 - wave * 0.08);
           }
         }
       } else {
@@ -214,7 +225,7 @@
   function gunnerShoot(e) {
     const a = Math.atan2(player.y - e.y, player.x - e.x);
     const sp = 170 + wave * 6;
-    const spread = wave >= 6 ? [-0.18, 0, 0.18] : [0];
+    const spread = wave >= 8 ? [-0.3, -0.1, 0.1, 0.3] : wave >= 5 ? [-0.18, 0, 0.18] : [0];
     for (const s of spread) {
       enemyBullets.push({ x: e.x, y: e.y + 8, vx: Math.cos(a + s) * sp, vy: Math.sin(a + s) * sp, r: 5, source: 'Tir de Tourelle' });
     }
@@ -344,10 +355,10 @@
   // ---------------------------------------------------------------------------
   function buildWave(n) {
     const queue = [];
-    const count = 6 + n * 3;
-    const interval = Math.max(0.28, 1.0 - n * 0.06);
+    const count = 7 + Math.round(n * 3.5);
+    const interval = Math.max(0.22, 1.0 - n * 0.07);
     const wChaser = n >= 2 ? Math.min(0.5, 0.2 + 0.05 * n) : 0;
-    const wGunner = n >= 3 ? Math.min(0.3, 0.08 + 0.03 * n) : 0;
+    const wGunner = n >= 3 ? Math.min(0.35, 0.1 + 0.035 * n) : 0;
     let i = 0;
     while (i < count) {
       const delay = interval * rand(0.6, 1.4);
@@ -433,6 +444,17 @@
   const keys = new Set();
   let drag = null;
 
+  const PAUSE_BTN = { x: W - 52, y: 0, w: 52, h: 44 };
+  const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  let abandonArmed = false;
+  function pause() { state = 'paused'; abandonArmed = false; drag = null; }
+  function pauseButtons() {
+    return {
+      resume: { x: 40, y: H - 140, w: W - 80, h: 52 },
+      quit: { x: 70, y: H - 74, w: W - 140, h: 40 },
+    };
+  }
+
   function toLogical(ev) {
     const rect = canvas.getBoundingClientRect();
     return { x: (ev.clientX - rect.left) / rect.width * W, y: (ev.clientY - rect.top) / rect.height * H };
@@ -443,12 +465,20 @@
     const p = toLogical(ev);
     if (state === 'title') { newRun(); }
     else if (state === 'gameover') { if (gameoverDelay <= 0) newRun(); return; }
-    else if (state === 'paused') { state = 'playing'; }
+    else if (state === 'paused') {
+      const b = pauseButtons();
+      if (inRect(p, b.resume)) { state = 'playing'; abandonArmed = false; }
+      else if (inRect(p, b.quit)) {
+        if (abandonArmed) { abandonArmed = false; endRun('Abandon'); }
+        else abandonArmed = true;
+      }
+      return;
+    }
+    else if (state === 'playing' && inRect(p, PAUSE_BTN)) { pause(); return; }
     else if (state === 'levelup') {
       if (levelupDelay > 0) return;
       for (let i = 0; i < choices.length; i++) {
-        const r = cardRect(i);
-        if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { pickChoice(i); break; }
+        if (inRect(p, cardRect(i))) { pickChoice(i); break; }
       }
       return;
     }
@@ -476,15 +506,15 @@
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'p' || ev.key === 'Escape') {
-      if (state === 'playing') state = 'paused';
+      if (state === 'playing') pause();
       else if (state === 'paused') state = 'playing';
     }
   });
   window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state === 'playing') state = 'paused';
+    if (document.hidden && state === 'playing') pause();
   });
-  window.addEventListener('blur', () => { if (state === 'playing') state = 'paused'; });
+  window.addEventListener('blur', () => { if (state === 'playing') pause(); });
   window.addEventListener('resize', resize);
 
   // ---------------------------------------------------------------------------
@@ -603,9 +633,10 @@
     }
   }
 
+  const ORB_RADIUS = 60;
   function orbPos(i) {
     const a = player.orbAngle + i * Math.PI * 2 / player.orbCount;
-    return { x: player.x + Math.cos(a) * 42, y: player.y + Math.sin(a) * 42, r: 7 };
+    return { x: player.x + Math.cos(a) * ORB_RADIUS, y: player.y + Math.sin(a) * ORB_RADIUS, r: 7 };
   }
 
   function update(dt) {
@@ -839,11 +870,19 @@
   function drawHUD() {
     text(String(score), 14, 22, 20, '#ffffff', 'left');
     text('VAGUE ' + wave, W / 2, 22, 13, 'rgba(255,255,255,0.6)', 'center', '600');
+    // Bouton pause
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(W - 42, 8, 28, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillRect(W - 33, 15, 3.5, 14);
+    ctx.fillRect(W - 26.5, 15, 3.5, 14);
+    // Points de vie
     for (let i = 0; i < player.maxHp; i++) {
-      const x = W - 16 - i * 20;
+      const x = W - 20 - i * 18;
       ctx.fillStyle = i < player.hp ? '#4de8ff' : 'rgba(77,232,255,0.18)';
       ctx.beginPath();
-      ctx.moveTo(x, 15); ctx.lineTo(x + 6.5, 28); ctx.lineTo(x - 6.5, 28);
+      ctx.moveTo(x, 48); ctx.lineTo(x + 6, 60); ctx.lineTo(x - 6, 60);
       ctx.closePath(); ctx.fill();
     }
     // Barre d'expérience
@@ -852,7 +891,7 @@
     ctx.fillRect(bx, by, bw, 4);
     ctx.fillStyle = '#7dff9b';
     ctx.fillRect(bx, by, bw * Math.min(1, player.xp / player.xpNext), 4);
-    text('NIV ' + player.level, bx, by + 13, 10, 'rgba(125,255,155,0.8)', 'left', '700');
+    text('NIV ' + player.level, bx, by + 14, 11, 'rgba(125,255,155,0.8)', 'left', '700');
   }
 
   function drawLevelUp() {
@@ -887,6 +926,39 @@
       const y0 = cardRect(2).y + 96 + 26;
       lines.forEach((l, k) => text(l, W / 2, y0 + k * 15, 11, 'rgba(255,255,255,0.45)', 'center', '500'));
     }
+  }
+
+  function drawPause() {
+    ctx.fillStyle = 'rgba(5,6,15,0.9)';
+    ctx.fillRect(0, 0, W, H);
+    text('PAUSE', W / 2, 62, 30, '#ffffff', 'center', '800');
+    text(`Vague ${wave} · Niveau ${player.level} · ${player.hp}/${player.maxHp} PV`, W / 2, 94, 13, 'rgba(255,255,255,0.6)', 'center', '500');
+    const owned = POWERS.filter((p) => lvl(p.id) > 0);
+    const top = 130;
+    const bottom = pauseButtons().resume.y - 20;
+    if (!owned.length) {
+      text('Aucun pouvoir pour l\'instant', W / 2, top + 30, 14, 'rgba(255,255,255,0.45)', 'center', '500');
+    }
+    const rh = Math.min(46, (bottom - top) / Math.max(1, owned.length));
+    owned.forEach((p, i) => {
+      const y = top + i * rh;
+      const n = lvl(p.id);
+      text(p.name, 24, y + 12, 14, p.color, 'left', '800');
+      // Pastilles de niveau
+      for (let k = 0; k < p.max; k++) {
+        const x = W - 24 - (p.max - 1 - k) * 14 - 10;
+        ctx.fillStyle = k < n ? p.color : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x, y + 7, 10, 10);
+      }
+      if (rh >= 36) text(p.total(n), 24, y + 30, 12, 'rgba(255,255,255,0.6)', 'left', '500');
+    });
+    const b = pauseButtons();
+    ctx.fillStyle = '#4de8ff';
+    roundRect(b.resume.x, b.resume.y, b.resume.w, b.resume.h, 12);
+    ctx.fill();
+    text('REPRENDRE', W / 2, b.resume.y + b.resume.h / 2, 17, '#05060f', 'center', '800');
+    text(abandonArmed ? 'Touchez encore pour abandonner' : 'Abandonner la partie', W / 2, b.quit.y + b.quit.h / 2, 13,
+      abandonArmed ? '#ff5a6e' : 'rgba(255,255,255,0.45)', 'center', '600');
   }
 
   function render() {
@@ -981,12 +1053,7 @@
     if (state === 'levelup') drawLevelUp();
 
     if (state === 'paused') {
-      ctx.fillStyle = 'rgba(5,6,15,0.75)';
-      ctx.fillRect(0, 0, W, H);
-      text('PAUSE', W / 2, H * 0.4, 32, '#ffffff', 'center', '800');
-      text('Touchez pour reprendre', W / 2, H * 0.4 + 40, 14, 'rgba(255,255,255,0.7)', 'center', '500');
-      const owned = buildSummary(player.powers);
-      if (owned) wrap(owned, W - 40, 12, '500').forEach((l, k) => text(l, W / 2, H * 0.4 + 90 + k * 17, 12, 'rgba(255,255,255,0.5)', 'center', '500'));
+      drawPause();
     }
 
     if (state === 'gameover' && lastRun) {
