@@ -425,45 +425,78 @@
   const num = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
   const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 
-  // Les 16 pouvoirs : desc(s) décrit l'état s = { rar, lvl } de la catégorie.
+  // Les 16 pouvoirs. stats(s) liste les valeurs qui dépendent de l'état s = { rar, lvl } : [clé, libellé, valeur, unité?].
+  // text(s, h) décrit le pouvoir ; h(clé) y insère la valeur entre {…}, que la carte écrit en gras à la couleur
+  // de la rareté. La carte de niveau compare stats au niveau actuel et au suivant (« libellé : avant → après »).
+  // Jamais de pixels dans ces textes : part de l'écran, secondes, nombres d'ennemis ou de tirs.
+  const pct = (x) => `${Math.round(100 * x)} %`;
+  const secs = (x) => `${num(x)} s`;
+  const plu = (n, one, many) => (n > 1 ? many : one);
   const BOONS = {
     // Canon (v1.7) : chaque famille a sa forme et son rôle (voir l'équilibre plus bas, près de updateCanon).
     'canon.plasma': { name: 'Lance-flammes',
-      desc: (s) => `Long jet de flammes devant toi : ${num(8.5 * slotP(s))} dégâts par seconde de près, moins de loin. Enflamme de près` },
+      stats: (s) => [['dps', 'Dégâts/s de près', num(8.5 * slotP(s))], ['full', 'Plein régime', pct(FLAME_FULL[canonTier(s.lvl)] / FLAME_R), 'du jet'],
+        ['burn', 'Brûlure/s', num(0.8 * slotP(s))]],
+      text: (s, h) => `Long jet de flammes : ${h('dps')} dégâts/s sur ${h('full')}, moins au bout. Brûle de près (${h('burn')}/s)` },
     'canon.glace': { name: 'Éventail de givre',
-      desc: (s) => `Salve de ${FAN_N[canonTier(s.lvl)]} éclats en éventail ; chacun pose 1 Givre. Faible contre une cible seule` },
+      stats: (s) => [['n', 'Éclats par salve', FAN_N[canonTier(s.lvl)]], ['dmg', 'Dégâts par éclat', num(0.55 * slotP(s))], ['frz', 'Gel', secs(0.6 * slotP(s))]],
+      text: (s, h) => `Salve de ${h('n')} éclats : ${h('dmg')} dégâts et 1 Givre chacun, gel de ${h('frz')} à 4 Givre. Faible contre une cible seule` },
     'canon.foudre': { name: 'Décharge',
-      desc: (s) => `${canonTier(s.lvl) ? canonTier(s.lvl) + 1 + ' éclairs frappent' : 'Un éclair frappe'} l'ennemi le plus proche et saute sur 1 voisin, plus vite de près. Pas besoin de viser` },
+      stats: (s) => [['n', 'Éclairs', canonTier(s.lvl) + 1], ['dmg', 'Dégâts par éclair', num(1.5 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(canonTier(s.lvl) + 1, 'éclair frappe', 'éclairs frappent')} les ennemis proches (${h('dmg')} dégâts) puis 1 voisin, plus vite de près. Pas besoin de viser` },
     'canon.laser': { name: 'Faisceau',
-      desc: (s) => `${canonTier(s.lvl) ? canonTier(s.lvl) + 1 + ' rayons continus' : 'Rayon continu'} droit devant : traverse tout et pose de la Fissure. Lent contre une vague` },
+      stats: (s) => [['n', 'Rayons', canonTier(s.lvl) + 1], ['dps', 'Dégâts/s par rayon', num(6.2 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(canonTier(s.lvl) + 1, 'rayon continu', 'rayons continus')} droit devant (${h('dps')} dégâts/s) : traverse tout et pose de la Fissure. Lent contre une vague` },
     'second.plasma': { name: 'Missiles thermiques',
-      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : explosion en zone et flaque de feu 2 s` },
+      stats: (s) => [['n', 'Missiles', missileCount(s.lvl)], ['dmg', 'Dégâts d\'explosion', num(3 * lvlF(s.lvl) + 1.5 * slotP(s))], ['burn', 'Brûlure/s', num(0.8 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(missileCount(s.lvl), 'missile', 'missiles')} toutes les 1,6 s : explosion de ${h('dmg')} dégâts en zone, flaque de feu 2 s (${h('burn')}/s)` },
     'second.glace': { name: 'Onde de froid',
-      desc: (s) => `Toutes les 3 s, une onde large de ${Math.round(100 * waveW(s.lvl) / W)} % de l'écran remonte devant toi : tirs ralentis de 60 % pendant ${num(1.5 * slotP(s))} s` },
+      stats: (s) => [['w', 'Largeur', pct(waveW(s.lvl) / W), 'de l\'écran'], ['slow', 'Tirs ralentis', secs(1.5 * slotP(s))], ['dmg', 'Dégâts', num(slotP(s))]],
+      text: (s, h) => `Toutes les 3 s, onde large de ${h('w')} : ralentit les tirs de 60 % pendant ${h('slow')}, ${h('dmg')} dégâts et 2 Givre` },
     'second.foudre': { name: 'Essaim d\'étincelles',
-      desc: (s) => `Toutes les 1,8 s, ${2 + missileCount(s.lvl)} étincelles filent chacune vers un ennemi différent et sautent sur 1 voisin` },
+      stats: (s) => [['n', 'Étincelles', 2 + missileCount(s.lvl)], ['dmg', 'Dégâts par étincelle', num(1.2 * slotP(s))]],
+      text: (s, h) => `Toutes les 1,8 s, ${h('n')} étincelles filent chacune vers un ennemi différent (${h('dmg')} dégâts) et sautent sur 1 voisin` },
     'second.laser': { name: 'Rayon orbital',
-      desc: (s) => `${missileCount(s.lvl) > 1 ? missileCount(s.lvl) + ' rayons verticaux annoncés' : 'Un rayon vertical annoncé'} toutes les 2,4 s sur les groupes d'ennemis, +3 Fissure` },
+      stats: (s) => [['n', 'Rayons', missileCount(s.lvl)], ['dmg', 'Dégâts par rayon', num(5 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(missileCount(s.lvl), 'rayon vertical annoncé', 'rayons verticaux annoncés')} toutes les 2,4 s sur les groupes d'ennemis : ${h('dmg')} dégâts et 3 Fissure` },
     // Bouclier : la base est commune (charges rechargées toutes les 5 vagues) ; chaque famille y ajoute
     // un effet permanent qui lui donne son propre jeu (v1.6) en plus de son effet quand un coup est absorbé.
     'shield.plasma': { name: 'Couronne solaire',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} ; une charge perdue se rallume en ${num(shieldRegenT(s))} s. Chaque coup absorbé libère une onde de feu` },
+      stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['t', 'Délai de recharge', secs(shieldRegenT(s))], ['dmg', 'Dégâts de l\'onde', num(4 * slotP(s))]],
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} ; une charge perdue se rallume en ${h('t')}. Coup absorbé : onde de feu de ${h('dmg')} dégâts` },
     'shield.glace': { name: 'Stase',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo large de ${Math.round(200 * haloR(s) / W)} % de l'écran ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
+      stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['r', 'Halo', pct(2 * haloR(s) / W), 'de l\'écran'], ['frz', 'Tirs figés', secs(1.2 * slotP(s))]],
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Halo de ${h('r')} qui ralentit les tirs ; coup absorbé : tirs figés ${h('frz')}` },
     'shield.foudre': { name: 'Paratonnerre',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. La foudre abat un tir proche toutes les ${num(rodCd(s))} s ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
+      stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['cd', 'Délai de la foudre', secs(rodCd(s))], ['k', 'Ennemis foudroyés', 4 + s.rar], ['dmg', 'Dégâts de la foudre', num(5 * slotP(s))]],
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Abat un tir proche toutes les ${h('cd')} ; coup absorbé : ${h('k')} ennemis foudroyés (${h('dmg')})` },
     'shield.laser': { name: 'Miroir',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un tir qui te frôle est renvoyé en trait laser ; chaque coup absorbé renvoie ${5 + 2 * s.rar} traits` },
+      stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['dmg', 'Dégâts par trait', num(2 * slotP(s))], ['k', 'Traits renvoyés', 5 + 2 * s.rar]],
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Un tir qui te frôle repart en trait laser (${h('dmg')} dégâts) ; coup absorbé : ${h('k')} traits` },
     // Escorte : chaque famille a sa façon de bouger et d'agir (v1.6) ; seuls les Prismes restent en orbite fixe.
     'escort.plasma': { name: 'Braises',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite ; toutes les ${num(diveCd(droneCount(s.lvl)))} s, l'un plonge sur un ennemi et explose en feu, puis se reforme` },
+      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['cd', 'Délai entre plongeons', secs(diveCd(droneCount(s.lvl)))], ['dmg', 'Dégâts d\'explosion', num(3 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en orbite ; toutes les ${h('cd')}, l'un plonge sur un ennemi et explose en feu (${h('dmg')} dégâts), puis se reforme` },
     'escort.glace': { name: 'Cristaux',
-      desc: (s) => `${plural(droneCount(s.lvl), 'cristal').replace('cristals', 'cristaux')} suivent ta trajectoire et tirent des éclats de givre ; ils bloquent les tirs` },
+      stats: (s) => [['n', 'Cristaux', droneCount(s.lvl)], ['dmg', 'Dégâts par éclat', num(0.7 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'cristal suit', 'cristaux suivent')} ta trajectoire et ${plu(droneCount(s.lvl), 'tire', 'tirent')} des éclats de givre (${h('dmg')} dégâts) ; ${plu(droneCount(s.lvl), 'il bloque', 'ils bloquent')} les tirs` },
     'escort.foudre': { name: 'Relais',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en barrière devant toi : l'arc qui les relie arrête les tirs et blesse, et frappe au loin toutes les 1,4 s` },
+      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['dmg', 'Dégâts de l\'arc', num(2.5 * slotP(s))], ['k', 'Ennemis frappés au loin', 1 + s.rar]],
+      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en barrière : l'arc arrête les tirs, blesse (${h('dmg')} dégâts) et frappe ${h('k')} ${plu(1 + s.rar, 'ennemi', 'ennemis')} au loin toutes les 1,4 s` },
     'escort.laser': { name: 'Prismes',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite : chacun tire un trait laser toutes les 1,1 s` },
+      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['dmg', 'Dégâts par trait', num(1.6 * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en orbite : chacun tire un trait laser toutes les 1,1 s (${h('dmg')} dégâts)` },
   };
+  // Texte d'une carte : description complète (nouveau pouvoir, échange) ou ce que change le niveau suivant.
+  function boonDesc(b, s) {
+    const st = Object.fromEntries(b.stats(s).map(([k, , v, unit]) => [k, `{${v}}` + (unit ? ' ' + unit : '')]));
+    return b.text(s, (k) => st[k]);
+  }
+  function boonLevelDesc(b, s0, s1) {
+    const a = b.stats(s0);
+    return b.stats(s1).map(([, label, v, unit], i) => [label, a[i][2], v, unit]).filter(([, x, y]) => x !== y)
+      .map(([label, x, y, unit]) => `${label} : ${x} → {${y}}` + (unit ? ' ' + unit : '')).join('\n');
+  }
   const boonOf = (cat, fam) => BOONS[cat + '.' + fam];
 
   // Talents : un par famille, proposés seulement si une catégorie porte déjà cette famille.
@@ -484,20 +517,22 @@
   ];
   const BONUS_BY_ID = Object.fromEntries([...TALENTS, ...REACTIONS].map((t) => [t.id, t]));
   // Modules : améliorations neutres, sans catégorie ni famille.
+  // stat : [libellé, valeur au niveau n] pour la carte de niveau (« avant → après ») ; also : effet fixe ajouté.
   const MODULES = [
     { id: 'rate', name: 'Cadence', max: 5, color: '#4de8ff',
-      total: (n) => `+${20 * n} % de cadence de tir`,
-      desc: () => '+20 % de cadence de tir' },
+      stat: ['Cadence de tir', (n) => `+${20 * n} %`],
+      desc: () => '{+20 %} de cadence de tir' },
     { id: 'power', name: 'Puissance', max: 5, color: '#ff6b6b',
-      total: (n) => `+${30 * n} % de dégâts`,
-      desc: () => '+30 % de dégâts pour toutes les armes' },
+      stat: ['Dégâts de toutes les armes', (n) => `+${30 * n} %`],
+      desc: () => '{+30 %} de dégâts pour toutes les armes' },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
-      total: (n) => `+${n} point${n > 1 ? 's' : ''} de vie max`,
-      desc: () => '+1 point de vie maximum, et répare 1' },
+      stat: ['Points de vie max', (n) => `+${n}`], also: 'Répare 1 point de vie',
+      desc: () => '{+1} point de vie maximum, et répare 1' },
     { id: 'magnet', name: 'Aimant', max: 3, color: '#7dff9b',
-      total: (n) => `+${70 * n} % de rayon de collecte`,
-      desc: () => '+70 % de rayon de collecte des cristaux' },
+      stat: ['Rayon de collecte', (n) => `+${70 * n} %`],
+      desc: () => '{+70 %} de rayon de collecte des cristaux' },
   ];
+  const moduleLevelDesc = (M, n) => `${M.stat[0]} : ${M.stat[1](n)} → {${M.stat[1](n + 1)}}` + (M.also ? '\n' + M.also : '');
   const MODULE_BY_ID = Object.fromEntries(MODULES.map((p) => [p.id, p]));
   // Choix de secours quand il ne reste plus assez de pouvoirs à proposer.
   const FILLERS = [
@@ -5743,6 +5778,72 @@
     return lines;
   }
 
+  // Texte riche des cartes : {…} marque une valeur qui dépend de la rareté ou du niveau (gras, couleur, halo) ;
+  // \n force un retour à la ligne. Une ligne = liste de mots, un mot = liste de morceaux { t, hl } et sa largeur w.
+  // La police n'a pas de graisse : le gras est un second passage décalé de BOLD_DX.
+  const CARD_LH = 15, BOLD_DX = 0.6;
+  function richWrap(str, maxW, size) {
+    setFont(size, '500');
+    const sp = ctx.measureText(' ').width;
+    const lines = [];
+    for (const para of str.split('\n')) {
+      const words = [[]];
+      let hl = false;
+      for (const part of para.split(/([{}])/)) {
+        if (part === '{' || part === '}') { hl = part === '{'; continue; }
+        // Espaces insécables : dans une valeur, entre un nombre et le mot qui suit (« 3 dégâts », « 1 Givre »),
+        // devant : ; % (typographie française).
+        const glued = words[words.length - 1].length > 0; // la valeur précédente touche ce texte
+        const t = hl ? part.replace(/ /g, '\u00a0') : part
+          .replace(/ ([:;%])/g, '\u00a0$1')
+          .replace(/(\d) (?=[^ →])/g, '$1\u00a0')
+          .replace(/^ (?=[^ →])/, glued ? '\u00a0' : ' ');
+        t.split(' ').forEach((w, i) => { if (i) words.push([]); if (w) words[words.length - 1].push({ t: w, hl }); });
+      }
+      let line = [], lw = 0;
+      for (const runs of words) {
+        if (!runs.length) continue;
+        const w = runs.reduce((a, r) => a + ctx.measureText(r.t).width + (r.hl ? BOLD_DX : 0), 0);
+        if (line.length && lw + sp + w > maxW) { lines.push(line); line = []; lw = 0; }
+        lw += (line.length ? sp : 0) + w;
+        line.push({ runs, w });
+      }
+      if (line.length) lines.push(line);
+    }
+    return lines;
+  }
+  // Coupe la ligne pour qu'elle tienne avec « … » au bout.
+  function richEllipsis(line, maxW, size) {
+    setFont(size, '500');
+    const sp = ctx.measureText(' ').width, dots = ctx.measureText('…').width;
+    const width = () => line.reduce((a, w, i) => a + w.w + (i ? sp : 0), 0);
+    while (line.length > 1 && width() + dots > maxW) line.pop();
+    const last = line[line.length - 1];
+    last.runs.push({ t: '…', hl: false }); last.w += dots;
+  }
+  function drawRich(line, x, y, size, color, hlColor) {
+    setFont(size, '500');
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const sp = ctx.measureText(' ').width;
+    for (const word of line) {
+      let cx = x;
+      for (const r of word.runs) {
+        if (r.hl) {
+          ctx.save();
+          ctx.fillStyle = hlColor; ctx.shadowColor = hlColor; ctx.shadowBlur = 5 * scale;
+          ctx.fillText(r.t, cx, y); ctx.fillText(r.t, cx + BOLD_DX, y);
+          ctx.restore();
+          cx += ctx.measureText(r.t).width + BOLD_DX;
+        } else {
+          ctx.fillStyle = color;
+          ctx.fillText(r.t, cx, y);
+          cx += ctx.measureText(r.t).width;
+        }
+      }
+      x += word.w + sp;
+    }
+  }
+
   // Rectangle à coins crantés (look pixel) ; r garde le rôle d'un rayon pour la taille du cran.
   function roundRect(x, y, w, h, r) {
     const n = Math.min(r >= 10 ? 4 : r >= 5 ? 3 : 2, w / 2, h / 2);
@@ -6083,12 +6184,13 @@
       const lv = c.kind === 'new' ? 1 : c.kind === 'level' ? s.lvl + 1 : s.lvl;
       const boon = boonOf(c.cat, fam), F = FAM_BY_ID[fam], R = RARITIES[rar];
       const v = { title: boon.name, color: F.color, edge: R.color, icon: POWER_PIX[c.cat + '.' + fam] || CAT_BY_ID[c.cat].icon, glyphs: [fam],
-        sub: `${CAT_BY_ID[c.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, desc: boon.desc({ rar, lvl: lv }) };
+        sub: `${CAT_BY_ID[c.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, hl: R.color, desc: boonDesc(boon, { rar, lvl: lv }) };
       if (c.kind === 'new') { v.badge = 'NOUVEAU'; v.badgeCol = NP.y; }
-      else if (c.kind === 'level') { v.badge = `NIV ${s.lvl} → ${lv}`; v.badgeCol = 'rgba(200,210,255,0.6)'; }
-      else {
-        v.badge = 'ÉCHANGE'; v.badgeCol = '#ffd166';
-        v.desc = `Remplace ${boonOf(c.cat, s.fam).name} et garde ${R.name.toLowerCase()} niv ${s.lvl}. ` + v.desc;
+      else if (c.kind === 'level') {
+        v.badge = `NIV ${s.lvl} → ${lv}`; v.badgeCol = 'rgba(200,210,255,0.6)';
+        v.desc = boonLevelDesc(boon, s, { rar, lvl: lv });
+      } else {
+        v.badge = `ÉCHANGE · NIV ${s.lvl}`; v.badgeCol = '#ffd166'; // garde rareté (sous-titre) et niveau ; la carte Garder montre l'ancien
       }
       return v;
     }
@@ -6102,15 +6204,15 @@
     if (c.kind === 'mod') {
       const M = MODULE_BY_ID[c.id], n = lvl(c.id);
       return { title: M.name, color: M.color, edge: '#8890b0', icon: c.id, glyphs: [], sub: 'MODULE', subCol: 'rgba(200,210,255,0.5)',
-        badge: n ? `NIV ${n} → ${n + 1}` : 'NOUVEAU', badgeCol: n ? 'rgba(200,210,255,0.6)' : NP.y, desc: M.desc() };
+        badge: n ? `NIV ${n} → ${n + 1}` : 'NOUVEAU', badgeCol: n ? 'rgba(200,210,255,0.6)' : NP.y, hl: M.color, desc: n ? moduleLevelDesc(M, n) : M.desc() };
     }
     if (c.kind === 'keep') { // refuser l'échange : on montre ce qu'on garde
       const sw = choices.find((x) => x.kind === 'swap'), s = sw && player.slots[sw.cat];
       if (!s) return { title: 'Garder mon arsenal', color: '#e9fdff', edge: '#8890b0', icon: null, glyphs: [], sub: '', desc: 'Aucun changement' };
       const F = FAM_BY_ID[s.fam], R = RARITIES[s.rar];
       return { title: boonOf(sw.cat, s.fam).name, color: F.color, edge: '#8890b0', icon: POWER_PIX[sw.cat + '.' + s.fam] || CAT_BY_ID[sw.cat].icon, glyphs: [s.fam],
-        sub: `${CAT_BY_ID[sw.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, badge: 'GARDER', badgeCol: '#e9fdff',
-        desc: `Refuser l'échange : on garde ${boonOf(sw.cat, s.fam).name} tel quel` };
+        sub: `${CAT_BY_ID[sw.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, badge: 'GARDER', badgeCol: '#e9fdff', hl: R.color,
+        desc: boonDesc(boonOf(sw.cat, s.fam), s) };
     }
     const F = FILLERS.find((x) => x.id === c.id);
     return { title: F.name, color: F.color, edge: F.color, icon: F.id, glyphs: [], sub: '', desc: F.desc() };
@@ -6156,11 +6258,11 @@
       if (v.sub) text(fit(v.sub, tw - 80, 10, '700'), tx, r.y + 38, 10, v.subCol, 'left', '700');
       const y0 = r.y + (v.sub ? 56 : 44);
       const hasBroker = c.kind === 'swap' && brokerLeft > 0;
-      const maxLines = Math.max(0, Math.floor((r.y + r.h - (hasBroker ? 30 : 6) - y0 + 8) / 16));
-      const all = wrap(v.desc, tw, 13, '500');
+      const maxLines = Math.max(0, Math.floor((r.y + r.h - (hasBroker ? 30 : 6) - y0 + 8) / CARD_LH));
+      const all = richWrap(v.desc, tw, 13);
       const shown = all.slice(0, maxLines);
-      if (all.length > shown.length && shown.length) shown[shown.length - 1] = fit(shown[shown.length - 1] + '…', tw, 13, '500');
-      shown.forEach((l, k) => text(l, tx, y0 + k * 16, 13, 'rgba(225,230,255,0.9)', 'left', '500'));
+      if (all.length > shown.length && shown.length) richEllipsis(shown[shown.length - 1], tw, 13);
+      shown.forEach((l, k) => drawRich(l, tx, y0 + k * CARD_LH, 13, 'rgba(205,212,240,0.8)', v.hl || '#ffffff'));
       if (hasBroker) {
         const b = brokerRect(i);
         ctx.fillStyle = 'rgba(255,225,77,0.12)';
@@ -6551,6 +6653,11 @@
       // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
       afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
+      // Texte d'une carte et nombre de lignes qu'il prend (pour vérifier que tout tient) ; c comme dans setChoices.
+      cardText(c) {
+        const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
+        return { desc: v.desc, lines: richWrap(v.desc, tw, 13).length, max: Math.floor((r.h - 6 - (v.sub ? 56 : 44) + 8) / CARD_LH) };
+      },
       wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
