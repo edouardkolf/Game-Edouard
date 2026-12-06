@@ -2,7 +2,7 @@
 // Nébuleuse — v0.7 : direction artistique « néon pixel » (sprites à personnalité, halo, trame CRT),
 // sur la v0.6.1 (pilotes, premiers patterns de boss).
 (() => {
-  const VERSION = 'v0.7.1';
+  const VERSION = 'v0.7.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -2548,12 +2548,21 @@
         fx.fillRect(Math.round(b.x / 2 - ux * k), Math.round(b.y / 2 - uy * k), 1, 1);
       }
     }
+    // Missiles : ogive blanche, corps doré de 2 pixels, ailerons et flamme qui crachote,
+    // orientés dans le sens de la course.
     for (const m of missiles) {
-      const sp = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / sp, uy = m.vy / sp;
-      [['#ffffff', 0], [NP.y, 1], [NP.o, 2]].forEach(([col, k]) => {
+      const sp = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / sp, uy = m.vy / sp, nx = -uy, ny = ux;
+      const cx = m.x / 2, cy = m.y / 2;
+      const dot = (a, b, col, s = 1) => {
         fx.fillStyle = col;
-        fx.fillRect(Math.round(m.x / 2 - ux * k), Math.round(m.y / 2 - uy * k), 1, 1);
-      });
+        fx.fillRect(Math.round(cx + ux * a + nx * b - s / 2), Math.round(cy + uy * a + ny * b - s / 2), s, s);
+      };
+      const flame = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < flame; k++) dot(-3.5 - k, 0, [NP.y, NP.o, NP.o, NP.r][k], k ? 1 : 2);
+      for (const side of [-1, 1]) dot(-2.5, side * 1.8, NP.o);
+      for (let a = -2.5; a <= 1.5; a += 0.5) dot(a, 0, a > 0 ? '#ffe0b0' : NP.y, 2);
+      dot(2.5, 0, '#ffffff', 2);
+      dot(3.5, 0, '#ffffff');
     }
     drawHazards();
     for (const e of enemies) drawEnemy(e);
