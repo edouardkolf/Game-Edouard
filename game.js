@@ -411,9 +411,11 @@
   const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
   const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   // Effets permanents des boucliers et cadence des Braises (v1.6).
-  const shieldRegenT = (s) => Math.max(12, Math.round(32 / slotP(s)));  // Couronne solaire : délai pour rallumer une charge
-  const haloR = (s) => 75 + 10 * s.rar;                     // Stase : rayon du halo qui ralentit les tirs
-  const rodCd = (s) => Math.max(0.6, 1.6 / slotP(s));       // Paratonnerre : un tir abattu toutes les rodCd s
+  // Rareté et niveau multiplient la grandeur qui fait le pouvoir (via slotP : ×1 en Commun niv 1, ×3,5 en Épique niv 6) ;
+  // les planchers ne sont jamais atteints avant Épique niv 6, pour que chaque niveau compte.
+  const shieldRegenT = (s) => Math.max(8, Math.round(36 / slotP(s)));    // Couronne solaire : délai pour rallumer une charge (36 → 10 s)
+  const haloR = (s) => Math.round(65 * Math.sqrt(slotP(s)));             // Stase : surface du halo × slotP (rayon 65 → 122)
+  const rodCd = (s) => Math.max(0.4, 1.8 / slotP(s));                    // Paratonnerre : un tir abattu toutes les rodCd s (1,8 → 0,5)
   const GRAZE_R = 34;                                        // Miroir : un tir qui passe à moins de 34 sans toucher
   const diveCd = (n) => Math.round(26 / Math.sqrt(n)) / 10;  // Braises : un plongeon toutes les diveCd s
   const num = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
@@ -442,7 +444,7 @@
     'shield.plasma': { name: 'Couronne solaire',
       desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} ; une charge perdue se rallume en ${num(shieldRegenT(s))} s. Chaque coup absorbé libère une onde de feu` },
     'shield.glace': { name: 'Stase',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo de ${haloR(s)} px ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
     'shield.foudre': { name: 'Paratonnerre',
       desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. La foudre abat un tir proche toutes les ${num(rodCd(s))} s ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
     'shield.laser': { name: 'Miroir',
@@ -3894,7 +3896,7 @@
         if (player.crystalCd <= 0 && enemies.length) {
           player.crystalCd = 0.75;
           for (const o of player.drones) {
-            bullets.push({ x: o.x, y: o.y - 8, vx: 0, vy: -480, r: 3, dmg: 0.7 * d * lvlF(es.lvl), hits: new Set(),
+            bullets.push({ x: o.x, y: o.y - 8, vx: 0, vy: -480, r: 3, dmg: 0.7 * p * d, hits: new Set(), // rareté et niveau : dégâts
               fam: 'glace', p, pierce: 0, arcs: 0 });
           }
         }
