@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.1';
+  const VERSION = 'v1.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -382,7 +382,6 @@
     { id: 'H', name: 'Héroïque', color: '#ff3d6e', mult: 2.5 }, // existe dans le code, jamais tirée pour l'instant
   ];
   const SLOT_MAX = 6;
-  const SWAP_CHANCE = 0.3; // probabilité qu'un tirage contienne une carte d'échange (une seule, imposée)
   const lvlF = (l) => 1 + 0.15 * (l - 1);                 // le niveau renforce la forme et l'effet
   const slotP = (s) => RARITIES[s.rar].mult * lvlF(s.lvl); // la rareté renforce l'effet de la famille
   // Forme de chaque catégorie selon son niveau (indépendante de la famille).
@@ -1592,10 +1591,8 @@
   function rollChoices() {
     const n = 3 + metaLvl('fourth');
     choices = [];
-    const swap = startPicks === 0 && Math.random() < SWAP_CHANCE ? makeSwap() : null;
     const pool = candidates();
-    while (choices.length < (swap ? n - 1 : n) && pool.length) choices.push(drawCandidate(pool));
-    if (swap) choices.splice(Math.floor(Math.random() * (choices.length + 1)), 0, swap);
+    while (choices.length < n && pool.length) choices.push(drawCandidate(pool));
     for (const f of FILLERS) if (choices.length < n) choices.push({ kind: 'filler', id: f.id });
   }
 
@@ -1620,6 +1617,20 @@
     choices = [];
     rollChoices();
     levelupDelay = 0.25;
+  }
+
+  // Échange : proposé seulement après chaque boss et mini-boss (jamais dans les tirages de niveau).
+  // Une seule proposition imposée, que l'on prend ou refuse ; le Courtier peut la retirer au hasard.
+  function openExchange() {
+    const swap = makeSwap();
+    if (!swap) return;
+    choices = [swap, { kind: 'keep', id: 'keep' }];
+    exchangeMode = true;
+    state = 'levelup';
+    banishMode = false;
+    levelupDelay = 0.5;
+    drag = null;
+    sfx('levelUp');
   }
 
   // Courtier (hangar) : retire au hasard la carte d'échange, une fois par partie.
@@ -1654,6 +1665,17 @@
   function pickChoice(i) {
     const c = choices[i];
     if (!c) return;
+    if (exchangeMode) {
+      const s = player.slots[choices[0].cat];
+      runPicks.push({ level: 'boss', wave, t: Math.round(runTime), offered: [cardKey(choices[0])], picked: c.kind === 'swap' ? cardKey(c) : 'keep',
+        from: s.fam + ' ' + RARITIES[s.rar].id + s.lvl });
+      if (c.kind === 'swap') { s.fam = c.fam; applyPowers(); }
+      sfx(c.kind === 'swap' ? 'pick' : 'click');
+      exchangeMode = false;
+      choices = [];
+      if (pendingLevelUps > 0) openLevelUp(); else state = 'playing';
+      return;
+    }
     const level = startPicks > 0 ? 0 : player.level - pendingLevelUps + 1; // 0 = arsenal de départ
     const pick = { level, t: Math.round(runTime), offered: choices.map(cardKey), picked: cardKey(c) };
     if (c.kind === 'new') pick.rar = RARITIES[c.rar].id;
@@ -1796,7 +1818,7 @@
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
   let runCredits = 0, creditMult = 1, startPicks = 0;
-  let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set(), brokerLeft = 0;
+  let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set(), brokerLeft = 0, exchangeMode = false;
   let hangarTab = 'ship', hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
   let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
@@ -1837,7 +1859,7 @@
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
-    brokerLeft = metaLvl('broker');
+    brokerLeft = metaLvl('broker'); exchangeMode = false;
     startPicks = metaLvl('arsenal');
     pendingLevelUps = startPicks; // l'arsenal de départ s'ouvre dès la première image
     drag = null;
@@ -2011,8 +2033,8 @@
     if (state === 'levelup' && levelupDelay <= 0) {
       const i = Number(ev.key) - 1;
       if (i >= 0 && i < choices.length) (banishMode ? banishChoice : pickChoice)(i);
-      if (ev.key === 'r' && metaLvl('reroll')) rerollChoices();
-      if (ev.key === 'b' && banishesLeft > 0) banishMode = !banishMode;
+      if (ev.key === 'r' && metaLvl('reroll') && !exchangeMode) rerollChoices();
+      if (ev.key === 'b' && banishesLeft > 0 && !exchangeMode) banishMode = !banishMode;
       if (ev.key === 'c') { const k = choices.findIndex((c) => c.kind === 'swap'); if (k >= 0) brokerSwap(k); }
     }
     if (ev.key === ' ' || ev.key === 'Enter') {
@@ -2040,8 +2062,8 @@
   function levelupTap(p) {
     if (levelupDelay > 0) return;
     const b = levelupButtons();
-    if (metaLvl('reroll') && inRect(p, b.reroll)) { rerollChoices(); return; }
-    if (metaLvl('banish') && inRect(p, b.banish)) {
+    if (!exchangeMode && metaLvl('reroll') && inRect(p, b.reroll)) { rerollChoices(); return; }
+    if (!exchangeMode && metaLvl('banish') && inRect(p, b.banish)) {
       if (banishMode) banishMode = false;
       else if (banishesLeft > 0) banishMode = true;
       return;
@@ -3190,6 +3212,9 @@
             msgs.push('Nanorobots : +1 PV');
           }
           if (msgs.length) showToast(msgs.join(' · '));
+          startWave(wave + 1);
+          openExchange(); // l'échange, seulement après les boss
+          return;
         }
         startWave(wave + 1);
       }
@@ -4667,6 +4692,14 @@
       return { title: M.name, color: M.color, edge: '#8890b0', icon: c.id, glyphs: [], sub: 'MODULE', subCol: 'rgba(200,210,255,0.5)',
         badge: n ? `NIV ${n} → ${n + 1}` : 'NOUVEAU', badgeCol: n ? 'rgba(200,210,255,0.6)' : NP.y, desc: M.desc() };
     }
+    if (c.kind === 'keep') { // refuser l'échange : on montre ce qu'on garde
+      const sw = choices.find((x) => x.kind === 'swap'), s = sw && player.slots[sw.cat];
+      if (!s) return { title: 'Garder mon arsenal', color: '#e9fdff', edge: '#8890b0', icon: null, glyphs: [], sub: '', desc: 'Aucun changement' };
+      const F = FAM_BY_ID[s.fam], R = RARITIES[s.rar];
+      return { title: boonOf(sw.cat, s.fam).name, color: F.color, edge: '#8890b0', icon: CAT_BY_ID[sw.cat].icon, glyphs: [s.fam],
+        sub: `${CAT_BY_ID[sw.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, badge: 'GARDER', badgeCol: '#e9fdff',
+        desc: `Refuser l'échange : on garde ${boonOf(sw.cat, s.fam).name} tel quel` };
+    }
     const F = FILLERS.find((x) => x.id === c.id);
     return { title: F.name, color: F.color, edge: F.color, icon: F.id, glyphs: [], sub: '', desc: F.desc() };
   }
@@ -4675,9 +4708,9 @@
     ctx.fillStyle = 'rgba(6,4,26,0.86)';
     ctx.fillRect(0, 0, W, H);
     const top = cardRect(0).y;
-    const title = startPicks > 0 ? 'ARSENAL DE DÉPART' : 'NIVEAU ' + (player.level - pendingLevelUps + 1);
-    text(title, W / 2, top - 62, startPicks > 0 ? 24 : 28, startPicks > 0 ? '#ff9d3a' : NP.g, 'center', '800');
-    text(banishMode ? 'Touchez la famille ou le module à bannir' : 'Choisissez une amélioration', W / 2, top - 30, 13,
+    const title = exchangeMode ? 'ÉCHANGE' : startPicks > 0 ? 'ARSENAL DE DÉPART' : 'NIVEAU ' + (player.level - pendingLevelUps + 1);
+    text(title, W / 2, top - 62, startPicks > 0 ? 24 : 28, exchangeMode ? '#ffd166' : startPicks > 0 ? '#ff9d3a' : NP.g, 'center', '800');
+    text(banishMode ? 'Touchez la famille ou le module à bannir' : exchangeMode ? 'Boss vaincu : changer de famille ?' : 'Choisissez une amélioration', W / 2, top - 30, 13,
       banishMode ? '#ff5a6e' : 'rgba(200,210,255,0.7)', 'center', '500');
     const ready = levelupDelay <= 0;
     choices.forEach((c, i) => {
@@ -4727,11 +4760,11 @@
     });
     // Boutons Relancer / Bannir (débloqués au hangar)
     const b = levelupButtons();
-    if (metaLvl('reroll')) {
+    if (metaLvl('reroll') && !exchangeMode) {
       ctx.globalAlpha = rerollsLeft > 0 ? 1 : 0.35;
       button(b.reroll, `RELANCER · ${rerollsLeft}`, 14, 'rgba(58,242,255,0.1)', NP.c);
     }
-    if (metaLvl('banish')) {
+    if (metaLvl('banish') && !exchangeMode) {
       ctx.globalAlpha = banishesLeft > 0 || banishMode ? 1 : 0.35;
       if (banishMode) button(b.banish, 'ANNULER', 14, '#ff5a6e', '#05060f');
       else button(b.banish, `BANNIR · ${banishesLeft}`, 14, 'rgba(255,90,110,0.1)', '#ff5a6e');
