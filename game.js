@@ -1705,6 +1705,26 @@
       "Allez, prends un verre d’eau, dépoussière ton casque, et retourne te faire vaporiser.",
       "Mon petit-neveu de 4 ans aurait au moins évité le premier tir. Mais bon, chacun son rythme.",
     ],
+    // En réserve, pas encore branchées : victoire après le boss 5 (boss final, vague 50).
+    // Elles passeront par openBrief('victoire') quand la fin du jeu existera.
+    victoire: [
+      "Mission accomplie, pilote. Je note \"acceptable\" dans ton dossier. Ne t'y habitue pas.",
+      "Ciel dégagé, zéro point rouge sur le radar. Je n'ai rien à redire, et ça m'agace profondément.",
+      "Garde-à-vous ! … Bon, repos. Tu l'as mérité. Cinq minutes, pas une de plus.",
+      "J'avais préparé un discours pour ta défaite. Je le garde pour la prochaine fois.",
+      "Le vaisseau est rentré en un seul morceau. Le mécano pleure de joie, je ne l'avais jamais vu sourire.",
+      "Le sergent Palmier a fait une danse de la victoire. Il s'est coincé une palme, mais il est très fier de toi.",
+      "Comme promis, la cantine offre le dessert. Par contre c'est de la gelée de nébuleuse, bon courage.",
+      "Même la lune t'a souri. Vu son humeur de ce matin, c'est presque un miracle.",
+      "Les aliens ont envoyé une carte de condoléances. À eux-mêmes.",
+      "Tu as tellement nettoyé le ciel qu'on voit maintenant les étoiles du voisin. Il porte plainte.",
+    ],
+    // En réserve aussi : variante possible pour la fin de la bêta (aujourd'hui, c'est le message « crédit Claude » qui reste).
+    finBeta: [
+      "Bravo, pilote. Au-delà, la carte s'arrête : les cartographes sont encore en pause café.",
+      "Tu es allé plus loin que ce que les ingénieurs ont construit de l'univers. Attends ici, on pose les prochaines planètes.",
+      "Le reste de la galaxie est encore sous bâche. Interdiction formelle de soulever la bâche.",
+    ],
   };
   let brief = null, debriefWait = 0;
 
