@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.2 : expérience, montée de niveau, choix 1 parmi 3, 11 pouvoirs qui se combinent.
+// Nébuleuse — v0.3 : hangar (améliorations permanentes achetées avec les crédits), départ à 1 PV.
 (() => {
-  const VERSION = 'v0.2.1';
+  const VERSION = 'v0.3';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -119,11 +119,46 @@
     { id: 'bonus', name: 'Prime', color: '#ffd166', desc: () => '+250 points' },
   ];
 
+  // ---------------------------------------------------------------------------
+  // Hangar : améliorations permanentes, achetées avec les crédits gagnés en partie.
+  // desc(n) décrit l'effet total au niveau n.
+  // ---------------------------------------------------------------------------
+  const META = [
+    { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [40, 120, 300, 600],
+      desc: (n) => `Commence la partie avec ${n + 1} points de vie` },
+    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [50, 100, 200, 350, 550],
+      desc: (n) => `+${10 * n} % de dégâts pour toutes les armes` },
+    { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [30, 80, 180],
+      desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
+    { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [250],
+      desc: () => 'Répare 1 point de vie toutes les 5 vagues' },
+    { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [60, 150, 300],
+      desc: (n) => `Relancer les cartes proposées, ${n} fois par partie` },
+    { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [100, 250],
+      desc: (n) => `Retirer un pouvoir du tirage, ${n} fois par partie` },
+    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [400],
+      desc: () => '4 cartes proposées au lieu de 3' },
+    { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [250, 600],
+      desc: (n) => `Commence la partie avec ${n} pouvoir${n > 1 ? 's' : ''} au choix` },
+    { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [70, 160, 320],
+      desc: (n) => `+${10 * n} % d'expérience` },
+    { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [80, 200, 400],
+      desc: (n) => `+${15 * n} % de crédits gagnés` },
+  ];
+
+  function loadSave() {
+    const raw = store.get('save', null) || {};
+    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {} };
+  }
+  let save = loadSave();
+  const writeSave = () => store.set('save', save);
+  const metaLvl = (id) => save.meta[id] || 0;
+
   const lvl = (id) => player.powers[id] || 0;
 
   function applyPowers() {
     player.fireRate = 0.16 / (1 + 0.2 * lvl('rate'));
-    player.dmgMult = 1 + 0.3 * lvl('power');
+    player.dmgMult = (1 + 0.3 * lvl('power')) * (1 + 0.1 * metaLvl('cannons'));
     player.shots = 1 + lvl('multi');
     player.pierce = lvl('pierce');
     player.ricochet = lvl('ricochet');
@@ -132,8 +167,8 @@
     player.orbCount = lvl('orbs');
     player.shieldLvl = lvl('shield');
     player.shieldRecharge = 12 - 2 * Math.max(0, lvl('shield') - 1);
-    player.maxHp = 3 + lvl('hull');
-    player.magnet = 75 * (1 + 0.7 * lvl('magnet'));
+    player.maxHp = 1 + metaLvl('armor') + lvl('hull');
+    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
   }
 
   function xpFor(level) {
@@ -144,9 +179,9 @@
   // Ennemis
   // ---------------------------------------------------------------------------
   const ENEMY = {
-    drone:  { name: 'Drone',    r: 13, hp: 2, speed: 75,  score: 10, xp: 1, color: '#ff5a6e' },
-    chaser: { name: 'Kamikaze', r: 10, hp: 1, speed: 160, score: 15, xp: 1, color: '#ffb340' },
-    gunner: { name: 'Tourelle', r: 16, hp: 6, speed: 70,  score: 30, xp: 4, color: '#b46bff' },
+    drone:  { name: 'Drone',    r: 13, hp: 2, speed: 75,  score: 10, xp: 1, credits: 1, color: '#ff5a6e' },
+    chaser: { name: 'Kamikaze', r: 10, hp: 1, speed: 160, score: 15, xp: 1, credits: 1, color: '#ffb340' },
+    gunner: { name: 'Tourelle', r: 16, hp: 6, speed: 70,  score: 30, xp: 4, credits: 3, color: '#b46bff' },
   };
 
   function spawnEnemy(type, x, y) {
@@ -248,6 +283,7 @@
     e.dead = true;
     kills += 1;
     score += e.def.score;
+    runCredits += e.def.credits;
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
     dropXp(e);
@@ -302,7 +338,7 @@
   }
 
   function gainXp(v) {
-    player.xp += v;
+    player.xp += v * player.xpMult;
     while (player.xp >= player.xpNext) {
       player.xp -= player.xpNext;
       player.level += 1;
@@ -314,19 +350,51 @@
   // ---------------------------------------------------------------------------
   // Montée de niveau : 3 cartes, on en choisit une
   // ---------------------------------------------------------------------------
+  function rollChoices() {
+    const n = 3 + metaLvl('fourth');
+    const available = POWERS.filter((p) => lvl(p.id) < p.max && !banished.has(p.id));
+    choices = shuffle(available.slice()).slice(0, n);
+    for (const f of FILLERS) if (choices.length < n) choices.push(f);
+  }
+
   function openLevelUp() {
-    const available = POWERS.filter((p) => lvl(p.id) < p.max);
-    choices = shuffle(available.slice()).slice(0, 3);
-    for (const f of FILLERS) if (choices.length < 3) choices.push(f);
+    rollChoices();
     state = 'levelup';
+    banishMode = false;
     levelupDelay = 0.5; // évite qu'un doigt encore posé valide une carte par accident
     drag = null;
+  }
+
+  function rerollChoices() {
+    if (rerollsLeft <= 0) return;
+    rerollsLeft -= 1;
+    rerollsUsed += 1;
+    banishMode = false;
+    rollChoices();
+    levelupDelay = 0.25;
+  }
+
+  function banishChoice(i) {
+    const c = choices[i];
+    if (!c || !POWER_BY_ID[c.id] || banishesLeft <= 0) return;
+    banished.add(c.id);
+    banishesLeft -= 1;
+    banishMode = false;
+    const pool = POWERS.filter((p) => lvl(p.id) < p.max && !banished.has(p.id) && !choices.includes(p));
+    if (pool.length) choices[i] = pool[Math.floor(Math.random() * pool.length)];
+    else {
+      const f = FILLERS.find((x) => !choices.includes(x));
+      if (f) choices[i] = f; else choices.splice(i, 1);
+    }
+    levelupDelay = 0.25;
   }
 
   function pickChoice(i) {
     const c = choices[i];
     if (!c) return;
-    runPicks.push({ level: player.level - pendingLevelUps + 1, t: Math.round(runTime), offered: choices.map((x) => x.id), picked: c.id });
+    const level = startPicks > 0 ? 0 : player.level - pendingLevelUps + 1; // 0 = arsenal de départ
+    runPicks.push({ level, t: Math.round(runTime), offered: choices.map((x) => x.id), picked: c.id });
+    if (startPicks > 0) startPicks -= 1;
     if (c.id === 'repair') {
       player.hp = Math.min(player.maxHp, player.hp + 1);
     } else if (c.id === 'bonus') {
@@ -344,10 +412,17 @@
   }
 
   function cardRect(i) {
-    const w = W - 40;
-    const h = 96;
-    const top = H * 0.3;
-    return { x: 20, y: top + i * (h + 14), w, h };
+    const n = Math.max(3, choices.length);
+    const top = Math.max(150, H * 0.27);
+    const bottom = H - 130; // place pour les boutons Relancer / Bannir
+    const h = Math.min(96, (bottom - top) / n - 12);
+    return { x: 20, y: top + i * (h + 12), w: W - 40, h };
+  }
+
+  function levelupButtons() {
+    const y = H - 104;
+    const w = (W - 52) / 2;
+    return { reroll: { x: 20, y, w, h: 46 }, banish: { x: 32 + w, y, w, h: 46 } };
   }
 
   // ---------------------------------------------------------------------------
@@ -395,29 +470,40 @@
   // ---------------------------------------------------------------------------
   // État du jeu
   // ---------------------------------------------------------------------------
-  let state = 'title'; // title | playing | levelup | paused | gameover
+  let state = 'title'; // title | hangar | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [];
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
+  let runCredits = 0, creditMult = 1, startPicks = 0;
+  let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set();
+  let hangarTab = 'ship', hangarFlash = null, toast = null;
   let lastRun = null;
   let best = store.get('best', 0);
 
   function newRun() {
     player = {
       x: W / 2, y: H - 110, r: 11,
-      hp: 3, inv: 0,
+      hp: 1, inv: 0,
       fireCd: 0, bulletSpeed: 560,
       level: 1, xp: 0, xpNext: xpFor(1),
       powers: {},
       missileCd: 1, orbAngle: 0,
       shield: false, shieldCd: 0,
+      xpMult: 1 + 0.1 * metaLvl('training'),
     };
     applyPowers();
+    player.hp = player.maxHp;
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = [];
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
+    runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
+    rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
+    banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
+    startPicks = metaLvl('arsenal');
+    pendingLevelUps = startPicks; // l'arsenal de départ s'ouvre dès la première image
+    drag = null;
     startWave(1);
     state = 'playing';
   }
@@ -426,10 +512,15 @@
     state = 'gameover';
     gameoverDelay = 0.9;
     if (score > best) { best = score; store.set('best', best); }
+    const earned = Math.round(runCredits * creditMult);
+    save.credits += earned;
+    save.earned += earned;
+    writeSave();
     lastRun = {
       date: new Date().toISOString(), version: VERSION,
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
       build: { ...player.powers }, picks: runPicks,
+      credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
     };
     const runs = store.get('runs', []);
     runs.push(lastRun);
@@ -460,11 +551,31 @@
     return { x: (ev.clientX - rect.left) / rect.width * W, y: (ev.clientY - rect.top) / rect.height * H };
   }
 
+  function titleButtons() {
+    const y = Math.min(H * 0.62, H - 220);
+    return { play: { x: 60, y, w: W - 120, h: 54 }, hangar: { x: 60, y: y + 68, w: W - 120, h: 48 } };
+  }
+  function gameoverButtons() {
+    return { replay: { x: 40, y: H - 150, w: W - 80, h: 52 }, hangar: { x: 40, y: H - 86, w: W - 80, h: 46 } };
+  }
+
   canvas.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     const p = toLogical(ev);
-    if (state === 'title') { newRun(); }
-    else if (state === 'gameover') { if (gameoverDelay <= 0) newRun(); return; }
+    if (state === 'title') {
+      const b = titleButtons();
+      if (inRect(p, b.play)) newRun();
+      else if (inRect(p, b.hangar)) state = 'hangar';
+      if (state !== 'playing') return;
+    }
+    else if (state === 'hangar') { hangarTap(p); return; }
+    else if (state === 'gameover') {
+      if (gameoverDelay > 0) return;
+      const b = gameoverButtons();
+      if (inRect(p, b.replay)) newRun();
+      else if (inRect(p, b.hangar)) state = 'hangar';
+      return;
+    }
     else if (state === 'paused') {
       const b = pauseButtons();
       if (inRect(p, b.resume)) { state = 'playing'; abandonArmed = false; }
@@ -475,13 +586,7 @@
       return;
     }
     else if (state === 'playing' && inRect(p, PAUSE_BTN)) { pause(); return; }
-    else if (state === 'levelup') {
-      if (levelupDelay > 0) return;
-      for (let i = 0; i < choices.length; i++) {
-        if (inRect(p, cardRect(i))) { pickChoice(i); break; }
-      }
-      return;
-    }
+    else if (state === 'levelup') { levelupTap(p); return; }
     if (state === 'playing' && player) {
       drag = { id: ev.pointerId, sx: p.x, sy: p.y, px: player.x, py: player.y };
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
@@ -500,9 +605,14 @@
 
   window.addEventListener('keydown', (ev) => {
     keys.add(ev.key.toLowerCase());
-    if (state === 'levelup' && levelupDelay <= 0 && ['1', '2', '3'].includes(ev.key)) pickChoice(Number(ev.key) - 1);
+    if (state === 'levelup' && levelupDelay <= 0) {
+      const i = Number(ev.key) - 1;
+      if (i >= 0 && i < choices.length) (banishMode ? banishChoice : pickChoice)(i);
+      if (ev.key === 'r' && metaLvl('reroll')) rerollChoices();
+      if (ev.key === 'b' && banishesLeft > 0) banishMode = !banishMode;
+    }
     if (ev.key === ' ' || ev.key === 'Enter') {
-      if (state === 'title' || (state === 'gameover' && gameoverDelay <= 0)) newRun();
+      if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0)) newRun();
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'p' || ev.key === 'Escape') {
@@ -516,6 +626,94 @@
   });
   window.addEventListener('blur', () => { if (state === 'playing') pause(); });
   window.addEventListener('resize', resize);
+
+  function levelupTap(p) {
+    if (levelupDelay > 0) return;
+    const b = levelupButtons();
+    if (metaLvl('reroll') && inRect(p, b.reroll)) { rerollChoices(); return; }
+    if (metaLvl('banish') && inRect(p, b.banish)) {
+      if (banishMode) banishMode = false;
+      else if (banishesLeft > 0) banishMode = true;
+      return;
+    }
+    for (let i = 0; i < choices.length; i++) {
+      if (!inRect(p, cardRect(i))) continue;
+      if (banishMode) banishChoice(i); else pickChoice(i);
+      break;
+    }
+  }
+
+  function hangarLayout() {
+    const items = META.filter((m) => m.tab === hangarTab);
+    const top = 158;
+    const bottom = H - 178;
+    const rh = Math.min(78, (bottom - top) / items.length);
+    const rows = items.map((m, i) => {
+      const y = top + i * rh;
+      return { item: m, y, h: rh, btn: { x: W - 104, y: y + (rh - 38) / 2, w: 88, h: 38 } };
+    });
+    return {
+      rows,
+      tabShip: { x: 16, y: 104, w: (W - 32) / 2, h: 38 },
+      tabTactic: { x: W / 2, y: 104, w: (W - 32) / 2, h: 38 },
+      exp: { x: 16, y: H - 168, w: W / 2 - 24, h: 34 },
+      imp: { x: W / 2 + 8, y: H - 168, w: W / 2 - 24, h: 34 },
+      play: { x: 40, y: H - 124, w: W - 80, h: 52 },
+      back: { x: 100, y: H - 64, w: W - 200, h: 40 },
+    };
+  }
+
+  function hangarTap(p) {
+    const L = hangarLayout();
+    if (inRect(p, L.tabShip)) hangarTab = 'ship';
+    else if (inRect(p, L.tabTactic)) hangarTab = 'tactic';
+    else if (inRect(p, L.play)) newRun();
+    else if (inRect(p, L.back)) state = 'title';
+    else if (inRect(p, L.exp)) exportSave();
+    else if (inRect(p, L.imp)) importSave();
+    else for (const r of L.rows) if (inRect(p, r.btn)) buy(r.item);
+  }
+
+  function buy(m) {
+    const n = metaLvl(m.id);
+    if (n >= m.costs.length) return;
+    const cost = m.costs[n];
+    if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; return; }
+    save.credits -= cost;
+    save.meta[m.id] = n + 1;
+    writeSave();
+    hangarFlash = { id: m.id, ok: true, t: 0.5 };
+  }
+
+  function showToast(text) { toast = { text, t: 2.5 }; }
+
+  // Sauvegarde exportée sous forme de code texte, à coller dans une note pour la mettre à l'abri.
+  function exportSave() {
+    const data = { v: 1, save, best, runs: store.get('runs', []) };
+    const code = 'NEB1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    const fallback = () => window.prompt('Copiez ce code de sauvegarde :', code);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => showToast('Sauvegarde copiée dans le presse-papiers'), fallback);
+    } else fallback();
+  }
+
+  function importSave() {
+    const code = window.prompt('Collez votre code de sauvegarde :');
+    if (!code) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^NEB1:/, '')))));
+      if (!data || !data.save) throw new Error('format');
+      if (!window.confirm(`Remplacer la sauvegarde actuelle par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
+      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {} };
+      writeSave();
+      best = data.best || 0;
+      store.set('best', best);
+      if (Array.isArray(data.runs)) store.set('runs', data.runs);
+      showToast('Sauvegarde importée');
+    } catch (e) {
+      showToast('Code de sauvegarde invalide');
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Particules et effets
@@ -653,6 +851,8 @@
     for (const r of rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 20); }
     rings = rings.filter((r) => r.life > 0);
     shake = Math.max(0, shake - 40 * dt);
+    if (toast && (toast.t -= dt) <= 0) toast = null;
+    if (hangarFlash && (hangarFlash.t -= dt) <= 0) hangarFlash = null;
 
     if (state === 'gameover') {
       gameoverDelay -= dt;
@@ -694,7 +894,15 @@
     } else if (enemies.length === 0) {
       if (nextWaveTimer <= 0) nextWaveTimer = 1.2;
       nextWaveTimer -= dt;
-      if (nextWaveTimer <= 0) { score += wave * 20; startWave(wave + 1); }
+      if (nextWaveTimer <= 0) {
+        score += wave * 20;
+        runCredits += 3 + wave;
+        if (wave % 5 === 0 && metaLvl('nanobots') && player.hp < player.maxHp) {
+          player.hp += 1;
+          showToast('Nanorobots : +1 point de vie');
+        }
+        startWave(wave + 1);
+      }
     }
 
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
@@ -863,6 +1071,31 @@
     ctx.closePath();
   }
 
+  function drawCredit(x, y, r) {
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.75, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.75, y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Affiche ◆ montant, aligné à gauche, au centre ou à droite de x.
+  function creditText(amount, x, y, size, align = 'left', color = '#ffd166') {
+    setFont(size, '800');
+    const label = String(amount);
+    const iw = size * 0.75;
+    const total = iw * 2 + 5 + ctx.measureText(label).width;
+    const x0 = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+    drawCredit(x0 + iw, y, size * 0.5);
+    text(label, x0 + iw * 2 + 5, y, size, color, 'left', '800');
+  }
+
+  function button(r, label, size, fill, color) {
+    ctx.fillStyle = fill;
+    roundRect(r.x, r.y, r.w, r.h, 12);
+    ctx.fill();
+    text(label, r.x + r.w / 2, r.y + r.h / 2, size, color, 'center', '800');
+  }
+
   function buildSummary(powers) {
     return POWERS.filter((p) => powers[p.id]).map((p) => `${p.name} ${powers[p.id]}`).join(' · ');
   }
@@ -892,40 +1125,159 @@
     ctx.fillStyle = '#7dff9b';
     ctx.fillRect(bx, by, bw * Math.min(1, player.xp / player.xpNext), 4);
     text('NIV ' + player.level, bx, by + 14, 11, 'rgba(125,255,155,0.8)', 'left', '700');
+    creditText(Math.floor(runCredits * creditMult), bx + 52, by + 14, 11);
   }
 
   function drawLevelUp() {
-    ctx.fillStyle = 'rgba(5,6,15,0.82)';
+    ctx.fillStyle = 'rgba(5,6,15,0.85)';
     ctx.fillRect(0, 0, W, H);
-    text('NIVEAU ' + (player.level - pendingLevelUps + 1), W / 2, H * 0.3 - 62, 28, '#7dff9b', 'center', '800');
-    text('Choisissez une amélioration', W / 2, H * 0.3 - 32, 13, 'rgba(255,255,255,0.65)', 'center', '500');
+    const top = cardRect(0).y;
+    const title = startPicks > 0 ? 'ARSENAL DE DÉPART' : 'NIVEAU ' + (player.level - pendingLevelUps + 1);
+    text(title, W / 2, top - 62, startPicks > 0 ? 24 : 28, startPicks > 0 ? '#ff9d3a' : '#7dff9b', 'center', '800');
+    text(banishMode ? 'Touchez le pouvoir à bannir pour cette partie' : 'Choisissez une amélioration', W / 2, top - 32, 13,
+      banishMode ? '#ff5a6e' : 'rgba(255,255,255,0.65)', 'center', '500');
     const ready = levelupDelay <= 0;
     choices.forEach((c, i) => {
       const r = cardRect(i);
       const current = POWER_BY_ID[c.id] ? lvl(c.id) : null;
-      ctx.globalAlpha = ready ? 1 : 0.5;
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      const banishable = banishMode && current !== null;
+      ctx.globalAlpha = ready ? (banishMode && !banishable ? 0.35 : 1) : 0.5;
+      ctx.fillStyle = banishable ? 'rgba(255,90,110,0.1)' : 'rgba(255,255,255,0.06)';
       roundRect(r.x, r.y, r.w, r.h, 12);
       ctx.fill();
-      ctx.strokeStyle = c.color;
+      ctx.strokeStyle = banishable ? '#ff5a6e' : c.color;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      text(c.name, r.x + 16, r.y + 24, 17, c.color, 'left', '800');
+      const ny = r.y + Math.min(24, r.h / 2);
+      text(c.name, r.x + 16, ny, 17, c.color, 'left', '800');
       let badge = '';
       if (current === 0) badge = 'NOUVEAU';
       else if (current !== null) badge = `NIV ${current} → ${current + 1}`;
-      if (badge) text(badge, r.x + r.w - 14, r.y + 24, 11, current === 0 ? '#7dff9b' : 'rgba(255,255,255,0.6)', 'right', '700');
+      if (badge) text(badge, r.x + r.w - 14, ny, 11, current === 0 ? '#7dff9b' : 'rgba(255,255,255,0.6)', 'right', '700');
       const next = current === null ? 1 : current + 1;
-      const lines = wrap(c.desc(next), r.w - 32, 13, '500');
-      lines.slice(0, 3).forEach((l, k) => text(l, r.x + 16, r.y + 50 + k * 17, 13, 'rgba(255,255,255,0.85)', 'left', '500'));
+      const maxLines = Math.max(0, Math.min(3, Math.floor((r.h - 38) / 17)));
+      wrap(c.desc(next), r.w - 32, 13, '500').slice(0, maxLines)
+        .forEach((l, k) => text(l, r.x + 16, r.y + 50 + k * 17, 13, 'rgba(255,255,255,0.85)', 'left', '500'));
       ctx.globalAlpha = 1;
     });
-    const owned = buildSummary(player.powers);
-    if (owned) {
-      const lines = wrap(owned, W - 40, 11, '500');
-      const y0 = cardRect(2).y + 96 + 26;
-      lines.forEach((l, k) => text(l, W / 2, y0 + k * 15, 11, 'rgba(255,255,255,0.45)', 'center', '500'));
+    // Boutons Relancer / Bannir (débloqués au hangar)
+    const b = levelupButtons();
+    if (metaLvl('reroll')) {
+      ctx.globalAlpha = rerollsLeft > 0 ? 1 : 0.35;
+      button(b.reroll, `RELANCER · ${rerollsLeft}`, 14, 'rgba(77,232,255,0.15)', '#4de8ff');
     }
+    if (metaLvl('banish')) {
+      ctx.globalAlpha = banishesLeft > 0 || banishMode ? 1 : 0.35;
+      if (banishMode) button(b.banish, 'ANNULER', 14, '#ff5a6e', '#05060f');
+      else button(b.banish, `BANNIR · ${banishesLeft}`, 14, 'rgba(255,90,110,0.15)', '#ff5a6e');
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTitle() {
+    drawShip(W / 2, H * 0.45, 1);
+    text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
+    text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
+    if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 62, 13, 'rgba(255,255,255,0.7)', 'center', '600');
+    const b = titleButtons();
+    button(b.play, 'JOUER', 20, '#4de8ff', '#05060f');
+    button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
+    text('HANGAR', b.hangar.x + 24, b.hangar.y + b.hangar.h / 2, 16, '#ffd166', 'left', '800');
+    creditText(save.credits, b.hangar.x + b.hangar.w - 22, b.hangar.y + b.hangar.h / 2, 15, 'right');
+    const hy = b.hangar.y + b.hangar.h + 34;
+    text('Glissez le doigt n\'importe où pour piloter', W / 2, hy, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+    text('Ramassez les cristaux verts pour monter de niveau', W / 2, hy + 18, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+    text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
+  }
+
+  function drawHangar() {
+    ctx.fillStyle = 'rgba(5,6,15,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    text('HANGAR', W / 2, 46, 26, '#ffd166', 'center', '800');
+    creditText(save.credits, W / 2, 80, 20, 'center');
+    const L = hangarLayout();
+    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
+      const active = hangarTab === tab;
+      text(label, r.x + r.w / 2, r.y + r.h / 2, 14, active ? '#ffffff' : 'rgba(255,255,255,0.4)', 'center', '800');
+      ctx.fillStyle = active ? '#ffd166' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(r.x + 8, r.y + r.h - 3, r.w - 16, active ? 3 : 1);
+    }
+    for (const row of L.rows) {
+      const m = row.item;
+      const n = metaLvl(m.id);
+      const maxed = n >= m.costs.length;
+      const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
+      if (flash) {
+        ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
+        roundRect(10, row.y + 2, W - 20, row.h - 4, 10);
+        ctx.fill();
+      }
+      const ny = row.y + Math.min(20, row.h / 2 - 6);
+      text(m.name, 22, ny, 15, m.color, 'left', '800');
+      setFont(15, '800');
+      const px = 22 + ctx.measureText(m.name).width + 10;
+      for (let k = 0; k < m.costs.length; k++) {
+        ctx.fillStyle = k < n ? m.color : 'rgba(255,255,255,0.14)';
+        ctx.fillRect(px + k * 11, ny - 4, 8, 8);
+      }
+      if (row.h >= 50) {
+        const lines = wrap(m.desc(maxed ? n : n + 1), W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
+        lines.forEach((l, k) => text(l, 22, ny + 21 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
+      }
+      const r = row.btn;
+      if (maxed) {
+        text('MAX', r.x + r.w / 2, r.y + r.h / 2, 14, 'rgba(255,255,255,0.4)', 'center', '800');
+      } else {
+        const cost = m.costs[n];
+        const ok = save.credits >= cost;
+        ctx.fillStyle = ok ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)';
+        roundRect(r.x, r.y, r.w, r.h, 10);
+        ctx.fill();
+        creditText(cost, r.x + r.w / 2, r.y + r.h / 2, 14, 'center', ok ? '#ffd166' : 'rgba(255,255,255,0.35)');
+      }
+    }
+    text('Exporter la sauvegarde', L.exp.x + L.exp.w / 2, L.exp.y + L.exp.h / 2, 12, 'rgba(255,255,255,0.5)', 'center', '600');
+    text('Importer', L.imp.x + L.imp.w / 2, L.imp.y + L.imp.h / 2, 12, 'rgba(255,255,255,0.5)', 'center', '600');
+    button(L.play, 'JOUER', 20, '#4de8ff', '#05060f');
+    text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+  }
+
+  function drawGameover() {
+    ctx.fillStyle = 'rgba(5,6,15,0.82)';
+    ctx.fillRect(0, 0, W, H);
+    const y0 = Math.max(60, H * 0.12);
+    text(lastRun.cause === 'Abandon' ? 'ABANDON' : 'DÉTRUIT', W / 2, y0, 34, '#ff5a6e', 'center', '800');
+    text(String(lastRun.score), W / 2, y0 + 56, 44, '#ffffff', 'center', '800');
+    if (lastRun.score >= best && lastRun.score > 0) text('Nouveau record !', W / 2, y0 + 92, 14, '#4de8ff', 'center', '700');
+    setFont(18, '800');
+    creditText('+' + lastRun.credits, W / 2, y0 + 124, 18, 'center');
+    const lines = [
+      ['Vague atteinte', String(lastRun.wave)],
+      ['Niveau', String(lastRun.level)],
+      ['Ennemis détruits', String(lastRun.kills)],
+      ['Durée', formatTime(lastRun.duration)],
+      ['Abattu par', lastRun.cause],
+      ['Meilleur score', String(best)],
+    ];
+    lines.forEach(([k, v], i) => {
+      const y = y0 + 164 + i * 24;
+      text(k, W / 2 - 115, y, 14, 'rgba(255,255,255,0.6)', 'left', '500');
+      text(v, W / 2 + 115, y, 14, '#ffffff', 'right', '700');
+    });
+    const owned = buildSummary(lastRun.build);
+    const yb = y0 + 164 + lines.length * 24 + 12;
+    const bl = owned ? wrap(owned, W - 50, 12, '600') : [];
+    if (owned && yb + 20 + bl.length * 17 < H - 160) {
+      text('BUILD', W / 2, yb, 11, 'rgba(255,255,255,0.45)', 'center', '700');
+      bl.forEach((l, k) => text(l, W / 2, yb + 20 + k * 17, 12, '#9ff3ff', 'center', '600'));
+    }
+    const b = gameoverButtons();
+    ctx.globalAlpha = gameoverDelay > 0 ? 0.3 : 1;
+    button(b.replay, 'REJOUER', 18, '#4de8ff', '#05060f');
+    button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
+    text('HANGAR', b.hangar.x + 24, b.hangar.y + b.hangar.h / 2, 16, '#ffd166', 'left', '800');
+    creditText(save.credits, b.hangar.x + b.hangar.w - 22, b.hangar.y + b.hangar.h / 2, 15, 'right');
+    ctx.globalAlpha = 1;
   }
 
   function drawPause() {
@@ -973,7 +1325,8 @@
       ctx.fillRect(s.x * W, s.y * H, s.size, s.size * (1 + s.layer));
     }
 
-    if (state !== 'title') {
+    const inRun = player && state !== 'title' && state !== 'hangar';
+    if (inRun) {
       // Cristaux d'expérience
       ctx.fillStyle = '#7dff9b';
       for (const g of gems) {
@@ -1030,63 +1383,28 @@
     ctx.globalAlpha = 1;
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    if (state === 'title') {
-      drawShip(W / 2, H * 0.55, 1);
-      text('NÉBULEUSE', W / 2, H * 0.32, 38, '#4de8ff', 'center', '800');
-      text('space shooter roguelite', W / 2, H * 0.32 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
-      if (Math.floor(performance.now() / 600) % 2 === 0) text('Touchez pour jouer', W / 2, H * 0.72, 16, '#ffffff', 'center', '600');
-      text('Glissez le doigt n\'importe où pour piloter', W / 2, H * 0.72 + 30, 11, 'rgba(255,255,255,0.45)', 'center', '500');
-      text('Ramassez les cristaux verts pour monter de niveau', W / 2, H * 0.72 + 48, 11, 'rgba(255,255,255,0.45)', 'center', '500');
-      if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.87, 13, 'rgba(255,255,255,0.7)', 'center', '600');
-      text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
-      return;
+    if (state === 'title') drawTitle();
+    else if (state === 'hangar') drawHangar();
+    else {
+      drawHUD();
+      if (state === 'playing' && waveBanner > 0) {
+        ctx.globalAlpha = Math.min(1, waveBanner);
+        text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
+        ctx.globalAlpha = 1;
+      }
+      if (state === 'levelup') drawLevelUp();
+      if (state === 'paused') drawPause();
+      if (state === 'gameover' && lastRun) drawGameover();
     }
 
-    drawHUD();
-
-    if (state === 'playing' && waveBanner > 0) {
-      ctx.globalAlpha = Math.min(1, waveBanner);
-      text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
+    if (toast) {
+      ctx.globalAlpha = Math.min(1, toast.t * 2);
+      const tw = Math.min(W - 40, wrap(toast.text, W - 60, 13, '600').length > 1 ? W - 40 : (setFont(13, '600'), ctx.measureText(toast.text).width + 32));
+      ctx.fillStyle = 'rgba(20,24,40,0.95)';
+      roundRect(W / 2 - tw / 2, 8, tw, 36, 10);
+      ctx.fill();
+      text(toast.text, W / 2, 26, 13, '#ffffff', 'center', '600');
       ctx.globalAlpha = 1;
-    }
-
-    if (state === 'levelup') drawLevelUp();
-
-    if (state === 'paused') {
-      drawPause();
-    }
-
-    if (state === 'gameover' && lastRun) {
-      ctx.fillStyle = 'rgba(5,6,15,0.78)';
-      ctx.fillRect(0, 0, W, H);
-      const y0 = H * 0.2;
-      text('DÉTRUIT', W / 2, y0, 34, '#ff5a6e', 'center', '800');
-      text(String(lastRun.score), W / 2, y0 + 58, 44, '#ffffff', 'center', '800');
-      if (lastRun.score >= best && lastRun.score > 0) text('Nouveau record !', W / 2, y0 + 94, 14, '#4de8ff', 'center', '700');
-      const lines = [
-        ['Vague atteinte', String(lastRun.wave)],
-        ['Niveau', String(lastRun.level)],
-        ['Ennemis détruits', String(lastRun.kills)],
-        ['Durée', formatTime(lastRun.duration)],
-        ['Abattu par', lastRun.cause],
-        ['Meilleur score', String(best)],
-      ];
-      lines.forEach(([k, v], i) => {
-        const y = y0 + 132 + i * 26;
-        text(k, W / 2 - 115, y, 14, 'rgba(255,255,255,0.6)', 'left', '500');
-        text(v, W / 2 + 115, y, 14, '#ffffff', 'right', '700');
-      });
-      const owned = buildSummary(lastRun.build);
-      let yb = y0 + 132 + lines.length * 26 + 14;
-      if (owned) {
-        text('BUILD', W / 2, yb, 11, 'rgba(255,255,255,0.45)', 'center', '700');
-        const bl = wrap(owned, W - 50, 12, '600');
-        bl.forEach((l, k) => text(l, W / 2, yb + 20 + k * 17, 12, '#9ff3ff', 'center', '600'));
-        yb += 20 + bl.length * 17;
-      }
-      if (gameoverDelay <= 0 && Math.floor(performance.now() / 600) % 2 === 0) {
-        text('Touchez pour rejouer', W / 2, Math.min(H - 40, yb + 40), 16, '#ffffff', 'center', '600');
-      }
     }
   }
 
@@ -1132,6 +1450,8 @@
       grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shield = true; } },
       wave(n) { if (player) { enemies = []; startWave(n); } },
       state: () => state,
+      credits(n) { save.credits += n; writeSave(); },
+      reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
     },
   };
 })();

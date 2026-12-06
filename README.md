@@ -14,12 +14,16 @@ https://edouardkolf.github.io/Game-Edouard/
 
 - [x] **v0.1 Mouvement et combat** : vaisseau, tir automatique, 3 ennemis (Drone, Kamikaze, Tourelle), vagues de difficulté croissante, mort, meilleur score.
 - [x] **v0.2 Pouvoirs en partie** : cristaux d'XP à ramasser, montée de niveau, choix 1 parmi 3 parmi 11 pouvoirs (Tir multiple, Cadence, Puissance, Perforation, Ricochet, Incendiaire, Missiles, Drones orbitaux, Bouclier, Coque renforcée, Aimant).
-- [ ] **v0.3 Hangar** : monnaie gagnée en fin de partie, améliorations permanentes, export/import de la sauvegarde.
+- [x] **v0.3 Hangar** : départ à 1 PV ; crédits gagnés en partie (ennemis abattus, vagues terminées) et conservés à la mort ; 10 améliorations permanentes en deux onglets :
+  - *Vaisseau* : Blindage (PV de départ), Canons (dégâts), Collecteur (rayon de collecte), Nanorobots (+1 PV toutes les 5 vagues) ;
+  - *Tactique* : Relance des cartes, Bannissement d'un pouvoir, Quatrième carte, Arsenal de départ (pouvoir au choix en début de partie), Entraînement (XP), Prospection (crédits).
+  - Export / import de la sauvegarde sous forme de code texte (à garder dans une note).
+- [ ] **Boss** : une étape toutes les 5 vagues, en alternant mini-boss et boss ; boss final en vague 50. Chaque boss conçu un par un.
 - [ ] **v0.4 Ressenti** : sons, boss, polish.
 
 ## Données
 
-Chaque partie est enregistrée localement (`localStorage`, 200 dernières) : score, vague, niveau, durée, ennemis détruits, cause de la mort, build final et, pour chaque montée de niveau, les 3 pouvoirs proposés et celui choisi.
+Chaque partie est enregistrée localement (`localStorage`, 200 dernières) : score, vague, niveau, durée, ennemis détruits, cause de la mort, build final, crédits gagnés, améliorations du hangar, pouvoirs bannis, relances utilisées et, pour chaque montée de niveau, les 3 pouvoirs proposés et celui choisi.
 
 Dans la console du navigateur : `nebuleuse.runs()` pour le journal, `nebuleuse.stats()` pour le taux de choix de chaque pouvoir (choisi / proposé).
 
