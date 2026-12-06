@@ -1,5 +1,5 @@
 'use strict';
-// Nébuleuse — v1.3.3 : Brûlure et Fissure visibles sur les ennemis (flammes, fêlures vertes) ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.3 : flammes sur les ennemis en feu, barre de Fissure sous la vie ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
   const VERSION = 'v1.3.3';
   const canvas = document.getElementById('game');
@@ -3625,6 +3625,7 @@
       fx.fillStyle = '#ffffff';
       fx.fillRect(Math.round(ox + 7 + Math.cos(a) * 7), Math.round(oy + 7 + Math.sin(a) * 7), 1, 1);
     }
+    e.barAt = [ox, oy - 3, 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d;
       fx.fillRect(ox, oy - 3, 15, 1);
@@ -3937,6 +3938,7 @@
     const charging = e.charge > 0, ex = x - side * 3;
     if (charging) { pxEllipse(ex, y, 1.5, 1.5, '#ffffff'); P1(ex, y, NP.k); }
     else { P1(ex - 1, y, NP.V); P1(ex, y + 1, NP.V); P1(ex + 1, y, NP.V); }
+    e.barAt = [Math.round(x - 7), Math.round(y - 10), 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 7), Math.round(y - 10), 15, 1);
       fx.fillStyle = '#e8dcff'; fx.fillRect(Math.round(x - 7), Math.round(y - 10), Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1);
@@ -4151,6 +4153,7 @@
     const charging = e.charge > 0;
     const r = charging ? 1 + Math.min(2, (0.4 - e.charge) * 5) : 1;
     pxEllipse(x, y + 1, r, r, charging ? '#ffffff' : gold);
+    e.barAt = [Math.round(x - 7), Math.round(y - 9), 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 7), Math.round(y - 9), 15, 1);
       fx.fillStyle = e.def.color; fx.fillRect(Math.round(x - 7), Math.round(y - 9), Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1);
@@ -4158,37 +4161,15 @@
   }
 
   // ----- Effets d'état lisibles sur l'ennemi (v1.3.3) -----
-  // Fissure (Laser) : l'arbre de fêlures est tiré une fois par ennemi ; chaque cumul en dévoile une de plus.
-  function crackTree(e) {
-    if (e.crk) return e.crk;
-    const R = Math.max(5, e.r / 2) * 0.8, segs = [], a0 = rand(0, Math.PI * 2);
-    for (let i = 0; i < 20; i++) {
-      let x1 = 0, y1 = 0, a, len;
-      if (i < 3) { a = a0 + i * Math.PI * 2 / 3 + rand(-0.4, 0.4); len = R * 0.55; } // trois fêlures partent du cœur
-      else { // puis elles se ramifient, depuis une fêlure qui n'a pas encore atteint le bord
-        const open = segs.filter((s) => Math.hypot(s[2], s[3]) < R * 0.9);
-        const p = (open.length ? open : segs)[Math.floor(rand(0, open.length || segs.length))];
-        x1 = p[2]; y1 = p[3];
-        a = p[4] + (Math.random() < 0.5 ? -1 : 1) * rand(0.35, 0.9);
-        len = R * rand(0.3, 0.45);
-      }
-      let x2 = x1 + Math.cos(a) * len, y2 = y1 + Math.sin(a) * len;
-      const d = Math.hypot(x2, y2);
-      if (d > R) { x2 *= R / d; y2 *= R / d; }
-      segs.push([x1, y1, x2, y2, a]);
-    }
-    return (e.crk = segs);
-  }
-  // Une fêlure verte par cumul ; blanches qui pulsent au maximum ; clignotent dans la dernière 0,8 s avant de s'effacer.
-  function drawCracks(e) {
+  // Fissure (Laser) : une barre verte sous la barre de vie, 1 pixel au premier cumul, pleine au maximum
+  // (10 cumuls, 20 avec Focalisation) ; blanche qui pulse au maximum ; clignote dans la dernière 0,8 s avant de s'effacer.
+  function fisBar(e, x, y, w) {
     const t = performance.now() / 1000;
     if (e.fisT < 0.8 && Math.sin(t * 18) < 0) return; // ~3 Hz, sur une petite surface (photosensibilité)
-    const cap = has('focal') ? 20 : 10, segs = crackTree(e), cx = e.x / 2, cy = e.y / 2;
-    const col = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
-    for (let i = 0; i < Math.min(e.fis, 20); i++) {
-      const s = segs[i];
-      pxLine(cx + s[0], cy + s[1], cx + s[2], cy + s[3], col);
-    }
+    const cap = has('focal') ? 20 : 10;
+    fx.fillStyle = NP.e; fx.fillRect(x, y, w, 1);
+    fx.fillStyle = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
+    fx.fillRect(x, y, Math.max(1, Math.round(w * Math.min(1, e.fis / cap))), 1);
   }
   // Brûlure (Plasma) : des flammes qui lèchent le haut de l'ennemi, cœur jaune, bout rouge.
   function drawFlames(e) {
@@ -4208,8 +4189,15 @@
   }
   function drawStatus(e) {
     if (e.dead || e.type === 'mine') return;
-    if (e.fis > 0) drawCracks(e);
     if (e.burn > 0) drawFlames(e);
+    if (e.fis > 0 && !e.boss) { // celle des boss est sous leur barre de vie, en haut de l'écran (drawHUDPixels)
+      let b = e.barAt; // position de la barre de vie, notée par le dessin de l'ennemi
+      if (!b) { // ennemi sans barre de vie : juste au-dessus du sprite
+        const R = Math.max(4, e.r / 2), w = clamp(Math.round(R * 1.6), 7, 15);
+        b = [Math.round(e.x / 2 - w / 2), Math.round(e.y / 2 - R - 4), w];
+      }
+      fisBar(e, b[0], b[1] + 2, b[2]);
+    }
   }
 
   function drawEnemy(e) {
@@ -4230,6 +4218,7 @@
 
   // ----- Monde 2 -----
   function hpBar(ox, oy, w, e, col) {
+    e.barAt = [ox, oy - 3, w];
     if (e.hp >= e.maxHp) return;
     fx.fillStyle = NP.d; fx.fillRect(ox, oy - 3, w, 1);
     fx.fillStyle = col; fx.fillRect(ox, oy - 3, Math.max(0, Math.round(w * e.hp / e.maxHp)), 1);
@@ -4646,6 +4635,7 @@
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
+      if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
   }
 
