@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.8.1 : boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.9';
+  const VERSION = 'v1.0';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
