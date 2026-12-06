@@ -19,7 +19,7 @@ https://edouardkolf.github.io/Game-Edouard/
   - *Tactique* : Relance des cartes, Bannissement d'un pouvoir, Quatrième carte, Arsenal de départ (pouvoir au choix en début de partie), Entraînement (XP), Prospection (crédits).
   - Export / import de la sauvegarde sous forme de code texte (à garder dans une note).
 - [ ] **Boss** : une étape toutes les 5 vagues, en alternant mini-boss et boss ; boss final en vague 50. Chaque boss conçu un par un.
-- [ ] **v0.4 Ressenti** : sons, boss, polish.
+- [x] **v0.4 Ressenti** : effets sonores et musique synthétisés (aucun fichier audio), vibrations Android, micro-pause et écran rouge à l'impact, traînée du réacteur, flash du canon, recul des ennemis, gains de crédits flottants ; une nébuleuse de couleur différente par monde (5 vagues), avec « MONDE N » dans le HUD et en bannière ; interrupteurs Effets / Musique / Vibrations sur l'écran titre et dans la pause.
 
 ## Données
 

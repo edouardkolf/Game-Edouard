@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.3 : hangar (améliorations permanentes achetées avec les crédits), départ à 1 PV.
+// Nébuleuse — v0.4 : ressenti (sons, musique, vibrations, effets visuels, nébuleuse par monde).
 (() => {
-  const VERSION = 'v0.3.1';
+  const VERSION = 'v0.4';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -26,6 +26,7 @@
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     scale = canvas.width / W;
+    if (typeof nebula !== 'undefined' && nebula.world) { nebula.prev = null; nebula.cur = makeNebula(nebula.world); }
     if (player) {
       player.x = clamp(player.x, player.r, W - player.r);
       player.y = clamp(player.y, player.r + 50, H - player.r - 10);
@@ -69,6 +70,166 @@
       try { localStorage.setItem('nebuleuse.' + key, JSON.stringify(value)); } catch (e) { /* stockage plein ou bloqué */ }
     },
   };
+
+  // ---------------------------------------------------------------------------
+  // Réglages (son, musique, vibrations)
+  // ---------------------------------------------------------------------------
+  const settings = Object.assign({ sfx: true, music: true, vibration: true }, store.get('settings', {}));
+  const writeSettings = () => store.set('settings', settings);
+
+  function vibrate(pattern) {
+    if (settings.vibration && navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) { /* ignore */ } }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Audio : tous les sons sont synthétisés (aucun fichier à charger)
+  // ---------------------------------------------------------------------------
+  const audio = { ctx: null, sfx: null, music: null, noise: null, last: {} };
+
+  function initAudio() {
+    if (!audio.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        audio.ctx = new AC();
+        const master = audio.ctx.createGain();
+        master.gain.value = 0.6;
+        master.connect(audio.ctx.destination);
+        audio.sfx = audio.ctx.createGain();
+        audio.sfx.gain.value = settings.sfx ? 1 : 0;
+        audio.sfx.connect(master);
+        audio.music = audio.ctx.createGain();
+        audio.music.gain.value = settings.music ? 0.5 : 0;
+        audio.music.connect(master);
+        const len = audio.ctx.sampleRate;
+        audio.noise = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+        const data = audio.noise.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      } catch (e) { audio.ctx = null; return; }
+    }
+    if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+  }
+
+  function applyAudioSettings() {
+    if (!audio.ctx) return;
+    const t = audio.ctx.currentTime;
+    audio.sfx.gain.setTargetAtTime(settings.sfx ? 1 : 0, t, 0.05);
+    audio.music.gain.setTargetAtTime(settings.music ? musicLevel() : 0, t, 0.3);
+  }
+
+  // Limite la fréquence d'un même son (le tir est continu, il ne doit pas saturer).
+  function allow(name, gap) {
+    if (!audio.ctx || !settings.sfx) return false;
+    const now = audio.ctx.currentTime;
+    if (audio.last[name] && now - audio.last[name] < gap) return false;
+    audio.last[name] = now;
+    return true;
+  }
+
+  function tone(o, out = audio.sfx) {
+    const c = audio.ctx;
+    const t = o.at ?? c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = o.type || 'square';
+    osc.frequency.setValueAtTime(o.freq, t);
+    if (o.freqEnd) osc.frequency.exponentialRampToValueAtTime(o.freqEnd, t + o.dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(t);
+    osc.stop(t + o.dur + 0.02);
+  }
+
+  function noise(o, out = audio.sfx) {
+    const c = audio.ctx;
+    const t = o.at ?? c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = audio.noise;
+    const f = c.createBiquadFilter();
+    f.type = o.filter || 'lowpass';
+    f.frequency.setValueAtTime(o.from, t);
+    f.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(o.vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    src.connect(f); f.connect(g); g.connect(out);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + o.dur + 0.02);
+  }
+
+  function arpeggio(freqs, step, type, vol) {
+    const t = audio.ctx.currentTime;
+    freqs.forEach((f, i) => tone({ freq: f, dur: step * 2.5, type, vol, at: t + i * step }));
+  }
+
+  let gemCombo = 0, gemComboT = 0;
+  const SFX = {
+    shoot: () => allow('shoot', 0.09) && tone({ freq: 1400, freqEnd: 700, dur: 0.04, type: 'square', vol: 0.012 }),
+    hit: () => allow('hit', 0.04) && tone({ freq: 320, freqEnd: 200, dur: 0.04, type: 'square', vol: 0.03 }),
+    explode: () => allow('explode', 0.03) && noise({ from: 2400, to: 200, dur: 0.22, vol: 0.22 }),
+    bigExplode: () => {
+      if (!allow('big', 0.05)) return;
+      noise({ from: 1600, to: 80, dur: 0.6, vol: 0.4 });
+      tone({ freq: 140, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.35 });
+    },
+    blast: () => allow('blast', 0.06) && noise({ from: 900, to: 120, dur: 0.35, vol: 0.25 }),
+    missile: () => allow('missile', 0.12) && noise({ from: 600, to: 3000, dur: 0.18, vol: 0.06, filter: 'bandpass' }),
+    playerHit: () => {
+      if (!allow('phit', 0.1)) return;
+      noise({ from: 3000, to: 100, dur: 0.4, vol: 0.45 });
+      tone({ freq: 220, freqEnd: 55, dur: 0.35, type: 'sawtooth', vol: 0.25 });
+    },
+    shield: () => allow('shield', 0.1) && tone({ freq: 1600, freqEnd: 260, dur: 0.3, type: 'triangle', vol: 0.3 }),
+    gem: () => {
+      if (!allow('gem', 0.03)) return;
+      gemCombo = gemComboT > 0 ? Math.min(gemCombo + 1, 12) : 0;
+      gemComboT = 0.6;
+      const f = 880 * 2 ** (gemCombo / 12);
+      tone({ freq: f, freqEnd: f * 1.5, dur: 0.07, type: 'sine', vol: 0.09 });
+    },
+    levelUp: () => allow('lvl', 0.2) && arpeggio([523, 659, 784, 1047], 0.06, 'triangle', 0.18),
+    pick: () => allow('pick', 0.1) && arpeggio([784, 1175], 0.05, 'square', 0.06),
+    click: () => allow('click', 0.05) && tone({ freq: 1200, dur: 0.03, type: 'square', vol: 0.04 }),
+    buy: () => allow('buy', 0.1) && arpeggio([660, 880, 1320], 0.05, 'square', 0.07),
+    deny: () => allow('deny', 0.15) && tone({ freq: 140, freqEnd: 110, dur: 0.18, type: 'sawtooth', vol: 0.12 }),
+    wave: () => allow('wave', 0.5) && arpeggio([392, 523], 0.09, 'triangle', 0.12),
+    world: () => allow('world', 0.5) && arpeggio([262, 330, 392, 523, 659], 0.09, 'triangle', 0.16),
+    gameover: () => allow('over', 1) && arpeggio([392, 311, 262, 196], 0.14, 'sawtooth', 0.12),
+  };
+  // N'appelle un son que si l'audio est prêt (premier toucher déjà fait).
+  const sfx = (name) => { if (audio.ctx && settings.sfx) SFX[name](); };
+
+  // Musique : arpège en la mineur (la – fa – do – sol), plus présente pendant une partie.
+  const music = { next: 0, step: 0 };
+  const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+  const ARP = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 0, 2, 1, 3];
+  const midi = (n) => 440 * 2 ** ((n - 69) / 12);
+  function musicLevel() { return state === 'playing' || state === 'levelup' ? 0.5 : 0.3; }
+
+  function scheduleMusic() {
+    if (!audio.ctx || !settings.music || audio.ctx.state !== 'running') return;
+    const c = audio.ctx;
+    const eighth = 60 / 100 / 2;
+    if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
+    const inRun = state === 'playing' || state === 'levelup' || state === 'paused';
+    while (music.next < c.currentTime + 0.3) {
+      const t = music.next;
+      const chord = CHORDS[Math.floor(music.step / 16) % 4];
+      const i = music.step % 16;
+      const idx = ARP[i];
+      const n = idx === 3 ? chord[0] + 12 : chord[idx];
+      tone({ freq: midi(n + 12), dur: eighth * 0.9, type: 'triangle', vol: 0.05, at: t }, audio.music);
+      if (i % 8 === 0) tone({ freq: midi(chord[0] - 12), dur: eighth * 7.5, type: 'sine', vol: 0.12, attack: 0.05, at: t }, audio.music);
+      if (inRun && i % 2 === 1) noise({ from: 9000, to: 5000, dur: 0.04, vol: 0.025, filter: 'highpass', at: t }, audio.music);
+      if (inRun && i % 4 === 0) tone({ freq: 110, freqEnd: 45, dur: 0.12, type: 'sine', vol: 0.18, at: t }, audio.music);
+      music.next += eighth;
+      music.step += 1;
+    }
+  }
+  setInterval(scheduleMusic, 80);
 
   // ---------------------------------------------------------------------------
   // Pouvoirs : chacun a un niveau max ; desc(n) décrit le niveau n qu'on s'apprête à prendre.
@@ -272,6 +433,7 @@
     if (e.dead) return;
     e.hp -= dmg;
     e.flash = 0.08;
+    if (e.hp > 0) sfx('hit');
     if (canBurn && player.burnLvl > 0) {
       e.burn = 2;
       e.burnDps = 0.9 * player.burnLvl * player.dmgMult;
@@ -285,6 +447,8 @@
     kills += 1;
     score += e.def.score;
     runCredits += e.def.credits;
+    sfx(e.type === 'gunner' ? 'bigExplode' : 'explode');
+    if (e.type === 'gunner') floats.push({ x: e.x, y: e.y, text: '+' + e.def.credits, color: '#ffd166', life: 0.9 });
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
     dropXp(e);
@@ -294,6 +458,7 @@
   // Explosion de zone (Incendiaire niv. 3) : peut déclencher des réactions en chaîne.
   function blast(x, y, radius, dmg) {
     rings.push({ x, y, r: 6, max: radius, life: 0.3 });
+    sfx('blast');
     explode(x, y, '#ff8c42', 12, 200);
     for (const e of enemies) {
       if (e.dead) continue;
@@ -331,6 +496,7 @@
       g.y += g.vy * dt;
       if (d < player.r + 8) {
         g.dead = true;
+        sfx('gem');
         gainXp(g.value);
       }
       if (g.y > H + 10) g.dead = true;
@@ -360,6 +526,9 @@
 
   function openLevelUp() {
     rollChoices();
+    sfx('levelUp');
+    vibrate(20);
+    rings.push({ x: player.x, y: player.y, r: 10, max: 70, life: 0.3, color: '#7dff9b' });
     state = 'levelup';
     banishMode = false;
     levelupDelay = 0.5; // évite qu'un doigt encore posé valide une carte par accident
@@ -370,6 +539,7 @@
     if (rerollsLeft <= 0) return;
     rerollsLeft -= 1;
     rerollsUsed += 1;
+    sfx('click');
     banishMode = false;
     rollChoices();
     levelupDelay = 0.25;
@@ -380,6 +550,7 @@
     if (!c || !POWER_BY_ID[c.id] || banishesLeft <= 0) return;
     banished.add(c.id);
     banishesLeft -= 1;
+    sfx('deny');
     banishMode = false;
     const pool = POWERS.filter((p) => lvl(p.id) < p.max && !banished.has(p.id) && !choices.includes(p));
     if (pool.length) choices[i] = pool[Math.floor(Math.random() * pool.length)];
@@ -396,6 +567,7 @@
     const level = startPicks > 0 ? 0 : player.level - pendingLevelUps + 1; // 0 = arsenal de départ
     runPicks.push({ level, t: Math.round(runTime), offered: choices.map((x) => x.id), picked: c.id });
     if (startPicks > 0) startPicks -= 1;
+    sfx('pick');
     if (c.id === 'repair') {
       player.hp = Math.min(player.maxHp, player.hp + 1);
     } else if (c.id === 'bonus') {
@@ -466,6 +638,8 @@
     spawnQueue = buildWave(n);
     spawnTimer = 0.4;
     waveBanner = 2.0;
+    const w = worldOf(n);
+    if (w !== nebula.world) { setWorld(w); sfx('world'); } else sfx('wave');
   }
 
   // ---------------------------------------------------------------------------
@@ -480,6 +654,7 @@
   let runCredits = 0, creditMult = 1, startPicks = 0;
   let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set();
   let hangarTab = 'ship', hangarFlash = null, toast = null;
+  let freeze = 0, damageFlash = 0, floats = [];
   let lastRun = null;
   let best = store.get('best', 0);
 
@@ -500,6 +675,7 @@
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
+    floats = []; freeze = 0; damageFlash = 0;
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
     startPicks = metaLvl('arsenal');
@@ -528,6 +704,7 @@
     store.set('runs', runs.slice(-200)); // journal local des parties, pour analyse plus tard
     explode(player.x, player.y, '#4de8ff', 40, 260);
     shake = 14;
+    if (cause !== 'Abandon') { sfx('gameover'); vibrate([120, 60, 250]); }
   }
 
   // ---------------------------------------------------------------------------
@@ -560,33 +737,57 @@
     return { replay: { x: 40, y: H - 150, w: W - 80, h: 52 }, hangar: { x: 40, y: H - 86, w: W - 80, h: 46 } };
   }
 
+  // Trois interrupteurs : effets sonores, musique, vibrations.
+  const SETTINGS = [['sfx', 'Effets'], ['music', 'Musique'], ['vibration', 'Vibrations']];
+  function settingsRects(y) {
+    const w = (W - 48) / 3;
+    return SETTINGS.map(([key, label], i) => ({ key, label, x: 16 + i * (w + 8), y, w, h: 38 }));
+  }
+  function settingsTap(p, y) {
+    for (const r of settingsRects(y)) {
+      if (!inRect(p, r)) continue;
+      settings[r.key] = !settings[r.key];
+      writeSettings();
+      applyAudioSettings();
+      if (r.key === 'vibration' && settings.vibration) vibrate(40);
+      sfx('click');
+      return true;
+    }
+    return false;
+  }
+  const titleSettingsY = () => H - 64;
+  const pauseSettingsY = () => pauseButtons().resume.y - 54;
+
   canvas.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
+    initAudio();
     const p = toLogical(ev);
     if (state === 'title') {
       const b = titleButtons();
-      if (inRect(p, b.play)) newRun();
-      else if (inRect(p, b.hangar)) state = 'hangar';
+      if (settingsTap(p, titleSettingsY())) return;
+      if (inRect(p, b.play)) { sfx('click'); newRun(); }
+      else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
       if (state !== 'playing') return;
     }
     else if (state === 'hangar') { hangarTap(p); return; }
     else if (state === 'gameover') {
       if (gameoverDelay > 0) return;
       const b = gameoverButtons();
-      if (inRect(p, b.replay)) newRun();
-      else if (inRect(p, b.hangar)) state = 'hangar';
+      if (inRect(p, b.replay)) { sfx('click'); newRun(); }
+      else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
       return;
     }
     else if (state === 'paused') {
       const b = pauseButtons();
-      if (inRect(p, b.resume)) { state = 'playing'; abandonArmed = false; }
+      if (settingsTap(p, pauseSettingsY())) return;
+      if (inRect(p, b.resume)) { sfx('click'); state = 'playing'; abandonArmed = false; }
       else if (inRect(p, b.quit)) {
         if (abandonArmed) { abandonArmed = false; endRun('Abandon'); }
         else abandonArmed = true;
       }
       return;
     }
-    else if (state === 'playing' && inRect(p, PAUSE_BTN)) { pause(); return; }
+    else if (state === 'playing' && inRect(p, PAUSE_BTN)) { sfx('click'); pause(); return; }
     else if (state === 'levelup') { levelupTap(p); return; }
     if (state === 'playing' && player) {
       drag = { id: ev.pointerId, sx: p.x, sy: p.y, px: player.x, py: player.y };
@@ -601,10 +802,11 @@
     player.y = clamp(drag.py + (p.y - drag.sy) * sens, player.r + 50, H - player.r - 10);
   });
   const endDrag = (ev) => { if (drag && ev.pointerId === drag.id) drag = null; };
-  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointerup', (ev) => { initAudio(); endDrag(ev); });
   canvas.addEventListener('pointercancel', endDrag);
 
   window.addEventListener('keydown', (ev) => {
+    initAudio();
     keys.add(ev.key.toLowerCase());
     if (state === 'levelup' && levelupDelay <= 0) {
       const i = Number(ev.key) - 1;
@@ -624,6 +826,10 @@
   window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') pause();
+    if (audio.ctx) {
+      if (document.hidden) audio.ctx.suspend().catch(() => {});
+      else audio.ctx.resume().catch(() => {});
+    }
   });
   window.addEventListener('blur', () => { if (state === 'playing') pause(); });
   window.addEventListener('resize', resize);
@@ -666,10 +872,10 @@
 
   function hangarTap(p) {
     const L = hangarLayout();
-    if (inRect(p, L.tabShip)) hangarTab = 'ship';
-    else if (inRect(p, L.tabTactic)) hangarTab = 'tactic';
-    else if (inRect(p, L.play)) newRun();
-    else if (inRect(p, L.back)) state = 'title';
+    if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
+    else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
+    else if (inRect(p, L.play)) { sfx('click'); newRun(); }
+    else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
     else if (inRect(p, L.exp)) exportSave();
     else if (inRect(p, L.imp)) importSave();
     else for (const r of L.rows) if (inRect(p, r.btn)) buy(r.item);
@@ -679,7 +885,8 @@
     const n = metaLvl(m.id);
     if (n >= m.costs.length) return;
     const cost = m.costs[n];
-    if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; return; }
+    if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny'); return; }
+    sfx('buy');
     save.credits -= cost;
     save.meta[m.id] = n + 1;
     writeSave();
@@ -717,6 +924,59 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Mondes : un bloc de 5 vagues (plus tard, terminé par un boss). Chaque monde a sa nébuleuse.
+  // ---------------------------------------------------------------------------
+  const worldOf = (w) => Math.floor((w - 1) / 5) + 1;
+  const WORLD_HUES = [215, 275, 325, 25, 165, 350];
+  const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0 };
+
+  function makeNebula(world) {
+    const k = 2;
+    const c = document.createElement('canvas');
+    c.width = W * k;
+    c.height = H * k;
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    const hue = WORLD_HUES[(world - 1) % WORLD_HUES.length];
+    let seed = world * 7919;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 8; i++) {
+      const x = rnd() * W, y = rnd() * H, r = 90 + rnd() * 170;
+      const h = hue + (rnd() - 0.5) * 70;
+      const a = 0.08 + rnd() * 0.1;
+      for (const dy of [-H, 0, H]) { // recopié en haut et en bas : défilement sans couture
+        const grd = g.createRadialGradient(x, y + dy, 0, x, y + dy, r);
+        grd.addColorStop(0, `hsla(${h},85%,55%,${a})`);
+        grd.addColorStop(1, `hsla(${h},85%,55%,0)`);
+        g.fillStyle = grd;
+        g.fillRect(x - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+    return c;
+  }
+
+  function setWorld(world) {
+    if (nebula.world === world && nebula.cur) return;
+    nebula.prev = nebula.cur;
+    nebula.cur = makeNebula(world);
+    nebula.world = world;
+    nebula.fade = nebula.prev ? 1 : 0;
+  }
+
+  function drawNebula() {
+    if (!nebula.cur) setWorld(1);
+    const y = nebula.y % H;
+    const draw = (c, a) => {
+      ctx.globalAlpha = a;
+      ctx.drawImage(c, 0, y - H, W, H);
+      ctx.drawImage(c, 0, y, W, H);
+    };
+    if (nebula.prev && nebula.fade > 0) draw(nebula.prev, nebula.fade);
+    draw(nebula.cur, 1 - nebula.fade);
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------------------------------------------------------------------------
   // Particules et effets
   // ---------------------------------------------------------------------------
   function explode(x, y, color, n, speed) {
@@ -743,16 +1003,23 @@
       player.inv = 0.6;
       shake = 4;
       explode(player.x, player.y, '#5ef2c2', 18, 200);
+      sfx('shield');
+      vibrate(30);
       return;
     }
     player.hp -= 1;
     player.inv = 1.2;
     shake = 9;
     explode(player.x, player.y, '#4de8ff', 14, 180);
+    sfx('playerHit');
+    vibrate(90);
+    freeze = 0.08;      // micro-pause : on sent l'impact
+    damageFlash = 0.45; // écran rouge
     if (player.hp <= 0) endRun(cause);
   }
 
   function fire() {
+    sfx('shoot');
     const n = player.shots;
     const spread = 0.1;
     for (let i = 0; i < n; i++) {
@@ -779,6 +1046,7 @@
       player.missileCd -= dt;
       if (player.missileCd <= 0 && enemies.length) {
         player.missileCd = 1.6;
+        sfx('missile');
         for (let i = 0; i < player.missileLvl; i++) {
           const side = i % 2 ? 1 : -1;
           missiles.push({ x: player.x + side * 10, y: player.y, vx: side * rand(80, 160), vy: rand(-180, -100), r: 4, dmg: 3 * player.dmgMult, life: 3, target: null });
@@ -833,6 +1101,18 @@
   }
 
   function update(dt) {
+    damageFlash = Math.max(0, damageFlash - dt);
+    gemComboT -= dt;
+    nebula.y += 10 * dt;
+    nebula.fade = Math.max(0, nebula.fade - dt / 3);
+    if (state === 'title' || state === 'hangar') setWorld(1);
+    if (audio.ctx) {
+      const ml = settings.music ? musicLevel() : 0;
+      if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
+    }
+    if (freeze > 0) { freeze -= dt; return; }
+    for (const f of floats) { f.y -= 30 * dt; f.life -= dt; }
+    floats = floats.filter((f) => f.life > 0);
     for (const s of stars) {
       s.y += s.speed * dt / H;
       if (s.y > 1) { s.y -= 1; s.x = Math.random(); }
@@ -862,6 +1142,10 @@
     if (pendingLevelUps > 0) { openLevelUp(); return; }
 
     runTime += dt;
+    // Traînée du réacteur
+    if (Math.random() < 0.8) {
+      particles.push({ x: player.x + rand(-2, 2), y: player.y + 13, vx: rand(-15, 15), vy: rand(70, 130), life: 0.28, max: 0.3, color: Math.random() < 0.5 ? '#ff9d3a' : '#ffd166', size: rand(1.5, 2.6) });
+    }
 
     // Clavier
     let kx = 0, ky = 0;
@@ -931,6 +1215,7 @@
         if (e.dead || b.hits.has(e) || !hit(b, e)) continue;
         b.hits.add(e);
         damageEnemy(e, b.dmg, true);
+        e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
         explode(b.x, b.y, '#ffffff', 3, 90);
         if (b.ric > 0) {
           b.ric -= 1;
@@ -1106,7 +1391,7 @@
 
   function drawHUD() {
     text(String(score), 14, 22, 20, '#ffffff', 'left');
-    text('VAGUE ' + wave, W / 2, 22, 13, 'rgba(255,255,255,0.6)', 'center', '600');
+    text(`MONDE ${worldOf(wave)} · VAGUE ${wave}`, W / 2, 22, 12, 'rgba(255,255,255,0.6)', 'center', '600');
     // Bouton pause
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     roundRect(W - 42, 8, 28, 28, 7);
@@ -1179,7 +1464,7 @@
   }
 
   function drawTitle() {
-    drawShip(W / 2, H * 0.45, 1);
+    drawShip(W / 2, H * 0.45 + Math.sin(performance.now() / 500) * 6, 1);
     text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
     text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
     if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 62, 13, 'rgba(255,255,255,0.7)', 'center', '600');
@@ -1191,7 +1476,19 @@
     const hy = b.hangar.y + b.hangar.h + 34;
     text('Glissez le doigt n\'importe où pour piloter', W / 2, hy, 11, 'rgba(255,255,255,0.45)', 'center', '500');
     text('Ramassez les cristaux verts pour monter de niveau', W / 2, hy + 18, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+    drawSettings(titleSettingsY());
     text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
+  }
+
+  function drawSettings(y) {
+    for (const r of settingsRects(y)) {
+      const on = settings[r.key];
+      ctx.fillStyle = on ? 'rgba(77,232,255,0.14)' : 'rgba(255,255,255,0.04)';
+      roundRect(r.x, r.y, r.w, r.h, 10);
+      ctx.fill();
+      text(r.label, r.x + r.w / 2, r.y + 13, 12, on ? '#4de8ff' : 'rgba(255,255,255,0.4)', 'center', '700');
+      text(on ? 'ON' : 'OFF', r.x + r.w / 2, r.y + 28, 10, on ? 'rgba(77,232,255,0.8)' : 'rgba(255,255,255,0.3)', 'center', '700');
+    }
   }
 
   function drawHangar() {
@@ -1288,10 +1585,11 @@
     ctx.fillStyle = 'rgba(5,6,15,0.9)';
     ctx.fillRect(0, 0, W, H);
     text('PAUSE', W / 2, 62, 30, '#ffffff', 'center', '800');
-    text(`Vague ${wave} · Niveau ${player.level} · ${player.hp}/${player.maxHp} PV`, W / 2, 94, 13, 'rgba(255,255,255,0.6)', 'center', '500');
+    text(`Monde ${worldOf(wave)} · Vague ${wave} · Niv. ${player.level} · ${player.hp}/${player.maxHp} PV`, W / 2, 94, 13, 'rgba(255,255,255,0.6)', 'center', '500');
     const owned = POWERS.filter((p) => lvl(p.id) > 0);
     const top = 130;
-    const bottom = pauseButtons().resume.y - 20;
+    const bottom = pauseSettingsY() - 14;
+    drawSettings(pauseSettingsY());
     if (!owned.length) {
       text('Aucun pouvoir pour l\'instant', W / 2, top + 30, 14, 'rgba(255,255,255,0.45)', 'center', '500');
     }
@@ -1321,6 +1619,7 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = '#05060f';
     ctx.fillRect(0, 0, W, H);
+    drawNebula();
 
     if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
 
@@ -1333,11 +1632,14 @@
     if (inRun) {
       // Cristaux d'expérience
       ctx.fillStyle = '#7dff9b';
+      const tw = performance.now() / 90;
       for (const g of gems) {
+        ctx.globalAlpha = 0.7 + 0.3 * Math.sin(tw + g.x);
         ctx.beginPath();
         ctx.moveTo(g.x, g.y - g.r); ctx.lineTo(g.x + g.r * 0.7, g.y); ctx.lineTo(g.x, g.y + g.r); ctx.lineTo(g.x - g.r * 0.7, g.y);
         ctx.closePath(); ctx.fill();
       }
+      ctx.globalAlpha = 1;
       // Tirs du joueur
       ctx.strokeStyle = '#9ff3ff';
       ctx.lineWidth = 3;
@@ -1360,6 +1662,10 @@
       if (state !== 'gameover') {
         const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
         drawShip(player.x, player.y, blink ? 0.3 : 1);
+        if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
+          ctx.fillStyle = 'rgba(233,253,255,0.85)';
+          ctx.beginPath(); ctx.arc(player.x, player.y - 17, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
         // Un anneau par charge de bouclier
         ctx.strokeStyle = 'rgba(94,242,194,0.8)';
         ctx.lineWidth = 2;
@@ -1376,7 +1682,7 @@
 
     for (const r of rings) {
       ctx.globalAlpha = Math.max(0, r.life / 0.3);
-      ctx.strokeStyle = '#ff8c42';
+      ctx.strokeStyle = r.color || '#ff8c42';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
     }
@@ -1385,7 +1691,16 @@
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     }
+    for (const f of floats) {
+      ctx.globalAlpha = Math.min(1, f.life * 2);
+      text(f.text, f.x, f.y, 13, f.color, 'center', '800');
+    }
     ctx.globalAlpha = 1;
+    if (damageFlash > 0) {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.fillStyle = `rgba(255,40,70,${damageFlash * 0.5})`;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (state === 'title') drawTitle();
@@ -1394,7 +1709,13 @@
       drawHUD();
       if (state === 'playing' && waveBanner > 0) {
         ctx.globalAlpha = Math.min(1, waveBanner);
-        text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
+        if ((wave - 1) % 5 === 0) {
+          const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
+          text('MONDE ' + worldOf(wave), W / 2, H * 0.38, 36, `hsl(${hue},90%,72%)`, 'center', '800');
+          text('VAGUE ' + wave, W / 2, H * 0.38 + 36, 16, 'rgba(255,255,255,0.8)', 'center', '700');
+        } else {
+          text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
+        }
         ctx.globalAlpha = 1;
       }
       if (state === 'levelup') drawLevelUp();
