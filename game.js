@@ -327,6 +327,33 @@
   setInterval(scheduleMusic, 80);
 
   // ---------------------------------------------------------------------------
+  // IDÉES EN RÉSERVE pour le système de pouvoirs par catégories × familles (inspiré de Hades).
+  // Lancement prévu : 4 catégories (Canon, Secondaire, Bouclier, Escorte) × 4 familles
+  // (Plasma, Glace, Foudre, Laser). Mis de côté pour plus tard :
+  //
+  // Famille GRAVITÉ (●, à ne pas colorer en violet : le violet est réservé à la rareté Épique)
+  //   État « Masse » : à 5 cumuls, l'ennemi devient un mini-puits qui attire ses voisins
+  //   et les tirs ennemis pendant 1,5 s (clin d'œil au trou noir de l'Éclipse).
+  //   - Canon      « Tirs lestés » : chaque tir pose un cumul de Masse.
+  //   - Secondaire « Singularité » : le missile devient un mini trou noir 2 s (aspire ennemis + tirs).
+  //   - Bouclier   « Horizon »     : un coup absorbé aspire et détruit les tirs ennemis proches.
+  //   - Escorte    « Lunes »       : orbite large, les tirs ennemis sont attirés par les drones.
+  //   Talent  « Effondrement » : le puits explose à la fin.
+  //   Réaction Laser + Gravité « Lentille » : les tirs se courbent vers les puits.
+  //   Réaction Foudre + Gravité « Tempête » : les arcs sautent entre ennemis attirés.
+  //   Boss : insensibles à l'attraction (sinon la Gravité les neutralise).
+  //
+  // Catégorie V RÉACTEUR (le seul verbe du joueur est le déplacement : effet dans la traînée)
+  //   - Plasma « Traînée de feu »  : la traînée brûle.
+  //   - Glace  « Brouillard »      : le sillage ralentit les tirs ennemis qui le traversent.
+  //   - Foudre « Statique »        : la distance parcourue charge une décharge sur les ennemis proches.
+  //   - Laser  « Lame de lumière » : la trace du vaisseau blesse pendant 0,5 s.
+  //   - Gravité « Distorsion »     : en mouvement rapide, les tirs ennemis contournent le vaisseau.
+  //
+  // Autres réactions possibles (10 paires au total avec Gravité) : à piocher quand on en ajoutera.
+  // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
   // Pouvoirs : chacun a un niveau max ; desc(n) décrit le niveau n qu'on s'apprête à prendre.
   // ---------------------------------------------------------------------------
   const POWERS = [
