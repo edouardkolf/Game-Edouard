@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3.5';
+  const VERSION = 'v1.4';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -54,7 +54,7 @@
     let best = null;
     let bestD = maxDist * maxDist;
     for (const e of enemies) {
-      if (e.dead || (exclude && exclude.has(e)) || e.y < -5) continue;
+      if (e.dead || e.hidden || (exclude && exclude.has(e)) || e.y < -5) continue;
       const d = (e.x - x) ** 2 + (e.y - y) ** 2;
       if (d < bestD) { bestD = d; best = e; }
     }
@@ -592,10 +592,16 @@
     mine:     { name: 'Mine',       r: 8,  hp: 1,  speed: 22, score: 5,  xp: 0, credits: 0, color: '#ffe14d' },
     gardien:  { name: 'Gardien',    r: 15, hp: 5,  speed: 60, score: 60, xp: 5, credits: 5, color: '#8a96ff' },
     asteroid: { name: 'Astéroïde',  r: 16, hp: 1,  speed: 0,  score: 15, xp: 0, credits: 1, color: '#9a93bd' },
+    // Monde 3 (vagues 21 à 30)
+    lamproie: { name: 'Lamproie',   r: 12, hp: 5,  speed: 0,  score: 45, xp: 4, credits: 3, color: '#ff3d6e' },
+    sardine:  { name: 'Banc',       r: 7,  hp: 1,  speed: 0,  score: 8,  xp: 1, credits: 1, color: '#ff3fa4' },
+    nautile:  { name: 'Nautile',    r: 18, hp: 14, speed: 50, score: 70, xp: 6, credits: 5, color: '#ff9a1e' },
   };
-  // Monde 2 : astéroïdes après son mini-boss ; la bêta s'arrête après le boss de la vague 20.
+  // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
+  // La bêta s'arrête après le boss de la vague 30.
   const ROCK_FIRST_WAVE = 16;
-  const BETA_LAST_WAVE = 20;
+  const RIB_FIRST_WAVE = 26;
+  const BETA_LAST_WAVE = 30;
   const BETA_CAUSE = 'Fin de la bêta';
 
   // Robustesse des ennemis selon la vague (la même courbe pour tous, boss compris).
@@ -645,9 +651,16 @@
       e.links = [];
       e.linkCd = 0;
       e.alertT = -9;
+    } else if (type === 'nautile') {
+      e.targetY = rand(90, Math.max(100, H * 0.28));
+      e.hold = 14;
+      e.cyc = rand(0, 1.5);
+      e.open = 0;
+      e.fired = true;
+      e.reflCd = 0;
     }
-    // Monde 2 : les Essaims sont violets et deux fois plus robustes.
-    if (type === 'drone' && worldOf(wave) === 2) { e.armored = true; e.hp *= 2; e.maxHp = e.hp; }
+    // Mondes 2 et 3 : les Essaims sont deux fois plus robustes, violets puis ambrés (les ouvrières de la Reine).
+    if (type === 'drone' && worldOf(wave) >= 2) { e.armored = worldOf(wave) === 3 ? 'ambre' : 'violet'; e.hp *= 2; e.maxHp = e.hp; }
     enemies.push(e);
     return e;
   }
@@ -737,6 +750,159 @@
     rockWarnings = rockWarnings.filter((w) => w.t > 0);
   }
 
+  // ----- Monde 3 -----
+  // Lamproie : la seule qui vient d'en bas. Colonne annoncée sous le vaisseau, elle remonte tout l'écran,
+  // se pose en haut, se retourne, puis replonge dans une seconde colonne annoncée à travers le vaisseau.
+  function spawnLamproie() {
+    const x = clamp(player.x, 30, W - 30);
+    const e = spawnEnemy('lamproie', x, H + 28);
+    e.phase = 'warnUp'; e.pt = 1.0; e.dir = -1; e.hidden = true; e.curl = 0;
+    e.hz = addHazard({ kind: 'ray', x0: x, y0: H + 10, a: -Math.PI / 2, w: 30, warn: 1.0, fireDur: 0.01, noHit: true, owner: e, color: e.def.color, source: 'Lamproie' });
+    return e;
+  }
+  function updateLamproie(e, dt) {
+    e.pt -= dt;
+    if (e.hz && e.pt > 0) e.hz.warn = Math.max(0.001, e.pt); // gelée, son annonce attend avec elle
+    if (e.phase === 'warnUp') {
+      if (e.pt <= 0) { e.phase = 'rise'; e.hidden = false; e.hz = null; }
+    } else if (e.phase === 'rise') {
+      e.y -= 380 * dt;
+      if (e.y <= 100) { e.y = 100; e.phase = 'hover'; e.pt = 0.8; }
+    } else if (e.phase === 'hover') {
+      e.curl = Math.sin(clamp(1 - e.pt / 0.8, 0, 1) * Math.PI) * (e.x > W / 2 ? -1 : 1) * 0.9;
+      if (e.pt <= 0.4) e.dir = 1;
+      if (e.pt <= 0) {
+        e.phase = 'warnDown'; e.pt = 0.9; e.curl = 0; e.zx = clamp(player.x, 30, W - 30);
+        e.hz = addHazard({ kind: 'ray', x0: e.zx, y0: e.y, a: Math.PI / 2, w: 30, warn: 0.9, fireDur: 0.01, noHit: true, owner: e, color: e.def.color, source: 'Lamproie' });
+      }
+    } else if (e.phase === 'warnDown') {
+      e.x += (e.zx - e.x) * Math.min(1, dt * 9);
+      if (e.pt <= 0) { e.phase = 'dive'; e.hz = null; }
+    } else if (e.phase === 'dive') e.y += 420 * dt;
+  }
+
+  // Banc : 8 sardines qui nagent ensemble et s'écartent d'un tir qui monte vers elles (1 fois par seconde).
+  // Puis elles se tournent vers le vaisseau : couloir annoncé, dont la largeur suit en direct
+  // le nombre de sardines encore en vie ; elles s'y resserrent et foncent.
+  let schools = [];
+  const BANC_OFFS = [[0, 0], [-18, -9], [18, -9], [-9, 13], [9, 13], [-27, 6], [27, 6], [0, -20]];
+  const bancWidth = (n) => 16 + 7 * n;
+  function spawnBanc() {
+    const s = { cx: rand(90, W - 90), cy: -50, phase: 'swim', pt: 0, seed: rand(0, 6), a: Math.PI / 2, fish: [], hz: null };
+    for (const [ox, oy] of BANC_OFFS) {
+      const f = spawnEnemy('sardine', s.cx + ox, s.cy + oy);
+      Object.assign(f, { school: s, hx: ox, hy: oy, ox, oy, cd: 0, dodgeV: 0, dodgeFx: 0, seed: rand(0, 6), heading: Math.PI / 2 });
+      s.fish.push(f);
+    }
+    schools.push(s);
+  }
+  function updateSchools(dt) {
+    for (const s of schools) {
+      const alive = s.fish.filter((f) => !f.dead);
+      if (!alive.length) { s.done = true; continue; }
+      s.pt += dt;
+      if (s.phase === 'swim') {
+        const tx = W / 2 + Math.sin(s.pt * 0.9 + s.seed) * (W / 2 - 60), ty = H * 0.2 + Math.sin(s.pt * 0.7) * 26;
+        const vx = clamp((tx - s.cx) * 1.5, -170, 170), vy = clamp((ty - s.cy) * 1.5, -170, 170);
+        s.cx += vx * dt; s.cy += vy * dt;
+        if (s.pt > 4.5 && state === 'playing') {
+          s.phase = 'aim'; s.pt = 0;
+          s.a = Math.atan2(player.y - s.cy, player.x - s.cx);
+          const ux = Math.cos(s.a), uy = Math.sin(s.a);
+          s.hz = addHazard({ kind: 'ray', x0: s.cx - ux * 30, y0: s.cy - uy * 30, a: s.a, w: bancWidth(alive.length), warn: 0.8, fireDur: 0.01, noHit: true, owner: s, color: ENEMY.sardine.color, source: 'Banc' });
+        }
+      } else if (s.phase === 'aim') {
+        if (s.hz) s.hz.w += (bancWidth(alive.length) - s.hz.w) * Math.min(1, dt / 0.15); // se resserre en direct
+        if (s.pt >= 0.8) { s.phase = 'dash'; s.pt = 0; }
+      } else {
+        s.cx += Math.cos(s.a) * 380 * dt; s.cy += Math.sin(s.a) * 380 * dt;
+        if (s.cx < -90 || s.cx > W + 90 || s.cy < -90 || s.cy > H + 90) s.done = true;
+      }
+    }
+    for (const s of schools) {
+      if (!s.done) continue;
+      hazards = hazards.filter((h) => h.owner !== s);
+      for (const f of s.fish) { // parties de l'écran : sans récompense ; une sardine gelée restée à l'écran repart seule
+        if (f.dead) continue;
+        if (f.x < -20 || f.x > W + 20 || f.y < -20 || f.y > H + 20) f.dead = true;
+        else f.school = null;
+      }
+    }
+    schools = schools.filter((s) => !s.done);
+  }
+  function updateSardine(e, dt) {
+    const s = e.school;
+    if (!s) { e.y += 140 * dt; e.heading = Math.PI / 2; return; }
+    e.cd -= dt; e.dodgeFx = Math.max(0, e.dodgeFx - dt);
+    if (s.phase === 'swim' && e.cd <= 0) {
+      for (const b of bullets) {
+        if (!b.dead && b.y > e.y && b.y - e.y < 90 && Math.abs(b.x - e.x) < 10) { e.dodgeV = (e.x >= b.x ? 1 : -1) * 220; e.cd = 1.0; e.dodgeFx = 0.2; break; }
+      }
+    }
+    e.ox += e.dodgeV * dt; e.dodgeV *= Math.pow(0.002, dt);
+    const back = Math.min(1, dt * 0.8);
+    e.ox += (e.hx - e.ox) * back; e.oy += (e.hy - e.oy) * back;
+    let ox = e.ox + Math.sin(e.t * 3 + e.seed) * 3, oy = e.oy + Math.cos(e.t * 2.6 + e.seed) * 2;
+    if (s.phase !== 'swim') { // dans le couloir : écart latéral limité à la largeur annoncée
+      const ux = Math.cos(s.a), uy = Math.sin(s.a), lim = Math.max(0, (s.hz ? s.hz.w : bancWidth(1)) / 2 - 7);
+      const al = ox * ux + oy * uy, ac = clamp(-ox * uy + oy * ux, -lim, lim);
+      ox = ux * al - uy * ac; oy = uy * al + ux * ac;
+    }
+    const nx = s.cx + ox, ny = s.cy + oy, k = s.phase === 'swim' ? 1 : Math.min(1, dt * 10);
+    const mx = (nx - e.x) * k, my = (ny - e.y) * k;
+    if (Math.hypot(mx, my) > 0.3) e.heading = Math.atan2(my, mx);
+    if (s.phase !== 'swim') e.heading = s.a;
+    e.x += mx; e.y += my;
+  }
+
+  // Nautile : se poste en haut. Fermé (2,4 s), il renvoie les tirs du canon droit vers le bas ;
+  // ouvert (1,5 s), il est vulnérable et lance un éventail de 5 tirs vers le vaisseau.
+  function updateNautile(e, dt) {
+    e.reflCd -= dt;
+    if (e.y < e.targetY && e.hold > 0) { e.y += e.speed * dt; return; }
+    if (e.hold <= 0) { e.open = Math.max(0, e.open - dt * 4); e.y += e.speed * 1.6 * dt; return; }
+    e.hold -= dt;
+    e.x = clamp(e.x + Math.sin(e.t * 0.6) * 14 * dt, e.r + 6, W - e.r - 6);
+    e.cyc += dt;
+    const c = e.cyc % 4.4;
+    e.open = c < 2.4 ? 0 : c < 2.65 ? (c - 2.4) / 0.25 : c < 4.15 ? 1 : 1 - (c - 4.15) / 0.25;
+    if (c < 2.4) e.fired = false;
+    if (c > 3.0 && !e.fired && state === 'playing') {
+      e.fired = true;
+      const base = Math.atan2(player.y - e.y, player.x - e.x), sp = 150 + wave * 2;
+      for (let k = -2; k <= 2; k++) enemyBullets.push({ x: e.x, y: e.y + 10, vx: Math.cos(base + k * 0.24) * sp, vy: Math.sin(base + k * 0.24) * sp, r: 5, source: 'Tir du Nautile' });
+      sfx('bossShot');
+    }
+  }
+  // Tir du canon sur un Nautile fermé : renvoyé vers le bas (au plus 1 toutes les 0,25 s), sinon il ricoche.
+  function nautileReflect(e, b) {
+    if (e.reflCd <= 0) {
+      e.reflCd = 0.25;
+      enemyBullets.push({ x: b.x, y: e.y + e.r, vx: 0, vy: 240, r: 5, kind: 'refl', source: 'Reflet du Nautile' });
+    }
+    explode(b.x, b.y, '#ffffff', 2, 70);
+  }
+
+  // Côtes du Léviathan (vagues 26 à 29) : elles partent d'un bord, descendent avec le décor,
+  // arrêtent tous les tirs (les tiens comme ceux des ennemis) ; le vaisseau passe au travers.
+  let ribs = [], ribTimer = 0;
+  function updateRibs(dt) {
+    const active = worldOf(wave) === 3 && wave >= RIB_FIRST_WAVE && !isBossWave(wave) && spawnQueue.length > 0;
+    if (active) {
+      ribTimer -= dt;
+      if (ribTimer <= 0) { ribTimer = rand(5, 7); ribs.push({ side: Math.random() < 0.5 ? -1 : 1, len: W * rand(0.45, 0.6), y: -40, th: 20, vy: 55 }); }
+    } else ribTimer = rand(1.5, 3);
+    for (const rb of ribs) rb.y += rb.vy * dt;
+    ribs = ribs.filter((rb) => rb.y < H + 60);
+  }
+  // Centre et demi-épaisseur de la côte à l'abscisse x : elle s'affine et plonge vers sa pointe.
+  function ribAt(rb, x) {
+    const f = rb.side < 0 ? x / rb.len : (W - x) / rb.len;
+    if (f < 0 || f > 1) return null;
+    return { cy: rb.y - Math.sin(f * Math.PI * 0.8) * 12 + f * f * 26, hh: rb.th / 2 * (1 - 0.5 * f) };
+  }
+  const ribBlocks = (x, y) => ribs.some((rb) => { const s = ribAt(rb, x); return s && Math.abs(y - s.cy) < s.hh + 2; });
+
   function moveEnemy(e, dt) {
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
@@ -801,7 +967,9 @@
       e.y += e.vy * dt;
       e.spin += e.spinRate * dt;
       if (e.x < -e.r - 30 || e.x > W + e.r + 30) e.dead = true;
-    }
+    } else if (e.type === 'lamproie') updateLamproie(e, dt);
+    else if (e.type === 'sardine') updateSardine(e, dt);
+    else if (e.type === 'nautile') updateNautile(e, dt);
     if (e.y > H + e.r + 20) e.dead = true;
   }
 
@@ -916,6 +1084,7 @@
   }
   function updateHazards(dt) {
     for (const h of hazards) {
+      if (h.flashT > 0) h.flashT -= dt;
       if (h.warn > 0) {
         h.warn -= dt;
         if (h.warn <= 0) {
@@ -1382,7 +1551,7 @@
 
   // Tous les dégâts aux ennemis passent par ici (les effets d'état sont posés par l'appelant).
   function damageEnemy(e, dmg) {
-    if (e.dead) return;
+    if (e.dead || e.hidden) return;
     if (e.guarded) { // protégé par un Gardien : le coup rebondit
       e.guardHit = 0.15;
       if (Math.random() < 0.5) explode(e.x + rand(-6, 6), e.y + e.r * 0.6, '#8a96ff', 2, 80);
@@ -1456,7 +1625,11 @@
     score += e.score ?? e.def.score;
     runCredits += e.credits ?? e.def.credits;
     if (e.boss) bossKilled(e);
-    else sfx(e.type === 'gunner' ? 'bigExplode' : 'explode');
+    else {
+      sfx(e.type === 'gunner' ? 'bigExplode' : 'explode');
+      hazards = hazards.filter((h) => h.owner !== e);
+      if (e.school && e.school.hz && e.school.phase === 'aim') e.school.hz.flashT = 0.2;
+    }
     if (e.type === 'gunner') floats.push({ x: e.x, y: e.y, text: '+' + e.def.credits, color: '#ffd166', life: 0.9 });
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
@@ -1726,6 +1899,7 @@
   // ---------------------------------------------------------------------------
   function buildWave(n) {
     if (worldOf(n) === 2) return buildWave2(n);
+    if (worldOf(n) === 3) return buildWave3(n);
     const queue = [];
     const count = 7 + Math.round(n * 3.5);
     const interval = Math.max(0.22, 1.0 - n * 0.07);
@@ -1780,6 +1954,33 @@
       else if (pick === 'V') { queue.push({ formation: 'V', delay: delay + 0.6 }); i += 5; }
       else if (pick === 'mineur') { queue.push({ type: 'mineur', delay: delay + 0.8 }); i += 5; }
       else if (pick === 'grappe') { queue.push({ type: 'grappe', delay: delay + 0.5 }); i += 4; }
+      else { queue.push({ type: 'drone', delay }); i += 1; }
+    }
+    return queue;
+  }
+
+  // Monde 3 : même structure que le monde 2 (nombre d'ennemis, cadence, présentations), décalée de 10 vagues.
+  // Ouvrières ambrées, Lamproies, Bancs et Nautiles ; chaque nouvel ennemi présenté seul (vagues 21, 22, 23).
+  function buildWave3(n) {
+    const m = n - 10, k = n - 20;
+    const queue = [];
+    const count = 7 + Math.round(m * 3.5);
+    const interval = Math.max(0.3, 1.0 - m * 0.05);
+    const intro = { 21: 'lamproie', 22: 'banc', 23: 'nautile' }[n];
+    let i = 0;
+    while (i < count) {
+      const delay = interval * rand(0.6, 1.4);
+      let pick;
+      if (intro && queue.length === 2) pick = intro;
+      else {
+        const roll = Math.random();
+        const pN = n >= 23 ? 0.06 + 0.008 * k : 0, pB = n >= 22 ? 0.05 + 0.006 * k : 0, pL = 0.08 + 0.008 * k;
+        pick = roll < pN ? 'nautile' : roll < pN + pB ? 'banc' : roll < pN + pB + pL ? 'lamproie' : roll < pN + pB + pL + 0.08 ? 'V' : 'drone';
+      }
+      if (pick === 'nautile') { queue.push({ type: 'nautile', delay: delay + 1.0 }); i += 7; }
+      else if (pick === 'banc') { queue.push({ type: 'banc', delay: delay + 1.0 }); i += 6; }
+      else if (pick === 'lamproie') { queue.push({ type: 'lamproie', delay: delay + 0.6 }); i += 4; }
+      else if (pick === 'V') { queue.push({ formation: 'V', delay: delay + 0.6 }); i += 5; }
       else { queue.push({ type: 'drone', delay }); i += 1; }
     }
     return queue;
@@ -1855,7 +2056,7 @@
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = [];
-    rockTimer = 0; rockWarnings = [];
+    rockTimer = 0; rockWarnings = []; ribs = []; schools = [];
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
@@ -2502,7 +2703,8 @@
   // Mondes : 10 vagues, d'un boss au suivant (mini-boss en vague 5 du monde). Chaque monde a son décor.
   // ---------------------------------------------------------------------------
   const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
-  const WORLD_HUES = [215, 275, 325, 25, 165, 350];
+  const WORLD_HUES = [215, 275, 168, 25, 325, 350];
+  const WORLD_TITLES = { 2: 'CHAMP D\'ASTÉROÏDES', 3: 'LE LÉVIATHAN' };
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
   // ---------------------------------------------------------------------------
@@ -2533,15 +2735,17 @@
     o: '#ff9a1e', O: '#a84a08', y: '#ffe14d', v: '#c07bff', V: '#5a2aa0', g: '#5dff8a', G: '#1e8a44',
     k: '#14061c', p: '#ffd0e6', b: '#8ec5ff', B: '#2a5aa0', t: '#3affc2', d: '#2a1530', e: '#17472a',
     Y: '#8a6a10', i: '#8a96ff', I: '#2c348a', // monde 2 : rayures du Mineur, indigo du Gardien
+    n: '#e6dcc2', N: '#8c7d62', a: '#ffb02e', A: '#8a5410', // monde 3 : os, ambre des ouvrières
   };
   const RECOLOR = {
     violet: { r: 'v', R: 'V' }, // Essaims du monde 2
+    ambre: { r: 'a', R: 'A' },  // Essaims du monde 3 : les ouvrières de la Reine
     // Gelé (Glace) : tout vire au bleu glacier
-    ice: { r: 'b', R: 'B', m: 'b', M: 'B', o: 'b', O: 'B', y: 'w', Y: 'B', v: 'b', V: 'B', p: 'w', g: 'b', G: 'B', i: 'b', I: 'B', t: 'b' },
+    ice: { r: 'b', R: 'B', m: 'b', M: 'B', o: 'b', O: 'B', y: 'w', Y: 'B', v: 'b', V: 'B', p: 'w', g: 'b', G: 'B', i: 'b', I: 'B', t: 'b', n: 'w', N: 'B', a: 'b', A: 'B' },
     // Drones d'escorte aux couleurs de leur famille
     plasma: { b: 'o' }, glace: { b: 'c' }, foudre: { b: 'y' }, laser: { b: 'g' },
   };
-  const BURN = { r: 'o', R: 'O', p: 'y', v: 'o', V: 'O' }; // ennemi en feu
+  const BURN = { r: 'o', R: 'O', p: 'y', v: 'o', V: 'O', m: 'o', M: 'O', a: 'y', A: 'O' }; // ennemi en feu
   const STAR_COLORS = ['#262c52', '#46518a', '#8f9ee0'];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
@@ -2654,6 +2858,50 @@
       '...Iii.....iiI...',
       '....IIiiiiiII....',
       '......IIIII......'],
+    // Monde 3
+    suceuse: [ // la Lamproie : bouche ronde garnie de dents, tête vers le haut
+      '...rrrrr...',
+      '..rwRwRwr..',
+      '.rwRkkkRwr.',
+      '.rRkkkkkRr.',
+      '.rwRkkkRwr.',
+      '..rrwRwrr..',
+      '.rRRrrrRRr.',
+      '.rR.RrR.Rr.',
+      '.rRRRRRRRr.',
+      '..rRRRRRr..',
+      '...rRRRr...'],
+    suceuseD: [ // la même, tête vers le bas (plongée)
+      '...rRRRr...',
+      '..rRRRRRr..',
+      '.rRRRRRRRr.',
+      '.rR.RrR.Rr.',
+      '.rRRrrrRRr.',
+      '..rrwRwrr..',
+      '.rwRkkkRwr.',
+      '.rRkkkkkRr.',
+      '.rwRkkkRwr.',
+      '..rwRwRwr..',
+      '...rrrrr...'],
+    sardH: ['M...mmmm..', 'MMmmmmmmwm', 'MMpppppppm', 'M...pppp..'], // sardine vers la droite
+    sardD: ['MM......', 'MM.m....', '..mmm...', '..pmmm..', '...pmmw.', '....pmmm', '.....pm.', '........'], // en diagonale
+    nautile: [ // coquille enroulée et rayée, ouverture en bas
+      '.....wwwOwwn.....',
+      '....wOnnOnnOO....',
+      '..wwnOnOOnOOnnn..',
+      '..wOnOnOnnOnOOO..',
+      '.wnOnnOnNNNOOnnN.',
+      '.wnnOnnNnnnNnOON.',
+      '.wOnnnNnnnnnNnnO.',
+      '.wOOOnNnkNnnNOnN.',
+      '.wnnnnNnkNnnNOOO.',
+      '..nnnnnNNnnnNnNO.',
+      '..nnnnnnnnnNOON..',
+      '...nnnnnnnNnNO...',
+      '.....NNNNNNN.....',
+      '.................',
+      '.................'],
+    refl: ['.ooo.', 'oowoo', 'owwwo', 'oowoo', '.ooo.'], // tir renvoyé par le Nautile
   };
   const spriteCache = new Map();
   function sprite(name, variant = '') {
@@ -2671,6 +2919,19 @@
         g.fillRect(i, j, 1, 1);
       }
     });
+    spriteCache.set(key, c);
+    return c;
+  }
+  // Rotation exacte par quarts de tour (les sardines ont 8 directions : 2 dessins × 4 rotations).
+  function rotated(name, variant, q) {
+    if (!q) return sprite(name, variant);
+    const key = name + '|' + variant + '|r' + q;
+    let c = spriteCache.get(key);
+    if (c) return c;
+    const src = sprite(name, variant), sw = src.width, sh = src.height;
+    c = mkCanvas(q % 2 ? sh : sw, q % 2 ? sw : sh);
+    const g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2); g.rotate(q * Math.PI / 2); g.drawImage(src, -sw / 2, -sh / 2);
     spriteCache.set(key, c);
     return c;
   }
@@ -2781,6 +3042,7 @@
   // et taches recopiées en haut et en bas pour un défilement sans couture.
   function makeNebula(world) {
     if (world === 2) return makeField();
+    if (world === 3) return makeAbyss();
     const th = Math.ceil(PH / 4) * 4;
     const c = mkCanvas(PW, th);
     const g = c.getContext('2d');
@@ -2870,6 +3132,56 @@
     for (let i = 0; i < 9; i++) {
       const r = makeRock(3 + rnd() * 6, 501 + i * 977, ROCK_BG_PAL), x = Math.floor(rnd() * PW) - r.width / 2, y = Math.floor(rnd() * th);
       for (const dy of [-th, 0, th]) g.drawImage(r, x, y + dy);
+    }
+    return c;
+  }
+
+  // Monde 3 : brume turquoise tramée…
+  function makeAbyss() {
+    const th = Math.ceil(PH / 4) * 4;
+    const c = mkCanvas(PW, th), g = c.getContext('2d');
+    let seed = 4242;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const blobs = [];
+    for (let i = 0; i < 7; i++) blobs.push({ x: rnd() * PW, y: rnd() * th, r: 35 + rnd() * 65 });
+    const lv = ['#061c19', '#0a2925', '#0f3731'];
+    const img = g.createImageData(PW, th);
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < PW; x++) {
+        let v = 0;
+        for (const b of blobs) for (const dy of [-th, 0, th]) { const d = Math.hypot(x - b.x, y - b.y - dy); if (d < b.r) v += 1 - d / b.r; }
+        const t = BAYER[y & 3][x & 3] / 16;
+        const l = v > 1.1 + t * 0.5 ? 2 : v > 0.6 + t * 0.5 ? 1 : (v > 0.25 + t * 0.45 && ((x + y) & 1)) ? 0 : -1;
+        if (l < 0) continue;
+        const col = hexRgb(lv[l]), i = (y * PW + x) * 4;
+        img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  // … et la colonne vertébrale du Léviathan sur la gauche, ses côtes qui s'incurvent au fond (couche plus rapide).
+  const BONE_BG = ['#101d1a', '#1b2b27', '#2b3e37', '#40564c'];
+  function makeSpine() {
+    const sp = 22, th = sp * 10;
+    const c = mkCanvas(PW, th), g = c.getContext('2d');
+    const put = (x, y, col) => { g.fillStyle = col; for (const dy of [-th, 0, th]) g.fillRect(Math.round(x), Math.round(y + dy), 1, 1); };
+    for (let j = 0; j < 10; j++) { // côtes d'abord, sous les vertèbres
+      const y0 = j * sp + 11;
+      for (let s = 0; s <= 1; s += 0.005) {
+        const x = 22 + s * (PW - 34), y = y0 + s * s * 46 + Math.sin(s * 3) * 4, hw = 2.6 * (1 - s * 0.7);
+        for (let k = -hw; k <= hw; k++) put(x, y + k, k < -hw + 1 ? BONE_BG[2] : BONE_BG[1]);
+      }
+    }
+    for (let j = 0; j < 10; j++) { // vertèbres : corps en sablier, apophyses, disque sombre entre deux
+      const y = j * sp;
+      for (let yy = 4; yy < 19; yy++) {
+        const pinch = 1 - 0.28 * Math.sin((yy - 4) / 15 * Math.PI), half = Math.round(7 * (1.18 - pinch * 0.45) + 1);
+        for (let x = 15 - half; x <= 15 + half; x++) put(x, y + yy, yy < 6 || x === 15 - half ? BONE_BG[3] : yy > 16 || x === 15 + half ? BONE_BG[0] : BONE_BG[2]);
+      }
+      for (let x = 2; x < 6; x++) { put(x, y + 10, BONE_BG[2]); put(x, y + 11, BONE_BG[1]); }
+      for (let x = 25; x < 31; x++) { put(x, y + 10 + (x - 25) * 0.25, BONE_BG[3]); put(x, y + 11 + (x - 25) * 0.25, BONE_BG[1]); }
+      for (let x = 10; x < 21; x++) { put(x, y + 20, '#0a1513'); put(x, y + 21, BONE_BG[0]); }
     }
     return c;
   }
@@ -3000,13 +3312,14 @@
     nebula.planet = world === 2 ? makePlanet() : null;
     nebula.planetT = 0;
     nebula.prevWorld = nebula.world;
-    nebula.grid = world === 2 ? null : makeGrid(world);
+    nebula.spine = world === 3 ? makeSpine() : null;
+    nebula.grid = world === 2 || world === 3 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
 
-  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609' };
-  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'] };
+  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#03100f' };
+  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#0f2a28', '#1f4c46', '#7cc9b8'] };
   function mixHex(a, b, t) {
     if (a === b || t >= 1) return b;
     const x = hexRgb(a), y = hexRgb(b);
@@ -3049,6 +3362,7 @@
       bx.drawImage(pl.base, 0, planetDrift());
     }
     if (nebula.rocks) tile(nebula.rocks, 1 - nebula.fade, 2.6);
+    if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, 1.8);
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
       bx.globalAlpha = nebula.grid ? 1 : nebula.fade;
@@ -3432,6 +3746,8 @@
         if (next.formation === 'V') spawnFormationV();
         else if (next.formation === 'G') { const cx = spawnFormationV(); spawnEnemy('gardien', cx, -80); }
         else if (next.type === 'mineur') spawnMineur();
+        else if (next.type === 'lamproie') spawnLamproie();
+        else if (next.type === 'banc') spawnBanc();
         else spawnEnemy(next.type);
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
@@ -3462,16 +3778,19 @@
       }
     }
 
-    for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
+    for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y + 4, '#e6dcc2', 2, 60); } }
     // Tirs ennemis : figés par la Stase, ralentis dans les zones de givre
     stasis = Math.max(0, stasis - dt);
     for (const b of enemyBullets) {
       b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4 : 1;
       b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
+      if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
     }
+    updateSchools(dt);
     // Givre : −15 % de vitesse par cumul (−5 % pour les boss), gel = immobile et sans tir
     for (const e of enemies) moveEnemy(e, dt * (e.frozen > 0 ? 0 : 1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
+    updateRibs(dt);
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
@@ -3500,7 +3819,8 @@
     for (const b of bullets) {
       if (b.dead) continue;
       for (const e of enemies) {
-        if (e.dead || b.hits.has(e) || !hit(b, e)) continue;
+        if (e.dead || e.hidden || b.hits.has(e) || !hit(b, e)) continue;
+        if (e.type === 'nautile' && e.open < 0.5) { nautileReflect(e, b); b.dead = true; break; }
         b.hits.add(e);
         damageEnemy(e, b.dmg);
         bulletEffect(b, e);
@@ -3576,11 +3896,11 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
-    const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || (e.armored ? 'violet' : ''));
+    const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || e.armored || '');
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant === 'flash') return;
     if (e.t % 3.4 < 0.13) {
-      fx.fillStyle = variant === 'burn' ? NP.o : e.armored ? NP.v : NP.r;
+      fx.fillStyle = variant === 'burn' ? NP.o : e.armored === 'ambre' ? NP.a : e.armored ? NP.v : NP.r;
       fx.fillRect(ox + 4, oy + 6, 5, 4);
       fx.fillStyle = NP.p;
       fx.fillRect(ox + 4, oy + 8, 5, 1);
@@ -4209,8 +4529,88 @@
     else if (e.type === 'mine') drawMine(e);
     else if (e.type === 'gardien') drawGardien(e, variant);
     else if (e.type === 'asteroid') drawRock(e, variant);
+    else if (e.type === 'lamproie') drawLamproie(e, variant);
+    else if (e.type === 'sardine') drawSardine(e, variant);
+    else if (e.type === 'nautile') drawNautile(e, variant);
     drawStatus(e);
     if (e.guarded) drawGuard(e);
+  }
+
+  // ----- Monde 3 -----
+  const tintOf = (variant) => (ch) => (variant === 'flash' ? '#ffffff' : NP[(variant === 'burn' && BURN[ch]) || (RECOLOR[variant] && RECOLOR[variant][ch]) || ch]);
+  // Lamproie : tête dentée, corps en anneaux qui ondule derrière elle et s'enroule quand elle se retourne.
+  function drawLamproie(e, variant) {
+    if (e.hidden) return;
+    const col = tintOf(variant), dir = e.dir, segs = [4, 3.5, 3, 2.5, 2, 1.5], curl = e.curl || 0;
+    for (let k = segs.length - 1; k >= 0; k--) {
+      const sx = e.x / 2 + Math.sin(e.t * 9 - k * 0.9) * (0.6 + k * 0.35) + curl * (k + 1) * (k + 1) * 0.18;
+      const sy = e.y / 2 - dir * (5 + (k + 1) * 4.5) * (1 - Math.abs(curl) * 0.25), rr = segs[k];
+      pxEllipse(sx, sy, rr, rr * 0.8, col('R'));
+      if (variant !== 'flash') {
+        fx.fillStyle = col('r'); fx.fillRect(Math.round(sx - rr * 0.5), Math.round(sy - 0.5), 1, 1);
+        if (k < 3) { fx.fillStyle = col('p'); fx.fillRect(Math.round(sx + rr * 0.4), Math.round(sy), 1, 1); }
+      }
+    }
+    const flip = dir > 0, [ox, oy] = blit(sprite(flip ? 'suceuseD' : 'suceuse', variant), e.x, e.y);
+    if (variant === 'flash') return;
+    const ey = flip ? 3 : 7;
+    fx.fillStyle = (e.t * 3) % 3 < 0.1 ? NP.R : NP.y;
+    fx.fillRect(ox + 3, oy + ey, 1, 1); fx.fillRect(ox + 7, oy + ey, 1, 1);
+    if (Math.floor(e.t * 6) % 2) { fx.fillStyle = NP.w; fx.fillRect(ox + 5, oy + (flip ? 8 : 2), 1, 1); } // les dents claquent
+  }
+  // Sardine : 8 directions (dessins droit et diagonal, tournés par quarts de tour), sillage blanc quand elle esquive.
+  function drawSardine(e, variant) {
+    const a = e.heading ?? Math.PI / 2;
+    const i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    blit(rotated(i % 2 ? 'sardD' : 'sardH', variant, Math.floor(i / 2)), e.x, e.y);
+    if (e.dodgeFx > 0) {
+      const ux = Math.cos(a), uy = Math.sin(a);
+      fx.fillStyle = NP.w; fx.fillRect(Math.round(e.x / 2 - ux * 6), Math.round(e.y / 2 - uy * 6), 1, 1);
+      fx.fillStyle = NP.p; fx.fillRect(Math.round(e.x / 2 - ux * 8), Math.round(e.y / 2 - uy * 8), 1, 1);
+    }
+  }
+  // Nautile : fermé, un reflet balaie la coquille (il renvoie les tirs) ; ouvert, un grand œil et des tentacules.
+  function drawNautile(e, variant) {
+    const [ox, oy] = blit(sprite('nautile', variant), e.x, e.y - 3);
+    if (variant !== 'flash') {
+      const bx = ox + 8, by = oy + 13;
+      if (e.open < 0.5) {
+        fx.fillStyle = variant === 'ice' ? NP.B : NP.O;
+        fx.fillRect(bx - 6, by, 13, 1); fx.fillRect(bx - 5, by + 1, 11, 1);
+        const sw = Math.floor((e.t * 10) % 30) - 6;
+        fx.fillStyle = '#ffffff';
+        for (let j = 1; j < 12; j++) { const x = ox + sw + Math.floor(j * 0.5); if (x > ox + 1 && x < ox + 15) fx.fillRect(x, oy + j, 1, 1); }
+      } else {
+        fx.fillStyle = NP.k; fx.fillRect(bx - 5, by, 11, 2);
+        const [dx, dy] = lookDir(e.x, e.y);
+        fx.fillStyle = NP.w; fx.fillRect(bx - 2, by - 1, 5, 3);
+        fx.fillStyle = NP.k; fx.fillRect(bx + dx, by + Math.max(0, dy), 1, 1);
+        for (let k = 0; k < 5; k++) {
+          const tx = bx - 4 + k * 2, len = 3 + (k % 2) * 2 + Math.round(Math.sin(e.t * 7 + k));
+          for (let j = 0; j < len; j++) { fx.fillStyle = j === len - 1 ? NP.p : NP.r; fx.fillRect(tx + Math.round(Math.sin(e.t * 6 + k + j * 0.7) * 0.8), by + 2 + j, 1, 1); }
+        }
+      }
+    }
+    hpBar(ox, oy, 17, e, NP.o);
+  }
+  // Côtes : os clair, liseré éclairé en haut, nœud au bout, quelques pores.
+  function drawRibs() {
+    for (const rb of ribs) {
+      const L = Math.round(rb.len / 2);
+      for (let i = 0; i <= L; i++) {
+        const x = rb.side < 0 ? i : PW - 1 - i, sg = ribAt(rb, x * 2 + 1);
+        if (!sg) continue;
+        const top = Math.round((sg.cy - sg.hh) / 2), bot = Math.round((sg.cy + sg.hh) / 2);
+        fx.fillStyle = NP.N; fx.fillRect(x, top, 1, bot - top + 1);
+        fx.fillStyle = NP.n; fx.fillRect(x, top, 1, 1);
+        if (bot - top > 3) { fx.fillStyle = '#b8ab8e'; fx.fillRect(x, top + 1, 1, 1); }
+        fx.fillStyle = '#4a4234'; fx.fillRect(x, bot, 1, 1);
+        if (i % 7 === 3) { fx.fillStyle = '#5e5440'; fx.fillRect(x, Math.round(sg.cy / 2) + 1, 1, 1); }
+      }
+      const tipX = rb.side < 0 ? L : PW - 1 - L, sg = ribAt(rb, rb.side < 0 ? rb.len - 1 : W - rb.len + 1), ty = sg ? sg.cy / 2 : rb.y / 2;
+      pxEllipse(tipX, ty, 3.5, 3.5, NP.N);
+      fx.fillStyle = NP.n; fx.fillRect(Math.round(tipX) - 2, Math.round(ty) - 2, 1, 1); fx.fillRect(Math.round(tipX) - 1, Math.round(ty) - 3, 2, 1);
+    }
   }
 
   // ----- Monde 2 -----
@@ -4410,7 +4810,7 @@
         pxFillPoly(poly, ditherPattern(h.color, 3 + Math.floor(p * 5)));
         fx.globalAlpha = 0.75 + 0.25 * p;
         const phase = Math.floor(h.warn * 20);
-        for (const [a, b] of edges) pxLine(a[0], a[1], b[0], b[1], h.color, 3, phase);
+        for (const [a, b] of edges) pxLine(a[0], a[1], b[0], b[1], h.flashT > 0 ? '#ffffff' : h.color, 3, phase);
         const [g0, g1] = gauge(p);
         if (p > 0.01) pxLine(g0[0], g0[1], g1[0], g1[1], '#ffffff');
       } else {
@@ -4489,6 +4889,7 @@
         fx.globalAlpha = 1;
       }
     }
+    drawRibs();
     // Tirs du joueur : tête blanche, traînée à la couleur de la famille du canon (cyan sans famille)
     const TRAILS = {
       none: ['#ffffff', NP.c, NP.c, NP.C], plasma: ['#ffffff', NP.y, NP.o, NP.O], glace: ['#ffffff', '#bff6ff', NP.b, NP.B],
@@ -4530,7 +4931,7 @@
         const [ox, oy] = blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
-      } else blit(sprite(b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
+      } else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
     // Éclairs (Foudre) et traits (Laser)
     for (const l of lines) {
@@ -5256,7 +5657,7 @@
       ['Niveau', String(lastRun.level)],
       ['Ennemis détruits', String(lastRun.kills)],
       ['Durée', formatTime(lastRun.duration)],
-      beta ? ['Monde 2', 'terminé !'] : ['Abattu par', lastRun.cause],
+      beta ? ['Monde ' + worldOf(BETA_LAST_WAVE), 'terminé !'] : ['Abattu par', lastRun.cause],
       ['Meilleur score', String(best)],
     ].filter(Boolean);
     lines.forEach(([k, v], i) => {
@@ -5375,8 +5776,9 @@
         if ((wave - 1) % 10 === 0) {
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
           text('MONDE ' + worldOf(wave), W / 2, H * 0.38, 36, `hsl(${hue},90%,72%)`, 'center', '800');
-          if (worldOf(wave) === 2) text('CHAMP D\'ASTÉROÏDES', W / 2, H * 0.38 + 36, 13, `hsl(${hue},70%,80%)`, 'center', '800');
-          text('VAGUE ' + wave, W / 2, H * 0.38 + (worldOf(wave) === 2 ? 64 : 38), 16, 'rgba(255,255,255,0.8)', 'center', '800');
+          const title = WORLD_TITLES[worldOf(wave)];
+          if (title) text(title, W / 2, H * 0.38 + 36, 13, `hsl(${hue},70%,80%)`, 'center', '800');
+          text('VAGUE ' + wave, W / 2, H * 0.38 + (title ? 64 : 38), 16, 'rgba(255,255,255,0.8)', 'center', '800');
         } else {
           text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
         }
@@ -5464,7 +5866,7 @@
       // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
       afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
       enemies: () => enemies.filter((e) => !e.dead).map((e) => e.type + (e.armored ? '+' : '') + (e.guarded ? '*' : '')),
       music: () => ({
