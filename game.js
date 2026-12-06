@@ -407,6 +407,10 @@
   const slotP = (s) => RARITIES[s.rar].mult * lvlF(s.lvl); // la rareté renforce l'effet de la famille
   // Forme de chaque catégorie selon son niveau (indépendante de la famille).
   const canonShots = (l) => 1 + (l >= 3) + (l >= 6);
+  const canonTier = (l) => (l >= 3) + (l >= 6);        // paliers de forme du canon : 0, 1, 2
+  const FAN_N = [3, 5, 7], FAN_HALF = [18, 28, 38];    // Éventail : éclats et demi-ouverture (degrés)
+  const FLAME_R = 260, FLAME_FULL = [80, 110, 140];    // Lance-flammes : portée, plein régime
+  const waveW = (l) => 110 + 20 * (l - 1);             // Onde de froid : largeur
   const missileCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
   const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
@@ -423,20 +427,21 @@
 
   // Les 16 pouvoirs : desc(s) décrit l'état s = { rar, lvl } de la catégorie.
   const BOONS = {
-    'canon.plasma': { name: 'Tirs incendiaires',
-      desc: (s) => `Chaque tir enflamme l'ennemi : brûlure de ${num(0.8 * slotP(s))} par seconde pendant 2 s` },
-    'canon.glace': { name: 'Éclats de givre',
-      desc: (s) => `Chaque tir pose 1 Givre (−15 % de vitesse, tirs compris). À 4 Givre : gel ${num(0.6 * slotP(s))} s` },
-    'canon.foudre': { name: 'Arc',
-      desc: (s) => `Chaque tir saute vers ${plural(1 + s.rar, 'ennemi')} (${Math.round(40 * slotP(s))} % des dégâts)` },
-    'canon.laser': { name: 'Lance',
-      desc: (s) => `Les tirs traversent ${plural(1 + s.rar, 'ennemi')} et posent 1 Fissure (+4 % de dégâts subis)` },
+    // Canon (v1.7) : chaque famille a sa forme et son rôle (voir l'équilibre plus bas, près de updateCanon).
+    'canon.plasma': { name: 'Lance-flammes',
+      desc: (s) => `Long jet de flammes devant toi : ${num(8.5 * slotP(s))} dégâts par seconde de près, moins de loin. Enflamme de près` },
+    'canon.glace': { name: 'Éventail de givre',
+      desc: (s) => `Salve de ${FAN_N[canonTier(s.lvl)]} éclats en éventail ; chacun pose 1 Givre. Faible contre une cible seule` },
+    'canon.foudre': { name: 'Décharge',
+      desc: (s) => `${canonTier(s.lvl) ? canonTier(s.lvl) + 1 + ' éclairs frappent' : 'Un éclair frappe'} l'ennemi le plus proche et saute sur 1 voisin, plus vite de près. Pas besoin de viser` },
+    'canon.laser': { name: 'Faisceau',
+      desc: (s) => `${canonTier(s.lvl) ? canonTier(s.lvl) + 1 + ' rayons continus' : 'Rayon continu'} droit devant : traverse tout et pose de la Fissure. Lent contre une vague` },
     'second.plasma': { name: 'Missiles thermiques',
       desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : explosion en zone et flaque de feu 2 s` },
-    'second.glace': { name: 'Ogives cryo',
-      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : zone de givre 2,5 s qui ralentit ennemis et tirs` },
-    'second.foudre': { name: 'Missiles Tesla',
-      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : à l'impact, arc vers ${2 + s.rar} ennemis` },
+    'second.glace': { name: 'Onde de froid',
+      desc: (s) => `Toutes les 3 s, une onde large de ${Math.round(100 * waveW(s.lvl) / W)} % de l'écran remonte devant toi : tirs ralentis de 60 % pendant ${num(1.5 * slotP(s))} s` },
+    'second.foudre': { name: 'Essaim d\'étincelles',
+      desc: (s) => `Toutes les 1,8 s, ${2 + missileCount(s.lvl)} étincelles filent chacune vers un ennemi différent et sautent sur 1 voisin` },
     'second.laser': { name: 'Rayon orbital',
       desc: (s) => `${missileCount(s.lvl) > 1 ? missileCount(s.lvl) + ' rayons verticaux annoncés' : 'Un rayon vertical annoncé'} toutes les 2,4 s sur les groupes d'ennemis, +3 Fissure` },
     // Bouclier : la base est commune (charges rechargées toutes les 5 vagues) ; chaque famille y ajoute
@@ -2045,7 +2050,8 @@
   let state = 'profiles'; // profiles | title | hangar | settings | briefing | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
-  let fields = [], beams = [], lines = [], stasis = 0; // zones (flaque, givre), rayons orbitaux, éclairs et traits, tirs ennemis figés
+  let fields = [], beams = [], lines = [], stasis = 0;
+  let flames = [], sparks = [], frostWaves = []; // v1.7 : particules du Lance-flammes, étincelles, ondes de froid // zones (flaque, givre), rayons orbitaux, éclairs et traits, tirs ennemis figés
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
@@ -2085,6 +2091,7 @@
     player.hp = player.maxHp;
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = []; pops = [];
     fields = []; beams = []; lines = []; stasis = 0;
+    flames = []; sparks = []; frostWaves = [];
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
@@ -3475,6 +3482,7 @@
     warp = { from, to, phase: 'align', t: 0, speed: 0, streaks: [], rocks: [], jaw: 0, black: 0, flash: 0, swapped: false, sx: player.x, sy: player.y };
     for (let i = 0; i < 26; i++) warp.streaks.push({ x: rand(0, W), y: rand(0, H), k: rand(0.5, 1), c: i % 3 });
     enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = [];
+    flames = []; sparks = []; frostWaves = [];
     for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
   }
 
@@ -3753,9 +3761,11 @@
   }
 
   function updateWeapons(dt) {
-    // Canon principal
+    // Canon principal : flux de base sans famille, sinon la forme de la famille
     player.fireCd -= dt;
-    if (player.fireCd <= 0) {
+    player.beamCols = null;
+    if (player.slots.canon) updateCanon(player.slots.canon, dt);
+    else if (player.fireCd <= 0) {
       player.fireCd += player.fireRate;
       fire();
     }
@@ -3770,6 +3780,25 @@
         for (const x of beamColumns(player.missileCount)) {
           beams.push({ x, w: 16 + 4 * sec.rar, warn: 0.45, fire: 0.3, dmg: 5 * p * player.dmgMult, hit: new Set() });
         }
+      }
+    } else if (sec && sec.fam === 'glace') { // Onde de froid
+      player.missileCd -= dt;
+      if (player.missileCd <= 0 && enemies.length) {
+        player.missileCd = 3;
+        frostWaves.push({ x: player.x, y: player.y - 12, w: waveW(sec.lvl), chill: 1.5 * slotP(sec), p: slotP(sec), hit: new Set() });
+        sfx('missile');
+      }
+    } else if (sec && sec.fam === 'foudre') { // Essaim d'étincelles
+      player.missileCd -= dt;
+      if (player.missileCd <= 0 && enemies.length) {
+        player.missileCd = 1.8;
+        const live = shuffle(enemies.filter((e) => !e.dead && !e.hidden && e.y > 0));
+        const n = 2 + player.missileCount;
+        for (let i = 0; i < n && live.length; i++) {
+          const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.35;
+          sparks.push({ x: player.x, y: player.y - 10, a, tg: live[i % live.length], t: 0, ph: rand(0, 6), p: slotP(sec), trail: [] });
+        }
+        sfx('zap');
       }
     } else if (sec) {
       player.missileCd -= dt;
@@ -3827,6 +3856,7 @@
       }
     }
     missiles = missiles.filter((m) => m.life > 0 && m.y > -60 && m.y < H + 60 && m.x > -60 && m.x < W + 60);
+    updateSecondaryV17(dt);
 
     // Zones au sol : flaque de feu (Plasma), zone de givre (Glace)
     for (const f of fields) {
@@ -3932,6 +3962,123 @@
         }
       }
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Canon v1.7 : une forme par famille. Budget d'équilibre (cible unique, ×1 = canon de base,
+  // 6,25 par seconde) : Faisceau ×1,4 (boss) ; Lance-flammes ×0,9 à 220, ×1,5 au contact (risque) ;
+  // Décharge ×0,9 à 220, ×1,2 de près (confort) ; Éventail ×0,6 (vagues).
+  // ---------------------------------------------------------------------------
+  const nautileShut = (e) => e.type === 'nautile' && e.open < 0.5;
+  // Une côte d'os entre le vaisseau et (x, y) ?
+  function ribBetween(x, y) {
+    if (!ribs.length) return false;
+    const n = Math.ceil(Math.hypot(x - player.x, y - player.y) / 10);
+    for (let k = 1; k < n; k++) if (ribBlocks(player.x + (x - player.x) * k / n, player.y + (y - player.y) * k / n)) return true;
+    return false;
+  }
+  function updateCanon(s, dt) {
+    const p = slotP(s), d = player.dmgMult, T = canonTier(s.lvl), rf = player.fireRate / 0.16;
+    if (s.fam === 'plasma') { // Lance-flammes
+      const full = FLAME_FULL[T];
+      for (let k = 0; k < (perf.quality > 0 ? 9 : 4); k++) {
+        const a = rand(-0.21, 0.21), v = rand(520, 760);
+        flames.push({ x: player.x + rand(-3, 3), y: player.y - 14, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, life: FLAME_R / v, max: FLAME_R / v });
+      }
+      if (player.fireCd > 0) return;
+      player.fireCd += 0.1 * rf;
+      for (const e of enemies) {
+        if (e.dead || e.hidden || nautileShut(e)) continue;
+        const fw = player.y - 14 - e.y, lat = Math.abs(e.x - player.x), dd = Math.hypot(e.x - player.x, fw);
+        if (fw < -e.r || dd - e.r > FLAME_R || lat > 10 + 0.2 * Math.max(0, fw) + e.r || ribBetween(e.x, e.y)) continue;
+        const k = dd <= full ? 1 : 1 - 0.45 * Math.min(1, (dd - full) / (FLAME_R - full));
+        damageEnemy(e, 0.85 * k * p * d);
+        if (dd < 130) applyBurn(e, 0.8 * p * d);
+      }
+    } else if (s.fam === 'glace') { // Éventail de givre
+      if (player.fireCd > 0) return;
+      player.fireCd += 0.22 * rf;
+      sfx('shoot');
+      const n = FAN_N[T], half = FAN_HALF[T] * Math.PI / 180;
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (n > 1 ? -half + 2 * half * i / (n - 1) : 0);
+        bullets.push({ x: player.x, y: player.y - 14, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 3, kind: 'ice',
+          dmg: 0.55 * p * d, hits: new Set(), fam: 'glace', p, pierce: 0, arcs: 0 });
+      }
+    } else if (s.fam === 'foudre') { // Décharge : cadence selon la distance de la cible la plus proche
+      if (player.fireCd > 0) return;
+      const ts = enemies.filter((e) => !e.dead && !e.hidden && !nautileShut(e) && e.y > -5 && dist2(e, player) < 380 * 380 && !ribBetween(e.x, e.y))
+        .sort((a, b) => dist2(a, player) - dist2(b, player));
+      if (!ts.length) { player.fireCd = 0.1; return; }
+      const dn = Math.sqrt(dist2(ts[0], player)) - ts[0].r * 0.5;
+      player.fireCd = (dn < 120 ? 0.2 : 0.2 + 0.18 * Math.min(1, (dn - 120) / 230)) * rf;
+      for (let k = 0; k < T + 1; k++) {
+        const t = ts[k % ts.length];
+        if (t.dead) continue;
+        zap(player.x, player.y - 12, t, 1.5 * p * d);
+        arcChain(t.x, t.y, 1, 0.9 * p * d, [t]);
+      }
+      sfx('zap');
+    } else if (s.fam === 'laser') { // Faisceau : 1 à 3 rayons continus, arrêtés par une côte ou un Nautile fermé
+      const n = T + 1;
+      player.beamCols = [];
+      for (let k = 0; k < n; k++) {
+        const x = player.x + (k - (n - 1) / 2) * 14;
+        let top = 0;
+        for (const e of enemies) if (!e.dead && nautileShut(e) && Math.abs(e.x - x) < e.r && e.y < player.y) top = Math.max(top, e.y + e.r * 0.6);
+        if (ribs.length) for (let y = player.y - 20; y > top; y -= 6) if (ribBlocks(x, y)) { top = y; break; }
+        player.beamCols.push({ x, top });
+      }
+      if (player.fireCd > 0) return;
+      player.fireCd += 0.1 * rf;
+      for (const e of enemies) {
+        if (e.dead || e.hidden || e.y > player.y || e.y < -e.r) continue;
+        if (!player.beamCols.some((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top)) continue;
+        damageEnemy(e, 0.62 * p * d);
+        e.beamFis = (e.beamFis || 0) + 0.1 * rf;
+        if (e.beamFis >= 0.3) { e.beamFis -= 0.3; applyFissure(e, 1); }
+        if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
+      }
+    }
+  }
+
+  // Particules du Lance-flammes, Onde de froid, Essaim d'étincelles.
+  function updateSecondaryV17(dt) {
+    for (const f of flames) {
+      f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt;
+      if (ribs.length && ribBlocks(f.x, f.y)) f.life = 0;
+    }
+    flames = flames.filter((f) => f.life > 0);
+    for (const w of frostWaves) {
+      w.y -= 300 * dt;
+      for (const b of enemyBullets) if (!b.dead && Math.abs(b.y - w.y) < 10 && Math.abs(b.x - w.x) < w.w / 2) b.chill = Math.max(b.chill || 0, w.chill);
+      for (const e of enemies) {
+        if (e.dead || e.hidden || w.hit.has(e) || Math.abs(e.y - w.y) > e.r + 6 || Math.abs(e.x - w.x) > w.w / 2 + e.r) continue;
+        w.hit.add(e);
+        damageEnemy(e, w.p * player.dmgMult);
+        applyFrost(e, 2, 0.6 * w.p);
+      }
+    }
+    frostWaves = frostWaves.filter((w) => w.y > -12);
+    for (const k of sparks) {
+      k.t += dt;
+      if (!k.tg || k.tg.dead) k.tg = nearestEnemy(k.x, k.y, 400);
+      const want = k.tg ? Math.atan2(k.tg.y - k.y, k.tg.x - k.x) : k.a;
+      k.a += clamp(angleDiff(k.a, want), -10 * dt, 10 * dt);
+      const a = k.a + Math.sin(k.t * 28 + k.ph) * 0.7;
+      k.trail.unshift({ x: k.x, y: k.y }); k.trail.length = Math.min(k.trail.length, 5);
+      k.x += Math.cos(a) * 400 * dt; k.y += Math.sin(a) * 400 * dt;
+      if (ribs.length && ribBlocks(k.x, k.y)) { k.dead = true; explode(k.x, k.y, NP.y, 3, 60); continue; }
+      if (k.tg && hit({ x: k.x, y: k.y, r: 3 }, k.tg)) {
+        k.dead = true;
+        explode(k.x, k.y, NP.y, 4, 90);
+        if (nautileShut(k.tg)) continue;
+        damageEnemy(k.tg, 1.2 * k.p * player.dmgMult);
+        arcChain(k.x, k.y, 1, 0.6 * k.p * player.dmgMult, [k.tg]);
+      }
+      if (k.t > 2.5) k.dead = true;
+    }
+    sparks = sparks.filter((k) => !k.dead);
   }
 
   // Effet permanent de la famille du bouclier (en plus de l'effet quand un coup est absorbé).
@@ -4157,6 +4304,7 @@
     for (const b of enemyBullets) {
       b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
+      if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
       b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
     }
@@ -5263,6 +5411,7 @@
         fx.globalAlpha = 1;
       }
     }
+    drawWeaponsV17();
     drawRibs();
     // Tirs du joueur : tête blanche, traînée à la couleur de la famille du canon (cyan sans famille)
     const TRAILS = {
@@ -5271,6 +5420,14 @@
     };
     for (const b of bullets) {
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      if (b.kind === 'ice') { // Éventail : losange de givre, traînée bleue
+        const cx = Math.round(b.x / 2), cy = Math.round(b.y / 2);
+        fx.fillStyle = NP.B; fx.fillRect(Math.round(cx - ux * 3), Math.round(cy - uy * 3), 1, 1);
+        fx.fillStyle = NP.b; fx.fillRect(Math.round(cx - ux * 2), Math.round(cy - uy * 2), 1, 1);
+        fx.fillStyle = '#bff6ff'; fx.fillRect(cx - 1, cy, 3, 1); fx.fillRect(cx, cy - 1, 1, 3);
+        fx.fillStyle = '#ffffff'; fx.fillRect(cx, cy, 1, 1);
+        continue;
+      }
       const trail = TRAILS[b.fam || 'none'];
       for (let k = 0; k < trail.length; k++) {
         fx.fillStyle = trail[k];
@@ -5383,6 +5540,50 @@
         blit(sprite('orb', esFam || ''), o.x, o.y, esFam === 'glace' ? 2 : 1);
         if (o.mode === 'dive' && Math.floor(performance.now() / 60) % 2) blit(sprite('orb', 'flash'), o.x, o.y, 1);
       }
+    }
+  }
+
+  // Armes v1.7 dessinées sous les zones annoncées des boss : Faisceau, Lance-flammes, Onde de froid, étincelles.
+  function drawWeaponsV17() {
+    const now = performance.now();
+    if (player && player.beamCols && state !== 'gameover') {
+      const y1 = Math.round((player.y - 16) / 2);
+      for (const c of player.beamCols) {
+        const top = Math.max(0, Math.round(c.top / 2)), x = Math.round(c.x / 2), wob = Math.sin(now / 45 + c.x) > 0.6 ? 1 : 0;
+        fx.globalAlpha = 0.5 + 0.12 * Math.sin(now / 30);
+        fx.fillStyle = NP.G; fx.fillRect(x - 2 - wob, top, 5 + 2 * wob, y1 - top);
+        fx.globalAlpha = 0.85;
+        fx.fillStyle = NP.g; fx.fillRect(x - 1, top, 3, y1 - top);
+        fx.fillStyle = '#ffffff'; fx.fillRect(x, top, 1, y1 - top);
+        fx.globalAlpha = 1;
+        fx.fillStyle = '#ffffff'; fx.fillRect(x - 1, y1 - 1, 3, 2); // bouche du rayon
+        if (top > 0) for (let k = 0; k < 3; k++) { fx.fillStyle = k ? NP.g : '#ffffff'; fx.fillRect(x + Math.round(rand(-3, 3)), top + Math.round(rand(-1, 2)), 1, 1); }
+      }
+    }
+    // Lance-flammes : blanc-jaune et dense près de la buse, puis orange, rouge et pâle au bout du jet
+    for (const f of flames) {
+      const u = f.life / f.max;
+      fx.globalAlpha = Math.min(1, 0.15 + u * 1.1);
+      fx.fillStyle = u > 0.82 ? '#fff6c0' : u > 0.6 ? NP.y : u > 0.32 ? NP.o : u > 0.15 ? '#c2410c' : NP.R;
+      const z = u > 0.55 ? 2 : 1;
+      fx.fillRect(Math.round(f.x / 2 - z / 2), Math.round(f.y / 2 - z / 2), z, z);
+    }
+    fx.globalAlpha = 1;
+    // Onde de froid : crête de cristaux dentelée, voile givré derrière
+    for (const w of frostWaves) {
+      const x0 = Math.round((w.x - w.w / 2) / 2), n = Math.round(w.w / 2), y = Math.round(w.y / 2);
+      fx.globalAlpha = 0.28; fx.fillStyle = NP.b; fx.fillRect(x0, y + 1, n, 3);
+      fx.globalAlpha = 1;
+      for (let i = 0; i < n; i++) {
+        const peak = (i + Math.floor(w.y / 6)) % 5 === 0;
+        fx.fillStyle = peak ? '#ffffff' : '#bff6ff';
+        fx.fillRect(x0 + i, y - (peak ? 2 : i % 2), 1, peak ? 3 : 1);
+      }
+    }
+    // Essaim d'étincelles : tête blanche qui crépite, traînée jaune en zigzag
+    for (const k of sparks) {
+      k.trail.forEach((q, i) => { fx.fillStyle = i < 2 ? NP.y : NP.Y; fx.fillRect(Math.round(q.x / 2), Math.round(q.y / 2), 1, 1); });
+      fx.fillStyle = Math.random() < 0.5 ? '#ffffff' : NP.y; fx.fillRect(Math.round(k.x / 2), Math.round(k.y / 2), 1, 1);
     }
   }
 
@@ -5589,12 +5790,81 @@
   // Icônes des pouvoirs (game-icons.net) : tracé SVG rasterisé en 24 × 24 puis seuillé,
   // pour des pixels nets, et teinté à la couleur du pouvoir.
   const iconCache = new Map();
+  // Icônes pixel propres à un pouvoir (v1.7), dessinées en 24 × 24 : c = couleur, w = blanc, o = couleur atténuée.
+  // Le coin bas-droit reste libre pour le pictogramme de la famille.
+  const POWER_PIX = { 'canon.plasma': 'flame', 'canon.glace': 'fan', 'canon.foudre': 'arc', 'canon.laser': 'beam',
+    'second.glace': 'wave', 'second.foudre': 'swarm' };
+  const PIX_ICONS = {
+    flame(d) { // jet en diagonale, de la buse (bas gauche) vers le haut droit
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+        const u = ((x - 4) - (y - 19)) / Math.SQRT2, v = ((x - 4) + (y - 19)) / Math.SQRT2, a = Math.abs(v);
+        if (u < 3 || u > 23 || a > 0.8 + u * 0.36) continue;
+        if (u > 17 && (Math.round(v) + 20) % 3 === 0) continue;   // langues de feu au bout
+        if (a > u * 0.36 - 0.4 && (x * 5 + y * 3) % 4 === 0) continue; // bord effiloché
+        d.px(x, y, a < 0.7 + u * 0.06 && u < 13 ? 'w' : a > u * 0.36 - 0.6 ? 'o' : 'c');
+      }
+      d.rect(1, 19, 4, 3, 'o'); d.rect(3, 18, 3, 3, 'o'); d.px(5, 18, 'w'); d.px(4, 17, 'w');
+    },
+    fan(d) {
+      d.rect(10, 19, 5, 2, 'o'); d.rect(11, 18, 3, 1, 'w');
+      for (const deg of [-38, -19, 0, 19, 38]) {
+        const a = deg * Math.PI / 180, P = (r) => [Math.round(12 + Math.sin(a) * r), Math.round(18 - Math.cos(a) * r)];
+        for (let r = 3; r <= 11; r += 2) d.px(...P(r), 'o');
+        const [x, y] = P(15);
+        d.px(x, y, 'w'); d.px(x - 1, y, 'c'); d.px(x + 1, y, 'c'); d.px(x, y - 1, 'c'); d.px(x, y + 1, 'c');
+      }
+    },
+    arc(d) {
+      d.rect(15, 3, 6, 4, 'o'); d.px(17, 4, 'w'); d.px(18, 4, 'w');
+      const bolt = [[5, 17], [9, 12], [7, 11], [12, 7], [10, 6], [15, 5]];
+      for (let i = 0; i < bolt.length - 1; i++) { d.line(...bolt[i], ...bolt[i + 1], i === 2 ? 'w' : 'c'); d.line(bolt[i][0] + 1, bolt[i][1], bolt[i + 1][0] + 1, bolt[i + 1][1], i === 2 ? 'w' : 'c'); }
+      d.line(19, 7, 20, 9, 'o'); d.line(20, 9, 19, 11, 'o'); d.line(19, 11, 21, 13, 'o'); d.rect(20, 13, 3, 2, 'o');
+      d.rect(3, 17, 4, 4, 'c'); d.rect(4, 18, 2, 2, 'w');
+    },
+    beam(d) {
+      for (let y = 0; y <= 17; y++) { d.px(10, y, 'c'); d.px(13, y, 'c'); d.px(11, y, 'w'); d.px(12, y, 'w'); if (y % 2) { d.px(9, y, 'o'); d.px(14, y, 'o'); } }
+      d.rect(5, 4, 4, 4, 'o'); d.rect(15, 4, 4, 4, 'o'); d.px(6, 5, 'w'); d.px(17, 5, 'w');
+      d.rect(6, 11, 3, 3, 'o'); d.rect(15, 11, 3, 3, 'o');
+      d.px(7, 2, 'w'); d.px(16, 9, 'w'); d.px(8, 15, 'c');
+      d.rect(9, 18, 6, 1, 'w'); d.rect(9, 19, 6, 2, 'o');
+    },
+    wave(d) {
+      for (let x = 1; x <= 22; x++) {
+        const up = x % 4 === 0 ? 2 : x % 2 === 0 ? 1 : 0, y = 11 - up;
+        d.px(x, y, up === 2 ? 'w' : 'c');
+        if (up === 2) d.px(x, y + 1, 'c');
+        if ((x + 1) % 2) d.px(x, 12, 'o'); else d.px(x, 13, 'o');
+      }
+      for (let x = 4; x <= 17; x++) if (x % 2 === 0) d.px(x, 17 - (x % 4 === 0 ? 1 : 0), 'o');
+      for (const [x, y] of [[5, 4], [12, 2], [18, 5]]) { d.rect(x, y, 2, 2, 'c'); d.px(x, y, 'w'); d.px(x + 1, y + 3, 'o'); }
+    },
+    swarm(d) {
+      d.rect(3, 18, 4, 4, 'c'); d.rect(4, 19, 2, 2, 'w');
+      for (const [hx, hy] of [[9, 3], [16, 5], [20, 11]]) {
+        const n = 9;
+        for (let i = 1; i < n; i++) {
+          const t = i / n, x = 5 + (hx - 5) * t, y = 19 + (hy - 19) * t, nx = -(hy - 19), ny = hx - 5, L = Math.hypot(nx, ny), z = (i % 2 ? 1 : -1) * 1.2;
+          d.px(Math.round(x + nx / L * z), Math.round(y + ny / L * z), t > 0.6 ? 'c' : 'o');
+        }
+        d.px(hx, hy, 'w'); d.px(hx - 1, hy, 'c'); d.px(hx + 1, hy, 'c'); d.px(hx, hy - 1, 'c'); d.px(hx, hy + 1, 'c');
+      }
+    },
+  };
   function powerIcon(id, color) {
     const key = id + color;
     if (iconCache.has(key)) return iconCache.get(key);
     const d = window.NEBULA_ICONS && window.NEBULA_ICONS[id];
     let c = null;
-    if (d && typeof Path2D !== 'undefined') {
+    if (PIX_ICONS[id]) {
+      c = mkCanvas(24, 24);
+      const g = c.getContext('2d'), col = { c: color, w: '#ffffff', o: hexA(color, 0.45) };
+      const px = (x, y, k) => { if (x < 0 || y < 0 || x > 23 || y > 23) return; g.fillStyle = col[k]; g.clearRect(x, y, 1, 1); g.fillRect(x, y, 1, 1); };
+      PIX_ICONS[id]({
+        px,
+        rect: (x, y, w, h, k) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, k); },
+        line: (x0, y0, x1, y1, k) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) px(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), k); },
+      });
+    } else if (d && typeof Path2D !== 'undefined') {
       const N = 24;
       c = mkCanvas(N, N);
       const g = c.getContext('2d');
@@ -5812,7 +6082,7 @@
       const rar = c.kind === 'new' ? c.rar : s.rar;
       const lv = c.kind === 'new' ? 1 : c.kind === 'level' ? s.lvl + 1 : s.lvl;
       const boon = boonOf(c.cat, fam), F = FAM_BY_ID[fam], R = RARITIES[rar];
-      const v = { title: boon.name, color: F.color, edge: R.color, icon: CAT_BY_ID[c.cat].icon, glyphs: [fam],
+      const v = { title: boon.name, color: F.color, edge: R.color, icon: POWER_PIX[c.cat + '.' + fam] || CAT_BY_ID[c.cat].icon, glyphs: [fam],
         sub: `${CAT_BY_ID[c.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, desc: boon.desc({ rar, lvl: lv }) };
       if (c.kind === 'new') { v.badge = 'NOUVEAU'; v.badgeCol = NP.y; }
       else if (c.kind === 'level') { v.badge = `NIV ${s.lvl} → ${lv}`; v.badgeCol = 'rgba(200,210,255,0.6)'; }
@@ -5838,7 +6108,7 @@
       const sw = choices.find((x) => x.kind === 'swap'), s = sw && player.slots[sw.cat];
       if (!s) return { title: 'Garder mon arsenal', color: '#e9fdff', edge: '#8890b0', icon: null, glyphs: [], sub: '', desc: 'Aucun changement' };
       const F = FAM_BY_ID[s.fam], R = RARITIES[s.rar];
-      return { title: boonOf(sw.cat, s.fam).name, color: F.color, edge: '#8890b0', icon: CAT_BY_ID[sw.cat].icon, glyphs: [s.fam],
+      return { title: boonOf(sw.cat, s.fam).name, color: F.color, edge: '#8890b0', icon: POWER_PIX[sw.cat + '.' + s.fam] || CAT_BY_ID[sw.cat].icon, glyphs: [s.fam],
         sub: `${CAT_BY_ID[sw.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, badge: 'GARDER', badgeCol: '#e9fdff',
         desc: `Refuser l'échange : on garde ${boonOf(sw.cat, s.fam).name} tel quel` };
     }
@@ -6267,6 +6537,8 @@
         player.shieldCharges = player.shieldLvl;
         return buildSummary(buildRecord());
       },
+      // Icône d'un pouvoir en image (maquettes) : icon('flame', '#ff9a1e')
+      icon(id, color) { const c = powerIcon(id, color); return c && c.toDataURL(); },
       // Propose un tirage tout de suite (test des cartes).
       levelUp() { if (player && state === 'playing') { pendingLevelUps += 1; } },
       // Tir ennemi de test (boucliers et drones) : shoot(180, 300, 0, 200)
@@ -6285,6 +6557,7 @@
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
       state: () => state,
       enemies: () => enemies.filter((e) => !e.dead).map((e) => e.type + (e.armored ? '+' : '') + (e.guarded ? '*' : '')),
+      enemyPos: () => enemies.filter((e) => !e.dead && !e.hidden).map((e) => ({ type: e.type, x: Math.round(e.x), y: Math.round(e.y) })),
       music: () => ({
         current: activeTrack(),
         ...Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { ready: t.ready, playing: !!t.el && !t.el.paused, gain: t.gain ? Math.round(t.gain.gain.value * 100) / 100 : null }])),
