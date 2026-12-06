@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.6.1 : profils de joueurs (v0.6) + premiers patterns de boss (rayon, barrage, escorteurs).
+// Nébuleuse — v0.6.2 : Sentinelle I en deux phases (rayon vertical puis rayons en V), PV des boss fixes.
 (() => {
-  const VERSION = 'v0.6.1';
+  const VERSION = 'v0.6.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -587,7 +587,11 @@
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
     e.boss = true;
-    e.hp = e.maxHp = Math.round(expectedDps() * BOSS_FIGHT_SECONDS[kind]);
+    // Boss conçus : PV fixes, pour qu'un meilleur build (et le hangar) raccourcisse le combat.
+    // Boss provisoires : PV calculés sur le build en attendant leur conception.
+    const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
+    const fixedHp = BOSS_HP[kind][index];
+    e.hp = e.maxHp = fixedHp || Math.round(expectedDps() * BOSS_FIGHT_SECONDS[kind]);
     e.credits = e.def.credits + 3 * wave;
     e.score = e.def.score + 20 * wave;
     e.targetY = kind === 'boss' ? 140 : 118;
@@ -596,7 +600,6 @@
     e.burst = 0; e.burstT = 0;
     e.spiral = 0; e.spiralT = 0; e.spiralA = 0; e.arms = 2;
     // Patterns conçus un par un ; les boss pas encore conçus gardent le pattern provisoire.
-    const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
     e.pattern = BOSS_PATTERNS[kind][index] || 'legacy';
     e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
     e.zoneCd = 1.5; e.shotCd = 2; e.escortCd = 0;
@@ -612,6 +615,13 @@
     });
   }
 
+  // Calibrés pour un build sans hangar (~4 pouvoirs en vague 5, ~8 en vague 10) :
+  // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
+  const BOSS_HP = {
+    miniboss: { 1: 800 },
+    boss: { 1: 2400 },
+  };
+  const ESCORT_HP = 45;
   const BOSS_PATTERNS = {
     miniboss: { 1: 'laser' }, // Sentinelle I : rayon vertical annoncé
     boss: { 1: 'barrage' },   // Cuirassé I : barrage horizontal annoncé, escorteurs, tirs en éventail
@@ -627,9 +637,21 @@
     if (audio.ctx) tone({ freq: 160, freqEnd: 620, dur: h.warn, type: 'sawtooth', vol: 0.035 });
     return h;
   }
+  // Longueur d'un rayon jusqu'au bord de l'écran.
+  function rayLen(h) {
+    const c = Math.cos(h.a), sn = Math.sin(h.a);
+    const tx = c > 1e-6 ? (W - h.x0) / c : c < -1e-6 ? -h.x0 / c : Infinity;
+    const ty = sn > 1e-6 ? (H - h.y0) / sn : sn < -1e-6 ? -h.y0 / sn : Infinity;
+    return Math.min(tx, ty) + 20;
+  }
   function hazardHits(h) {
     const m = 3; // un poil de tolérance : il faut que le centre du vaisseau soit dans la zone
-    if (h.kind === 'column') return Math.abs(player.x - h.x) < h.w / 2 + m && player.y > h.top;
+    if (h.kind === 'ray') {
+      const dx = player.x - h.x0, dy = player.y - h.y0;
+      const along = dx * Math.cos(h.a) + dy * Math.sin(h.a);
+      const across = -dx * Math.sin(h.a) + dy * Math.cos(h.a);
+      return along > 0 && Math.abs(across) < h.w / 2 + m;
+    }
     return Math.abs(player.y - (h.y + h.h / 2)) < h.h / 2 + m;
   }
   function updateHazards(dt) {
@@ -646,7 +668,6 @@
         continue;
       }
       h.fire -= dt;
-      if (h.owner && h.kind === 'column') h.top = h.owner.y; // le rayon reste accroché au boss
       if (player.inv <= 0 && hazardHits(h)) {
         damagePlayer(h.source);
         if (state !== 'playing') return;
@@ -657,39 +678,61 @@
 
   const approach = (v, target, maxStep) => v + clamp(target - v, -maxStep, maxStep);
 
-  // Sentinelle I : se place au-dessus du vaisseau (la colonne le contient toujours),
-  // annonce son rayon, tire. Rafales visées entre deux rayons.
+  // Sentinelle I.
+  // Phase 1 : se place au-dessus du vaisseau, rayon vertical annoncé (la colonne le contient toujours).
+  // Phase 2 (sous 50 %) : se décale sur le côté et tire deux rayons en V, l'un passant par le vaisseau.
+  // Rafales visées entre deux rayons ; anneau lent en phase 2.
   function updateLaser(e, dt, rage) {
-    const w = rage ? 96 : 76;
+    const w = rage ? 64 : 80;
     e.shotCd -= dt;
     if (e.shotCd <= 0 && e.phase !== 'fire') {
-      e.shotCd = rage ? 1.7 : 2.4;
-      e.burst = rage ? 5 : 3; e.burstT = 0;
+      e.shotCd = rage ? 1.7 : 2.1;
+      e.burst = rage ? 5 : 4; e.burstT = 0;
     }
     if (e.phase === 'patrol') {
       e.patrolT += dt;
       e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.6) * (W / 2 - e.r - 16), 120 * dt);
       e.zoneCd -= dt;
-      if (e.zoneCd <= 0) { e.phase = 'align'; e.phaseT = 0; e.offset = rand(-1, 1) * (w / 2 - 16); }
+      if (e.zoneCd <= 0) {
+        e.phase = 'align'; e.phaseT = 0;
+        e.offset = rage ? rand(-40, 40) : rand(-1, 1) * (w / 2 - 16);
+      }
     } else if (e.phase === 'align') {
       e.phaseT += dt;
-      e.x = approach(e.x, clamp(player.x + e.offset, e.r + 6, W - e.r - 6), 320 * dt);
+      // Phase 1 : au-dessus du vaisseau. Phase 2 : vers le centre, d'où partent les rayons en V.
+      const tx = clamp((rage ? W / 2 : player.x) + e.offset, e.r + 6, W - e.r - 6);
+      e.x = approach(e.x, tx, 320 * dt);
       e.glow = Math.min(1, e.phaseT * 2) * 0.5;
-      // Le rayon s'annonce dès que la colonne couvre le vaisseau (ou au bout de 1,5 s)
-      if ((e.phaseT > 0.3 && Math.abs(player.x - e.x) < w / 2 - 4) || e.phaseT > 1.5) {
+      const ready = rage ? Math.abs(e.x - tx) < 6 : Math.abs(player.x - e.x) < w / 2 - 4;
+      if ((e.phaseT > 0.3 && ready) || e.phaseT > 1.5) {
         e.phase = 'fire';
-        const warn = rage ? 1.0 : 1.5;
+        const warn = rage ? 1.2 : 1.3;
         e.phaseT = warn + HAZARD_FIRE;
-        addHazard({ kind: 'column', x: e.x, w, top: e.y, warn, owner: e, color: e.def.color, source: 'Rayon de ' + e.def.name });
-        if (rage) { // en rage, un anneau lent au début de l'annonce : se mettre à l'abri devient plus dur
-          const off = Math.random() * Math.PI;
+        const src = 'Rayon de ' + e.def.name;
+        if (!rage) {
+          addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: Math.PI / 2, w, warn, owner: e, color: e.def.color, source: src });
+        } else {
+          // V symétrique : une branche passe par le vaisseau (pas forcément en son centre).
+          const dx = player.x - e.x, dy = Math.max(30, player.y - e.y);
+          const d = Math.hypot(dx, dy);
+          const jitter = rand(-1, 1) * Math.atan((w / 2 - 12) / d);
+          const spread = Math.max(0.16, Math.abs(Math.atan2(dx, dy) + jitter)); // écart à la verticale
+          const made = [];
+          for (const ang of [Math.PI / 2 - spread, Math.PI / 2 + spread]) {
+            made.push(addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: ang, w, warn, owner: e, color: e.def.color, source: src }));
+          }
+          // Caché dans le creux du V ? Un troisième rayon le vise directement.
+          if (!made.some(hazardHits)) {
+            addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: Math.atan2(dy, dx) + jitter, w, warn, owner: e, color: e.def.color, source: src });
+          }
+          const off = Math.random() * Math.PI; // anneau lent : se mettre à l'abri devient plus dur
           for (let i = 0; i < 10; i++) bossBullet(e, off + i * Math.PI / 5, 110, 5);
         }
       }
     } else if (e.phase === 'fire') {
       e.phaseT -= dt;
       e.glow = 1;
-      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.5; e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.6; }
+      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.2; e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.6; }
     }
   }
 
@@ -734,7 +777,7 @@
         for (const side of [-1, 1]) {
           const x = spawnEnemy('escort', clamp(e.x + side * 80, 20, W - 20), -30);
           x.side = side; x.owner = e;
-          x.hp = x.maxHp = Math.max(8, Math.round(expectedDps() * 2.5));
+          x.hp = x.maxHp = ESCORT_HP;
           x.shotCd = 1.5 + (side > 0 ? 0.8 : 0); x.charge = 0;
         }
         e.escortCd = rage ? 7 : 10;
@@ -1944,47 +1987,46 @@
   // Zones de tir : pointillés transparents pendant l'annonce, rayon plein pendant le tir.
   function drawHazards() {
     for (const h of hazards) {
-      const r = h.kind === 'column'
-        ? { x: h.x - h.w / 2, y: h.top, w: h.w, h: H - h.top }
-        : { x: 0, y: h.y, w: W, h: h.h };
+      // Repère local : la zone est le rectangle (0, -w/2) → (L, w/2).
       ctx.save();
+      let L, w, fromCenter;
+      if (h.kind === 'ray') {
+        ctx.translate(h.x0, h.y0); ctx.rotate(h.a);
+        L = rayLen(h); w = h.w; fromCenter = false;
+      } else {
+        ctx.translate(0, h.y + h.h / 2);
+        L = W; w = h.h; fromCenter = true;
+      }
       if (h.warn > 0) {
         const p = 1 - h.warn / h.warnMax; // avancement de l'annonce
         ctx.globalAlpha = 0.08 + 0.14 * p + 0.05 * Math.sin(h.warn * 18);
         ctx.fillStyle = h.color;
-        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillRect(0, -w / 2, L, w);
         ctx.globalAlpha = 0.55 + 0.35 * p;
         ctx.strokeStyle = h.color;
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 7]);
         ctx.lineDashOffset = -h.warn * 40;
         ctx.beginPath();
-        if (h.kind === 'column') {
-          ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, H);
-          ctx.moveTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w, H);
-        } else {
-          ctx.moveTo(0, r.y); ctx.lineTo(W, r.y);
-          ctx.moveTo(0, r.y + r.h); ctx.lineTo(W, r.y + r.h);
-        }
+        ctx.moveTo(0, -w / 2); ctx.lineTo(L, -w / 2);
+        ctx.moveTo(0, w / 2); ctx.lineTo(L, w / 2);
         ctx.stroke();
         // Jauge : la ligne centrale se remplit jusqu'au tir
         ctx.setLineDash([]);
         ctx.globalAlpha = 0.7;
-        ctx.lineWidth = 2;
         ctx.beginPath();
-        if (h.kind === 'column') { ctx.moveTo(h.x, r.y); ctx.lineTo(h.x, r.y + r.h * p); }
-        else { const cy = r.y + r.h / 2; ctx.moveTo(W / 2 - W / 2 * p, cy); ctx.lineTo(W / 2 + W / 2 * p, cy); }
+        if (fromCenter) { ctx.moveTo(L / 2 - L / 2 * p, 0); ctx.lineTo(L / 2 + L / 2 * p, 0); }
+        else { ctx.moveTo(0, 0); ctx.lineTo(L * p, 0); }
         ctx.stroke();
       } else {
         const flick = 0.85 + 0.15 * Math.sin(h.fire * 60);
-        const shrink = Math.min(1, h.fire / 0.12); // le rayon s'amincit à la fin
+        const core = w * 0.45 * Math.min(1, h.fire / 0.12); // le rayon s'amincit à la fin
         ctx.globalAlpha = 0.45 * flick;
         ctx.fillStyle = h.color;
-        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillRect(0, -w / 2, L, w);
         ctx.globalAlpha = 0.95 * flick;
         ctx.fillStyle = '#ffffff';
-        if (h.kind === 'column') { const cw = r.w * 0.45 * shrink; ctx.fillRect(h.x - cw / 2, r.y, cw, r.h); }
-        else { const ch = r.h * 0.45 * shrink; ctx.fillRect(0, r.y + (r.h - ch) / 2, W, ch); }
+        ctx.fillRect(0, -core / 2, L, core);
       }
       ctx.restore();
     }
