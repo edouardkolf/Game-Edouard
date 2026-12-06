@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.2';
+  const VERSION = 'v1.2.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -2239,7 +2239,11 @@
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
-    if ((ev.key === 'Enter' || ev.key === 'Escape') && state === 'profiles') { if (activeProfile()) state = 'title'; return; }
+    if ((ev.key === 'Enter' || ev.key === 'Escape') && state === 'profiles') {
+      if (deleteArmed) { if (ev.key === 'Escape') deleteArmed = null; return; }
+      if (activeProfile()) state = 'title';
+      return;
+    }
     if (ev.key === 'p' || ev.key === 'Escape') {
       if (state === 'playing') pause();
       else if (state === 'paused') state = 'playing';
@@ -2326,7 +2330,10 @@
   // ---------------------------------------------------------------------------
   // Écran « Qui joue ? » : 5 emplacements de pilote.
   // ---------------------------------------------------------------------------
-  let profileManage = false, deleteArmed = null, profileInfo = {};
+  let profileManage = false, deleteArmed = null, deleteArmedAt = 0, profileInfo = {};
+  // Fenêtre de confirmation : le bouton SUPPRIMER ne répond qu'après ce délai, pour qu'un double toucher ne suffise pas.
+  const DELETE_DELAY = 1200;
+  const deleteReady = () => performance.now() - deleteArmedAt >= DELETE_DELAY;
 
   function refreshProfileInfo() {
     profileInfo = {};
@@ -2357,6 +2364,16 @@
         rename: { x: r.x + r.w - 190, y: by, w: 86, h: 34 }, del: { x: r.x + r.w - 96, y: by, w: 86, h: 34 } });
     }
     return { slots, manage: { x: 70, y: H - 70, w: W - 140, h: 42 } };
+  }
+
+  function deleteDialogLayout() {
+    const w = Math.min(W - 40, 340), h = 330;
+    const panel = { x: (W - w) / 2, y: Math.max(20, (H - h) / 2), w, h };
+    return {
+      panel,
+      del: { x: panel.x + 20, y: panel.y + h - 118, w: w - 40, h: 46 },
+      cancel: { x: panel.x + 20, y: panel.y + h - 60, w: w - 40, h: 42 },
+    };
   }
 
   // Saisie du nom : fenêtre native. Si le navigateur la bloque (réponse instantanée), on garde le nom proposé.
@@ -2404,17 +2421,23 @@
   }
 
   function profilesTap(p) {
+    if (deleteArmed) {
+      const D = deleteDialogLayout();
+      const target = profiles.list.find((q) => q.id === deleteArmed);
+      if (inRect(p, D.del)) {
+        if (target && deleteReady()) deleteProfile(target);
+        else vibrate(15);
+      } else if (inRect(p, D.cancel) || !inRect(p, D.panel)) { deleteArmed = null; sfx('click'); }
+      return;
+    }
     const L = profilesLayout();
     if (profiles.list.length && inRect(p, L.manage)) { sfx('click'); profileManage = !profileManage; deleteArmed = null; return; }
     for (const s of L.slots) {
       if (!inRect(p, s.r)) continue;
-      if (!s.profile) { deleteArmed = null; createProfile(); return; }
+      if (!s.profile) { createProfile(); return; }
       if (profileManage) {
-        if (inRect(p, s.rename)) { deleteArmed = null; renameProfile(s.profile); }
-        else if (inRect(p, s.del)) {
-          if (deleteArmed === s.profile.id) deleteProfile(s.profile);
-          else { deleteArmed = s.profile.id; sfx('click'); vibrate(30); }
-        } else deleteArmed = null;
+        if (inRect(p, s.rename)) renameProfile(s.profile);
+        else if (inRect(p, s.del)) { deleteArmed = s.profile.id; deleteArmedAt = performance.now(); sfx('click'); vibrate(30); }
         return;
       }
       sfx('click');
@@ -2422,7 +2445,6 @@
       state = 'title';
       return;
     }
-    deleteArmed = null;
   }
 
   // Sauvegarde exportée sous forme de code texte, à coller dans une note pour la mettre à l'abri.
@@ -4755,10 +4777,9 @@
     ctx.fillStyle = 'rgba(5,6,15,0.55)';
     ctx.fillRect(0, 0, W, H);
     text('QUI JOUE ?', W / 2, 52, 28, '#4de8ff', 'center', '800');
-    const sub = deleteArmed ? 'Touchez CONFIRMER : toute sa progression sera effacée'
-      : profileManage ? 'Renommer ou supprimer un pilote'
+    const sub = profileManage ? 'Renommer ou supprimer un pilote'
       : profiles.list.length ? 'Chaque pilote a son hangar, ses crédits et son record' : 'Créez votre pilote pour commencer';
-    text(fit(sub, W - 30, 12, '500'), W / 2, 84, 12, deleteArmed ? '#ff5a6e' : 'rgba(255,255,255,0.6)', 'center', '500');
+    text(fit(sub, W - 30, 12, '500'), W / 2, 84, 12, 'rgba(255,255,255,0.6)', 'center', '500');
     const L = profilesLayout();
     for (const s of L.slots) {
       const r = s.r, p = s.profile, cy = r.y + r.h / 2;
@@ -4786,8 +4807,7 @@
       if (profileManage) {
         text(fit(p.name, s.rename.x - tx - 8, 16, '800'), tx, cy, 16, '#ffffff', 'left', '800');
         button(s.rename, 'RENOMMER', 11, 'rgba(255,255,255,0.1)', '#ffffff');
-        const armed = deleteArmed === p.id;
-        button(s.del, armed ? 'CONFIRMER' : 'SUPPRIMER', 11, armed ? '#ff5a6e' : 'rgba(255,90,110,0.15)', armed ? '#05060f' : '#ff5a6e');
+        button(s.del, 'SUPPRIMER', 11, 'rgba(255,90,110,0.15)', '#ff5a6e');
         continue;
       }
       const two = r.h >= 56;
@@ -4809,6 +4829,60 @@
       text(profileManage ? 'TERMINÉ' : 'GÉRER LES PILOTES', W / 2, m.y + m.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
     }
     text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
+    if (deleteArmed) drawDeleteDialog();
+  }
+
+  // Confirmation de suppression : ce que le pilote va perdre, et un bouton qui se charge avant d'être actif.
+  function drawDeleteDialog() {
+    const p = profiles.list.find((q) => q.id === deleteArmed);
+    if (!p) { deleteArmed = null; return; }
+    const info = profileInfo[p.id] || {}, D = deleteDialogLayout(), P = D.panel;
+    ctx.fillStyle = 'rgba(5,6,15,0.82)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    roundRect(P.x, P.y, P.w, P.h, 14);
+    ctx.fillStyle = '#0d0f1f';
+    ctx.fill();
+    ctx.shadowColor = '#ff5a6e'; ctx.shadowBlur = 14 * scale;
+    ctx.strokeStyle = '#ff5a6e'; ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    const cx = W / 2;
+    text('SUPPRIMER CE PILOTE ?', cx, P.y + 30, 14, '#ff5a6e', 'center', '800');
+    // Avatar et nom
+    setFont(18, '800');
+    const name = fit(p.name, P.w - 90, 18, '800');
+    const nw = ctx.measureText(name).width, ar = 15, gx = cx - (nw + ar * 2 + 12) / 2;
+    drawAvatar(p, gx + ar, P.y + 68, ar);
+    text(name, gx + ar * 2 + 12, P.y + 69, 18, '#ffffff', 'left', '800');
+    // Ce qui sera perdu
+    const rows = [
+      ['Crédits', null],
+      ['Hangar', `${info.hangar || 0}/${HANGAR_MAX}`],
+      ['Parties', info.runs ? `${info.runs} · record ${info.best} · vague ${info.maxWave}` : 'aucune'],
+    ];
+    const lx = P.x + 26, rx = P.x + P.w - 26;
+    rows.forEach(([label, value], i) => {
+      const y = P.y + 108 + i * 24;
+      text(label, lx, y, 13, 'rgba(255,255,255,0.6)', 'left', '600');
+      if (value === null) creditText(info.credits || 0, rx, y, 13, 'right');
+      else text(fit(value, rx - lx - 70, 13, '700'), rx, y, 13, '#ffffff', 'right', '700');
+    });
+    text('Tout sera effacé, sans retour possible.', cx, P.y + 186, 12, 'rgba(255,90,110,0.9)', 'center', '600');
+    // Bouton SUPPRIMER : se remplit pendant le délai, puis devient plein.
+    const t = Math.min(1, (performance.now() - deleteArmedAt) / DELETE_DELAY), b = D.del;
+    if (t < 1) {
+      button(b, 'SUPPRIMER', 13, 'rgba(255,90,110,0.12)', 'rgba(255,90,110,0.55)');
+      ctx.save();
+      roundRect(b.x, b.y, b.w, b.h, 12);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255,90,110,0.28)';
+      ctx.fillRect(b.x, b.y, b.w * t, b.h);
+      ctx.restore();
+    } else {
+      button(b, 'SUPPRIMER', 13, '#ff5a6e', '#05060f');
+    }
+    button(D.cancel, 'ANNULER', 13, 'rgba(255,255,255,0.08)', '#ffffff');
   }
 
   // Build enregistré dans le journal : { slots: { canon: { fam, rar, lvl }, … }, talents: [ids], mods: { id: niveau } }.
