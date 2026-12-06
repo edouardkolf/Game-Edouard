@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.8.1 : boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v0.8.2 : fond du monde 2, la planète éventrée ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.8.1';
+  const VERSION = 'v0.8.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -2360,18 +2360,13 @@
   }
 
   // Monde 2 : la planète éventrée d'où vient le champ d'astéroïdes. Croûte noire veinée de lave ;
-  // un morceau arraché laisse voir les couches jusqu'au cœur en fusion. Deux cadrages à l'essai :
-  // A (géante proche, coupée par le bord, débris qui se déversent vers le joueur),
-  // B (planète entière plus lointaine, le morceau arraché flotte à côté). nebuleuse.debug.planet('A' | 'B')
-  const PLANET_VARIANTS = {
-    A: { R: 66, cx: 0.78, cy: 0.2, bite: { a: 2.45, d: 0.78, r: 0.66 }, light: [-0.7, -0.5], seed: 31, chunk: null, stream: { a: 2.15, spread: 0.6, n: 30, len: 170 } },
-    B: { R: 38, cx: 0.34, cy: 0.21, bite: { a: -0.35, d: 0.78, r: 0.66 }, light: [-0.7, -0.4], seed: 57, chunk: { a: -0.25, d: 1.95, r: 14 }, stream: { a: 0.15, spread: 0.9, n: 18, len: 80 } },
-  };
-  let planetVariant = 'A';
+  // un morceau arraché laisse voir les couches jusqu'au cœur en fusion, et flotte à côté, face brûlante
+  // tournée vers elle. Plutôt lointaine et en haut à gauche, pour ne pas gêner la lecture des tirs.
+  const PLANET = { R: 38, cx: 0.34, cy: 0.21, bite: { a: -0.35, d: 0.78, r: 0.66 }, light: [-0.7, -0.4], seed: 57, chunk: { a: -0.25, d: 1.95, r: 14 }, stream: { a: 0.15, spread: 0.9, n: 18, len: 80 } };
   const HOT_PAL = { body: '#24120f', shade: '#120808', light: '#9a3216', crater: '#ff7a1e' };
   const LAVA = ['#4a120c', '#7a1e10', '#b8401a', '#ff6a1a', '#ffb43a', '#fff0b0'];
-  function makePlanet(v) {
-    const P = PLANET_VARIANTS[v];
+  function makePlanet() {
+    const P = PLANET;
     let seed = P.seed;
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     const R = P.R, cx = Math.round(PW * P.cx), cy = Math.round(PH * P.cy);
@@ -2487,7 +2482,7 @@
     nebula.cur = makeNebula(world);
     nebula.rocks = world === 2 ? makeRockLayer() : null;
     nebula.prevPlanet = nebula.planet;
-    nebula.planet = world === 2 ? makePlanet(planetVariant) : null;
+    nebula.planet = world === 2 ? makePlanet() : null;
     nebula.planetT = 0;
     nebula.prevWorld = nebula.world;
     nebula.grid = world === 2 ? null : makeGrid(world);
@@ -4580,9 +4575,7 @@
         pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
       },
       hold(on = true) { debugHold = on; },
-      // Fond du monde 2 : cadrage de la planète éventrée ('A' géante proche, 'B' lointaine avec son morceau).
-      planet(v) { if (PLANET_VARIANTS[v]) { planetVariant = v; if (nebula.world === 2) nebula.planet = makePlanet(v); } return planetVariant; },
-      planetT(t) { nebula.planetT = t; },
+      planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
