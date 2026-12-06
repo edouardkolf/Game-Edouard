@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#05060f">
+  <meta name="theme-color" content="#06041a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="Space shooter roguelite">
   <title>Nébuleuse</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    /* Polices pixel (SIL Open Font License, voir fonts/) */
+    @font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p.woff2) format("woff2"); font-display: block; }
+    @font-face { font-family: "Jersey 10"; src: url(fonts/jersey-10.woff2) format("woff2"); font-display: block; }
     html, body {
       margin: 0;
       height: 100%;
-      background: #05060f;
+      background: #06041a;
       overflow: hidden;
       overscroll-behavior: none;
       touch-action: none;
@@ -35,6 +40,7 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <script src="icons.js"></script>
   <script src="game.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

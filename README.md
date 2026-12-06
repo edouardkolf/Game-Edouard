@@ -19,6 +19,7 @@ https://edouardkolf.github.io/Game-Edouard/
   - *Tactique* : Relance des cartes, Bannissement d'un pouvoir, Quatrième carte, Arsenal de départ (pouvoir au choix en début de partie), Entraînement (XP), Prospection (crédits).
   - Export / import de la sauvegarde sous forme de code texte (à garder dans une note).
 - [x] **v0.5 Boss (provisoire)** : la vague 5 de chaque monde est un combat de boss. Mini-boss « Sentinelle » aux vagues 5, 15, 25, 35, 45 ; boss « Cuirassé » aux vagues 10, 20, 30, 40, 50. Écran d'alerte avec sirène et vibrations, barre de vie, seconde phase plus agressive sous 50 % de vie, musique dédiée pour les boss. Un seul design par catégorie pour l'instant ; les PV sont calculés sur le build pour viser 1 à 2 minutes de combat.
+- [x] **v0.6 Néon pixel** : nouvelle direction artistique. Le monde est dessiné en basse résolution (1 pixel = 2 unités) puis agrandi net, avec un halo lumineux additif et une trame CRT. Chaque vaisseau a sa personnalité : *Lance* (le joueur, cyan et magenta), *Essaim* (le drone : un œil unique qui suit le joueur, ailes qui battent), *Frelon* (le kamikaze : yeux en colère, il tremble), *Sentinelle* (la tourelle : l'iris vise, la paupière s'ouvre et un laser pointillé montre la ligne de tir avant chaque salve). Nébuleuse tramée et grille de perspective par monde, explosions tramées, HUD en pixels (cœurs, barre d'XP segmentée), icône pour chaque pouvoir. Polices Press Start 2P (titres, nombres) et Jersey 10 (textes). Qualité allégée automatiquement si l'appareil peine.
 - [ ] **Boss uniques** : concevoir chaque mini-boss et chaque boss un par un ; boss final en vague 50.
 - [x] **v0.4 Ressenti** : effets sonores et musique synthétisés (aucun fichier audio), vibrations Android, micro-pause et écran rouge à l'impact, traînée du réacteur, flash du canon, recul des ennemis, gains de crédits flottants ; une nébuleuse de couleur différente par monde (5 vagues), avec « MONDE N » dans le HUD et en bannière ; interrupteurs Effets / Musique / Vibrations sur l'écran titre et dans la pause.
 
@@ -30,10 +31,12 @@ Dans la console du navigateur : `nebuleuse.runs()` pour le journal, `nebuleuse.s
 
 ## Technique
 
-Aucune dépendance ni étape de build : `index.html` + `game.js` (canvas 2D), `manifest.webmanifest` et `sw.js` pour l'installation et le hors-ligne. Pour tester en local : `python3 -m http.server` puis http://localhost:8000.
+Aucune dépendance ni étape de build : `index.html` + `game.js` (canvas 2D), `icons.js` (tracés des icônes), `fonts/` (polices), `manifest.webmanifest` et `sw.js` pour l'installation et le hors-ligne. Pour tester en local : `python3 -m http.server` puis http://localhost:8000.
 
 Après chaque modification publiée, incrémenter `CACHE` dans `sw.js` pour forcer la mise à jour du cache.
 
 ## Crédits
 
-Musiques générées par IA avec Gemini (Google) : « Orbiting the Glass Moon » (thème principal, `audio/music.mp3`) et « Beyond the Warp Gate » (thème des boss, `audio/boss.mp3`). Effets sonores synthétisés dans le jeu.
+- Icônes des pouvoirs : [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — Lorc (Tir multiple, Cadence, Puissance, Perforation, Incendiaire, Missiles, Drones orbitaux, Bouclier, Aimant, Réparation), Caro Asercion (Ricochet), sbed (Coque renforcée), Delapouite (Prime). Rasterisées en pixels et recolorées.
+- Polices sous licence SIL Open Font License 1.1 (textes dans `fonts/`) : *Press Start 2P* (CodeMan38) et *Jersey 10* (Sarah Cadigan-Fried).
+- Musiques générées par IA avec Gemini (Google) : « Orbiting the Glass Moon » (thème principal, `audio/music.mp3`) et « Beyond the Warp Gate » (thème des boss, `audio/boss.mp3`). Effets sonores synthétisés dans le jeu.
