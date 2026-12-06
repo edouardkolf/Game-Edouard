@@ -2327,7 +2327,7 @@
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     const blobs = [];
     for (let i = 0; i < 5; i++) blobs.push({ x: rnd() * PW, y: rnd() * th, r: 35 + rnd() * 60 });
-    const dust = [hslRgb(255, 0.25, 0.07), hslRgb(25, 0.3, 0.09)];
+    const dust = [hslRgb(12, 0.35, 0.07), hslRgb(24, 0.45, 0.11)];
     const img = g.createImageData(PW, th);
     for (let y = 0; y < th; y++) {
       for (let x = 0; x < PW; x++) {
@@ -2359,21 +2359,165 @@
     return c;
   }
 
+  // Monde 2 : la planète éventrée d'où vient le champ d'astéroïdes. Croûte noire veinée de lave ;
+  // un morceau arraché laisse voir les couches jusqu'au cœur en fusion. Deux cadrages à l'essai :
+  // A (géante proche, coupée par le bord, débris qui se déversent vers le joueur),
+  // B (planète entière plus lointaine, le morceau arraché flotte à côté). nebuleuse.debug.planet('A' | 'B')
+  const PLANET_VARIANTS = {
+    A: { R: 66, cx: 0.78, cy: 0.2, bite: { a: 2.45, d: 0.78, r: 0.66 }, light: [-0.7, -0.5], seed: 31, chunk: null, stream: { a: 2.15, spread: 0.6, n: 30, len: 170 } },
+    B: { R: 38, cx: 0.34, cy: 0.21, bite: { a: -0.35, d: 0.78, r: 0.66 }, light: [-0.7, -0.4], seed: 57, chunk: { a: -0.25, d: 1.95, r: 14 }, stream: { a: 0.15, spread: 0.9, n: 18, len: 80 } },
+  };
+  let planetVariant = 'A';
+  const HOT_PAL = { body: '#24120f', shade: '#120808', light: '#9a3216', crater: '#ff7a1e' };
+  const LAVA = ['#4a120c', '#7a1e10', '#b8401a', '#ff6a1a', '#ffb43a', '#fff0b0'];
+  function makePlanet(v) {
+    const P = PLANET_VARIANTS[v];
+    let seed = P.seed;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const R = P.R, cx = Math.round(PW * P.cx), cy = Math.round(PH * P.cy);
+    const bx0 = cx + Math.cos(P.bite.a) * P.bite.d * R, by0 = cy + Math.sin(P.bite.a) * P.bite.d * R, br = P.bite.r * R;
+    const dMin = P.bite.d * R - br, inner = 0.8 * R;
+    const ll = Math.hypot(P.light[0], P.light[1], 0.6), L = [P.light[0] / ll, P.light[1] / ll, 0.6 / ll];
+    const base = mkCanvas(PW, PH), glow = mkCanvas(PW, PH);
+    const g = base.getContext('2d'), gg = glow.getContext('2d');
+    const img = g.createImageData(PW, PH), gimg = gg.createImageData(PW, PH);
+    const put = (im, x, y, col) => { if (x < 0 || y < 0 || x >= PW || y >= PH) return; const i = (y * PW + x) * 4, c = hexRgb(col); im.data[i] = c[0]; im.data[i + 1] = c[1]; im.data[i + 2] = c[2]; im.data[i + 3] = 255; };
+    const kind = new Uint8Array(PW * PH); // 1 croûte, 2 intérieur
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
+        const db = Math.hypot(x + 0.5 - bx0, y + 0.5 - by0);
+        const t = BAYER[y & 3][x & 3] / 16;
+        if (d > R || (db < br && d > inner)) { // espace : une fine lueur au ras de la plaie, sinon le vide (la découpe se lit)
+          const near = db < br + 1 ? d - inner : Infinity;
+          if (near < 2.5 + t * 2 && ((x + y) & 1)) put(img, x, y, near < 1.5 ? '#4a160c' : '#2a0c09');
+          continue;
+        }
+        if (db < br) { // plaie : couches concentriques jusqu'au cœur
+          kind[y * PW + x] = 2;
+          const heat = 1 - d / inner + (t - 0.5) * 0.1;
+          const k = heat > 0.8 ? 5 : heat > 0.62 ? 4 : heat > 0.44 ? 3 : heat > 0.27 ? 2 : heat > 0.12 ? 1 : 0;
+          put(img, x, y, k === 0 ? (((x * 7 + y * 3) % 4 === 0) ? '#3a100c' : '#1a0c0c') : LAVA[k]);
+          if (k >= 4) put(gimg, x, y, LAVA[k]);
+          continue;
+        }
+        kind[y * PW + x] = 1;
+        const nx = dx / R, ny = dy / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        const lum = nx * L[0] + ny * L[1] + nz * L[2] + (t - 0.5) * 0.18;
+        let col = lum < 0.12 ? '#040203' : lum < 0.4 ? '#150d10' : lum < 0.68 ? '#24181c' : '#3a2a2e';
+        if (d > R - 1.5 && nx * L[0] + ny * L[1] > 0.35) col = '#5a4448'; // liseré éclairé
+        const e = db - br; // lèvre de la plaie, encore rougeoyante
+        if (e < 1.2) { col = LAVA[3]; put(gimg, x, y, LAVA[2]); }
+        else if (e < 3) col = LAVA[1];
+        else if (e < 7 && t < 0.5) col = '#3a100c';
+        put(img, x, y, col);
+      }
+    }
+    // Rivières de lave : des fissures qui partent de la plaie et se ramifient sur la croûte, plus quelques failles isolées.
+    const walk = (x, y, a, len, hot) => {
+      let da = 0;
+      for (let i = 0; i < len; i++) {
+        da = da * 0.5 + (rnd() - 0.5) * 0.34; a += da;
+        x += Math.cos(a); y += Math.sin(a);
+        const ix = Math.floor(x), iy = Math.floor(y);
+        if (ix < 0 || iy < 0 || ix >= PW || iy >= PH || kind[iy * PW + ix] !== 1) return;
+        const d = Math.hypot(ix + 0.5 - cx, iy + 0.5 - cy);
+        if (d > R - 1.5) return;
+        const h = hot * (1 - i / len);
+        const k = h > 0.75 ? 3 : h > 0.45 ? 2 : h > 0.2 ? 1 : 0;
+        put(img, ix, iy, LAVA[k]);
+        if (k >= 3) put(gimg, ix, iy, LAVA[2]);
+        if (rnd() < 0.018 && len - i > 10) walk(x, y, a + (rnd() < 0.5 ? 0.9 : -0.9), Math.floor((len - i) * 0.6), h);
+      }
+    };
+    for (let i = 0; i < 9; i++) {
+      const a = P.bite.a + Math.PI + (rnd() - 0.5) * 2.4; // sur le bord de la plaie, côté croûte
+      walk(bx0 + Math.cos(a) * (br + 2), by0 + Math.sin(a) * (br + 2), a + (rnd() - 0.5) * 0.6, Math.floor(R * (0.5 + rnd() * 0.9)), 1);
+    }
+    for (let i = 0; i < Math.round(R / 14); i++) {
+      const a = rnd() * Math.PI * 2, r = rnd() * R * 0.85;
+      walk(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd() * Math.PI * 2, Math.floor(R * (0.3 + rnd() * 0.5)), 0.45);
+    }
+    g.putImageData(img, 0, 0);
+    gg.putImageData(gimg, 0, 0);
+    // Débris qui s'échappent de la plaie : rochers brûlants près de la planète, éteints plus loin, et braises.
+    const sx = cx + Math.cos(P.bite.a) * R * 0.95, sy = cy + Math.sin(P.bite.a) * R * 0.95;
+    for (let i = 0; i < P.stream.n; i++) {
+      const f = (i + rnd()) / P.stream.n, a = P.stream.a + (rnd() - 0.5) * P.stream.spread * (0.4 + f);
+      const x = sx + Math.cos(a) * f * P.stream.len, y = sy + Math.sin(a) * f * P.stream.len;
+      const rr = Math.max(0.8, (1 - f * 0.75) * (1.2 + rnd() * 3.2) * R / 66 * 1.4);
+      const rock = makeRock(rr, 301 + i * 613, f < 0.4 ? HOT_PAL : ROCK_BG_PAL);
+      g.drawImage(rock, Math.round(x - rock.width / 2), Math.round(y - rock.height / 2));
+    }
+    for (let i = 0; i < P.stream.n * 2; i++) {
+      const f = rnd() ** 1.5, a = P.stream.a + (rnd() - 0.5) * P.stream.spread * (0.4 + f);
+      const x = Math.round(sx + Math.cos(a) * f * P.stream.len * 0.7), y = Math.round(sy + Math.sin(a) * f * P.stream.len * 0.7);
+      const col = f < 0.25 ? LAVA[3] : f < 0.5 ? LAVA[2] : LAVA[1];
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+      if (f < 0.35) { gg.fillStyle = col; gg.fillRect(x, y, 1, 1); }
+    }
+    if (P.chunk) { // le morceau arraché, face en fusion tournée vers la planète
+      const kx = cx + Math.cos(P.chunk.a) * P.chunk.d * R, ky = cy + Math.sin(P.chunk.a) * P.chunk.d * R;
+      const rock = makeRock(P.chunk.r, 4441, ROCK_BG_PAL), hot = makeRock(P.chunk.r, 4441, HOT_PAL);
+      const ox = Math.round(kx - rock.width / 2), oy = Math.round(ky - rock.height / 2);
+      g.drawImage(rock, ox, oy);
+      const to = Math.atan2(cy - ky, cx - kx), w = rock.width;
+      // face chaude : les pixels du rocher du côté de la planète
+      const hc = hot.getContext('2d').getImageData(0, 0, w, w), rc = g.getImageData(ox, oy, w, w);
+      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+        const k = (j * w + i) * 4;
+        if (!hc.data[k + 3]) continue;
+        const side = (i - w / 2) * Math.cos(to) + (j - w / 2) * Math.sin(to);
+        if (side > w * 0.12) {
+          const hotSide = side > w * 0.3;
+          const col = hotSide ? hexRgb(LAVA[(i + j) % 3 === 0 ? 4 : 3]) : [hc.data[k], hc.data[k + 1], hc.data[k + 2]];
+          rc.data[k] = col[0]; rc.data[k + 1] = col[1]; rc.data[k + 2] = col[2]; rc.data[k + 3] = 255;
+          if (hotSide) { gg.fillStyle = LAVA[3]; gg.fillRect(ox + i, oy + j, 1, 1); }
+        }
+      }
+      g.putImageData(rc, ox, oy);
+    }
+    return { base, glow };
+  }
+
   function setWorld(world) {
     if (nebula.world === world && nebula.cur) return;
     nebula.prev = nebula.cur;
     nebula.prevGrid = nebula.grid;
     nebula.cur = makeNebula(world);
     nebula.rocks = world === 2 ? makeRockLayer() : null;
+    nebula.prevPlanet = nebula.planet;
+    nebula.planet = world === 2 ? makePlanet(planetVariant) : null;
+    nebula.planetT = 0;
+    nebula.prevWorld = nebula.world;
     nebula.grid = world === 2 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
 
+  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609' };
+  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'] };
+  function mixHex(a, b, t) {
+    if (a === b || t >= 1) return b;
+    const x = hexRgb(a), y = hexRgb(b);
+    return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',') + ')';
+  }
+  // La planète descend très lentement au fil du monde (repère lointain, sans boucle).
+  const planetDrift = () => Math.round(Math.min(nebula.planetT * 0.12, 45));
+  // Cœur et lave dans le premier plan, pour qu'ils reçoivent le halo ; la lueur respire.
+  function drawPlanetGlow() {
+    const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
+    if (!pl) return;
+    const vis = nebula.planet ? 1 - nebula.fade : nebula.fade;
+    fx.globalAlpha = vis * (0.3 + 0.1 * Math.sin(performance.now() / 900));
+    fx.drawImage(pl.glow, 0, planetDrift());
+    fx.globalAlpha = 1;
+  }
   function drawBackground() {
     if (!nebula.cur) setWorld(nebula.world || 1);
     bx.globalAlpha = 1;
-    bx.fillStyle = '#06041a';
+    const mixT = 1 - nebula.fade, pw = nebula.prevWorld || nebula.world;
+    bx.fillStyle = mixHex(WORLD_BASE[pw] || WORLD_BASE[1], WORLD_BASE[nebula.world] || WORLD_BASE[1], mixT);
     bx.fillRect(0, 0, PW, PH);
     const tile = (c, a, speed = 1) => {
       const th = c.height, oy = Math.floor((nebula.y * speed / 2) % th);
@@ -2383,6 +2527,17 @@
     };
     if (nebula.prev && nebula.fade > 0) tile(nebula.prev, nebula.fade);
     tile(nebula.cur, 1 - nebula.fade);
+    bx.globalAlpha = 1;
+    const starPal = [0, 1, 2].map((k) => mixHex((WORLD_STARS[pw] || STAR_COLORS)[k], (WORLD_STARS[nebula.world] || STAR_COLORS)[k], mixT));
+    for (const s of stars) { // les étoiles, au plus loin, passent derrière la planète
+      bx.fillStyle = starPal[s.layer];
+      bx.fillRect(Math.floor(s.x * PW), Math.floor(s.y * PH), 1, s.layer === 2 ? 2 : 1);
+    }
+    const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
+    if (pl) {
+      bx.globalAlpha = nebula.planet ? 1 - nebula.fade : nebula.fade;
+      bx.drawImage(pl.base, 0, planetDrift());
+    }
     if (nebula.rocks) tile(nebula.rocks, 1 - nebula.fade, 2.6);
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -2392,10 +2547,6 @@
       for (let k = 0; k < 8; k++) bx.drawImage(nebula.gridLine, 0, Math.round(y0 + (PH - y0) * ((k + ph) / 8) ** 1.8));
     }
     bx.globalAlpha = 1;
-    for (const s of stars) {
-      bx.fillStyle = STAR_COLORS[s.layer];
-      bx.fillRect(Math.floor(s.x * PW), Math.floor(s.y * PH), 1, s.layer === 2 ? 2 : 1);
-    }
     bx.drawImage(layer.vig, 0, 0);
   }
 
@@ -2563,6 +2714,7 @@
     damageFlash = Math.max(0, damageFlash - dt);
     gemComboT -= dt;
     nebula.y += 10 * dt;
+    nebula.planetT = (nebula.planetT || 0) + dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
     if (state === 'profiles' || state === 'title' || state === 'hangar' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
     if (audio.ctx) {
@@ -3458,7 +3610,7 @@
 
   // Astéroïdes : rochers générés une fois (2 formes par taille), qui roulent par quarts de tour.
   const ROCK_PAL = { body: '#7a7298', shade: '#4a4466', light: '#c4bde6', crater: '#2e2944' };
-  const ROCK_BG_PAL = { body: '#191530', shade: '#110d22', light: '#2b2548', crater: '#0d0a1a' };
+  const ROCK_BG_PAL = { body: '#1c1215', shade: '#110a0d', light: '#2e2022', crater: '#0b0608' };
   function makeRock(R, seed, pal) {
     let s = seed;
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -4288,6 +4440,7 @@
     drawBackground();
     fx.setTransform(1, 0, 0, 1, 0, 0);
     fx.clearRect(0, 0, PW, PH);
+    drawPlanetGlow();
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawEntities();
     if (onTitle) drawLance(W / 2, H * 0.45 + Math.sin(performance.now() / 500) * 6, 2);
@@ -4427,6 +4580,9 @@
         pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
       },
       hold(on = true) { debugHold = on; },
+      // Fond du monde 2 : cadrage de la planète éventrée ('A' géante proche, 'B' lointaine avec son morceau).
+      planet(v) { if (PLANET_VARIANTS[v]) { planetVariant = v; if (nebula.world === 2) nebula.planet = makePlanet(v); } return planetVariant; },
+      planetT(t) { nebula.planetT = t; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
