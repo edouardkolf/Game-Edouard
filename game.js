@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3.3 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3.3';
+  const VERSION = 'v1.3.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -939,9 +939,9 @@
   const approach = (v, target, maxStep) => v + clamp(target - v, -maxStep, maxStep);
 
   // Méduse (mini-boss I) : tire toujours de là où elle est, sans se replacer.
-  // Phase 1 : un rayon vertical sous elle.
-  // Phase 2 (sous 50 %) : un rayon vertical + un rayon vers le vaisseau, écartés d'au moins 15° ;
-  // au milieu de l'écran (centre dans les 10 % du milieu) : trois rayons, centre, gauche et droite.
+  // Phase 1 : un rayon vers le vaisseau.
+  // Phase 2 (sous 50 %) : un rayon vers le vaisseau + un à 15° de lui, côté axe de la Méduse ;
+  // au milieu de l'écran (centre dans les 10 % du milieu) : le rayon visé + un à 15° de chaque côté.
   // Rafales visées entre deux rayons ; anneau lent en phase 2.
   const MEDUSE_MIN_ANGLE = Math.PI / 12; // 15°
   function updateLaser(e, dt, rage) {
@@ -966,19 +966,22 @@
         e.phaseT = warn + HAZARD_FIRE;
         const src = 'Rayon de ' + e.name;
         const ray = (a) => addHazard({ kind: 'ray', x0: e.x, y0: e.y, a, w, warn, owner: e, color: e.def.color, source: src });
-        ray(Math.PI / 2); // toujours un rayon vertical
-        if (rage) {
-          // Écart à la verticale de la direction du vaisseau (positif = à droite).
-          const dx = player.x - e.x, dy = Math.max(30, player.y - e.y);
-          const toShip = Math.atan2(dx, dy);
+        // Écart à la verticale de la direction du vaisseau (positif = à droite).
+        const dx = player.x - e.x, dy = Math.max(30, player.y - e.y);
+        const toShip = Math.atan2(dx, dy);
+        if (!rage) {
+          ray(Math.PI / 2 - toShip); // un seul rayon, de là où elle est, vers le vaisseau
+        } else {
+          // Un rayon visé + un à 15° de lui pour fermer l'espace (il remplace l'ancien rayon vertical).
+          ray(Math.PI / 2 - toShip);
           if (Math.abs(e.x - W / 2) < W * 0.05) {
-            // Au milieu : gauche et droite symétriques, l'une passe par le vaisseau s'il est assez écarté.
-            const spread = Math.max(MEDUSE_MIN_ANGLE, Math.abs(toShip));
-            ray(Math.PI / 2 - spread); ray(Math.PI / 2 + spread);
+            // Au milieu : un de chaque côté du rayon visé.
+            ray(Math.PI / 2 - toShip - MEDUSE_MIN_ANGLE); ray(Math.PI / 2 - toShip + MEDUSE_MIN_ANGLE);
           } else {
-            // Pile en dessous : du côté où il y a le plus de place ; sinon du côté du vaisseau, 15° minimum.
-            const side = Math.abs(dx) < 4 ? (e.x < W / 2 ? 1 : -1) : Math.sign(dx);
-            ray(Math.PI / 2 - side * Math.max(MEDUSE_MIN_ANGLE, Math.abs(toShip)));
+            // Côté de l'axe de la Méduse (là où était le rayon vertical) ;
+            // vaisseau pile dessous : du côté où il y a le plus de place.
+            const side = Math.abs(dx) < 4 ? (e.x < W / 2 ? 1 : -1) : -Math.sign(dx);
+            ray(Math.PI / 2 - toShip - side * MEDUSE_MIN_ANGLE);
           }
           const off = Math.random() * Math.PI; // anneau lent : se mettre à l'abri devient plus dur
           for (let i = 0; i < 10; i++) bossBullet(e, off + i * Math.PI / 5, 110, 5);
