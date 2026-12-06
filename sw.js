@@ -1,5 +1,5 @@
 // Service worker : réseau d'abord (pour recevoir les mises à jour), cache en secours (pour jouer hors ligne).
-const CACHE = 'nebuleuse-v0.4.0';
+const CACHE = 'nebuleuse-v0.4.1';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './audio/music.mp3',
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   const network = fetch(req).then((res) => {
-    if (res.ok) {
+    if (res.status === 200) { // pas de réponse partielle (206) en cache
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));
     }

@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.4 : ressenti (sons, musique, vibrations, effets visuels, nébuleuse par monde).
 (() => {
-  const VERSION = 'v0.4';
+  const VERSION = 'v0.4.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -74,7 +74,14 @@
   // ---------------------------------------------------------------------------
   // Réglages (son, musique, vibrations)
   // ---------------------------------------------------------------------------
-  const settings = Object.assign({ sfx: true, music: true, vibration: true }, store.get('settings', {}));
+  const rawSettings = store.get('settings', {});
+  const settings = {
+    musicVol: rawSettings.musicVol ?? (rawSettings.music === false ? 0 : 0.7),
+    sfxVol: rawSettings.sfxVol ?? (rawSettings.sfx === false ? 0 : 0.8),
+    vibration: rawSettings.vibration ?? true,
+  };
+  // Courbe perceptive : un curseur à 50 % sonne vraiment « à moitié ».
+  const gainOf = (v) => v * v;
   const writeSettings = () => store.set('settings', settings);
 
   function vibrate(pattern) {
@@ -82,7 +89,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Audio : tous les sons sont synthétisés (aucun fichier à charger)
+  // Audio : effets synthétisés ; musique = audio/music.mp3 (musique synthétisée en secours)
   // ---------------------------------------------------------------------------
   const audio = { ctx: null, sfx: null, music: null, noise: null, last: {} };
 
@@ -96,10 +103,11 @@
         master.gain.value = 0.6;
         master.connect(audio.ctx.destination);
         audio.sfx = audio.ctx.createGain();
-        audio.sfx.gain.value = settings.sfx ? 1 : 0;
+        audio.sfx.gain.value = gainOf(settings.sfxVol);
         audio.sfx.connect(master);
         audio.music = audio.ctx.createGain();
-        audio.music.gain.value = settings.music ? 0.5 : 0;
+        audio.music.gain.value = 0;
+        audio.lastMusic = -1;
         audio.music.connect(master);
         const len = audio.ctx.sampleRate;
         audio.noise = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
@@ -108,18 +116,54 @@
       } catch (e) { audio.ctx = null; return; }
     }
     if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+    connectTrack();
+    playTrack();
   }
+
+  // Morceau de musique : chargé en entier (fetch → blob) pour passer par le cache hors ligne,
+  // puis branché sur le volume « musique » du mixage.
+  const track = { el: null, loading: false, ready: false };
+  function loadTrack() {
+    if (track.loading) return;
+    track.loading = true;
+    fetch('audio/music.mp3')
+      .then((r) => { if (!r.ok) throw new Error('musique absente'); return r.blob(); })
+      .then((blob) => {
+        const el = new Audio();
+        el.src = URL.createObjectURL(blob);
+        el.loop = true;
+        el.preload = 'auto';
+        track.el = el;
+        connectTrack();
+        playTrack();
+      })
+      .catch(() => { /* on garde la musique synthétisée */ });
+  }
+  function connectTrack() {
+    if (track.ready || !track.el || !audio.ctx) return;
+    try {
+      audio.ctx.createMediaElementSource(track.el).connect(audio.music);
+      track.ready = true;
+    } catch (e) { /* ignore */ }
+  }
+  function playTrack() {
+    if (!track.ready) return;
+    if (settings.musicVol > 0 && !document.hidden) track.el.play().catch(() => {});
+    else track.el.pause();
+  }
+  loadTrack();
 
   function applyAudioSettings() {
     if (!audio.ctx) return;
     const t = audio.ctx.currentTime;
-    audio.sfx.gain.setTargetAtTime(settings.sfx ? 1 : 0, t, 0.05);
-    audio.music.gain.setTargetAtTime(settings.music ? musicLevel() : 0, t, 0.3);
+    audio.sfx.gain.setTargetAtTime(gainOf(settings.sfxVol), t, 0.03);
+    audio.lastMusic = -1; // le volume de la musique est réappliqué à l'image suivante
+    playTrack();
   }
 
   // Limite la fréquence d'un même son (le tir est continu, il ne doit pas saturer).
   function allow(name, gap) {
-    if (!audio.ctx || !settings.sfx) return false;
+    if (!audio.ctx || settings.sfxVol <= 0) return false;
     const now = audio.ctx.currentTime;
     if (audio.last[name] && now - audio.last[name] < gap) return false;
     audio.last[name] = now;
@@ -200,17 +244,18 @@
     gameover: () => allow('over', 1) && arpeggio([392, 311, 262, 196], 0.14, 'sawtooth', 0.12),
   };
   // N'appelle un son que si l'audio est prêt (premier toucher déjà fait).
-  const sfx = (name) => { if (audio.ctx && settings.sfx) SFX[name](); };
+  const sfx = (name) => { if (audio.ctx && settings.sfxVol > 0) SFX[name](); };
 
-  // Musique : arpège en la mineur (la – fa – do – sol), plus présente pendant une partie.
+  // Musique de secours (si le fichier ne charge pas) : arpège en la mineur.
   const music = { next: 0, step: 0 };
   const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const ARP = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 0, 2, 1, 3];
   const midi = (n) => 440 * 2 ** ((n - 69) / 12);
-  function musicLevel() { return state === 'playing' || state === 'levelup' ? 0.5 : 0.3; }
+  // Plus présente pendant une partie que dans les menus.
+  function musicLevel() { return gainOf(settings.musicVol) * (state === 'playing' || state === 'levelup' ? 0.9 : 0.55); }
 
   function scheduleMusic() {
-    if (!audio.ctx || !settings.music || audio.ctx.state !== 'running') return;
+    if (!audio.ctx || track.ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
     const c = audio.ctx;
     const eighth = 60 / 100 / 2;
     if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
@@ -221,10 +266,10 @@
       const i = music.step % 16;
       const idx = ARP[i];
       const n = idx === 3 ? chord[0] + 12 : chord[idx];
-      tone({ freq: midi(n + 12), dur: eighth * 0.9, type: 'triangle', vol: 0.05, at: t }, audio.music);
-      if (i % 8 === 0) tone({ freq: midi(chord[0] - 12), dur: eighth * 7.5, type: 'sine', vol: 0.12, attack: 0.05, at: t }, audio.music);
-      if (inRun && i % 2 === 1) noise({ from: 9000, to: 5000, dur: 0.04, vol: 0.025, filter: 'highpass', at: t }, audio.music);
-      if (inRun && i % 4 === 0) tone({ freq: 110, freqEnd: 45, dur: 0.12, type: 'sine', vol: 0.18, at: t }, audio.music);
+      tone({ freq: midi(n + 12), dur: eighth * 0.9, type: 'triangle', vol: 0.1, at: t }, audio.music);
+      if (i % 8 === 0) tone({ freq: midi(chord[0] - 12), dur: eighth * 7.5, type: 'sine', vol: 0.24, attack: 0.05, at: t }, audio.music);
+      if (inRun && i % 2 === 1) noise({ from: 9000, to: 5000, dur: 0.04, vol: 0.05, filter: 'highpass', at: t }, audio.music);
+      if (inRun && i % 4 === 0) tone({ freq: 110, freqEnd: 45, dur: 0.12, type: 'sine', vol: 0.36, at: t }, audio.music);
       music.next += eighth;
       music.step += 1;
     }
@@ -737,34 +782,51 @@
     return { replay: { x: 40, y: H - 150, w: W - 80, h: 52 }, hangar: { x: 40, y: H - 86, w: W - 80, h: 46 } };
   }
 
-  // Trois interrupteurs : effets sonores, musique, vibrations.
-  const SETTINGS = [['sfx', 'Effets'], ['music', 'Musique'], ['vibration', 'Vibrations']];
-  function settingsRects(y) {
-    const w = (W - 48) / 3;
-    return SETTINGS.map(([key, label], i) => ({ key, label, x: 16 + i * (w + 8), y, w, h: 38 }));
+  // Écran de réglages : deux curseurs de volume indépendants + vibrations.
+  let settingsReturn = 'title', sliderDrag = null;
+  const titleSettingsBtn = () => ({ x: W / 2 - 80, y: H - 70, w: 160, h: 40 });
+  const pauseSettingsBtn = () => ({ x: W / 2 - 80, y: pauseButtons().resume.y - 56, w: 160, h: 40 });
+  function settingsLayout() {
+    return {
+      sliders: [
+        { key: 'musicVol', label: 'Musique', color: '#b46bff', x: 40, y: 190, w: W - 80 },
+        { key: 'sfxVol', label: 'Effets sonores', color: '#4de8ff', x: 40, y: 290, w: W - 80 },
+      ],
+      vib: { x: 30, y: 350, w: W - 60, h: 50 },
+      back: { x: 40, y: H - 120, w: W - 80, h: 52 },
+    };
   }
-  function settingsTap(p, y) {
-    for (const r of settingsRects(y)) {
-      if (!inRect(p, r)) continue;
-      settings[r.key] = !settings[r.key];
-      writeSettings();
-      applyAudioSettings();
-      if (r.key === 'vibration' && settings.vibration) vibrate(40);
-      sfx('click');
-      return true;
+  const sliderZone = (sl) => ({ x: sl.x - 20, y: sl.y - 50, w: sl.w + 40, h: 76 });
+  function openSettings(from) { settingsReturn = from; sliderDrag = null; state = 'settings'; }
+  function setSlider(sl, x) {
+    settings[sl.key] = Math.round(clamp((x - sl.x) / sl.w, 0, 1) * 20) / 20;
+    applyAudioSettings();
+  }
+  function settingsTap(p) {
+    const L = settingsLayout();
+    for (const sl of L.sliders) {
+      if (inRect(p, sliderZone(sl))) { sliderDrag = sl; setSlider(sl, p.x); return; }
     }
-    return false;
+    if (inRect(p, L.vib)) {
+      settings.vibration = !settings.vibration;
+      writeSettings();
+      if (settings.vibration) vibrate(40);
+      sfx('click');
+    } else if (inRect(p, L.back)) {
+      writeSettings();
+      sfx('click');
+      state = settingsReturn;
+    }
   }
-  const titleSettingsY = () => H - 64;
-  const pauseSettingsY = () => pauseButtons().resume.y - 54;
 
   canvas.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     initAudio();
     const p = toLogical(ev);
+    if (state === 'settings') { settingsTap(p); return; }
     if (state === 'title') {
       const b = titleButtons();
-      if (settingsTap(p, titleSettingsY())) return;
+      if (inRect(p, titleSettingsBtn())) { sfx('click'); openSettings('title'); return; }
       if (inRect(p, b.play)) { sfx('click'); newRun(); }
       else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
       if (state !== 'playing') return;
@@ -779,7 +841,7 @@
     }
     else if (state === 'paused') {
       const b = pauseButtons();
-      if (settingsTap(p, pauseSettingsY())) return;
+      if (inRect(p, pauseSettingsBtn())) { sfx('click'); openSettings('paused'); return; }
       if (inRect(p, b.resume)) { sfx('click'); state = 'playing'; abandonArmed = false; }
       else if (inRect(p, b.quit)) {
         if (abandonArmed) { abandonArmed = false; endRun('Abandon'); }
@@ -795,6 +857,7 @@
     }
   });
   canvas.addEventListener('pointermove', (ev) => {
+    if (sliderDrag && state === 'settings') { setSlider(sliderDrag, toLogical(ev).x); return; }
     if (!drag || ev.pointerId !== drag.id || state !== 'playing') return;
     const p = toLogical(ev);
     const sens = 1.25;
@@ -802,7 +865,15 @@
     player.y = clamp(drag.py + (p.y - drag.sy) * sens, player.r + 50, H - player.r - 10);
   });
   const endDrag = (ev) => { if (drag && ev.pointerId === drag.id) drag = null; };
-  canvas.addEventListener('pointerup', (ev) => { initAudio(); endDrag(ev); });
+  canvas.addEventListener('pointerup', (ev) => {
+    initAudio();
+    if (sliderDrag) {
+      if (sliderDrag.key === 'sfxVol') { audio.last = {}; sfx('explode'); } // aperçu du volume des effets
+      sliderDrag = null;
+      writeSettings();
+    }
+    endDrag(ev);
+  });
   canvas.addEventListener('pointercancel', endDrag);
 
   window.addEventListener('keydown', (ev) => {
@@ -818,6 +889,7 @@
       if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0)) newRun();
       else if (state === 'paused') state = 'playing';
     }
+    if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
     if (ev.key === 'p' || ev.key === 'Escape') {
       if (state === 'playing') pause();
       else if (state === 'paused') state = 'playing';
@@ -827,8 +899,8 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') pause();
     if (audio.ctx) {
-      if (document.hidden) audio.ctx.suspend().catch(() => {});
-      else audio.ctx.resume().catch(() => {});
+      if (document.hidden) { audio.ctx.suspend().catch(() => {}); if (track.ready) track.el.pause(); }
+      else { audio.ctx.resume().catch(() => {}); playTrack(); }
     }
   });
   window.addEventListener('blur', () => { if (state === 'playing') pause(); });
@@ -1105,9 +1177,9 @@
     gemComboT -= dt;
     nebula.y += 10 * dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
-    if (state === 'title' || state === 'hangar') setWorld(1);
+    if (state === 'title' || state === 'hangar' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
     if (audio.ctx) {
-      const ml = settings.music ? musicLevel() : 0;
+      const ml = musicLevel();
       if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
     }
     if (freeze > 0) { freeze -= dt; return; }
@@ -1476,19 +1548,42 @@
     const hy = b.hangar.y + b.hangar.h + 34;
     text('Glissez le doigt n\'importe où pour piloter', W / 2, hy, 11, 'rgba(255,255,255,0.45)', 'center', '500');
     text('Ramassez les cristaux verts pour monter de niveau', W / 2, hy + 18, 11, 'rgba(255,255,255,0.45)', 'center', '500');
-    drawSettings(titleSettingsY());
+    const sb = titleSettingsBtn();
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(sb.x, sb.y, sb.w, sb.h, 10);
+    ctx.fill();
+    text('RÉGLAGES', W / 2, sb.y + sb.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
     text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
   }
 
-  function drawSettings(y) {
-    for (const r of settingsRects(y)) {
-      const on = settings[r.key];
-      ctx.fillStyle = on ? 'rgba(77,232,255,0.14)' : 'rgba(255,255,255,0.04)';
-      roundRect(r.x, r.y, r.w, r.h, 10);
+  function drawSettingsScreen() {
+    ctx.fillStyle = 'rgba(5,6,15,0.92)';
+    ctx.fillRect(0, 0, W, H);
+    text('RÉGLAGES', W / 2, 80, 28, '#ffffff', 'center', '800');
+    const L = settingsLayout();
+    for (const sl of L.sliders) {
+      const v = settings[sl.key];
+      text(sl.label, sl.x, sl.y - 30, 15, '#ffffff', 'left', '700');
+      text(v === 0 ? 'Coupé' : Math.round(v * 100) + ' %', sl.x + sl.w, sl.y - 30, 15, v === 0 ? 'rgba(255,255,255,0.4)' : sl.color, 'right', '700');
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      roundRect(sl.x, sl.y - 3, sl.w, 6, 3);
       ctx.fill();
-      text(r.label, r.x + r.w / 2, r.y + 13, 12, on ? '#4de8ff' : 'rgba(255,255,255,0.4)', 'center', '700');
-      text(on ? 'ON' : 'OFF', r.x + r.w / 2, r.y + 28, 10, on ? 'rgba(77,232,255,0.8)' : 'rgba(255,255,255,0.3)', 'center', '700');
+      ctx.fillStyle = sl.color;
+      if (v > 0) { roundRect(sl.x, sl.y - 3, Math.max(6, sl.w * v), 6, 3); ctx.fill(); }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sl.x + sl.w * v, sl.y, sliderDrag === sl ? 14 : 11, 0, Math.PI * 2); ctx.fill();
     }
+    const vb = L.vib;
+    text('Vibrations', vb.x + 10, vb.y + vb.h / 2, 15, '#ffffff', 'left', '700');
+    const sx = vb.x + vb.w - 62, sy = vb.y + vb.h / 2 - 14;
+    ctx.fillStyle = settings.vibration ? '#5ef2c2' : 'rgba(255,255,255,0.15)';
+    roundRect(sx, sy, 52, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(settings.vibration ? sx + 38 : sx + 14, sy + 14, 11, 0, Math.PI * 2); ctx.fill();
+    wrap('Un son d\'essai joue quand on relâche le curseur des effets.', W - 80, 12, '500')
+      .forEach((l, i) => text(l, W / 2, vb.y + 90 + i * 17, 12, 'rgba(255,255,255,0.4)', 'center', '500'));
+    button(L.back, 'RETOUR', 17, '#4de8ff', '#05060f');
   }
 
   function drawHangar() {
@@ -1588,8 +1683,12 @@
     text(`Monde ${worldOf(wave)} · Vague ${wave} · Niv. ${player.level} · ${player.hp}/${player.maxHp} PV`, W / 2, 94, 13, 'rgba(255,255,255,0.6)', 'center', '500');
     const owned = POWERS.filter((p) => lvl(p.id) > 0);
     const top = 130;
-    const bottom = pauseSettingsY() - 14;
-    drawSettings(pauseSettingsY());
+    const sb = pauseSettingsBtn();
+    const bottom = sb.y - 14;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(sb.x, sb.y, sb.w, sb.h, 10);
+    ctx.fill();
+    text('RÉGLAGES', W / 2, sb.y + sb.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
     if (!owned.length) {
       text('Aucun pouvoir pour l\'instant', W / 2, top + 30, 14, 'rgba(255,255,255,0.45)', 'center', '500');
     }
@@ -1628,7 +1727,8 @@
       ctx.fillRect(s.x * W, s.y * H, s.size, s.size * (1 + s.layer));
     }
 
-    const inRun = player && state !== 'title' && state !== 'hangar';
+    const fromPause = state === 'settings' && settingsReturn === 'paused';
+    const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     if (inRun) {
       // Cristaux d'expérience
       ctx.fillStyle = '#7dff9b';
@@ -1705,6 +1805,10 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (state === 'title') drawTitle();
     else if (state === 'hangar') drawHangar();
+    else if (state === 'settings') {
+      if (fromPause) drawHUD(); else drawTitle();
+      drawSettingsScreen();
+    }
     else {
       drawHUD();
       if (state === 'playing' && waveBanner > 0) {
@@ -1776,6 +1880,7 @@
       grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
       wave(n) { if (player) { enemies = []; startWave(n); } },
       state: () => state,
+      music: () => ({ ready: track.ready, playing: !!track.el && !track.el.paused, time: track.el ? Math.round(track.el.currentTime * 10) / 10 : 0, gain: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null }),
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
