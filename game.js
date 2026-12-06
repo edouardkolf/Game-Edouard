@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.5 : boss et mini-boss en fin de monde (design provisoire), musique de boss.
 (() => {
-  const VERSION = 'v0.5';
+  const VERSION = 'v0.5.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -439,6 +439,7 @@
     // Design provisoire, le même pour tous les mini-boss et pour tous les boss : seuls les PV changent.
     miniboss: { name: 'Sentinelle', r: 30, hp: 1, speed: 70, score: 300,  xp: 15, credits: 20, color: '#ff4fa3' },
     boss:     { name: 'Cuirassé',   r: 44, hp: 1, speed: 55, score: 1000, xp: 30, credits: 50, color: '#ffb340' },
+    escort:   { name: 'Escorteur',  r: 14, hp: 1, speed: 0,  score: 40,   xp: 3,  credits: 3,  color: '#ffd27a' },
   };
 
   function spawnEnemy(type, x, y) {
@@ -481,6 +482,7 @@
     e.flash = Math.max(0, e.flash - dt);
     e.orbCd = Math.max(0, e.orbCd - dt);
     if (e.boss) { updateBoss(e, dt); return; }
+    if (e.type === 'escort') { updateEscort(e, dt); return; }
     if (e.type === 'drone') {
       e.y += e.speed * dt;
       e.baseX = clamp(e.baseX, e.r + e.amp, W - e.r - e.amp);
@@ -553,6 +555,11 @@
     e.charge = 0; e.step = 0;
     e.burst = 0; e.burstT = 0;
     e.spiral = 0; e.spiralT = 0; e.spiralA = 0; e.arms = 2;
+    // Patterns conçus un par un ; les boss pas encore conçus gardent le pattern provisoire.
+    const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
+    e.pattern = BOSS_PATTERNS[kind][index] || 'legacy';
+    e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
+    e.zoneCd = 1.5; e.shotCd = 2; e.escortCd = 0;
     activeBoss = e;
     bossFight = { wave, kind, hp: e.maxHp, start: runTime };
   }
@@ -565,22 +572,178 @@
     });
   }
 
+  const BOSS_PATTERNS = {
+    miniboss: { 1: 'laser' }, // Sentinelle I : rayon vertical annoncé
+    boss: { 1: 'barrage' },   // Cuirassé I : barrage horizontal annoncé, escorteurs, tirs en éventail
+  };
+
+  // Zones de tir annoncées : visibles en pointillés pendant `warn` secondes, puis tir pendant `fire`.
+  let hazards = [];
+  const HAZARD_FIRE = 0.5;
+  function addHazard(h) {
+    h.warnMax = h.warn;
+    h.fire = HAZARD_FIRE;
+    hazards.push(h);
+    if (audio.ctx) tone({ freq: 160, freqEnd: 620, dur: h.warn, type: 'sawtooth', vol: 0.035 });
+    return h;
+  }
+  function hazardHits(h) {
+    const m = 3; // un poil de tolérance : il faut que le centre du vaisseau soit dans la zone
+    if (h.kind === 'column') return Math.abs(player.x - h.x) < h.w / 2 + m && player.y > h.top;
+    return Math.abs(player.y - (h.y + h.h / 2)) < h.h / 2 + m;
+  }
+  function updateHazards(dt) {
+    for (const h of hazards) {
+      if (h.warn > 0) {
+        h.warn -= dt;
+        if (h.warn <= 0) {
+          if (audio.ctx && allow('beam', 0.15)) {
+            noise({ from: 2600, to: 300, dur: 0.5, vol: 0.22 });
+            tone({ freq: 110, freqEnd: 70, dur: 0.5, type: 'sawtooth', vol: 0.12 });
+          }
+          shake = Math.max(shake, 5);
+        }
+        continue;
+      }
+      h.fire -= dt;
+      if (h.owner && h.kind === 'column') h.top = h.owner.y; // le rayon reste accroché au boss
+      if (player.inv <= 0 && hazardHits(h)) {
+        damagePlayer(h.source);
+        if (state !== 'playing') return;
+      }
+    }
+    hazards = hazards.filter((h) => h.fire > 0);
+  }
+
+  const approach = (v, target, maxStep) => v + clamp(target - v, -maxStep, maxStep);
+
+  // Sentinelle I : se place au-dessus du vaisseau (la colonne le contient toujours),
+  // annonce son rayon, tire. Rafales visées entre deux rayons.
+  function updateLaser(e, dt, rage) {
+    const w = rage ? 96 : 76;
+    e.shotCd -= dt;
+    if (e.shotCd <= 0 && e.phase !== 'fire') {
+      e.shotCd = rage ? 1.7 : 2.4;
+      e.burst = rage ? 5 : 3; e.burstT = 0;
+    }
+    if (e.phase === 'patrol') {
+      e.patrolT += dt;
+      e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.6) * (W / 2 - e.r - 16), 120 * dt);
+      e.zoneCd -= dt;
+      if (e.zoneCd <= 0) { e.phase = 'align'; e.phaseT = 0; e.offset = rand(-1, 1) * (w / 2 - 16); }
+    } else if (e.phase === 'align') {
+      e.phaseT += dt;
+      e.x = approach(e.x, clamp(player.x + e.offset, e.r + 6, W - e.r - 6), 320 * dt);
+      e.glow = Math.min(1, e.phaseT * 2) * 0.5;
+      // Le rayon s'annonce dès que la colonne couvre le vaisseau (ou au bout de 1,5 s)
+      if ((e.phaseT > 0.3 && Math.abs(player.x - e.x) < w / 2 - 4) || e.phaseT > 1.5) {
+        e.phase = 'fire';
+        const warn = rage ? 1.0 : 1.5;
+        e.phaseT = warn + HAZARD_FIRE;
+        addHazard({ kind: 'column', x: e.x, w, top: e.y, warn, owner: e, color: e.def.color, source: 'Rayon de ' + e.def.name });
+        if (rage) { // en rage, un anneau lent au début de l'annonce : se mettre à l'abri devient plus dur
+          const off = Math.random() * Math.PI;
+          for (let i = 0; i < 10; i++) bossBullet(e, off + i * Math.PI / 5, 110, 5);
+        }
+      }
+    } else if (e.phase === 'fire') {
+      e.phaseT -= dt;
+      e.glow = 1;
+      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.5; e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.6; }
+    }
+  }
+
+  // Cuirassé I : barrage horizontal annoncé sur la hauteur du vaisseau (2 barrages en rage),
+  // éventails de tirs visés, deux escorteurs qui reviennent s'ils sont détruits.
+  function updateBarrage(e, dt, rage) {
+    e.patrolT += dt;
+    e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.4) * (W / 2 - e.r - 16), 100 * dt);
+    // Tirs normaux : éventail visé
+    e.shotCd -= dt;
+    if (e.shotCd <= 0) {
+      e.shotCd = rage ? 1.3 : 1.8;
+      const n = rage ? 7 : 5;
+      const base = Math.atan2(player.y - e.y, player.x - e.x);
+      for (let i = 0; i < n; i++) bossBullet(e, base + (i - (n - 1) / 2) * 0.16, 180);
+      sfx('bossShot');
+    }
+    // Barrage : la bande contient forcément la position du vaisseau au début de l'annonce
+    e.zoneCd -= dt;
+    e.glow = hazards.some((h) => h.owner === e) ? 1 : 0;
+    if (e.zoneCd <= 0 && !e.glow) {
+      const h = rage ? 100 : 110;
+      const minTop = 60, maxTop = H - h;
+      const top = clamp(player.y - rand(16, h - 16), minTop, maxTop);
+      const warn = rage ? 1.1 : 1.6;
+      const src = 'Barrage du ' + e.def.name;
+      addHazard({ kind: 'band', y: top, h, warn, owner: e, color: e.def.color, source: src });
+      if (rage) { // une seconde bande, ailleurs, qui réduit les refuges
+        const gap = 80;
+        const spots = [];
+        if (top - gap - h >= minTop) spots.push(rand(minTop, top - gap - h));
+        if (top + h + gap <= maxTop) spots.push(rand(top + h + gap, maxTop));
+        if (spots.length) addHazard({ kind: 'band', y: spots[Math.floor(Math.random() * spots.length)], h, warn, owner: e, color: e.def.color, source: src });
+      }
+      e.zoneCd = (rage ? 3.5 : 4.5) + warn + HAZARD_FIRE;
+    }
+    // Escorteurs : deux, de chaque côté ; reviennent quelques secondes après avoir été détruits
+    const escorts = enemies.filter((x) => x.type === 'escort' && !x.dead);
+    if (!escorts.length) {
+      e.escortCd -= dt;
+      if (e.escortCd <= 0) {
+        for (const side of [-1, 1]) {
+          const x = spawnEnemy('escort', clamp(e.x + side * 80, 20, W - 20), -30);
+          x.side = side; x.owner = e;
+          x.hp = x.maxHp = Math.max(8, Math.round(expectedDps() * 2.5));
+          x.shotCd = 1.5 + (side > 0 ? 0.8 : 0); x.charge = 0;
+        }
+        e.escortCd = rage ? 7 : 10;
+      }
+    }
+  }
+
+  function updateEscort(e, dt) {
+    const o = e.owner;
+    if (o && !o.dead) {
+      e.x = approach(e.x, clamp(o.x + e.side * 80, e.r + 4, W - e.r - 4), 220 * dt);
+      e.y = approach(e.y, o.y + 36, 160 * dt);
+    }
+    if (state !== 'playing' || e.y < 40) return;
+    if (e.charge > 0) {
+      e.charge -= dt;
+      if (e.charge <= 0) {
+        const a = Math.atan2(player.y - e.y, player.x - e.x);
+        const sp = 200 * (1 + 0.01 * wave);
+        enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, source: "Tir d'Escorteur" });
+      }
+      return;
+    }
+    e.shotCd -= dt;
+    if (e.shotCd <= 0) { e.charge = 0.4; e.shotCd = o && o.hp < o.maxHp / 2 ? 1.8 : 2.4; }
+  }
+
   function updateBoss(e, dt) {
-    const mini = e.type === 'miniboss';
     if (e.y < e.targetY) { e.y = Math.min(e.targetY, e.y + 80 * dt); return; } // entrée en scène
-    e.x = W / 2 + Math.sin(e.t * (mini ? 0.6 : 0.4)) * (W / 2 - e.r - 16);
     if (state !== 'playing') return;
-    const rage = e.hp < e.maxHp / 2; // seconde phase : plus rapide, plus de projectiles
+    const rage = e.hp < e.maxHp / 2;
     if (e.burst > 0) {
       e.burstT -= dt;
       if (e.burstT <= 0) {
         e.burst -= 1;
         e.burstT = 0.13;
-        const a = Math.atan2(player.y - e.y, player.x - e.x);
-        bossBullet(e, a, 220);
+        bossBullet(e, Math.atan2(player.y - e.y, player.x - e.x), 220);
         sfx('bossShot');
       }
     }
+    if (e.pattern === 'laser') { updateLaser(e, dt, rage); return; }
+    if (e.pattern === 'barrage') { updateBarrage(e, dt, rage); return; }
+    updateLegacy(e, dt, rage);
+  }
+
+  // Pattern provisoire des mini-boss et boss pas encore conçus.
+  function updateLegacy(e, dt, rage) {
+    const mini = e.type === 'miniboss';
+    e.x = W / 2 + Math.sin(e.t * (mini ? 0.6 : 0.4)) * (W / 2 - e.r - 16);
     if (e.spiral > 0) {
       e.spiral -= dt;
       e.spiralT -= dt;
@@ -631,6 +794,8 @@
 
   function bossKilled(e) {
     activeBoss = null;
+    hazards = [];
+    for (const x of enemies) if (x.type === 'escort' && !x.dead) killEnemy(x);
     if (bossFight) {
       bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: true });
       bossFight = null;
@@ -910,7 +1075,7 @@
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
-    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = [];
+    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = [];
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
@@ -1517,6 +1682,8 @@
       damagePlayer(e.def.name);
       if (state !== 'playing') return;
     }
+    updateHazards(dt);
+    if (state !== 'playing') return;
     // Tirs ennemis → joueur
     for (const b of enemyBullets) {
       if (b.dead || !hit(b, player)) continue;
@@ -1563,11 +1730,17 @@
     ctx.restore();
   }
 
+  function mixWhite(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (v) => Math.round(v + (255 - v) * k);
+    return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+  }
+
   function drawBoss(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
-    const c = e.flash > 0.05 ? '#ffffff' : e.def.color; // touché : la coque blanchit un instant
-    const glow = e.charge > 0 ? 1 - e.charge / 0.55 : 0;
+    const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
+    const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
     const rage = e.hp < e.maxHp / 2;
     if (e.type === 'miniboss') {
       // Sentinelle : anneau octogonal + lame intérieure qui tourne
@@ -1611,6 +1784,55 @@
       ctx.beginPath(); ctx.arc(0, 0, e.r + 8, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // Zones de tir : pointillés transparents pendant l'annonce, rayon plein pendant le tir.
+  function drawHazards() {
+    for (const h of hazards) {
+      const r = h.kind === 'column'
+        ? { x: h.x - h.w / 2, y: h.top, w: h.w, h: H - h.top }
+        : { x: 0, y: h.y, w: W, h: h.h };
+      ctx.save();
+      if (h.warn > 0) {
+        const p = 1 - h.warn / h.warnMax; // avancement de l'annonce
+        ctx.globalAlpha = 0.08 + 0.14 * p + 0.05 * Math.sin(h.warn * 18);
+        ctx.fillStyle = h.color;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.globalAlpha = 0.55 + 0.35 * p;
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 7]);
+        ctx.lineDashOffset = -h.warn * 40;
+        ctx.beginPath();
+        if (h.kind === 'column') {
+          ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, H);
+          ctx.moveTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w, H);
+        } else {
+          ctx.moveTo(0, r.y); ctx.lineTo(W, r.y);
+          ctx.moveTo(0, r.y + r.h); ctx.lineTo(W, r.y + r.h);
+        }
+        ctx.stroke();
+        // Jauge : la ligne centrale se remplit jusqu'au tir
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (h.kind === 'column') { ctx.moveTo(h.x, r.y); ctx.lineTo(h.x, r.y + r.h * p); }
+        else { const cy = r.y + r.h / 2; ctx.moveTo(W / 2 - W / 2 * p, cy); ctx.lineTo(W / 2 + W / 2 * p, cy); }
+        ctx.stroke();
+      } else {
+        const flick = 0.85 + 0.15 * Math.sin(h.fire * 60);
+        const shrink = Math.min(1, h.fire / 0.12); // le rayon s'amincit à la fin
+        ctx.globalAlpha = 0.45 * flick;
+        ctx.fillStyle = h.color;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.globalAlpha = 0.95 * flick;
+        ctx.fillStyle = '#ffffff';
+        if (h.kind === 'column') { const cw = r.w * 0.45 * shrink; ctx.fillRect(h.x - cw / 2, r.y, cw, r.h); }
+        else { const ch = r.h * 0.45 * shrink; ctx.fillRect(0, r.y + (r.h - ch) / 2, W, ch); }
+      }
+      ctx.restore();
+    }
   }
 
   // Bandeau d'alerte rayé qui défile.
@@ -1669,6 +1891,18 @@
       ctx.beginPath();
       ctx.moveTo(0, 12); ctx.lineTo(8, -8); ctx.lineTo(0, -3); ctx.lineTo(-8, -8);
       ctx.closePath(); ctx.fill();
+    } else if (e.type === 'escort') {
+      ctx.beginPath();
+      ctx.moveTo(0, 14); ctx.lineTo(12, 2); ctx.lineTo(9, -10); ctx.lineTo(-9, -10); ctx.lineTo(-12, 2);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = e.charge > 0 ? '#ffffff' : '#3a2600';
+      ctx.beginPath(); ctx.arc(0, 1, e.charge > 0 ? 3 + (0.4 - e.charge) * 10 : 3.5, 0, Math.PI * 2); ctx.fill();
+      if (e.hp < e.maxHp) {
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(-14, -18, 28, 3);
+        ctx.fillStyle = e.def.color;
+        ctx.fillRect(-14, -18, 28 * Math.max(0, e.hp) / e.maxHp, 3);
+      }
     } else if (e.type === 'gunner') {
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -2050,6 +2284,7 @@
       for (const m of missiles) {
         ctx.beginPath(); ctx.arc(m.x, m.y, 3.5, 0, Math.PI * 2); ctx.fill();
       }
+      drawHazards();
       for (const e of enemies) drawEnemy(e);
       ctx.fillStyle = '#ff4fa3';
       for (const b of enemyBullets) {
@@ -2175,14 +2410,14 @@
     // Outils de test : nebuleuse.debug.grant('missile', 4), nebuleuse.debug.wave(8)
     debug: {
       grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
-      wave(n) { if (player) { enemies = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
       music: () => ({
         current: activeTrack(),
         ...Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { ready: t.ready, playing: !!t.el && !t.el.paused, gain: t.gain ? Math.round(t.gain.gain.value * 100) / 100 : null }])),
         master: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null,
       }),
-      boss: () => activeBoss && { kind: activeBoss.type, x: Math.round(activeBoss.x), hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
+      boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
