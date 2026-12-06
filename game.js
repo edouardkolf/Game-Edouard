@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.8 : monde 2 « champ d'astéroïdes » (Grappe, Mineur, Gardien, Essaims violets, astéroïdes), fin de la bêta après le boss 2.
+// Nébuleuse — v0.8.1 : boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.8';
+  const VERSION = 'v0.8.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -750,7 +750,14 @@
   const BOSS_WARNING = 3.5;
 
   // Nom propre aux boss conçus (les autres gardent le nom de leur catégorie).
-  const BOSS_NAMES = { laser: { name: 'Méduse', fem: true } };
+  // Les boss conçus après la v0.7 ont aussi leur couleur (barre de vie, zones, explosion).
+  const BOSS_NAMES = {
+    laser:    { name: 'Méduse',   fem: true },
+    toile:    { name: 'Tisseuse', fem: true,  color: '#5dff8a' },
+    eclipse:  { name: 'Éclipse',  fem: true,  color: '#c07bff' },
+    charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
+    alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
+  };
 
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
@@ -769,8 +776,9 @@
     e.burst = 0; e.burstT = 0;
     e.spiral = 0; e.spiralT = 0; e.spiralA = 0; e.arms = 2;
     // Patterns conçus un par un ; les boss pas encore conçus gardent le pattern provisoire.
-    e.pattern = BOSS_PATTERNS[kind][index] || 'legacy';
+    e.pattern = testPattern || BOSS_PATTERNS[kind][index] || 'legacy';
     const named = BOSS_NAMES[e.pattern];
+    if (named && named.color) e.def = { ...e.def, color: named.color };
     e.name = named ? named.name : e.def.name;
     e.fem = !!(named && named.fem);
     e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
@@ -790,13 +798,16 @@
   // Calibrés pour un build sans hangar (~4 pouvoirs en vague 5, ~8 en vague 10) :
   // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
   const BOSS_HP = {
-    miniboss: { 1: 800 },
-    boss: { 1: 2400 },
+    // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
+    miniboss: { 1: 800, 2: 2900, 3: 6450 },
+    boss: { 1: 2400, 2: 6450, 3: 12650 },
   };
   const ESCORT_HP = 45;
   const BOSS_PATTERNS = {
-    miniboss: { 1: 'laser' }, // Méduse : rayon vertical, puis rayons en V
-    boss: { 1: 'barrage' },   // Cuirassé I : barrage horizontal annoncé, escorteurs, tirs en éventail
+    // I : Méduse (rayon vertical, puis rayons en V) ; II : Tisseuse (fils tendus) ; III : Squale (charge)
+    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge' },
+    // I : Cuirassé (barrage horizontal) ; II : Éclipse (refuges) ; III : Reine (alvéoles)
+    boss: { 1: 'barrage', 2: 'eclipse', 3: 'alveoles' },
   };
 
   // Zones de tir annoncées : visibles en pointillés pendant `warn` secondes, puis tir pendant `fire`.
@@ -804,7 +815,8 @@
   const HAZARD_FIRE = 0.5;
   function addHazard(h) {
     h.warnMax = h.warn;
-    h.fire = HAZARD_FIRE;
+    h.fire = h.fireDur || HAZARD_FIRE;
+    h.fireMax = h.fire;
     hazards.push(h);
     if (audio.ctx) tone({ freq: 160, freqEnd: 620, dur: h.warn, type: 'sawtooth', vol: 0.035 });
     return h;
@@ -818,6 +830,9 @@
   }
   function hazardHits(h) {
     const m = 3; // un poil de tolérance : il faut que le centre du vaisseau soit dans la zone
+    if (h.noHit) return false;
+    if (h.kind === 'flood') return !h.refuges.some((r) => Math.hypot(player.x - r.x, player.y - r.y) < r.r - m);
+    if (h.kind === 'cells') return h.cells.some((c) => player.x > c.x - m && player.x < c.x + c.w + m && player.y > c.y - m && player.y < c.y + c.h + m);
     if (h.kind === 'ray') {
       const dx = player.x - h.x0, dy = player.y - h.y0;
       const along = dx * Math.cos(h.a) + dy * Math.sin(h.a);
@@ -959,7 +974,11 @@
 
   function updateEscort(e, dt) {
     const o = e.owner;
-    if (o && !o.dead) {
+    if (o && !o.dead && e.style === 'lune') {
+      e.orbA += dt * (o.hp < o.maxHp / 2 ? 1.3 : 0.9);
+      e.x = approach(e.x, o.x + Math.cos(e.orbA) * 96, 260 * dt);
+      e.y = approach(e.y, o.y + 14 + Math.sin(e.orbA) * 54, 260 * dt);
+    } else if (o && !o.dead) {
       e.x = approach(e.x, clamp(o.x + e.side * 80, e.r + 4, W - e.r - 4), 220 * dt);
       e.y = approach(e.y, o.y + 36, 160 * dt);
     }
@@ -969,7 +988,7 @@
       if (e.charge <= 0) {
         const a = Math.atan2(player.y - e.y, player.x - e.x);
         const sp = 200 * (1 + 0.01 * wave);
-        enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, source: "Tir d'Escorteur" });
+        enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, source: e.style === 'lune' ? 'Tir de Lune' : "Tir d'Escorteur" });
       }
       return;
     }
@@ -977,8 +996,223 @@
     if (e.shotCd <= 0) { e.charge = 0.4; e.shotCd = o && o.hp < o.maxHp / 2 ? 1.8 : 2.4; }
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Boss des mondes 2 et 3 : Tisseuse (mini-boss, vague 15) et Éclipse (boss, vague 20) ;
+  // Squale (mini-boss, vague 25) et Reine (boss, vague 30).
+  // ---------------------------------------------------------------------------
+  let testPattern = null; // debug : force le pattern du prochain boss
+  const turnTo = (a, b, m) => a + clamp(angleDiff(a, b), -m, m);
+  // Droite entière passant par (px, py) : origine juste hors de l'écran, côté -a.
+  function lineThrough(px, py, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    const tx = c > 1e-6 ? px / c : c < -1e-6 ? (px - W) / c : Infinity;
+    const ty = s > 1e-6 ? py / s : s < -1e-6 ? (py - H) / s : Infinity;
+    const t = Math.min(tx, ty) + 10;
+    return { x0: px - c * t, y0: py - s * t, a };
+  }
+  // Point où une demi-droite sort de l'écran, et si c'est un mur latéral.
+  function wallHit(x, y, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    const tx = c > 1e-6 ? (W - x) / c : c < -1e-6 ? -x / c : Infinity;
+    const ty = s > 1e-6 ? (H - y) / s : s < -1e-6 ? -y / s : Infinity;
+    const t = Math.min(tx, ty);
+    return { x: x + c * t, y: y + s * t, side: tx < ty };
+  }
+
+  // Tisseuse (mini-boss du monde 2) : tend un fil à travers tout l'écran, passant par le
+  // vaisseau ; le fil reste tendu ~3 s et blesse au contact. En rage, deux fils en X : l'écran
+  // est coupé en quatre pendant qu'elle tire ses rafales.
+  function updateToile(e, dt, rage) {
+    e.shotCd -= dt;
+    if (e.shotCd <= 0) { e.shotCd = rage ? 1.6 : 2.0; e.burst = rage ? 4 : 3; e.burstT = 0; }
+    const mine = hazards.filter((h) => h.owner === e);
+    e.glow = mine.length ? 1 : 0;
+    e.patrolT += dt;
+    if (!mine.some((h) => h.warn > 0)) e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.7) * (W / 2 - e.r - 16), 110 * dt);
+    e.zoneCd -= dt;
+    if (e.zoneCd <= 0) {
+      const warn = rage ? 1.1 : 1.3, hold = rage ? 2.4 : 2.8;
+      const sgn = Math.random() < 0.5 ? 1 : -1;
+      const a1 = sgn * rand(0.45, 1.1); // entre 26° et 63° de l'horizontale
+      const angles = rage ? [a1, -sgn * rand(0.45, 1.1)] : [a1];
+      for (const a of angles) {
+        addHazard({ kind: 'ray', ...lineThrough(player.x, player.y, a), w: 22, warn, fireDur: hold, style: 'thread', owner: e, color: e.def.color, source: 'Fil de la ' + e.name });
+      }
+      e.zoneCd = warn + hold + (rage ? 1.0 : 1.6);
+    }
+  }
+
+  // Squale (mini-boss du monde 3) : c'est lui le projectile. Couloir annoncé de sa position
+  // à travers le vaisseau, puis il fonce jusqu'au bord et revient par le haut. En rage, il rebondit
+  // sur le mur (couloir en deux segments, annoncés ensemble) et sème un sillage de tirs lents.
+  function updateCharge(e, dt, rage) {
+    if (e.heading == null) e.heading = Math.PI / 2;
+    const w = e.r * 2 + 8, warnT = rage ? 0.9 : 1.1;
+    if (e.phase === 'patrol') {
+      e.patrolT += dt;
+      e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.8) * (W / 2 - e.r - 16), 130 * dt);
+      e.heading = turnTo(e.heading, Math.atan2(player.y - e.y, player.x - e.x), 3 * dt);
+      e.shotCd -= dt;
+      if (e.shotCd <= 0) { e.shotCd = rage ? 1.5 : 1.9; e.burst = rage ? 4 : 3; e.burstT = 0; }
+      e.zoneCd -= dt;
+      if (e.zoneCd <= 0 && e.burst <= 0) {
+        const a = Math.atan2(player.y - e.y, player.x - e.x);
+        const src = 'Charge du ' + e.name;
+        const p1 = wallHit(e.x, e.y, a);
+        addHazard({ kind: 'ray', x0: e.x, y0: e.y, a, w, warn: warnT, fireDur: 0.01, noHit: true, owner: e, color: e.def.color, source: src });
+        if (rage) {
+          const a2 = p1.side ? Math.PI - a : -a;
+          const p2 = wallHit(p1.x, p1.y, a2);
+          addHazard({ kind: 'ray', x0: p1.x, y0: p1.y, a: a2, w, warn: warnT, fireDur: 0.01, noHit: true, owner: e, color: e.def.color, source: src });
+          e.path = [p1, { x: p2.x + Math.cos(a2) * (e.r + 12), y: p2.y + Math.sin(a2) * (e.r + 12) }];
+        } else {
+          e.path = [{ x: p1.x + Math.cos(a) * (e.r + 12), y: p1.y + Math.sin(a) * (e.r + 12) }];
+        }
+        e.heading = a;
+        e.phase = 'aim'; e.phaseT = warnT;
+      }
+    } else if (e.phase === 'aim') {
+      e.phaseT -= dt;
+      e.glow = 1 - e.phaseT / warnT;
+      if (e.phaseT <= 0) { e.phase = 'dash'; e.wakeT = 0; shake = Math.max(shake, 6); sfx('bossShot'); }
+    } else if (e.phase === 'dash') {
+      const tgt = e.path[0], step = 820 * dt;
+      const dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.hypot(dx, dy);
+      if (d > 1) e.heading = Math.atan2(dy, dx);
+      if (rage) {
+        e.wakeT -= dt;
+        if (e.wakeT <= 0 && e.x > 0 && e.x < W && e.y > 0 && e.y < H) {
+          e.wakeT = 0.09;
+          for (const sd of [-1, 1]) bossBullet(e, e.heading + sd * Math.PI / 2, 45, 5);
+        }
+      }
+      if (Math.random() < 0.9) particles.push({ x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), vx: -Math.cos(e.heading) * 120, vy: -Math.sin(e.heading) * 120, life: 0.3, max: 0.3, color: Math.random() < 0.5 ? '#ffffff' : e.def.color, size: 2 });
+      if (d <= step) {
+        e.x = tgt.x; e.y = tgt.y; e.path.shift();
+        if (e.path.length) { shake = Math.max(shake, 8); sfx('bossShot'); } // rebond
+        else { e.phase = 'return'; e.x = rand(70, W - 70); e.y = -70; e.heading = Math.PI / 2; e.glow = 0; }
+      } else { e.x += dx / d * step; e.y += dy / d * step; }
+    } else if (e.phase === 'return') {
+      e.y = approach(e.y, e.targetY, 220 * dt);
+      if (Math.abs(e.y - e.targetY) < 1) {
+        e.phase = 'patrol'; e.zoneCd = rage ? 2.2 : 3.0;
+        e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.8;
+      }
+    }
+  }
+
+  // Éclipse (boss du monde 2) : zone inversée. Tout l'écran est annoncé, sauf deux refuges
+  // loin du vaisseau ; il faut les rejoindre avant que la lumière s'éteigne. En rage, refuges plus
+  // petits qui glissent pendant l'annonce. Anneaux lents de tirs, deux Lunes en orbite qui visent.
+  function pickRefuges(n, r) {
+    const out = [];
+    for (let tries = 0; out.length < n && tries < 600; tries++) {
+      const p = { x: rand(r + 10, W - r - 10), y: rand(H * 0.36, H - r - 24), r, vx: 0, vy: 0 };
+      const d = Math.hypot(p.x - player.x, p.y - player.y);
+      if (d < r + 60 || (tries < 400 && d > 250)) continue;
+      if (out.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 2 * r + 50)) continue;
+      out.push(p);
+    }
+    return out;
+  }
+  function updateEclipse(e, dt, rage) {
+    e.patrolT += dt;
+    e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.35) * (W / 2 - e.r - 30), 70 * dt);
+    e.shotCd -= dt;
+    if (e.shotCd <= 0) {
+      e.shotCd = rage ? 2.0 : 2.6;
+      const n = rage ? 14 : 12;
+      e.spiralA += 0.26;
+      for (let i = 0; i < n; i++) bossBullet(e, e.spiralA + i * Math.PI * 2 / n, 115, 5);
+      sfx('bossShot');
+    }
+    const h = hazards.find((z) => z.owner === e);
+    e.glow = h ? 1 : 0;
+    if (h && h.warn > 0) for (const r of h.refuges) {
+      r.x = clamp(r.x + r.vx * dt, r.r + 6, W - r.r - 6);
+      r.y = clamp(r.y + r.vy * dt, H * 0.3, H - r.r - 12);
+    }
+    e.zoneCd -= dt;
+    if (e.zoneCd <= 0 && !h) {
+      const warn = rage ? 1.8 : 2.1;
+      const refuges = pickRefuges(2, rage ? 38 : 46);
+      if (rage) for (const r of refuges) { const a = rand(0, Math.PI * 2); r.vx = Math.cos(a) * 35; r.vy = Math.sin(a) * 35; }
+      addHazard({ kind: 'flood', refuges, warn, owner: e, color: e.def.color, source: "Ombre de l'" + e.name });
+      e.zoneCd = (rage ? 4.2 : 5.2) + warn + HAZARD_FIRE;
+    }
+    const escorts = enemies.filter((x) => x.type === 'escort' && !x.dead);
+    if (!escorts.length) {
+      e.escortCd -= dt;
+      if (e.escortCd <= 0) {
+        for (const side of [-1, 1]) {
+          const x = spawnEnemy('escort', e.x + side * 90, e.y);
+          x.style = 'lune'; x.side = side; x.owner = e; x.orbA = side > 0 ? 0 : Math.PI;
+          x.hp = x.maxHp = 70;
+          x.shotCd = 1.6 + (side > 0 ? 1 : 0); x.charge = 0;
+        }
+        e.escortCd = rage ? 7 : 10;
+      }
+    }
+  }
+
+  // Reine (boss du monde 3) : l'écran devient une ruche de 3 colonnes ; une alvéole sur
+  // deux (en damier, celles du vaisseau) s'allume. En rage, double temps : à peine la première
+  // moitié tirée, l'autre s'annonce, il faut ressortir. Dards en éventail et ouvrières (Essaims).
+  function cellGrid() {
+    const top = 60, cols = 3, rows = Math.max(4, Math.round((H - top) / 120));
+    return { cols, rows, top, cw: W / cols, ch: (H - top) / rows };
+  }
+  function cellSet(parity) {
+    const g = cellGrid(), cells = [];
+    for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) if ((i + j) % 2 === parity) cells.push({ x: i * g.cw, y: g.top + j * g.ch, w: g.cw, h: g.ch });
+    return cells;
+  }
+  function shipParity() {
+    const g = cellGrid();
+    return (clamp(Math.floor(player.x / g.cw), 0, g.cols - 1) + clamp(Math.floor((player.y - g.top) / g.ch), 0, g.rows - 1)) % 2;
+  }
+  function updateAlveoles(e, dt, rage) {
+    e.patrolT += dt;
+    e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.5) * (W / 2 - e.r - 20), 90 * dt);
+    e.shotCd -= dt;
+    if (e.shotCd <= 0) {
+      e.shotCd = rage ? 1.3 : 1.7;
+      const base = Math.atan2(player.y - e.y, player.x - e.x);
+      for (const k of [-1, 0, 1]) bossBullet(e, base + k * 0.22, 200, 6);
+      sfx('bossShot');
+    }
+    const src = 'Alvéole de la ' + e.name;
+    e.glow = hazards.some((z) => z.owner === e) ? 1 : 0;
+    if (e.queue && e.queue.length) {
+      e.queue[0].t -= dt;
+      if (e.queue[0].t <= 0) {
+        const q = e.queue.shift();
+        addHazard({ kind: 'cells', cells: cellSet(q.parity), warn: q.warn, owner: e, color: e.def.color, source: src });
+      }
+    }
+    e.zoneCd -= dt;
+    if (e.zoneCd <= 0) {
+      const w1 = rage ? 1.3 : 1.6, p = shipParity();
+      addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
+      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: 1.0 }] : [];
+      e.zoneCd = rage ? 3.8 + w1 + 1.0 + HAZARD_FIRE : 4.6 + w1 + HAZARD_FIRE;
+    }
+    e.escortCd -= dt;
+    if (e.escortCd <= 0) { // ouvrières : 4 Essaims en V qui piquent vers le bas
+      for (const k of [-2, -1, 1, 2]) {
+        const d = spawnEnemy('drone', clamp(e.x + k * 28, 16, W - 16), e.y + 6 + Math.abs(k) * 14);
+        d.amp = 0; d.baseX = d.x;
+      }
+      e.escortCd = rage ? 6.5 : 8.5;
+    }
+  }
+
   function updateBoss(e, dt) {
-    if (e.y < e.targetY) { e.y = Math.min(e.targetY, e.y + 80 * dt); return; } // entrée en scène
+    if (!e.entered) { // entrée en scène
+      if (e.y < e.targetY) { e.y = Math.min(e.targetY, e.y + 80 * dt); return; }
+      e.entered = true;
+    }
     if (state !== 'playing') return;
     const rage = e.hp < e.maxHp / 2;
     if (e.burst > 0) {
@@ -992,6 +1226,10 @@
     }
     if (e.pattern === 'laser') { updateLaser(e, dt, rage); return; }
     if (e.pattern === 'barrage') { updateBarrage(e, dt, rage); return; }
+    if (e.pattern === 'toile') { updateToile(e, dt, rage); return; }
+    if (e.pattern === 'charge') { updateCharge(e, dt, rage); return; }
+    if (e.pattern === 'eclipse') { updateEclipse(e, dt, rage); return; }
+    if (e.pattern === 'alveoles') { updateAlveoles(e, dt, rage); return; }
     updateLegacy(e, dt, rage);
   }
 
@@ -2242,6 +2480,7 @@
   // Mise à jour
   // ---------------------------------------------------------------------------
   let godMode = false; // debug uniquement
+  let debugHold = false; // debug : simulation figée, rendu actif
   function damagePlayer(cause) {
     if (player.inv > 0 || godMode) return;
     if (player.shieldCharges > 0) {
@@ -2347,6 +2586,7 @@
   }
 
   function update(dt) {
+    if (debugHold) return;
     damageFlash = Math.max(0, damageFlash - dt);
     gemComboT -= dt;
     nebula.y += 10 * dt;
@@ -2735,10 +2975,349 @@
   }
 
 
+  // ----- Boss des mondes 2 et 3 (néon pixel) -----
+  // Tisseuse : araignée vert néon, six yeux qui vous suivent, sablier sur l'abdomen.
+  // En alerte, les deux pattes avant se lèvent et la soie part des crochets vers le fil.
+  function drawTisseuse(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const lime = NP.g, dark = '#0b2414', mid = '#17472a';
+    const mark = s.rage ? (Math.floor(t * 6) % 2 ? '#ffffff' : '#ff2a4a') : '#ff3d6e';
+    const lift = s.firing ? 1 : s.tele ? Math.min(1, s.warnP * 2) : 0;
+    // Soie : des crochets vers chaque fil (pointillés pendant l'annonce, tendue pendant le tir)
+    for (const h of hazards) {
+      if (h.owner !== e) continue;
+      const c = Math.cos(h.a), sn = Math.sin(h.a);
+      const k = (e.x - h.x0) * c + (e.y - h.y0) * sn;
+      const qx = (h.x0 + c * k) / 2, qy = (h.y0 + sn * k) / 2;
+      if (h.warn > 0) pxLine(x, y + 11, qx, qy, '#ffffff', 2, Math.floor(t * 20));
+      else { fx.globalAlpha = 0.6; pxLine(x, y + 11, qx, qy, lime); fx.globalAlpha = 1; }
+    }
+    // Pattes : 4 de chaque côté (de l'arrière, en haut, vers l'avant, en bas)
+    const LEGS = [[[5, -1], [12, -9], [16, -15]], [[6, 2], [15, -3], [19, 1]], [[6, 5], [15, 7], [19, 12]], [[5, 8], [11, 14], [13, 21]]];
+    for (const sd of [-1, 1]) LEGS.forEach(([r, k, f], i) => {
+      const wig = Math.sin(t * (s.rage ? 13 : 6) + i * 1.7 + (sd > 0 ? 1.3 : 0)) * (s.rage ? 1.6 : 1);
+      let kx = k[0], ky = k[1] + wig * 0.5, fx_ = f[0], fy = f[1] + wig;
+      if (i === 3) { kx += (9 - kx) * lift; ky += (17 - ky) * lift; fx_ += (3 - fx_) * lift; fy += (23 - fy) * lift; }
+      pxLine(x + sd * r[0], y + r[1], x + sd * kx, y + ky, col(lime));
+      pxLine(x + sd * r[0], y + r[1] + 1, x + sd * kx, y + ky + 1, col(NP.G));
+      pxLine(x + sd * kx, y + ky, x + sd * fx_, y + fy, col(lime));
+      P1(x + sd * kx, y + ky, col('#ffffff'));
+      if (i === 3 && lift > 0.5) P1(x + sd * fx_, y + fy, '#ffffff');
+    });
+    // Abdomen (en haut) : contour néon, trame, sablier ; filières au sommet
+    pxEllipse(x, y - 7, 10, 8.5, col(lime));
+    pxEllipse(x, y - 7, 9, 7.5, col(mid));
+    [[-5, -12], [-6, -11], [-7, -10], [-4, -12], [-7, -9]].forEach(([a, b]) => P1(x + a, y + b, col('#3f9a5e'))); // reflet
+    // Sablier rouge, comme les veuves noires (blanc clignotant en rage)
+    pxFillPoly([[x - 2, y - 11], [x + 3, y - 11], [x + 0.5, y - 7.5]], col(mark));
+    pxFillPoly([[x - 2, y - 4], [x + 3, y - 4], [x + 0.5, y - 7.5]], col(mark));
+    P1(x, y - 16, col('#ffffff')); P1(x - 1, y - 16, col(lime)); P1(x + 1, y - 16, col(lime));
+    // Céphalothorax (en bas) et yeux
+    pxEllipse(x, y + 5, 6.5, 5.5, col(lime));
+    pxEllipse(x, y + 5, 5.5, 4.5, col(dark));
+    const [lx, ly] = lookDir(e.x, e.y);
+    const eye = s.rage ? '#ff2a4a' : '#ffffff';
+    for (const sx of [-2, 2]) {
+      fx.fillStyle = col(eye); fx.fillRect(Math.round(x + sx - 1), Math.round(y + 4), 3, 3);
+      fx.fillStyle = s.rage ? '#ffffff' : NP.k;
+      fx.fillRect(Math.round(x + sx + (s.tele ? 0 : lx)), Math.round(y + 5 + (s.tele ? 0 : ly)), 1, 1);
+    }
+    const blink = Math.floor(t * 2.3) % 7 === 0;
+    for (const [a, b] of [[-4, 2], [4, 2], [-5, 5], [5, 5]]) P1(x + a, y + b, col(s.tele || s.firing ? '#ffffff' : blink ? mid : eye));
+    // Crochets : s'écartent pendant l'annonce, blancs pendant le tir
+    const open = s.tele || s.firing ? 1 : 0;
+    const fang = s.tele || s.firing ? '#ffffff' : lime;
+    for (const sd of [-1, 1]) { P1(x + sd * (2 + open), y + 10, col(fang)); P1(x + sd * (1 + open), y + 11, col(fang)); }
+    if (s.tele) pxEllipse(x, y + 11, 0.5 + s.warnP * 1.5, 0.5 + s.warnP * 1.5, '#ffffff');
+  }
+
+  // Squale : requin bleu électrique vu de dessus, nez vers le vaisseau. Dessiné dans une petite
+  // image puis tourné dans le sens de la charge (au pas de 1/16 de tour, pour garder des pixels nets).
+  const sqC = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (sqC) { sqC.width = 40; sqC.height = 46; }
+  function drawSquale(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const g = sqC.getContext('2d');
+    g.clearRect(0, 0, 40, 46);
+    const cx = 20, cy = 22;
+    const Q = (u, v, c) => { g.fillStyle = c; g.fillRect(Math.round(cx + u), Math.round(cy + v), 1, 1); };
+    const aim = e.phase === 'aim', dash = e.phase === 'dash';
+    const edge = col(s.rage && Math.floor(t * 8) % 2 ? '#ff3fa4' : '#7fa4ff');
+    const base = col('#0f2260'), light = col('#2a4fb8');
+    // Queue fourchue qui fouette (vite en alerte et en charge)
+    const sw = Math.sin(t * (aim || dash ? 22 : 7)) * (aim ? 0.15 : 0.3);
+    for (let k = 0; k < 7; k++) for (const sd of [-1, 1]) {
+      const u = sd * (1 + k) + sw * k * 3, v = -13 - k;
+      Q(u, v, k > 4 ? '#ffffff' : edge); if (k < 4) Q(u - sd, v, base);
+    }
+    // Nageoires pectorales
+    for (const sd of [-1, 1]) {
+      g.fillStyle = base;
+      for (let k = 0; k <= 7; k++) for (let j = 0; j <= 7 - k; j++) Q(sd * (7 + k), 3 - k - j * 0.6, base);
+      for (let k = 0; k <= 7; k++) Q(sd * (7 + k), 3 - k * 1.05, edge);
+    }
+    // Corps : profil fuselé, trame vers le dos, contour néon
+    const hw = (v) => (v >= 6 ? Math.round(8 * Math.sqrt(Math.max(0, 1 - ((v - 6) / 11.5) ** 2))) : Math.round(2 + 6 * (v + 12) / 18));
+    for (let v = -12; v <= 17; v++) {
+      const w = hw(v);
+      for (let u = -w; u <= w; u++) {
+        const rim = Math.abs(u) === w || v === 17 || v === -12;
+        Q(u, v, rim ? edge : Math.abs(u) <= Math.max(1, w * 0.4) ? light : base);
+      }
+    }
+    for (let v = -6; v <= 6; v++) Q(0, v, col('#bcd0ff')); // arête dorsale
+    for (const sd of [-1, 1]) for (const v of [4, 6, 8]) { Q(sd * 5, v, '#050a24'); Q(sd * 6, v + 1, '#050a24'); } // ouïes
+    if (s.rage) [[-4, -3], [-3, -2], [-2, -1], [-5, 0], [-4, 1]].forEach(([u, v]) => Q(u, v, '#ffd0e6')); // balafre
+    // Yeux : regardent le vaisseau dans le repère du requin
+    const rot = Math.round((e.heading - Math.PI / 2) / (Math.PI / 8)) * (Math.PI / 8);
+    let dx = player ? player.x - e.x : 0, dy = player ? player.y - e.y : 1;
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const lu = clamp(Math.round((Math.cos(rot) * dx + Math.sin(rot) * dy) * 1.4), -1, 1);
+    const lv = clamp(Math.round((-Math.sin(rot) * dx + Math.cos(rot) * dy) * 1.4), -1, 1);
+    for (const sd of [-1, 1]) {
+      g.fillStyle = s.rage ? '#ff2a4a' : '#ffffff'; g.fillRect(cx + sd * 4 - 1, cy + 10, 3, 2);
+      g.fillStyle = s.rage ? '#ffffff' : NP.k;
+      g.fillRect(cx + sd * 4 + (aim ? 0 : lu), cy + 10 + (aim ? 0 : Math.max(0, lv)), 1, 1);
+      if (aim || s.rage) { Q(sd * 4 - sd * 2, 9, edge); Q(sd * 4 - sd, 9 + (aim ? 1 : 0), edge); } // sourcils
+    }
+    // Gueule : un trait au repos, grande ouverte avec ses dents en alerte, en charge et en rage
+    if (aim || dash || s.rage) {
+      for (let u = -4; u <= 4; u++) for (let v = 13; v <= 16; v++) if ((u / 4.5) ** 2 + ((v - 14.5) / 2) ** 2 <= 1) Q(u, v, '#12020a');
+      for (let u = -3; u <= 3; u += 2) { Q(u, 13, '#ffffff'); Q(u + 1, 16, '#ffffff'); }
+    } else for (let u = -3; u <= 3; u++) Q(u, 14 + (Math.abs(u) === 3 ? -1 : 0), '#050a24');
+    // Image tournée, avec des images fantômes pendant la charge
+    const jx = aim ? Math.round(rand(-1, 1)) : 0;
+    const put = (px, py, a) => {
+      fx.save(); fx.imageSmoothingEnabled = false; fx.globalAlpha = a;
+      fx.translate(Math.round(px) + jx, Math.round(py)); fx.rotate(rot); fx.drawImage(sqC, -cx, -cy);
+      fx.restore();
+    };
+    if (dash) for (const [k, a] of [[14, 0.18], [7, 0.35]]) put(x - Math.cos(e.heading) * k, y - Math.sin(e.heading) * k, a);
+    put(x, y, 1);
+    if (aim) pxEllipse(x + Math.cos(e.heading) * 16, y + Math.sin(e.heading) * 16, s.warnP * 2.5, s.warnP * 2.5, s.warnP > 0.6 && Math.floor(t * 20) % 2 ? '#ffffff' : '#7fa4ff');
+  }
+
+  // Éclipse : disque noir cerclé d'une couronne de lumière et de 8 plaques qui tournent ; un œil
+  // immense, mi-clos au repos. Pendant l'annonce, la couronne se resserre en anneau (totalité).
+  function drawEclipse(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const vio = s.rage ? '#ff3fa4' : NP.v, deep = s.rage ? '#8e1438' : NP.V;
+    const shrink = s.firing ? -1.4 : s.tele ? s.warnP : 0;
+    // Couronne : rayons qui vacillent
+    for (let k = 0; k < 56; k++) {
+      const a = k * Math.PI * 2 / 56 + Math.sin(t * 0.5) * 0.05;
+      const n = Math.sin(t * 7 + k * 2.3) * 0.5 + Math.sin(t * 3.1 + k * 5.1) * 0.5;
+      const L = Math.max(0, (3.5 + n * 2.5 + (s.rage ? 2 : 0)) * (1 - shrink));
+      for (let r = 0; r < L; r++) {
+        const c = r < 1 ? '#ffffff' : r < 2.5 ? '#ecd2ff' : r < 4.5 ? vio : deep;
+        P1(x + Math.cos(a) * (15 + r), y + Math.sin(a) * (15 + r), col(c));
+      }
+    }
+    // Plaques en orbite
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + t * (s.rage ? 0.6 : 0.25), r0 = s.rage ? 19 : 18, r1 = r0 + 5;
+      const q = [[r0, a - 0.2], [r1, a - 0.14], [r1, a + 0.14], [r0, a + 0.2]].map(([r, b]) => [x + Math.cos(b) * r, y + Math.sin(b) * r]);
+      pxFillPoly(q, col('#1c0f33'));
+      pxPoly(q, col(s.rage && (i + Math.floor(t * 6)) % 3 === 0 ? '#ff2a4a' : vio));
+      P1(x + Math.cos(a) * (r0 + 2.5), y + Math.sin(a) * (r0 + 2.5), col(s.tele || s.firing ? '#ffffff' : deep));
+    }
+    // Disque noir et bord : fin anneau blanc pendant l'annonce, avec sa perle (l'« anneau de diamant »)
+    pxEllipse(x, y, 14, 14, '#05020c');
+    pxCircle(x, y, 14, col(s.tele || s.firing ? '#ffffff' : deep));
+    if (s.tele || s.firing) { const a = t * 2; pxEllipse(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 1.5, 1.5, '#ffffff'); }
+    // Œil
+    const open = s.firing || s.tele || s.rage ? 1 : 0.45;
+    const [lx, ly] = lookDir(e.x, e.y);
+    const ex = x, ey = y + 1;
+    const rows = [3, 5, 7, 7, 7, 5, 3];
+    const lidTo = -3 + Math.round((1 - open) * 6);
+    for (let dy = -3; dy <= 3; dy++) {
+      const hw = rows[dy + 3];
+      for (let dx = -hw; dx <= hw; dx++) P1(ex + dx, ey + dy, dy < lidTo ? col('#2a1240') : s.firing ? '#ffffff' : col('#f3e8ff'));
+    }
+    if (lidTo > -3) pxLine(ex - rows[lidTo + 3], ey + lidTo, ex + rows[lidTo + 3], ey + lidTo, col(vio)); // paupière
+    if (!s.firing) {
+      const ix = ex + lx * 2, iy = ey + Math.max(lidTo + 1, ly);
+      pxEllipse(ix, iy, 2.5, Math.min(2.5, ey + 3 - lidTo), col(s.rage ? '#ff2a4a' : s.tele ? '#ffffff' : vio));
+      fx.fillStyle = NP.k; fx.fillRect(Math.round(ix) - (s.tele ? 0 : 1), Math.round(iy) - (s.tele ? 0 : 1), s.tele ? 1 : 2, s.tele ? 1 : 2);
+    }
+    if (s.rage) [[-6, -2], [-5, -1], [6, 2], [5, 1], [-6, 2]].forEach(([a, b]) => P1(ex + a, ey + b, '#ff2a4a')); // veinules
+  }
+
+  // Lune (escorteur de l'Éclipse) : croissant pâle à l'œil endormi, qui s'ouvre et blanchit pour tirer.
+  function drawLune(e, variant) {
+    const x = e.x / 2, y = e.y / 2;
+    const pale = variant === 'flash' ? '#ffffff' : variant === 'burn' ? NP.o : '#e8dcff';
+    const side = e.x < (e.owner ? e.owner.x : W / 2) ? 1 : -1; // le creux tourné vers l'Éclipse
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      if (dx * dx + dy * dy > 36) continue;
+      if ((dx - side * 3.5) ** 2 + dy * dy < 22) continue;
+      const rim = dx * dx + dy * dy > 25;
+      P1(x + dx, y + dy, rim ? pale : (BAYER[(dy + 16) & 3][(dx + 16) & 3] < 6 ? '#9a86c8' : '#c9b8f0'));
+    }
+    if (variant === 'flash') return;
+    const charging = e.charge > 0, ex = x - side * 3;
+    if (charging) { pxEllipse(ex, y, 1.5, 1.5, '#ffffff'); P1(ex, y, NP.k); }
+    else { P1(ex - 1, y, NP.V); P1(ex, y + 1, NP.V); P1(ex + 1, y, NP.V); }
+    if (e.hp < e.maxHp) {
+      fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 7), Math.round(y - 10), 15, 1);
+      fx.fillStyle = '#e8dcff'; fx.fillRect(Math.round(x - 7), Math.round(y - 10), Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1);
+    }
+  }
+
+  // Reine : la mère des Essaims. Même grand œil blanc, couronne d'or, collerette, quatre ailes
+  // roses qui battent ; mandibules d'or qui s'ouvrent pour les dards. En alerte, ailes déployées
+  // et figées, antennes qui clignotent ; en rage, couronne fendue et ailes déchirées.
+  function drawReine(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const red = NP.r, dark = '#3a0816', gold = NP.y;
+    const spread = s.tele || s.firing;
+    const flap = spread ? 1 : (Math.floor(t * 7) % 2 ? 1 : 0);
+    // Ailes
+    for (const sd of [-1, 1]) for (const [k, up] of [[0, 1], [1, 0]]) {
+      const tipY = up ? (flap ? -16 : -8) : (flap ? -2 : 4), tipX = up ? 23 : 20;
+      const root = [x + sd * 6, y - 4 + k * 3];
+      const tip = [x + sd * (spread ? tipX + 3 : tipX), y + (spread ? tipY - 2 : tipY)];
+      const mid1 = [x + sd * (tipX * 0.6), y + tipY - 4 + k * 2], mid2 = [x + sd * (tipX * 0.7), y + tipY + 5];
+      const poly = [root, mid1, tip, mid2];
+      fx.globalAlpha = 0.85;
+      pxFillPoly(poly, col('#4a1030'));
+      fx.globalAlpha = 1;
+      pxPoly(poly, col(NP.p));
+      pxLine(root[0], root[1], tip[0], tip[1], col(NP.M));
+      if (s.rage) for (let i = 0; i < 4; i++) P1(tip[0] - sd * (2 + i * 2), tip[1] + (i % 2 ? 1 : 3), '#05020c'); // déchirures
+    }
+    // Abdomen rayé (en haut)
+    for (let dy = -7; dy <= 7; dy++) {
+      const hw = Math.floor(7 * Math.sqrt(1 - (dy / 7.5) ** 2));
+      for (let dx = -hw; dx <= hw; dx++) {
+        const band = ((dy + 7) >> 1) % 3;
+        P1(x + dx, y - 11 + dy, col(Math.abs(dx) === hw ? red : band === 0 ? gold : band === 1 ? red : '#8e1438'));
+      }
+    }
+    P1(x, y - 19, col('#ffffff')); P1(x, y - 20, col(gold)); // dard
+    // Thorax et collerette
+    pxEllipse(x, y - 1, 9, 5.5, col(red));
+    pxEllipse(x, y - 1, 8, 4.5, col(dark));
+    for (let dx = -8; dx <= 8; dx++) P1(x + dx, y + 3 + (Math.abs(dx) % 3 === 1 ? 1 : 0), col(dx % 2 ? '#ffffff' : NP.p));
+    // Tête
+    pxEllipse(x, y + 9, 8, 6, col(red));
+    pxEllipse(x, y + 9, 7, 5, col(dark));
+    // Grand œil (comme les Essaims), pupille qui suit le vaisseau
+    const [lx, ly] = lookDir(e.x, e.y);
+    fx.fillStyle = col(s.rage ? '#ffd0d8' : '#ffffff');
+    fx.fillRect(Math.round(x - 4), Math.round(y + 7), 9, 4); fx.fillRect(Math.round(x - 3), Math.round(y + 6), 7, 6);
+    if (s.rage) [[-4, 8], [-3, 9], [4, 10], [3, 9]].forEach(([a, b]) => P1(x + a, y + b, '#ff2a4a'));
+    if (s.firing) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x - 3), Math.round(y + 6), 7, 6); }
+    else {
+      fx.fillStyle = s.tele ? NP.r : NP.k;
+      fx.fillRect(Math.round(x + lx * 2), Math.round(y + 8 + Math.max(0, ly)), s.tele ? 1 : 2, s.tele ? 1 : 2);
+    }
+    // Couronne d'or (fendue et de travers en rage)
+    const tilt = s.rage ? 1 : 0;
+    for (let dx = -6; dx <= 6; dx++) P1(x + dx, y + 4 + (tilt && dx > 0 ? 1 : 0), col(gold));
+    [-6, -3, 0, 3, 6].forEach((px, i) => {
+      if (s.rage && i === 3) return; // pointe cassée
+      const yy = y + 3 + (tilt && px > 0 ? 1 : 0);
+      P1(x + px, yy, col(gold)); P1(x + px, yy - 1, col(i === 2 ? '#ffffff' : gold));
+      if (i === 2) P1(x + px, yy - 2, col(spread ? '#ffffff' : NP.r)); // joyau
+    });
+    // Antennes
+    for (const sd of [-1, 1]) {
+      pxLine(x + sd * 5, y + 5, x + sd * 11, y + 9, col(gold));
+      pxLine(x + sd * 11, y + 9, x + sd * 13, y + 7, col(gold));
+      const on = s.tele ? Math.floor(t * 16) % 2 : 0;
+      pxEllipse(x + sd * 13, y + 6, 1, 1, on ? '#ffffff' : col(NP.o));
+    }
+    // Mandibules : s'ouvrent pour les dards
+    const cd = s.rage ? 1.3 : 1.7, open = e.shotCd > cd - 0.25 || e.shotCd < 0.15 ? 1 : 0;
+    for (const sd of [-1, 1]) { P1(x + sd * (2 + open), y + 14, col(gold)); P1(x + sd * (1 + open * 2), y + 15, col(gold)); P1(x + sd * (open * 2), y + 16, col(open ? '#ffffff' : gold)); }
+  }
+
+  // Zones des prototypes : fil tendu (Tisseuse), écran inversé (Éclipse), alvéoles (Reine).
+  function drawThreadFire(h) {
+    const L = rayLen(h), c = Math.cos(h.a), sn = Math.sin(h.a), hw = h.w / 2;
+    const P = (along, across) => [(h.x0 + c * along - sn * across) / 2, (h.y0 + sn * along + c * across) / 2];
+    const age = h.fireMax - h.fire;
+    const fade = h.fire < 0.6 && Math.floor(h.fire * 14) % 2 ? 0.35 : 1;
+    fx.globalAlpha = (age < 0.12 ? 0.75 : 0.16) * fade;
+    pxFillPoly([P(0, -hw), P(L, -hw), P(L, hw), P(0, hw)], age < 0.12 ? '#ffffff' : h.color);
+    fx.globalAlpha = fade;
+    const w0 = P(0, -2), w1 = P(L, -2), z0 = P(0, 2), z1 = P(L, 2), m0 = P(0, 0), m1 = P(L, 0);
+    pxLine(w0[0], w0[1], w1[0], w1[1], h.color);
+    pxLine(z0[0], z0[1], z1[0], z1[1], h.color);
+    pxLine(m0[0], m0[1], m1[0], m1[1], '#ffffff');
+    const off = (performance.now() / 40) % 36; // perles de rosée qui glissent le long du fil
+    for (let k = off; k < L; k += 36) { const [px, py] = P(k, 0); pxEllipse(px, py, 1, 1, '#ffffff'); }
+    fx.globalAlpha = 1;
+  }
+  function fillExcept(holes, style) { // tout le premier plan sauf des disques (coordonnées basse résolution)
+    fx.fillStyle = style;
+    for (let yy = 0; yy < PH; yy++) {
+      const cuts = [];
+      for (const r of holes) { const d = r.r * r.r - (yy + 0.5 - r.y) ** 2; if (d > 0) { const w = Math.sqrt(d); cuts.push([r.x - w, r.x + w]); } }
+      cuts.sort((a, b) => a[0] - b[0]);
+      let x0 = 0;
+      for (const [a, b] of cuts) { if (a > x0) fx.fillRect(x0, yy, Math.round(a) - x0, 1); x0 = Math.max(x0, Math.round(b)); }
+      if (x0 < PW) fx.fillRect(x0, yy, PW - x0, 1);
+    }
+  }
+  function drawFlood(h) {
+    const holes = h.refuges.map((r) => ({ x: r.x / 2, y: r.y / 2, r: r.r / 2 }));
+    if (h.warn > 0) {
+      const p = 1 - h.warn / h.warnMax;
+      fx.globalAlpha = 0.2;
+      fillExcept(holes, ditherPattern(h.color, 2 + Math.floor(p * 4)));
+      fx.globalAlpha = 1;
+      for (const r of holes) {
+        const n = Math.ceil(r.r * 6.3);
+        for (let i = 0; i < n; i++) {
+          const a = i / n * Math.PI * 2 - Math.PI / 2;
+          const on = i / n < p ? '#ffffff' : (Math.floor(i / 3 + h.warn * 10) % 2 ? h.color : null);
+          if (on) P1(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r, on);
+        }
+        pxEllipse(r.x, r.y, 1, 1, '#ffffff');
+      }
+    } else {
+      const flick = 1; // pas de clignotement plein écran (photosensibilité)
+      fx.globalAlpha = 0.3 * flick;
+      fillExcept(holes, h.color);
+      fx.globalAlpha = 1;
+      for (const r of holes) pxCircle(r.x, r.y, r.r, '#ffffff');
+    }
+  }
+  function drawCells(h) {
+    const p = h.warn > 0 ? 1 - h.warn / h.warnMax : 1;
+    for (const c of h.cells) {
+      const x0 = c.x / 2 + 2, y0 = c.y / 2 + 2, x1 = (c.x + c.w) / 2 - 2, y1 = (c.y + c.h) / 2 - 2, b = 6;
+      const poly = [[x0 + b, y0], [x1 - b, y0], [x1, y0 + b], [x1, y1 - b], [x1 - b, y1], [x0 + b, y1], [x0, y1 - b], [x0, y0 + b]];
+      if (h.warn > 0) {
+        fx.globalAlpha = 0.35;
+        pxFillPoly(poly, ditherPattern(h.color, 2 + Math.floor(p * 5)));
+        fx.globalAlpha = 0.75 + 0.25 * p;
+        for (let i = 0; i < poly.length; i++) { const a = poly[i], q = poly[(i + 1) % poly.length]; pxLine(a[0], a[1], q[0], q[1], h.color, 3, Math.floor(h.warn * 20)); }
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = p;
+        pxPoly(poly.map(([a, q]) => [cx + (a - cx) * k, cy + (q - cy) * k]), '#ffffff');
+      } else {
+        const flick = Math.floor(h.fire * 30) % 2 ? 1 : 0.8;
+        fx.globalAlpha = 0.7 * flick;
+        pxFillPoly(poly, h.color);
+        fx.globalAlpha = flick;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = 0.45 * Math.min(1, h.fire / 0.12);
+        pxFillPoly(poly.map(([a, q]) => [cx + (a - cx) * k, cy + (q - cy) * k]), '#ffffff');
+      }
+      fx.globalAlpha = 1;
+    }
+  }
+
   // Boss : dessin propre à chaque pattern conçu, sinon design provisoire (formes géométriques tramées).
   function drawBoss(e) {
     if (e.pattern === 'laser') { drawMeduse(e); return; }
     if (e.pattern === 'barrage') { drawCuirasse(e); return; }
+    if (e.pattern === 'toile') { drawTisseuse(e); return; }
+    if (e.pattern === 'charge') { drawSquale(e); return; }
+    if (e.pattern === 'eclipse') { drawEclipse(e); return; }
+    if (e.pattern === 'alveoles') { drawReine(e); return; }
     const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
     const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
     const rage = e.hp < e.maxHp / 2;
@@ -2806,7 +3385,7 @@
     if (e.type === 'drone') drawEssaim(e, variant);
     else if (e.type === 'chaser') drawFrelon(e, variant);
     else if (e.type === 'gunner') drawSentinelle(e, variant);
-    else if (e.type === 'escort') drawEscorteur(e, variant);
+    else if (e.type === 'escort') (e.style === 'lune' ? drawLune : drawEscorteur)(e, variant);
     else if (e.type === 'grappe') drawGrappe(e, variant);
     else if (e.type === 'mineur') drawMineur(e, variant);
     else if (e.type === 'mine') drawMine(e);
@@ -2986,6 +3565,10 @@
   // qui défilent et jauge centrale ; puis rayon plein, cœur blanc, pendant le tir.
   function drawHazards() {
     for (const h of hazards) {
+      if (h.kind === 'flood') { drawFlood(h); continue; }
+      if (h.kind === 'cells') { drawCells(h); continue; }
+      if (h.style === 'thread' && h.warn <= 0) { drawThreadFire(h); continue; }
+      if (h.noHit && h.warn <= 0) continue;
       // Zone en coordonnées basse résolution : polygone (rayon orienté ou bande pleine largeur),
       // bords, jauge (de l'origine vers le bout pour un rayon, du centre vers les bords pour une bande).
       let poly, edges, gauge;
@@ -3848,7 +4431,7 @@
         ...Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { ready: t.ready, playing: !!t.el && !t.el.paused, gain: t.gain ? Math.round(t.gain.gain.value * 100) / 100 : null }])),
         master: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null,
       }),
-      boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
+      boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = { credits: 0, earned: 0, meta: {}, reached: 0 }; writeSave(); },
@@ -3856,6 +4439,21 @@
       god(on = true) { godMode = on; },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
+      // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
+      bossTest(pattern) {
+        this.start();
+        testPattern = pattern;
+        const slot = Object.entries(BOSS_PATTERNS).flatMap(([k, m]) => Object.entries(m).map(([i, p]) => ({ k, i: +i, p }))).find((x) => x.p === pattern);
+        this.wave(!slot ? 15 : slot.k === 'boss' ? slot.i * 10 : slot.i * 10 - 5);
+        bossWarning = 0.01;
+      },
+      // Partie de test sans passer par les menus (pilote « Test » créé au besoin, sans gain d'XP).
+      start() {
+        if (!activeProfile()) { const id = 'p' + profiles.next++; profiles.list.push({ id, name: 'Test', color: 0, created: new Date().toISOString() }); writeProfiles(); selectProfile(id); }
+        if (!player || state !== 'playing') newRun();
+        pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
+      },
+      hold(on = true) { debugHold = on; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
