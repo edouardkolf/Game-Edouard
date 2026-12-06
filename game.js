@@ -380,27 +380,31 @@
   // ---------------------------------------------------------------------------
   // Hangar : améliorations permanentes, achetées avec les crédits gagnés en partie.
   // desc(n) décrit l'effet total au niveau n.
+  // Coûts exponentiels (environ ×3 par niveau). Le dernier niveau de chaque amélioration à plusieurs
+  // niveaux reste verrouillé tant que le pilote n'a pas découvert l'avant-dernier boss (vague 40).
   // ---------------------------------------------------------------------------
+  const UNLOCK_WAVE = 40;
+  const UNLOCK_LABEL = 'BOSS IV';
   const META = [
-    { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [40, 120, 300, 600],
+    { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
       desc: (n) => `Commence la partie avec ${n + 1} points de vie` },
-    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [50, 100, 200, 350, 550],
+    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
       desc: (n) => `+${10 * n} % de dégâts pour toutes les armes` },
-    { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [30, 80, 180],
+    { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
-    { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [250],
+    { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [900],
       desc: () => 'Répare 1 point de vie toutes les 5 vagues' },
-    { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [60, 150, 300],
+    { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [120, 500, 2000],
       desc: (n) => `Relancer les cartes proposées, ${n} fois par partie` },
-    { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [100, 250],
+    { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [250, 1500],
       desc: (n) => `Retirer un pouvoir du tirage, ${n} fois par partie` },
-    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [400],
+    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [2000],
       desc: () => '4 cartes proposées au lieu de 3' },
-    { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [250, 600],
+    { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [600, 3000],
       desc: (n) => `Commence la partie avec ${n} pouvoir${n > 1 ? 's' : ''} au choix` },
-    { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [70, 160, 320],
+    { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [100, 400, 1600],
       desc: (n) => `+${10 * n} % d'expérience` },
-    { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [80, 200, 400],
+    { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
   ];
 
@@ -441,13 +445,18 @@
     set: (key, value) => { if (profiles.active) store.set(profiles.active + '.' + key, value); },
   };
 
+  // reached : vague la plus loin atteinte par le pilote (reconstituée depuis le journal pour les anciennes sauvegardes).
+  const maxWaveOf = (runs) => (Array.isArray(runs) ? runs.reduce((a, r) => Math.max(a, (r && r.wave) || 0), 0) : 0);
   function loadSave() {
     const raw = pstore.get('save', null) || {};
-    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {} };
+    const reached = Math.max(raw.reached || 0, maxWaveOf(pstore.get('runs', [])));
+    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached };
   }
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
+  // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
+  const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
 
   const lvl = (id) => player.powers[id] || 0;
 
@@ -1278,6 +1287,7 @@
 
   function startWave(n) {
     wave = n;
+    if (n > save.reached) { save.reached = n; writeSave(); }
     spawnTimer = 0.4;
     const w = worldOf(n);
     if (w !== nebula.world) setWorld(w);
@@ -1594,6 +1604,11 @@
     const n = metaLvl(m.id);
     if (n >= m.costs.length) return;
     const cost = m.costs[n];
+    if (metaLocked(m)) {
+      hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny');
+      showToast(`Dernier niveau : découvrez le boss de la vague ${UNLOCK_WAVE}`);
+      return;
+    }
     if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny'); return; }
     sfx('buy');
     save.credits -= cost;
@@ -1724,7 +1739,8 @@
       if (!data || !data.save) throw new Error('format');
       const who = activeProfile() ? activeProfile().name : 'ce pilote';
       if (!window.confirm(`Remplacer la progression de ${who} par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
-      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {} };
+      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {},
+        reached: Math.max(data.save.reached || 0, maxWaveOf(data.runs)) };
       writeSave();
       best = data.best || 0;
       pstore.set('best', best);
@@ -3547,6 +3563,7 @@
       const m = row.item;
       const n = metaLvl(m.id);
       const maxed = n >= m.costs.length;
+      const locked = metaLocked(m);
       const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
       if (flash) {
         ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
@@ -3558,16 +3575,29 @@
       setFont(15, '800');
       const px = 22 + ctx.measureText(m.name).width + 10;
       for (let k = 0; k < m.costs.length; k++) {
+        if (locked && k === n) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + k * 11 + 0.5, ny - 3.5, 7, 7);
+          continue;
+        }
         ctx.fillStyle = k < n ? m.color : 'rgba(255,255,255,0.14)';
         ctx.fillRect(px + k * 11, ny - 4, 8, 8);
       }
       if (row.h >= 50) {
-        const lines = wrap(m.desc(maxed ? n : n + 1), W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
+        const desc = locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
+        const lines = wrap(desc, W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
         lines.forEach((l, k) => text(l, 22, ny + 21 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
       }
       const r = row.btn;
       if (maxed) {
         text('MAX', r.x + r.w / 2, r.y + r.h / 2, 14, 'rgba(255,255,255,0.4)', 'center', '800');
+      } else if (locked) {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        roundRect(r.x, r.y, r.w, r.h, 10);
+        ctx.fill();
+        creditText(m.costs[n], r.x + r.w / 2, r.y + r.h / 2 - 7, 12, 'center', 'rgba(255,255,255,0.3)');
+        text(UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
       } else {
         const cost = m.costs[n];
         const ok = save.credits >= cost;
@@ -3794,7 +3824,8 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
-      reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
+      reset() { save = { credits: 0, earned: 0, meta: {}, reached: 0 }; writeSave(); },
+      reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
       god(on = true) { godMode = on; },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
