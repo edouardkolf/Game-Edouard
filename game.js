@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.3 : Brûlure et Fissure visibles sur les ennemis (flammes, fêlures vertes) ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3.2';
+  const VERSION = 'v1.3.3';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -4157,8 +4157,63 @@
     }
   }
 
+  // ----- Effets d'état lisibles sur l'ennemi (v1.3.3) -----
+  // Fissure (Laser) : l'arbre de fêlures est tiré une fois par ennemi ; chaque cumul en dévoile une de plus.
+  function crackTree(e) {
+    if (e.crk) return e.crk;
+    const R = Math.max(5, e.r / 2) * 0.8, segs = [], a0 = rand(0, Math.PI * 2);
+    for (let i = 0; i < 20; i++) {
+      let x1 = 0, y1 = 0, a, len;
+      if (i < 3) { a = a0 + i * Math.PI * 2 / 3 + rand(-0.4, 0.4); len = R * 0.55; } // trois fêlures partent du cœur
+      else { // puis elles se ramifient, depuis une fêlure qui n'a pas encore atteint le bord
+        const open = segs.filter((s) => Math.hypot(s[2], s[3]) < R * 0.9);
+        const p = (open.length ? open : segs)[Math.floor(rand(0, open.length || segs.length))];
+        x1 = p[2]; y1 = p[3];
+        a = p[4] + (Math.random() < 0.5 ? -1 : 1) * rand(0.35, 0.9);
+        len = R * rand(0.3, 0.45);
+      }
+      let x2 = x1 + Math.cos(a) * len, y2 = y1 + Math.sin(a) * len;
+      const d = Math.hypot(x2, y2);
+      if (d > R) { x2 *= R / d; y2 *= R / d; }
+      segs.push([x1, y1, x2, y2, a]);
+    }
+    return (e.crk = segs);
+  }
+  // Une fêlure verte par cumul ; blanches qui pulsent au maximum ; clignotent dans la dernière 0,8 s avant de s'effacer.
+  function drawCracks(e) {
+    const t = performance.now() / 1000;
+    if (e.fisT < 0.8 && Math.sin(t * 18) < 0) return; // ~3 Hz, sur une petite surface (photosensibilité)
+    const cap = has('focal') ? 20 : 10, segs = crackTree(e), cx = e.x / 2, cy = e.y / 2;
+    const col = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
+    for (let i = 0; i < Math.min(e.fis, 20); i++) {
+      const s = segs[i];
+      pxLine(cx + s[0], cy + s[1], cx + s[2], cy + s[3], col);
+    }
+  }
+  // Brûlure (Plasma) : des flammes qui lèchent le haut de l'ennemi, cœur jaune, bout rouge.
+  function drawFlames(e) {
+    const cx = e.x / 2, cy = e.y / 2, R = Math.max(4, e.r / 2), t = performance.now() / 1000;
+    const n = Math.max(4, Math.round(R * 1.5)); // une colonne par pixel : un rideau de flammes, pas un peigne
+    for (let k = 0; k < n; k++) {
+      const u = k / (n - 1) * 2 - 1; // de −1 (gauche) à 1 (droite)
+      const px = Math.round(cx + u * R * 0.75);
+      const base = Math.round(cy - Math.sqrt(1 - u * u) * R * 0.6);
+      const flick = 1.3 * Math.sin(t * 13 + k * 1.9 + e.r) + Math.sin(t * 7.3 + k * 0.7);
+      const h = Math.max(1, Math.round(Math.min(8, 3.5 + R * 0.25) * (1 - 0.4 * Math.abs(u)) + flick));
+      for (let j = 0; j < h; j++) {
+        fx.fillStyle = j < h * 0.4 ? NP.y : j < h * 0.75 ? NP.o : NP.r;
+        fx.fillRect(px, base - j, 1, 1);
+      }
+    }
+  }
+  function drawStatus(e) {
+    if (e.dead || e.type === 'mine') return;
+    if (e.fis > 0) drawCracks(e);
+    if (e.burn > 0) drawFlames(e);
+  }
+
   function drawEnemy(e) {
-    if (e.boss) { drawBoss(e); return; }
+    if (e.boss) { drawBoss(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
     if (e.type === 'drone') drawEssaim(e, variant);
     else if (e.type === 'chaser') drawFrelon(e, variant);
@@ -4169,6 +4224,7 @@
     else if (e.type === 'mine') drawMine(e);
     else if (e.type === 'gardien') drawGardien(e, variant);
     else if (e.type === 'asteroid') drawRock(e, variant);
+    drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
 
@@ -5417,6 +5473,8 @@
       hurt() { if (player) { player.inv = 0; const g = godMode; godMode = false; damagePlayer('Test'); godMode = g; } },
       draft: () => choices.map(cardKey),
       fx: () => ({ beams: beams.length, fields: fields.length, lines: lines.length, stasis, frozen: enemies.filter((e) => e.frozen > 0).length, fissured: enemies.filter((e) => e.fis > 0).length, burning: enemies.filter((e) => e.burn > 0).length }),
+      // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
+      afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
       wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
