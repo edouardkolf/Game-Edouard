@@ -4068,8 +4068,9 @@
       player.fireCd += 0.1 * rf;
       for (const e of enemies) {
         if (e.dead || e.hidden || e.y > player.y || e.y < -e.r) continue;
-        if (!player.beamCols.some((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top)) continue;
-        damageEnemy(e, 0.62 * p * d);
+        const n = player.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
+        if (!n) continue;
+        damageEnemy(e, 0.62 * n * p * d); // chaque rayon qui touche compte (une grosse cible en prend 2 ou 3)
         e.beamFis = (e.beamFis || 0) + 0.1 * rf;
         if (e.beamFis >= 0.3) { e.beamFis -= 0.3; applyFissure(e, 1); }
         if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
