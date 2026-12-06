@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3.1';
+  const VERSION = 'v1.3.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -938,10 +938,12 @@
 
   const approach = (v, target, maxStep) => v + clamp(target - v, -maxStep, maxStep);
 
-  // Méduse (mini-boss I).
-  // Phase 1 : se place au-dessus du vaisseau, rayon vertical annoncé (la colonne le contient toujours).
-  // Phase 2 (sous 50 %) : se décale sur le côté et tire deux rayons en V, l'un passant par le vaisseau.
+  // Méduse (mini-boss I) : tire toujours de là où elle est, sans se replacer.
+  // Phase 1 : un rayon vertical sous elle.
+  // Phase 2 (sous 50 %) : un rayon vertical + un rayon vers le vaisseau, écartés d'au moins 15° ;
+  // au milieu de l'écran (centre dans les 10 % du milieu) : trois rayons, centre, gauche et droite.
   // Rafales visées entre deux rayons ; anneau lent en phase 2.
+  const MEDUSE_MIN_ANGLE = Math.PI / 12; // 15°
   function updateLaser(e, dt, rage) {
     const w = rage ? 64 : 80;
     e.shotCd -= dt;
@@ -953,37 +955,30 @@
       e.patrolT += dt;
       e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.6) * (W / 2 - e.r - 16), 120 * dt);
       e.zoneCd -= dt;
-      if (e.zoneCd <= 0) {
-        e.phase = 'align'; e.phaseT = 0;
-        e.offset = rage ? rand(-40, 40) : rand(-1, 1) * (w / 2 - 16);
-      }
+      if (e.zoneCd <= 0) { e.phase = 'align'; e.phaseT = 0; }
     } else if (e.phase === 'align') {
+      // Courte charge sur place (l'œil s'ouvre), puis tir depuis sa position.
       e.phaseT += dt;
-      // Phase 1 : au-dessus du vaisseau. Phase 2 : vers le centre, d'où partent les rayons en V.
-      const tx = clamp((rage ? W / 2 : player.x) + e.offset, e.r + 6, W - e.r - 6);
-      e.x = approach(e.x, tx, 320 * dt);
       e.glow = Math.min(1, e.phaseT * 2) * 0.5;
-      const ready = rage ? Math.abs(e.x - tx) < 6 : Math.abs(player.x - e.x) < w / 2 - 4;
-      if ((e.phaseT > 0.3 && ready) || e.phaseT > 1.5) {
+      if (e.phaseT > 0.35) {
         e.phase = 'fire';
         const warn = rage ? 1.2 : 1.3;
         e.phaseT = warn + HAZARD_FIRE;
         const src = 'Rayon de ' + e.name;
-        if (!rage) {
-          addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: Math.PI / 2, w, warn, owner: e, color: e.def.color, source: src });
-        } else {
-          // V symétrique : une branche passe par le vaisseau (pas forcément en son centre).
+        const ray = (a) => addHazard({ kind: 'ray', x0: e.x, y0: e.y, a, w, warn, owner: e, color: e.def.color, source: src });
+        ray(Math.PI / 2); // toujours un rayon vertical
+        if (rage) {
+          // Écart à la verticale de la direction du vaisseau (positif = à droite).
           const dx = player.x - e.x, dy = Math.max(30, player.y - e.y);
-          const d = Math.hypot(dx, dy);
-          const jitter = rand(-1, 1) * Math.atan((w / 2 - 12) / d);
-          const spread = Math.max(0.16, Math.abs(Math.atan2(dx, dy) + jitter)); // écart à la verticale
-          const made = [];
-          for (const ang of [Math.PI / 2 - spread, Math.PI / 2 + spread]) {
-            made.push(addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: ang, w, warn, owner: e, color: e.def.color, source: src }));
-          }
-          // Caché dans le creux du V ? Un troisième rayon le vise directement.
-          if (!made.some(hazardHits)) {
-            addHazard({ kind: 'ray', x0: e.x, y0: e.y, a: Math.atan2(dy, dx) + jitter, w, warn, owner: e, color: e.def.color, source: src });
+          const toShip = Math.atan2(dx, dy);
+          if (Math.abs(e.x - W / 2) < W * 0.05) {
+            // Au milieu : gauche et droite symétriques, l'une passe par le vaisseau s'il est assez écarté.
+            const spread = Math.max(MEDUSE_MIN_ANGLE, Math.abs(toShip));
+            ray(Math.PI / 2 - spread); ray(Math.PI / 2 + spread);
+          } else {
+            // Pile en dessous : du côté où il y a le plus de place ; sinon du côté du vaisseau, 15° minimum.
+            const side = Math.abs(dx) < 4 ? (e.x < W / 2 ? 1 : -1) : Math.sign(dx);
+            ray(Math.PI / 2 - side * Math.max(MEDUSE_MIN_ANGLE, Math.abs(toShip)));
           }
           const off = Math.random() * Math.PI; // anneau lent : se mettre à l'abri devient plus dur
           for (let i = 0; i < 10; i++) bossBullet(e, off + i * Math.PI / 5, 110, 5);
@@ -992,7 +987,8 @@
     } else if (e.phase === 'fire') {
       e.phaseT -= dt;
       e.glow = 1;
-      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.2; e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.6; }
+      // Reprend sa patrouille là où elle l'avait laissée (elle n'a pas bougé).
+      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.2; }
     }
   }
 
