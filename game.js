@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.5';
+  const VERSION = 'v1.6';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -255,6 +255,7 @@
     },
     blast: () => allow('blast', 0.06) && noise({ from: 900, to: 120, dur: 0.35, vol: 0.25 }),
     missile: () => allow('missile', 0.12) && noise({ from: 600, to: 3000, dur: 0.18, vol: 0.06, filter: 'bandpass' }),
+    zap: () => allow('zap', 0.1) && noise({ from: 5000, to: 1500, dur: 0.1, vol: 0.08, filter: 'bandpass' }), // Paratonnerre
     playerHit: () => {
       if (!allow('phit', 0.1)) return;
       noise({ from: 3000, to: 100, dur: 0.4, vol: 0.45 });
@@ -409,6 +410,12 @@
   const missileCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
   const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
+  // Effets permanents des boucliers et cadence des Braises (v1.6).
+  const shieldRegenT = (s) => Math.max(12, Math.round(32 / slotP(s)));  // Couronne solaire : délai pour rallumer une charge
+  const haloR = (s) => 75 + 10 * s.rar;                     // Stase : rayon du halo qui ralentit les tirs
+  const rodCd = (s) => Math.max(0.6, 1.6 / slotP(s));       // Paratonnerre : un tir abattu toutes les rodCd s
+  const GRAZE_R = 34;                                        // Miroir : un tir qui passe à moins de 34 sans toucher
+  const diveCd = (n) => Math.round(26 / Math.sqrt(n)) / 10;  // Braises : un plongeon toutes les diveCd s
   const num = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
   const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 
@@ -430,20 +437,23 @@
       desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : à l'impact, arc vers ${2 + s.rar} ennemis` },
     'second.laser': { name: 'Rayon orbital',
       desc: (s) => `${missileCount(s.lvl) > 1 ? missileCount(s.lvl) + ' rayons verticaux annoncés' : 'Un rayon vertical annoncé'} toutes les 2,4 s sur les groupes d'ennemis, +3 Fissure` },
+    // Bouclier : la base est commune (charges rechargées toutes les 5 vagues) ; chaque famille y ajoute
+    // un effet permanent qui lui donne son propre jeu (v1.6) en plus de son effet quand un coup est absorbé.
     'shield.plasma': { name: 'Couronne solaire',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé libère une onde de feu` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} ; une charge perdue se rallume en ${num(shieldRegenT(s))} s. Chaque coup absorbé libère une onde de feu` },
     'shield.glace': { name: 'Stase',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé fige les tirs ennemis ${num(1.2 * slotP(s))} s` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
     'shield.foudre': { name: 'Paratonnerre',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. La foudre abat un tir proche toutes les ${num(rodCd(s))} s ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
     'shield.laser': { name: 'Miroir',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé efface les tirs proches et renvoie ${5 + 2 * s.rar} traits laser` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un tir qui te frôle est renvoyé en trait laser ; chaque coup absorbé renvoie ${5 + 2 * s.rar} traits` },
+    // Escorte : chaque famille a sa façon de bouger et d'agir (v1.6) ; seuls les Prismes restent en orbite fixe.
     'escort.plasma': { name: 'Braises',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite : ils bloquent les tirs et enflamment au contact` },
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite ; toutes les ${num(diveCd(droneCount(s.lvl)))} s, l'un plonge sur un ennemi et explose en feu, puis se reforme` },
     'escort.glace': { name: 'Cristaux',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} plus gros en orbite : ils bloquent les tirs et posent 2 Givre au contact` },
+      desc: (s) => `${plural(droneCount(s.lvl), 'cristal').replace('cristals', 'cristaux')} suivent ta trajectoire et tirent des éclats de givre ; ils bloquent les tirs` },
     'escort.foudre': { name: 'Relais',
-      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite, reliés par un arc électrique qui blesse` },
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en barrière devant toi : l'arc qui les relie arrête les tirs et blesse, et frappe au loin toutes les 1,4 s` },
     'escort.laser': { name: 'Prismes',
       desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite : chacun tire un trait laser toutes les 1,1 s` },
   };
@@ -2064,7 +2074,9 @@
       slots: { canon: null, second: null, shield: null, escort: null }, // { fam, rar, lvl }
       talents: {},                                             // talents et réactions
       missileCd: 1, beamCd: 1, prismCd: 1, orbAngle: 0,
-      shieldCharges: 0,
+      drones: [], trail: [],                                   // Escorte : état de chaque drone, trajectoire (Cristaux)
+      diveCd: 1.5, crystalCd: 0.5, relayZapCd: 1,              // Braises, Cristaux, Relais
+      shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
     };
     applyPowers();
@@ -3469,7 +3481,7 @@
     w.t += dt;
     w.flash = Math.max(0, w.flash - dt * 2.5);
     player.inv = 0.2;
-    player.orbAngle += 3.2 * dt;
+    moveDrones(dt, false);
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
     bullets = bullets.filter((b) => b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20);
     for (const m of missiles) { m.x += m.vx * dt; m.y += m.vy * dt; }
@@ -3827,26 +3839,66 @@
     }
     fields = fields.filter((f) => f.t > 0);
 
-    // Escorte : drones orbitaux
+    updateShieldPassive(dt);
+
+    // Escorte : chaque famille a son placement et sa façon d'agir
     const es = player.slots.escort;
     if (es) {
-      const p = slotP(es), d = player.dmgMult;
-      player.orbAngle += 3.2 * dt;
-      for (let i = 0; i < player.orbCount; i++) {
-        const o = orbPos(i);
-        for (const e of enemies) {
+      const p = slotP(es), d = player.dmgMult, col = FAM_BY_ID[es.fam].color;
+      moveDrones(dt, true);
+      for (const o of player.drones) {
+        if (o.mode !== 'ready') continue;
+        for (const e of enemies) { // contact : tous les drones blessent ce qu'ils touchent
           if (e.dead || e.orbCd > 0 || !hit(o, e)) continue;
           damageEnemy(e, 1.5 * d * lvlF(es.lvl));
-          if (es.fam === 'plasma') applyBurn(e, p * d);       // Braises
+          if (es.fam === 'plasma') applyBurn(e, p * d);           // Braises
           else if (es.fam === 'glace') applyFrost(e, 2, 0.6 * p); // Cristaux
           e.orbCd = 0.35;
-          explode(o.x, o.y, FAM_BY_ID[es.fam].color, 4, 100);
+          explode(o.x, o.y, col, 4, 100);
         }
         for (const b of enemyBullets) {
-          if (!b.dead && hit(o, b)) { b.dead = true; explode(b.x, b.y, FAM_BY_ID[es.fam].color, 5, 90); }
+          if (!b.dead && hit(o, b)) { b.dead = true; explode(b.x, b.y, col, 5, 90); }
         }
       }
-      if (es.fam === 'foudre') { // Relais : arc entre les drones (ou entre le drone et le vaisseau)
+      if (es.fam === 'plasma') { // Braises : un drone à la fois plonge sur un ennemi et explose
+        player.diveCd -= dt;
+        if (player.diveCd <= 0) {
+          const o = player.drones.find((q) => q.mode === 'ready');
+          const t = o && nearestEnemy(o.x, o.y, 340);
+          if (t) {
+            o.mode = 'dive'; o.target = t; o.t = 0;
+            const a = Math.atan2(t.y - o.y, t.x - o.x);
+            o.vx = Math.cos(a) * 160; o.vy = Math.sin(a) * 160;
+            player.diveCd = diveCd(player.orbCount);
+            sfx('missile');
+          } else player.diveCd = 0.2;
+        }
+        for (const o of player.drones) {
+          if (o.mode !== 'dive') continue;
+          o.t += dt;
+          if (!o.target || o.target.dead) o.target = nearestEnemy(o.x, o.y, 340);
+          let a = Math.atan2(o.vy, o.vx);
+          if (o.target) a += clamp(angleDiff(a, Math.atan2(o.target.y - o.y, o.target.x - o.x)), -9 * dt, 9 * dt);
+          const sp = Math.min(560, Math.hypot(o.vx, o.vy) + 900 * dt);
+          o.vx = Math.cos(a) * sp; o.vy = Math.sin(a) * sp;
+          o.x += o.vx * dt; o.y += o.vy * dt;
+          if (Math.random() < 0.8) particles.push({ x: o.x, y: o.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.3, max: 0.3, color: Math.random() < 0.5 ? '#ff9a1e' : '#ffe14d', size: 2.5 });
+          const touched = enemies.some((e) => !e.dead && !e.hidden && hit(o, e));
+          if (touched || o.t > 1.4 || o.y < -30 || o.x < -30 || o.x > W + 30) {
+            if (touched || o.t > 1.4) blast(o.x, o.y, 42 + 8 * es.rar, 3 * p * d, '#ff9a1e', p * d);
+            o.mode = 'reform'; o.t = 1.4; // se reforme sur l'orbite
+          }
+        }
+      } else if (es.fam === 'glace') { // Cristaux : éclats de givre tirés droit devant
+        player.crystalCd -= dt;
+        if (player.crystalCd <= 0 && enemies.length) {
+          player.crystalCd = 0.75;
+          for (const o of player.drones) {
+            bullets.push({ x: o.x, y: o.y - 8, vx: 0, vy: -480, r: 3, dmg: 0.7 * d * lvlF(es.lvl), hits: new Set(),
+              fam: 'glace', p, pierce: 0, arcs: 0 });
+          }
+        }
+      } else if (es.fam === 'foudre') { // Relais : l'arc arrête les tirs et blesse ; il frappe aussi au loin
         for (const [a, b] of relaySegments()) {
           for (const e of enemies) {
             if (e.dead || e.relayCd > 0 || segDist2(e, a, b) > (e.r + 3) ** 2) continue;
@@ -3854,13 +3906,22 @@
             e.relayCd = 0.3;
             if (has('ionise')) applyBurn(e, d);
           }
+          for (const q of enemyBullets) {
+            if (!q.dead && segDist2(q, a, b) < (q.r + 3) ** 2) { q.dead = true; explode(q.x, q.y, '#ffe14d', 4, 90); }
+          }
+        }
+        player.relayZapCd -= dt;
+        if (player.relayZapCd <= 0) {
+          player.relayZapCd = 1.4;
+          const ds = player.drones, mid = ds.length > 1 ? { x: (ds[0].x + ds[ds.length - 1].x) / 2, y: (ds[0].y + ds[ds.length - 1].y) / 2 } : ds[0];
+          if (mid) arcChain(mid.x, mid.y, 1 + es.rar, 2 * p * d);
         }
       } else if (es.fam === 'laser') { // Prismes
         player.prismCd -= dt;
         if (player.prismCd <= 0) {
           player.prismCd = 1.1;
-          for (let i = 0; i < player.orbCount; i++) {
-            const o = orbPos(i), t = nearestEnemy(o.x, o.y, 260);
+          for (const o of player.drones) {
+            const t = nearestEnemy(o.x, o.y, 260);
             if (!t) continue;
             lines.push({ x1: o.x, y1: o.y, x2: t.x, y2: t.y, life: 0.12, max: 0.12, color: '#5dff8a' });
             damageEnemy(t, 1.6 * p * d);
@@ -3871,24 +3932,104 @@
     }
   }
 
+  // Effet permanent de la famille du bouclier (en plus de l'effet quand un coup est absorbé).
+  function updateShieldPassive(dt) {
+    const s = player.slots.shield;
+    if (!s) return;
+    const p = slotP(s), d = player.dmgMult;
+    if (s.fam === 'plasma') { // Couronne solaire : une charge perdue se rallume
+      if (player.shieldCharges < player.shieldLvl) {
+        player.shieldRegen += dt;
+        if (player.shieldRegen >= shieldRegenT(s)) {
+          player.shieldRegen = 0;
+          player.shieldCharges += 1;
+          rings.push({ x: player.x, y: player.y, r: 26, max: 8, life: 0.3, color: '#ff9a1e' });
+          explode(player.x, player.y, '#ff9a1e', 10, 120);
+          sfx('shield');
+        }
+      } else player.shieldRegen = 0;
+    } else if (s.fam === 'foudre') { // Paratonnerre : la foudre abat le tir le plus proche, puis saute sur un ennemi
+      player.rodCd -= dt;
+      if (player.rodCd <= 0) {
+        let best = null, bestD = 115 * 115;
+        for (const b of enemyBullets) { const q = dist2(b, player); if (!b.dead && q < bestD) { bestD = q; best = b; } }
+        if (best) {
+          best.dead = true;
+          lines.push({ x1: player.x, y1: player.y - 4, x2: best.x, y2: best.y, life: 0.14, max: 0.14, color: '#ffe14d', jag: true });
+          explode(best.x, best.y, '#ffe14d', 6, 110);
+          sfx('zap');
+          arcChain(best.x, best.y, 1, 2 * p * d);
+          player.rodCd = rodCd(s);
+        } else player.rodCd = 0.1;
+      }
+    } else if (s.fam === 'laser') { // Miroir : un tir qui frôle le vaisseau sans le toucher repart en trait laser
+      for (const b of enemyBullets) {
+        if (b.dead || b.mirrored) continue;
+        const q = dist2(b, player);
+        if (q < GRAZE_R * GRAZE_R) { b.grazed = true; continue; }
+        if (!b.grazed) continue;
+        b.mirrored = true;
+        const t = nearestEnemy(player.x, player.y, 520);
+        explode(b.x, b.y, '#5dff8a', 4, 90);
+        if (!t) continue;
+        lines.push({ x1: b.x, y1: b.y, x2: t.x, y2: t.y, life: 0.16, max: 0.16, color: '#5dff8a' });
+        damageEnemy(t, 2 * p * d);
+        applyFissure(t, 2);
+      }
+    }
+    // Stase (Glace) : son halo agit dans le déplacement des tirs ennemis (voir update).
+  }
+
+  // Place les drones de l'Escorte selon leur famille. attack = false pendant un passage entre les mondes.
+  //   Braises, Prismes : orbite autour du vaisseau ; Cristaux : à la queue leu leu sur sa trajectoire ;
+  //   Relais : en barrière devant lui.
+  const ORB_RADIUS = 60;
+  const TRAIL_STEP = 6, TRAIL_GAP = 6; // un point de trajectoire tous les 6 px, un cristal tous les 6 points
+  function moveDrones(dt, attack) {
+    player.orbAngle += 3.2 * dt;
+    const n = player.orbCount, fam = famOf('escort');
+    const ds = player.drones;
+    while (ds.length < n) ds.push({ x: player.x, y: player.y, mode: 'ready', t: 0, r: 7 });
+    ds.length = n;
+    // Trajectoire du vaisseau (Cristaux) : on ajoute un point quand il a bougé d'au moins TRAIL_STEP
+    const tr = player.trail;
+    if (!tr.length) for (let k = 0; k <= 4 * TRAIL_GAP; k++) tr.push({ x: player.x, y: player.y + k * TRAIL_STEP * 0.6 });
+    if (dist2(tr[0], player) >= TRAIL_STEP * TRAIL_STEP) { tr.unshift({ x: player.x, y: player.y }); tr.length = Math.min(tr.length, 4 * TRAIL_GAP + 1); }
+    const follow = 1 - Math.exp(-14 * dt);
+    ds.forEach((o, i) => {
+      o.r = fam === 'glace' ? 10 : 7;
+      if (o.mode === 'dive') { if (attack && fam === 'plasma') return; o.mode = 'ready'; } // plongeon interrompu : retour en formation
+      if (o.mode === 'reform') { o.t -= dt; if (o.t <= 0) { o.mode = 'ready'; rings.push({ x: o.x, y: o.y, r: 2, max: 14, life: 0.3, color: '#ff9a1e' }); } }
+      let tx, ty;
+      if (fam === 'glace') {
+        const q = tr[Math.min(tr.length - 1, (i + 1) * TRAIL_GAP)];
+        tx = q.x; ty = q.y;
+      } else if (fam === 'foudre') {
+        tx = player.x + (n === 1 ? 0 : (i - (n - 1) / 2) * 34);
+        ty = player.y - 70 + Math.sin(player.orbAngle * 0.8 + i * 1.3) * 4;
+      } else {
+        const a = player.orbAngle + i * Math.PI * 2 / n;
+        o.x = player.x + Math.cos(a) * ORB_RADIUS; o.y = player.y + Math.sin(a) * ORB_RADIUS;
+        return;
+      }
+      o.x += (tx - o.x) * follow; o.y += (ty - o.y) * follow;
+    });
+  }
+
+  // Segments de l'arc des Relais : de drone en drone, ou du vaisseau au drone s'il est seul.
   function relaySegments() {
-    const pts = [];
-    for (let i = 0; i < player.orbCount; i++) pts.push(orbPos(i));
-    if (pts.length === 1) return [[pts[0], player]];
-    if (pts.length === 2) return [[pts[0], pts[1]]];
-    return pts.map((q, i) => [q, pts[(i + 1) % pts.length]]);
+    const pts = player.drones;
+    if (!pts.length) return [];
+    if (pts.length === 1) return [[player, pts[0]]];
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+    return segs;
   }
   // Distance² du point e au segment [a, b].
   function segDist2(e, a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1;
     const k = clamp(((e.x - a.x) * dx + (e.y - a.y) * dy) / L, 0, 1);
     return (e.x - a.x - k * dx) ** 2 + (e.y - a.y - k * dy) ** 2;
-  }
-
-  const ORB_RADIUS = 60;
-  function orbPos(i) {
-    const a = player.orbAngle + i * Math.PI * 2 / player.orbCount;
-    return { x: player.x + Math.cos(a) * ORB_RADIUS, y: player.y + Math.sin(a) * ORB_RADIUS, r: famOf('escort') === 'glace' ? 10 : 7 };
   }
 
   function update(dt) {
@@ -4010,8 +4151,10 @@
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y + 4, '#e6dcc2', 2, 60); } }
     // Tirs ennemis : figés par la Stase, ralentis dans les zones de givre
     stasis = Math.max(0, stasis - dt);
+    const halo = famOf('shield') === 'glace' ? haloR(player.slots.shield) : 0;
     for (const b of enemyBullets) {
-      b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4 : 1;
+      b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4
+        : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
     }
@@ -5185,14 +5328,33 @@
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - 17) / 2) - 1, 2, 2);
       }
       // Un hexagone par charge de bouclier, à la couleur de sa famille
-      const shCol = player.slots.shield ? FAM_BY_ID[player.slots.shield.fam].color : NP.t;
-      for (let i = 0; i < player.shieldCharges; i++) {
+      const sh = player.slots.shield;
+      const shCol = sh ? FAM_BY_ID[sh.fam].color : NP.t;
+      const hexAt = (i, col) => {
         const R = (22 + i * 5) / 2, pts = [];
         for (let j = 0; j < 6; j++) {
           const a = j * Math.PI / 3 + Math.PI / 6;
           pts.push([player.x / 2 + Math.cos(a) * R, player.y / 2 + 0.5 + Math.sin(a) * R]);
         }
-        pxPoly(pts, shCol);
+        pxPoly(pts, col);
+      };
+      for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol);
+      if (sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
+        const k = player.shieldRegen / shieldRegenT(sh);
+        fx.globalAlpha = 0.15 + 0.45 * k * (0.75 + 0.25 * Math.sin(performance.now() / 90));
+        hexAt(player.shieldCharges, shCol);
+        fx.globalAlpha = 1;
+      }
+      if (sh && sh.fam === 'glace') { // Stase : halo en pointillés qui tourne lentement
+        const R = haloR(sh) / 2, ph = performance.now() / 2600;
+        fx.globalAlpha = 0.6;
+        fx.fillStyle = '#bff6ff';
+        for (let j = 0; j < 40; j++) {
+          if (j % 5 === 4) continue; // arcs en pointillés
+          const a = ph + j * Math.PI * 2 / 40;
+          fx.fillRect(Math.round(player.x / 2 + Math.cos(a) * R), Math.round(player.y / 2 + Math.sin(a) * R), 1, 1);
+        }
+        fx.globalAlpha = 1;
       }
       const esFam = famOf('escort');
       if (esFam === 'foudre') { // Relais : l'arc qui relie les drones
@@ -5202,9 +5364,22 @@
           pxLine(mx, my, b.x / 2, b.y / 2, '#ffffff');
         }
       }
-      for (let i = 0; i < player.orbCount; i++) {
-        const o = orbPos(i);
+      if (esFam === 'glace') { // Cristaux : une traînée de givre relie le vaisseau au premier cristal
+        fx.globalAlpha = 0.35;
+        let prev = player;
+        for (const o of player.drones) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
+        fx.globalAlpha = 1;
+      }
+      for (const o of player.drones) {
+        if (o.mode === 'reform') { // Braises : le drone se reforme, braises qui se rassemblent
+          if (Math.random() < 0.5) {
+            fx.fillStyle = Math.random() < 0.5 ? NP.o : NP.y;
+            fx.fillRect(Math.round(o.x / 2 + rand(-3, 3)), Math.round(o.y / 2 + rand(-3, 3)), 1, 1);
+          }
+          continue;
+        }
         blit(sprite('orb', esFam || ''), o.x, o.y, esFam === 'glace' ? 2 : 1);
+        if (o.mode === 'dive' && Math.floor(performance.now() / 60) % 2) blit(sprite('orb', 'flash'), o.x, o.y, 1);
       }
     }
   }
@@ -6092,6 +6267,10 @@
       },
       // Propose un tirage tout de suite (test des cartes).
       levelUp() { if (player && state === 'playing') { pendingLevelUps += 1; } },
+      // Tir ennemi de test (boucliers et drones) : shoot(180, 300, 0, 200)
+      shoot(x, y, vx = 0, vy = 200) { enemyBullets.push({ x, y, vx, vy, r: 5, source: 'Test' }); return enemyBullets.length; },
+      bullets: () => enemyBullets.filter((b) => !b.dead).map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), slowed: b.slowed })),
+      drones: () => player && player.drones.map((o) => ({ x: Math.round(o.x), y: Math.round(o.y), mode: o.mode })),
       hurt() { if (player) { player.inv = 0; const g = godMode; godMode = false; damagePlayer('Test'); godMode = g; } },
       draft: () => choices.map(cardKey),
       fx: () => ({ beams: beams.length, fields: fields.length, lines: lines.length, stasis, frozen: enemies.filter((e) => e.frozen > 0).length, fissured: enemies.filter((e) => e.fis > 0).length, burning: enemies.filter((e) => e.burn > 0).length }),
@@ -6126,9 +6305,9 @@
         bossWarning = 0.01;
       },
       // Partie de test sans passer par les menus (pilote « Test » créé au besoin, sans gain d'XP).
-      start() {
+      start(fresh = false) {
         if (!activeProfile()) { const id = 'p' + profiles.next++; profiles.list.push({ id, name: 'Test', color: 0, created: new Date().toISOString() }); writeProfiles(); selectProfile(id); }
-        if (!player || state !== 'playing') newRun();
+        if (!player || state !== 'playing' || fresh) newRun();
         pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
       },
       hold(on = true) { debugHold = on; },
