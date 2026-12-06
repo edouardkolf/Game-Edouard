@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.8 : monde 2 « champ d'astéroïdes » (Grappe, Mineur, Gardien, Essaims violets, astéroïdes), fin de la bêta après le boss 2.
+// Nébuleuse — v0.8.1 : boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.8';
+  const VERSION = 'v0.8.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -723,7 +723,14 @@
   const BOSS_WARNING = 3.5;
 
   // Nom propre aux boss conçus (les autres gardent le nom de leur catégorie).
-  const BOSS_NAMES = { laser: { name: 'Méduse', fem: true } };
+  // Les boss conçus après la v0.7 ont aussi leur couleur (barre de vie, zones, explosion).
+  const BOSS_NAMES = {
+    laser:    { name: 'Méduse',   fem: true },
+    toile:    { name: 'Tisseuse', fem: true,  color: '#5dff8a' },
+    eclipse:  { name: 'Éclipse',  fem: true,  color: '#c07bff' },
+    charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
+    alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
+  };
 
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
@@ -742,9 +749,9 @@
     e.burst = 0; e.burstT = 0;
     e.spiral = 0; e.spiralT = 0; e.spiralA = 0; e.arms = 2;
     // Patterns conçus un par un ; les boss pas encore conçus gardent le pattern provisoire.
-    e.pattern = protoPattern || BOSS_PATTERNS[kind][index] || 'legacy';
-    if (PROTO[e.pattern]) e.def = { ...e.def, color: PROTO[e.pattern].color };
-    const named = BOSS_NAMES[e.pattern] || PROTO[e.pattern];
+    e.pattern = testPattern || BOSS_PATTERNS[kind][index] || 'legacy';
+    const named = BOSS_NAMES[e.pattern];
+    if (named && named.color) e.def = { ...e.def, color: named.color };
     e.name = named ? named.name : e.def.name;
     e.fem = !!(named && named.fem);
     e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
@@ -764,13 +771,16 @@
   // Calibrés pour un build sans hangar (~4 pouvoirs en vague 5, ~8 en vague 10) :
   // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
   const BOSS_HP = {
-    miniboss: { 1: 800 },
-    boss: { 1: 2400 },
+    // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
+    miniboss: { 1: 800, 2: 2900, 3: 6450 },
+    boss: { 1: 2400, 2: 6450, 3: 12650 },
   };
   const ESCORT_HP = 45;
   const BOSS_PATTERNS = {
-    miniboss: { 1: 'laser' }, // Méduse : rayon vertical, puis rayons en V
-    boss: { 1: 'barrage' },   // Cuirassé I : barrage horizontal annoncé, escorteurs, tirs en éventail
+    // I : Méduse (rayon vertical, puis rayons en V) ; II : Tisseuse (fils tendus) ; III : Squale (charge)
+    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge' },
+    // I : Cuirassé (barrage horizontal) ; II : Éclipse (refuges) ; III : Reine (alvéoles)
+    boss: { 1: 'barrage', 2: 'eclipse', 3: 'alveoles' },
   };
 
   // Zones de tir annoncées : visibles en pointillés pendant `warn` secondes, puis tir pendant `fire`.
@@ -961,17 +971,10 @@
 
 
   // ---------------------------------------------------------------------------
-  // Prototypes des boss II, à valider (deux propositions par catégorie) :
-  // mini-boss II : Tisseuse (fils tendus) ou Squale (charge) ; boss II : Éclipse (refuges) ou Reine (alvéoles).
-  // Activés seulement par nebuleuse.debug.proto(pattern) tant que le choix n'est pas fait.
+  // Boss des mondes 2 et 3 : Tisseuse (mini-boss, vague 15) et Éclipse (boss, vague 20) ;
+  // Squale (mini-boss, vague 25) et Reine (boss, vague 30).
   // ---------------------------------------------------------------------------
-  let protoPattern = null;
-  const PROTO = {
-    toile:    { name: 'Tisseuse', fem: true,  color: '#5dff8a' },
-    charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
-    eclipse:  { name: 'Éclipse',  fem: true,  color: '#c07bff' },
-    alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
-  };
+  let testPattern = null; // debug : force le pattern du prochain boss
   const turnTo = (a, b, m) => a + clamp(angleDiff(a, b), -m, m);
   // Droite entière passant par (px, py) : origine juste hors de l'écran, côté -a.
   function lineThrough(px, py, a) {
@@ -990,7 +993,7 @@
     return { x: x + c * t, y: y + s * t, side: tx < ty };
   }
 
-  // Tisseuse (mini-boss II, proposition A) : tend un fil à travers tout l'écran, passant par le
+  // Tisseuse (mini-boss du monde 2) : tend un fil à travers tout l'écran, passant par le
   // vaisseau ; le fil reste tendu ~3 s et blesse au contact. En rage, deux fils en X : l'écran
   // est coupé en quatre pendant qu'elle tire ses rafales.
   function updateToile(e, dt, rage) {
@@ -1013,7 +1016,7 @@
     }
   }
 
-  // Squale (mini-boss II, proposition B) : c'est lui le projectile. Couloir annoncé de sa position
+  // Squale (mini-boss du monde 3) : c'est lui le projectile. Couloir annoncé de sa position
   // à travers le vaisseau, puis il fonce jusqu'au bord et revient par le haut. En rage, il rebondit
   // sur le mur (couloir en deux segments, annoncés ensemble) et sème un sillage de tirs lents.
   function updateCharge(e, dt, rage) {
@@ -1072,7 +1075,7 @@
     }
   }
 
-  // Éclipse (boss II, proposition A) : zone inversée. Tout l'écran est annoncé, sauf deux refuges
+  // Éclipse (boss du monde 2) : zone inversée. Tout l'écran est annoncé, sauf deux refuges
   // loin du vaisseau ; il faut les rejoindre avant que la lumière s'éteigne. En rage, refuges plus
   // petits qui glissent pendant l'annonce. Anneaux lents de tirs, deux Lunes en orbite qui visent.
   function pickRefuges(n, r) {
@@ -1126,7 +1129,7 @@
     }
   }
 
-  // Reine (boss II, proposition B) : l'écran devient une ruche de 3 colonnes ; une alvéole sur
+  // Reine (boss du monde 3) : l'écran devient une ruche de 3 colonnes ; une alvéole sur
   // deux (en damier, celles du vaisseau) s'allume. En rage, double temps : à peine la première
   // moitié tirée, l'autre s'annonce, il faut ressortir. Dards en éventail et ouvrières (Essaims).
   function cellGrid() {
@@ -2945,7 +2948,7 @@
   }
 
 
-  // ----- Prototypes des boss II (néon pixel) -----
+  // ----- Boss des mondes 2 et 3 (néon pixel) -----
   // Tisseuse : araignée vert néon, six yeux qui vous suivent, sablier sur l'abdomen.
   // En alerte, les deux pattes avant se lèvent et la soie part des crochets vers le fil.
   function drawTisseuse(e) {
@@ -4409,13 +4412,19 @@
       god(on = true) { godMode = on; },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
-      // Prototypes des boss II : nebuleuse.debug.proto('toile' | 'charge' | 'eclipse' | 'alveoles')
-      proto(pattern) {
+      // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
+      bossTest(pattern) {
+        this.start();
+        testPattern = pattern;
+        const slot = Object.entries(BOSS_PATTERNS).flatMap(([k, m]) => Object.entries(m).map(([i, p]) => ({ k, i: +i, p }))).find((x) => x.p === pattern);
+        this.wave(!slot ? 15 : slot.k === 'boss' ? slot.i * 10 : slot.i * 10 - 5);
+        bossWarning = 0.01;
+      },
+      // Partie de test sans passer par les menus (pilote « Test » créé au besoin, sans gain d'XP).
+      start() {
         if (!activeProfile()) { const id = 'p' + profiles.next++; profiles.list.push({ id, name: 'Test', color: 0, created: new Date().toISOString() }); writeProfiles(); selectProfile(id); }
         if (!player || state !== 'playing') newRun();
-        pendingLevelUps = 0; protoPattern = pattern; player.xpMult = 0;
-        this.wave(pattern === 'toile' || pattern === 'charge' ? 15 : 20);
-        bossWarning = 0.01;
+        pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
       },
       hold(on = true) { debugHold = on; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
