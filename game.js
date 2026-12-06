@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.4';
+  const VERSION = 'v1.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -285,6 +285,25 @@
         tone({ freq: 780, freqEnd: 520, dur: 0.38, type: 'sawtooth', vol: 0.09, at: t + i * 0.8 + 0.4 });
       }
     },
+    // Passage d'un monde à l'autre
+    warpCharge: () => {
+      if (!allow('wcharge', 0.5)) return;
+      tone({ freq: 110, freqEnd: 880, dur: 0.75, type: 'sawtooth', vol: 0.06, attack: 0.2 });
+      tone({ freq: 220, freqEnd: 1760, dur: 0.75, type: 'triangle', vol: 0.05, attack: 0.2 });
+    },
+    warpJump: () => {
+      if (!allow('wjump', 0.5)) return;
+      noise({ from: 300, to: 5000, dur: 1.3, vol: 0.22, filter: 'bandpass' });
+      tone({ freq: 70, freqEnd: 30, dur: 0.6, type: 'sine', vol: 0.4 });
+    },
+    warpExit: () => allow('wexit', 0.5) && noise({ from: 4000, to: 200, dur: 0.9, vol: 0.18, filter: 'bandpass' }),
+    whoosh: () => allow('whoosh', 0.12) && noise({ from: 2200, to: 300, dur: 0.3, vol: 0.12, filter: 'bandpass' }),
+    jawSnap: () => {
+      if (!allow('jaw', 0.5)) return;
+      noise({ from: 900, to: 60, dur: 0.5, vol: 0.5 });
+      tone({ freq: 90, freqEnd: 28, dur: 0.7, type: 'sine', vol: 0.5 });
+    },
+    gulp: () => allow('gulp', 0.5) && tone({ freq: 160, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.4, attack: 0.08 }),
     charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
     bossShot: () => allow('bshot', 0.12) && noise({ from: 1800, to: 400, dur: 0.15, vol: 0.12, filter: 'bandpass' }),
     bossDeath: () => {
@@ -2023,6 +2042,7 @@
   let hangarTab = 'ship', hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
   let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
+  let warp = null; // passage d'un monde à l'autre en cours
   let lastRun = null;
   let best = pstore.get('best', 0);
 
@@ -2056,7 +2076,7 @@
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = [];
-    rockTimer = 0; rockWarnings = []; ribs = []; schools = [];
+    rockTimer = 0; rockWarnings = []; ribs = []; schools = []; warp = null;
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
@@ -3425,6 +3445,212 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Passage d'un monde à l'autre (après le boss de la vague 10, 20…)
+  // Tronc commun : le vaisseau se place, charge, saute en hyperespace (les étoiles s'étirent).
+  // Puis une arrivée propre au monde : vers le monde 2, on sort du saut au milieu des rochers
+  // arrachés à la planète ; vers le monde 3, les mâchoires du Léviathan se referment sur le vaisseau.
+  // ---------------------------------------------------------------------------
+  const WARP_CHARGE = 0.7, WARP_JUMP = 1.5;
+  const WARP_ARRIVAL = { 2: 1.6, 3: 3.1 };
+  const WARP_TINT = { 1: [NP.c, NP.b, '#ffffff'], 2: [NP.o, NP.y, '#ffe0b0'], 3: [NP.t, '#7cc9b8', '#e8fff8'] };
+  const WARP_ROCK_PAL = { body: '#3a2622', shade: '#1f1412', light: '#b0603a', crater: '#140c0b' };
+  const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+
+  function startWarp(to) {
+    const from = worldOf(wave);
+    warp = { from, to, phase: 'align', t: 0, speed: 0, streaks: [], rocks: [], jaw: 0, black: 0, flash: 0, swapped: false, sx: player.x, sy: player.y };
+    for (let i = 0; i < 26; i++) warp.streaks.push({ x: rand(0, W), y: rand(0, H), k: rand(0.5, 1), c: i % 3 });
+    enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = [];
+    for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
+  }
+
+  function updateWarp(dt) {
+    const w = warp;
+    w.t += dt;
+    w.flash = Math.max(0, w.flash - dt * 2.5);
+    player.inv = 0.2;
+    player.orbAngle += 3.2 * dt;
+    for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
+    bullets = bullets.filter((b) => b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20);
+    for (const m of missiles) { m.x += m.vx * dt; m.y += m.vy * dt; }
+    missiles = missiles.filter((m) => m.y > -20 && m.y < H + 20 && m.x > -20 && m.x < W + 20);
+    updateGems(dt);
+    const homeX = W / 2, homeY = H * 0.74;
+
+    if (w.phase === 'align') {
+      // Le vaisseau glisse au centre ; on attend que les cristaux soient ramassés (et les niveaux pris).
+      const u = easeInOut(Math.min(1, w.t / 0.9));
+      player.x = w.sx + (homeX - w.sx) * u;
+      player.y = w.sy + (homeY - w.sy) * u;
+      if (w.t >= 0.9 && gems.length === 0) { w.phase = 'charge'; w.t = 0; sfx('warpCharge'); }
+    } else if (w.phase === 'charge') {
+      // L'énergie converge vers le réacteur, le vaisseau tremble.
+      player.x = homeX + rand(-1, 1) * w.t * 2;
+      player.y = homeY + w.t * 10;
+      const col = WARP_TINT[w.from][Math.floor(Math.random() * 3)];
+      for (let i = 0; i < 3; i++) {
+        const a = rand(0, Math.PI * 2), d = rand(50, 90);
+        particles.push({ x: player.x + Math.cos(a) * d, y: player.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 3, life: 0.3, max: 0.3, color: col, size: rand(1.5, 2.5) });
+      }
+      if (w.t >= WARP_CHARGE) { w.phase = 'jump'; w.t = 0; w.flash = 1; shake = 8; sfx('warpJump'); vibrate([60, 40, 200]); }
+    } else if (w.phase === 'jump') {
+      // Hyperespace : vitesse qui monte puis redescend, le vaisseau pique vers l'avant.
+      const u = w.t / WARP_JUMP;
+      w.speed = Math.sin(Math.min(1, u) * Math.PI) ** 0.6;
+      player.x = homeX;
+      player.y = homeY + 7 - Math.sin(Math.min(1, u) * Math.PI) * 60;
+      if (!w.swapped && u >= 0.5) { // au plus fort du saut, on change de décor
+        w.swapped = true;
+        if (w.to !== 3) { setWorld(w.to); nebula.fade = 1; }
+      }
+      if (u >= 1) { w.phase = 'arrive'; w.t = 0; w.speed = w.to === 3 ? 0.35 : 0.5; if (w.to === 2) sfx('warpExit'); }
+    } else if (w.phase === 'arrive') {
+      if (w.to === 3) arriveMaw(w, dt, homeX, homeY);
+      else arriveRocks(w, dt, homeX, homeY);
+      if (w.t >= (WARP_ARRIVAL[w.to] || 1.2)) { endWarp(); return; }
+    }
+
+    // Étoiles filantes : leur couleur passe à celle du nouveau monde au moment du saut.
+    nebula.y += 900 * w.speed * dt;
+    for (const s of w.streaks) {
+      s.y += (200 + 2600 * w.speed) * s.k * dt;
+      if (s.y > H + 80) { s.y -= H + 160; s.x = rand(0, W); }
+    }
+    // Réacteur
+    const flame = 0.8 + w.speed * 2;
+    for (let i = 0; i < flame; i++) {
+      particles.push({ x: player.x + rand(-3, 3), y: player.y + 13, vx: rand(-12, 12), vy: rand(90, 160) + w.speed * 300, life: 0.25, max: 0.3, color: Math.random() < 0.5 ? '#ff9d3a' : '#ffd166', size: rand(1.5, 2.8) });
+    }
+  }
+
+  // Monde 2 : on sort du saut au milieu des éclats de la planète, qui filent de part et d'autre.
+  function arriveRocks(w, dt, homeX, homeY) {
+    const u = Math.min(1, w.t / 1.2);
+    w.speed = 0.5 * (1 - u) ** 2;
+    player.x = homeX;
+    player.y = homeY - 0;
+    if (w.rocks.length < 7 && w.t > w.rocks.length * 0.14) {
+      const i = w.rocks.length, side = i % 2 ? 1 : -1;
+      const x = homeX + side * rand(60, W / 2 - 10);
+      w.rocks.push({ x, y: -40, vy: rand(700, 1000) * (1 - i * 0.07), R: rand(5, 12), spin: rand(-3, 3), a: 0, img: makeRock(Math.round(rand(5, 12)), 7001 + i * 433, WARP_ROCK_PAL) });
+      if (i % 2 === 0) sfx('whoosh');
+    }
+    for (const r of w.rocks) {
+      r.y += r.vy * dt; r.vy *= 1 - dt * 0.6; r.a += r.spin * dt;
+      if (Math.random() < 0.5) particles.push({ x: r.x + rand(-6, 6), y: r.y - r.R * 2, vx: rand(-10, 10), vy: -rand(20, 60), life: 0.4, max: 0.4, color: Math.random() < 0.4 ? NP.o : '#5c403c', size: rand(1.5, 2.5) });
+    }
+    w.rocks = w.rocks.filter((r) => r.y < H + 60);
+  }
+
+  // Monde 3 : la gueule du Léviathan. Les mâchoires se referment autour du vaisseau,
+  // tout devient noir (on est avalé), puis on se réveille à l'intérieur de la carcasse.
+  function arriveMaw(w, dt, homeX, homeY) {
+    const t = w.t;
+    w.speed = Math.max(0, 0.35 - t * 0.5);
+    player.x = homeX + Math.sin(t * 3) * 3;
+    player.y = homeY;
+    const CLOSE = 1.1, GULP = 1.55, DARK = 1.95;
+    if (w.swapped3) w.jaw = 0;
+    else if (t < CLOSE) w.jaw = easeInOut(t / CLOSE) * 0.86;
+    else if (t < GULP) w.jaw = 0.86 + (t - CLOSE) / (GULP - CLOSE) * 0.14;
+    else w.jaw = 1;
+    if (!w.snap && t >= CLOSE - 0.05) { w.snap = true; shake = 14; sfx('jawSnap'); vibrate([40, 30, 160]); }
+    if (t >= GULP) w.black = Math.min(1, (t - GULP) / (DARK - GULP));
+    if (!w.swapped3 && t >= DARK) { w.swapped3 = true; setWorld(3); nebula.fade = 0; w.jaw = 0; sfx('gulp'); }
+    if (t >= DARK + 0.35) w.black = Math.max(0, 1 - (t - DARK - 0.35) / 0.8);
+  }
+
+  function endWarp() {
+    const to = warp.to;
+    warp = null;
+    player.x = W / 2; player.y = H * 0.74;
+    startWave((to - 1) * 10 + 1);
+  }
+
+  // Derrière le vaisseau : étoiles filantes, flamme allongée, rochers de passage.
+  function drawWarpBack() {
+    const w = warp;
+    if (!w) return;
+    const pal = WARP_TINT[w.swapped ? w.to : w.from] || WARP_TINT[1];
+    const len = 2 + w.speed * 60;
+    for (const s of w.streaks) {
+      if (w.speed < 0.02 && s.c) continue;
+      fx.globalAlpha = Math.min(1, 0.3 + w.speed * 1.5) * s.k;
+      fx.fillStyle = pal[s.c];
+      fx.fillRect(Math.round(s.x / 2), Math.round(s.y / 2 - len * s.k), 1, Math.max(1, Math.round(len * s.k)));
+    }
+    fx.globalAlpha = 1;
+    if (w.speed > 0.1) { // flamme du réacteur qui s'allonge
+      const s = sprite('lance'), ox = Math.round(player.x / 2 - s.width / 2), oy = Math.round(player.y / 2 + s.height / 2);
+      const L = Math.round(4 + w.speed * 18), cols = ['#ffffff', NP.y, NP.y, NP.m, NP.m, NP.M];
+      for (const col of [4, 7]) for (let i = 0; i < L; i++) {
+        fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
+        fx.fillRect(ox + col, oy + i, 2, 1);
+      }
+    }
+    for (const r of w.rocks) {
+      fx.save();
+      fx.translate(Math.round(r.x / 2), Math.round(r.y / 2));
+      fx.rotate(Math.round(r.a * 4) / 4);
+      fx.drawImage(r.img, -Math.round(r.img.width / 2), -Math.round(r.img.height / 2));
+      fx.restore();
+    }
+  }
+
+  // Devant : les mâchoires du Léviathan. Dents d'os en quinconce, gencive sarcelle qui pulse,
+  // palais strié au-delà. Fermée, les crocs s'arrêtent juste avant le vaisseau, qui reste visible.
+  function drawWarpFront() {
+    const w = warp;
+    if (!w || w.jaw <= 0) return;
+    const cy = player.y / 2, tooth = 26, n = 7, tw = PW / n, near = 11;
+    const topOpen = -8, topShut = cy - near - tooth, botOpen = PH + 8, botShut = cy + near + tooth;
+    const topBase = Math.round(topOpen + (topShut - topOpen) * w.jaw);
+    const botBase = Math.round(botOpen + (botShut - botOpen) * w.jaw);
+    // Palais : chair sombre, stries qui défilent comme si la gueule avançait sur nous
+    const ridge = (y0, y1, dir) => {
+      fx.fillStyle = '#04110f'; fx.fillRect(0, y0, PW, y1 - y0);
+      const gumY = dir > 0 ? y1 : y0, ph = (w.t * 30) % 9;
+      for (let d = 4 + ph; d < y1 - y0 + 30; d += 9) { // arches du palais, courbées vers la gencive
+        const col = d < 20 ? '#0f3731' : '#0a2925', bend = 5 + d * 0.12;
+        let px = 0, py = 0;
+        for (let k = 0; k <= 12; k++) {
+          const x = k / 12 * PW, u = (x - PW / 2) / (PW / 2), y = gumY - dir * (d - bend * u * u);
+          if (k) pxLine(px, py, x, y, col);
+          px = x; py = y;
+        }
+      }
+    };
+    fx.save();
+    fx.beginPath(); fx.rect(0, 0, PW, Math.max(0, topBase)); fx.rect(0, botBase, PW, PH); fx.clip();
+    if (topBase > 0) ridge(0, topBase, 1);
+    if (botBase < PH) ridge(botBase, PH, -1);
+    fx.restore();
+    // Gencives : bourrelet avec un liseré lumineux qui pulse
+    const pulse = 0.5 + 0.5 * Math.sin(w.t * 14);
+    fx.fillStyle = '#0f3731'; fx.fillRect(0, topBase - 3, PW, 3); fx.fillRect(0, botBase, PW, 3);
+    fx.globalAlpha = 0.45 + 0.55 * pulse;
+    fx.fillStyle = NP.t; fx.fillRect(0, topBase - 1, PW, 1); fx.fillRect(0, botBase + 1, PW, 1);
+    fx.globalAlpha = 1;
+    const fang = (x0, base, dir, long) => {
+      const L = tooth * (long ? 1 : 0.68), half = tw * (long ? 0.4 : 0.3), tip = base + dir * L;
+      pxFillPoly([[x0 - half, base], [x0 + half, base], [x0 + 0.6, tip], [x0 - 0.6, tip]], NP.N);
+      pxLine(x0 - half, base, x0, tip, NP.n);           // arête éclairée
+      pxLine(x0 + half, base, x0 + 1, tip, '#4a4234');  // arête dans l'ombre
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x0), Math.round(tip) - (dir > 0 ? 1 : 0), 1, 1);
+    };
+    // En quinconce : un long croc du haut tombe entre deux crocs du bas, et inversement
+    for (let i = 0; i < n; i++) fang(tw * (i + 0.5), topBase, 1, i % 2 === 0);
+    for (let i = 0; i <= n; i++) fang(tw * i, botBase, -1, i % 2 === 1);
+  }
+
+  // Plein écran : éclair blanc du saut, noir quand on est avalé.
+  function drawWarpOverlay() {
+    if (!warp) return;
+    if (warp.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${warp.flash * 0.7})`; ctx.fillRect(0, 0, W, H); }
+    if (warp.black > 0) { ctx.fillStyle = `rgba(2,8,7,${warp.black})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // ---------------------------------------------------------------------------
   // Mise à jour
   // ---------------------------------------------------------------------------
   let godMode = false; // debug uniquement
@@ -3715,6 +3941,7 @@
     if (pendingLevelUps > 0) { openLevelUp(); return; }
 
     runTime += dt;
+    if (warp) { updateWarp(dt); return; }
     // Traînée du réacteur
     if (Math.random() < 0.8) {
       particles.push({ x: player.x + rand(-2, 2), y: player.y + 13, vx: rand(-15, 15), vy: rand(70, 130), life: 0.28, max: 0.3, color: Math.random() < 0.5 ? '#ff9d3a' : '#ffd166', size: rand(1.5, 2.6) });
@@ -3770,7 +3997,9 @@
             msgs.push('Nanorobots : +1 PV');
           }
           if (msgs.length) showToast(msgs.join(' · '));
-          startWave(wave + 1);
+          // Après le boss d'un monde : l'échange d'abord, puis le passage vers le monde suivant.
+          if (wave % 10 === 0) startWarp(worldOf(wave + 1));
+          else startWave(wave + 1);
           openExchange(); // l'échange, seulement après les boss
           return;
         }
@@ -5740,9 +5969,11 @@
     fx.clearRect(0, 0, PW, PH);
     drawPlanetGlow();
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
+    if (inRun) drawWarpBack();
     if (inRun) drawEntities();
     if (onTitle) drawLance(W / 2, H * 0.45 + Math.sin(performance.now() / 500) * 6, 2);
     drawEffects();
+    if (inRun) drawWarpFront();
     fx.setTransform(1, 0, 0, 1, 0, 0);
     if (hudOn) drawHUDPixels();
 
@@ -5760,6 +5991,7 @@
       ctx.fillStyle = `rgba(255,40,70,${damageFlash * 0.5})`;
       ctx.fillRect(0, 0, W, H);
     }
+    if (inRun) drawWarpOverlay();
 
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
@@ -5866,7 +6098,10 @@
       // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
       afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
+      warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
+      warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
       state: () => state,
       enemies: () => enemies.filter((e) => !e.dead).map((e) => e.type + (e.armored ? '+' : '') + (e.guarded ? '*' : '')),
       music: () => ({
