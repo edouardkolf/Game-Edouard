@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3';
+  const VERSION = 'v1.3.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -872,7 +872,7 @@
   // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
   const BOSS_HP = {
     // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
-    miniboss: { 1: 800, 2: 2900, 3: 6450 },
+    miniboss: { 1: 530, 2: 2900, 3: 6450 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
     boss: { 1: 2400, 2: 6450, 3: 12650 },
   };
   const ESCORT_HP = 45;
