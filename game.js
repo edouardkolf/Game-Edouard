@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.8.1 : boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.8.1';
+  const VERSION = 'v0.8.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -271,6 +271,7 @@
     levelUp: () => allow('lvl', 0.2) && arpeggio([523, 659, 784, 1047], 0.06, 'triangle', 0.18),
     pick: () => allow('pick', 0.1) && arpeggio([784, 1175], 0.05, 'square', 0.06),
     click: () => allow('click', 0.05) && tone({ freq: 1200, dur: 0.03, type: 'square', vol: 0.04 }),
+    type: () => allow('type', 0.045) && tone({ freq: 620 + Math.random() * 260, dur: 0.022, type: 'square', vol: 0.022 }),
     buy: () => allow('buy', 0.1) && arpeggio([660, 880, 1320], 0.05, 'square', 0.07),
     deny: () => allow('deny', 0.15) && tone({ freq: 140, freqEnd: 110, dur: 0.18, type: 'sawtooth', vol: 0.12 }),
     wave: () => allow('wave', 0.5) && arpeggio([392, 523], 0.09, 'triangle', 0.12),
@@ -1548,7 +1549,7 @@
   // ---------------------------------------------------------------------------
   // État du jeu
   // ---------------------------------------------------------------------------
-  let state = 'profiles'; // profiles | title | hangar | settings | playing | levelup | paused | gameover
+  let state = 'profiles'; // profiles | title | hangar | settings | briefing | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
@@ -1603,6 +1604,7 @@
   function endRun(cause) {
     const beta = cause === BETA_CAUSE;
     state = 'gameover';
+    debriefWait = 0;
     gameoverDelay = 0.9;
     if (score > best) { best = score; pstore.set('best', best); }
     if (bossFight) {
@@ -1630,7 +1632,216 @@
     if (beta) { sfx('world'); vibrate([60, 40, 60]); return; }
     explode(player.x, player.y, '#4de8ff', 40, 260);
     shake = 14;
-    if (cause !== 'Abandon') { sfx('gameover'); vibrate([120, 60, 250]); }
+    if (cause !== 'Abandon') { sfx('gameover'); vibrate([120, 60, 250]); debriefWait = 1.5; }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Le général : il envoie en mission (briefing) et récupère le pilote après la
+  // destruction (débriefing). Écran vide façon messagerie, message tapé lettre par lettre.
+  // ---------------------------------------------------------------------------
+  const GENERAL = 'Général Castagne';
+  const GENERAL_LINES = {
+    depart: [
+      "Garde-à-vous devant le tableau de bord, pilote. Les aliens avancent, et mes ordres ne se discutent pas.",
+      "Zéro hésitation, précision chirurgicale. La Terre compte sur toi, et moi je compte tes munitions.",
+      "Pas de quartier, pas de pitié, pas de bavures. Exécution immédiate du plan d’interception.",
+      "Un tir par alien, c’est le deal. Ne me fais pas payer le surplus de plasma.",
+      "Montre-leur que la discipline terrestre, ça pique. En avant, marche… enfin, vole !",
+      "Je veux un ciel propre, des aliens en miettes et un rapport sur mon bureau avant la fin de la vague.",
+      "L’hésitation est un luxe que notre réserve d’énergie ne peut pas se permettre. Feu !",
+      "Tiens ta ligne, pilote. Si tu recules, c’est moi qui te pousse dans le vide.",
+      "Règlement numéro un : tu tires. Règlement numéro deux : tu ne te fais pas toucher. Simple, non ?",
+      "Fais-moi honneur, ou au moins fais-moi un score décent. Exécution !",
+      "Le radar indique une menace imminente. Tu ne reviens pas tant qu'il reste un seul point rouge.",
+      "Les simulateurs, c'est fini. C'est le vrai monde là-haut, alors verrouille ta cible et tire.",
+      "Je n'ai pas dépensé le budget de la flotte pour que tu fasses de la figuration. À l'attaque !",
+      "Les aliens pensent qu'on est vulnérables. Va leur prouver le contraire, immédiatement.",
+      "Concentre-toi sur la ligne de front. Pas d'héroïsme inutile, juste de l'efficacité.",
+      "Si tu croises un alien qui vend des chaussettes quantiques, ne t’arrête pas, c’est une arnaque.",
+      "J’ai mis un post-it sur le bouton rouge : \"Ne pas appuyer sauf si tu as faim\". Bonne chasse !",
+      "Les envahisseurs ont oublié d’enlever leurs chaussures dans le vide spatial. Fais-leur un rappel à l’ordre.",
+      "N’oublie pas de clignoter avant de doubler une soucoupe volante, la courtoisie avant tout.",
+      "Si le vaisseau fait \"pouet-pouet\", c’est normal. C’est l’option anti-stress.",
+      "Si un alien te propose un abonnement à la fibre intersidérale, dis-lui qu’on est déjà chez Starlink.",
+      "N’oublie pas de saluer la lune en passant, elle est de mauvaise humeur aujourd’hui.",
+      "J’ai remplacé le café de la salle de repos par de l’eau de nébuleuse. Reviens vite, j’ai peur.",
+      "Si tu vois un canard en combinaison spatiale, c’est le sergent Palmier. Ne lui tire pas dessus.",
+      "Allez, file ! Les envahisseurs ont ramené des chips et ils n’ont même pas prévu de sauce.",
+      "J'ai oublié où j'ai rangé la clé du cockpit, donc te trompe pas de bouton pour démarrer.",
+      "Si la pesanteur te fait des guilis dans le ventre, c'est que le bouclier est mal réglé. Ignorer et avancer.",
+      "Rappelle-toi : si l'un d'eux te fait un signe de la main, il ne te salue pas, il prépare un rayon laser.",
+      "Ne touche pas aux commandes de la radio, je viens de capter une station de jazz extra-terrestre incroyable.",
+      "Si tu gagnes, la cantine offre le dessert. Si tu perds, c'est toi le dessert.",
+    ],
+    retour: [
+      "Oh, super, tu as repeint la carlingue en gruyère spatial… Ça va être pratique pour l’aérodynamisme.",
+      "Magnifique atterrissage ! On dirait que le vaisseau a essayé de faire un câlin à un rayon laser.",
+      "J’ai demandé une mission de défense, pas un crash-test grandeur nature.",
+      "Tu as ramené le vaisseau en kit ? IKEA n’aurait pas fait mieux.",
+      "La bonne nouvelle, c’est qu’on a gagné des fenêtres panoramiques. La mauvaise, c’est qu’il n’y a plus de vitres.",
+      "Même le pare-chocs a demandé sa mutation après ce que tu lui as fait subir.",
+      "J’avais dit \"faire des étincelles\", pas transformer le réacteur en barbecue géant.",
+      "Bravo, le bouclier thermique a tenu… environ trois secondes et demie. Un record !",
+      "Tu as garé le vaisseau sur un laser ou tu voulais juste vérifier si les airbags marchaient ?",
+      "Le tableau de bord clignote tellement qu’on dirait une guirlande de Noël sous acide.",
+      "Je pense qu'on va pouvoir réutiliser les restes de ton aile pour faire des poêles à frire.",
+      "Tu as réussi à casser une pièce qui n'était même pas censée être exposée aux tirs.",
+      "Le mécano vient de voir l'épave, il a posé sa démission sur-le-champ.",
+      "On dirait que ton vaisseau a servi de cible d'entraînement pour toute la flotte ennemie.",
+      "Le réacteur fait un bruit de bouilloire rouillée. Je savais pas que c'était possible.",
+      "C’était une mission de sauvetage ou un concours de cibles vivantes ?",
+      "La défaite est totale, pilote. Littéralement.",
+      "On avait demandé de l’action, pas une chute libre sponsorisée par les aliens.",
+      "Le seul truc qui a décollé aujourd’hui, c’est notre facture de réparation.",
+      "Encore un retour en fumée… J’espère que tu as gardé le ticket de caisse du vaisseau.",
+      "Je ne suis pas en colère, pilote. Je suis juste… impressionné par tant d’efficacité dans l’échec.",
+      "Tu as réussi l’exploit de perdre contre des pixels qui avancent en ligne droite. Chapeau.",
+      "Respire un bon coup. On va appeler la dépanneuse intergalactique, elle te connaît déjà par ton prénom.",
+      "Allez, sors de l’épave, on a un autre pilote qui n’a pas encore testé la poisse.",
+      "Même les aliens ont fait une pause pour regarder ça. Tu as ému la galaxie.",
+      "Ne t’excuse pas, les débris font une très jolie décoration sur le tarmac.",
+      "Si l’échec était une discipline olympique, tu aurais déjà trois médailles d’or et un sponsor.",
+      "Je vais noter \"optimisme excessif\" dans ton dossier. Et \"absence totale de réflexes\".",
+      "Allez, prends un verre d’eau, dépoussière ton casque, et retourne te faire vaporiser.",
+      "Mon petit-neveu de 4 ans aurait au moins évité le premier tir. Mais bon, chacun son rythme.",
+    ],
+  };
+  let brief = null, debriefWait = 0;
+
+  // Pioche sans remise, par pilote : toutes les répliques passent avant qu'une revienne.
+  function pickLine(kind) {
+    const all = GENERAL_LINES[kind];
+    const decks = pstore.get('general', {});
+    let deck = (decks[kind] || []).filter((i) => i < all.length);
+    if (!deck.length) {
+      deck = all.map((_, i) => i);
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      if (deck[deck.length - 1] === decks[kind + 'Last']) [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+    }
+    const i = deck.pop();
+    decks[kind] = deck;
+    decks[kind + 'Last'] = i;
+    pstore.set('general', decks);
+    return all[i];
+  }
+
+  const BRIEF_SIZE = 16, BRIEF_LH = 22, BRIEF_PAD = 14;
+  function openBrief(kind) {
+    const msg = pickLine(kind);
+    const lines = wrap(msg, W - 96 - 2 * BRIEF_PAD, BRIEF_SIZE, '500');
+    setFont(BRIEF_SIZE, '500');
+    const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    brief = { kind, msg, lines, width, t: 0, wait: kind === 'depart' ? 0.7 : 0.9, acc: 0, typed: 0, doneT: -1 };
+    drag = null;
+    state = 'briefing';
+  }
+  const launch = () => openBrief('depart');
+
+  function updateBrief(dt) {
+    const b = brief;
+    b.t += dt;
+    if (b.doneT >= 0) { b.doneT += dt; return; }
+    if (b.t < b.wait) return; // « … est en train d'écrire »
+    b.acc += dt;
+    const total = [...b.msg].length;
+    while (b.typed < total) {
+      const prev = b.msg[b.typed - 1];
+      const delay = /[.!?…]/.test(prev) && b.msg[b.typed] === ' ' ? 0.22 : /[,:]/.test(prev) ? 0.1 : 1 / 34;
+      if (b.acc < delay) break;
+      b.acc -= delay;
+      b.typed++;
+      if (b.msg[b.typed - 1] !== ' ') sfx('type');
+    }
+    if (b.typed >= total) b.doneT = 0;
+  }
+
+  function briefTap() {
+    const b = brief;
+    if (!b || b.t < 0.25) return;
+    if (b.doneT < 0) { b.typed = [...b.msg].length; b.doneT = 0; return; } // un toucher affiche tout le message
+    if (b.doneT < 0.2) return;
+    sfx('click');
+    brief = null;
+    if (b.kind === 'depart') newRun();
+    else { state = 'gameover'; gameoverDelay = 0.5; }
+  }
+
+  function drawGeneralAvatar(x, y, r) {
+    ctx.save();
+    ctx.fillStyle = '#ffd166';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 10 * scale;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#2a1a05';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.27 : r * 0.62;
+      ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawBrief() {
+    const b = brief;
+    ctx.fillStyle = 'rgba(5,6,15,0.93)';
+    ctx.fillRect(0, 0, W, H);
+    const now = performance.now() / 1000;
+    // En-tête de conversation
+    const hy = Math.max(44, H * 0.08);
+    drawGeneralAvatar(36, hy, 18);
+    text(GENERAL.toUpperCase(), 64, hy - 8, 16, '#ffd166', 'left', '800');
+    const writing = b.doneT < 0;
+    ctx.fillStyle = writing ? '#ffd166' : '#5dff8a';
+    ctx.beginPath(); ctx.arc(68, hy + 11, 3, 0, Math.PI * 2); ctx.fill();
+    text(writing ? 'est en train d\'écrire…' : 'en ligne', 76, hy + 11, 12, 'rgba(255,255,255,0.55)', 'left', '500');
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(16, hy + 32, W - 32, 1);
+    if (b.t < 0.15) return;
+
+    // Bulle du message
+    const x0 = 26, y0 = hy + 62;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (b.t - 0.15) * 6);
+    const shown = b.t < b.wait && b.doneT < 0 ? null : [...b.msg].slice(0, b.typed).length;
+    let bw, bh;
+    if (shown === null) { bw = 66; bh = 38; }
+    else {
+      let left = shown, n = 0;
+      for (const l of b.lines) { if (left <= 0) break; n++; left -= [...l].length + 1; }
+      bw = b.width + 2 * BRIEF_PAD; bh = Math.max(1, n) * BRIEF_LH + 2 * BRIEF_PAD - 6;
+    }
+    roundRect(x0, y0, bw, bh, 12);
+    ctx.fillStyle = 'rgba(255,209,102,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,209,102,0.55)'; ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,209,102,0.55)'; // petite pointe vers l'avatar
+    ctx.beginPath(); ctx.moveTo(x0 + 10, y0); ctx.lineTo(x0 - 2, y0 - 8); ctx.lineTo(x0 + 20, y0); ctx.closePath(); ctx.fill();
+    if (shown === null) {
+      for (let i = 0; i < 3; i++) {
+        const k = Math.max(0, Math.sin(now * 7 - i * 0.9));
+        ctx.fillStyle = `rgba(255,209,102,${0.4 + 0.6 * k})`;
+        ctx.beginPath(); ctx.arc(x0 + 19 + i * 14, y0 + bh / 2 - k * 3, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      let left = shown;
+      b.lines.forEach((l, i) => {
+        if (left <= 0) return;
+        const chars = [...l];
+        text(chars.slice(0, left).join(''), x0 + BRIEF_PAD, y0 + BRIEF_PAD + 5 + i * BRIEF_LH, BRIEF_SIZE, '#ffffff', 'left', '500');
+        left -= chars.length + 1;
+      });
+    }
+    ctx.restore();
+
+    // Invitation à continuer, une fois le message tapé
+    if (b.doneT >= 0) {
+      ctx.globalAlpha = Math.min(1, b.doneT * 3) * (0.55 + 0.45 * Math.sin(now * 4));
+      text(b.kind === 'depart' ? 'TOUCHEZ POUR DÉCOLLER' : 'TOUCHEZ POUR CONTINUER', W / 2, H - 70, 16,
+        b.kind === 'depart' ? '#4de8ff' : '#ffd166', 'center', '800');
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1711,15 +1922,16 @@
       const b = titleButtons();
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
       if (inRect(p, titleSettingsBtn())) { sfx('click'); openSettings('title'); return; }
-      if (inRect(p, b.play)) { sfx('click'); newRun(); }
+      if (inRect(p, b.play)) { sfx('click'); launch(); }
       else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
       if (state !== 'playing') return;
     }
     else if (state === 'hangar') { hangarTap(p); return; }
+    else if (state === 'briefing') { briefTap(); return; }
     else if (state === 'gameover') {
-      if (gameoverDelay > 0) return;
+      if (gameoverDelay > 0 || debriefWait > 0) return;
       const b = gameoverButtons();
-      if (inRect(p, b.replay)) { sfx('click'); newRun(); }
+      if (inRect(p, b.replay)) { sfx('click'); launch(); }
       else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
       return;
     }
@@ -1770,7 +1982,8 @@
       if (ev.key === 'b' && banishesLeft > 0) banishMode = !banishMode;
     }
     if (ev.key === ' ' || ev.key === 'Enter') {
-      if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0)) newRun();
+      if (state === 'briefing') briefTap();
+      else if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0)) launch();
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
@@ -1831,7 +2044,7 @@
     const L = hangarLayout();
     if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
     else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
-    else if (inRect(p, L.play)) { sfx('click'); newRun(); }
+    else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
     else if (inRect(p, L.exp)) exportSave();
     else if (inRect(p, L.imp)) importSave();
@@ -2590,7 +2803,9 @@
     if (toast && (toast.t -= dt) <= 0) toast = null;
     if (hangarFlash && (hangarFlash.t -= dt) <= 0) hangarFlash = null;
 
+    if (state === 'briefing') { updateBrief(dt); return; }
     if (state === 'gameover') {
+      if (debriefWait > 0 && (debriefWait -= dt) <= 0) { openBrief('retour'); return; }
       gameoverDelay -= dt;
       for (const e of enemies) moveEnemy(e, dt * 0.3);
       return;
@@ -4282,7 +4497,7 @@
     const fromPause = state === 'settings' && settingsReturn === 'paused';
     const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     const onTitle = state === 'title' || (state === 'settings' && !fromPause);
-    const hudOn = player && !onTitle && state !== 'hangar';
+    const hudOn = player && !onTitle && state !== 'hangar' && state !== 'briefing';
 
     // 1. Calques basse résolution : fond, puis premier plan (tout ce qui brille)
     drawBackground();
@@ -4313,6 +4528,7 @@
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
     else if (state === 'hangar') drawHangar();
+    else if (state === 'briefing') drawBrief();
     else if (state === 'settings') {
       if (fromPause) drawHUD(); else drawTitle();
       drawSettingsScreen();
@@ -4334,7 +4550,7 @@
       if (state === 'playing' && bossWarning > 0) drawBossWarning();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
-      if (state === 'gameover' && lastRun) drawGameover();
+      if (state === 'gameover' && lastRun && debriefWait <= 0) drawGameover();
     }
 
     if (toast) {
