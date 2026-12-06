@@ -33,3 +33,7 @@ Dans la console du navigateur : `nebuleuse.runs()` pour le journal, `nebuleuse.s
 Aucune dépendance ni étape de build : `index.html` + `game.js` (canvas 2D), `manifest.webmanifest` et `sw.js` pour l'installation et le hors-ligne. Pour tester en local : `python3 -m http.server` puis http://localhost:8000.
 
 Après chaque modification publiée, incrémenter `CACHE` dans `sw.js` pour forcer la mise à jour du cache.
+
+## Crédits
+
+Musiques générées par IA avec Gemini (Google) : « Orbiting the Glass Moon » (thème principal, `audio/music.mp3`) et « Beyond the Warp Gate » (thème des boss, `audio/boss.mp3`). Effets sonores synthétisés dans le jeu.
