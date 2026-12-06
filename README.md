@@ -20,13 +20,14 @@ https://edouardkolf.github.io/Game-Edouard/
   - Export / import de la sauvegarde sous forme de code texte (à garder dans une note).
 - [x] **v0.5 Boss (provisoire)** : la vague 5 de chaque monde est un combat de boss. Mini-boss « Sentinelle » aux vagues 5, 15, 25, 35, 45 ; boss « Cuirassé » aux vagues 10, 20, 30, 40, 50. Écran d'alerte avec sirène et vibrations, barre de vie, seconde phase plus agressive sous 50 % de vie, musique dédiée pour les boss. Un seul design par catégorie pour l'instant ; les PV sont calculés sur le build pour viser 1 à 2 minutes de combat.
 - [ ] **Boss uniques** : concevoir chaque mini-boss et chaque boss un par un ; boss final en vague 50.
+- [x] **v0.6 Pilotes** : écran « Qui joue ? » au lancement, jusqu'à 5 profils en parallèle, chacun avec ses crédits, son hangar, son record et son journal de parties. Création (nom au choix), renommage, suppression (confirmation en deux temps). Bouton « Changer » en haut de l'écran titre. La progression d'avant la v0.6 devient automatiquement « Pilote 1 ». Les réglages (volumes, vibrations) restent communs à l'appareil. L'export / import de sauvegarde porte sur le pilote actif.
 - [x] **v0.4 Ressenti** : effets sonores et musique synthétisés (aucun fichier audio), vibrations Android, micro-pause et écran rouge à l'impact, traînée du réacteur, flash du canon, recul des ennemis, gains de crédits flottants ; une nébuleuse de couleur différente par monde (5 vagues), avec « MONDE N » dans le HUD et en bannière ; interrupteurs Effets / Musique / Vibrations sur l'écran titre et dans la pause.
 
 ## Données
 
-Chaque partie est enregistrée localement (`localStorage`, 200 dernières) : score, vague, niveau, durée, ennemis détruits, cause de la mort, build final, crédits gagnés, améliorations du hangar, pouvoirs bannis, relances utilisées et, pour chaque montée de niveau, les 3 pouvoirs proposés et celui choisi.
+Chaque partie est enregistrée localement (`localStorage`, 200 dernières par pilote) : score, vague, niveau, durée, ennemis détruits, cause de la mort, build final, crédits gagnés, améliorations du hangar, pouvoirs bannis, relances utilisées et, pour chaque montée de niveau, les 3 pouvoirs proposés et celui choisi.
 
-Dans la console du navigateur : `nebuleuse.runs()` pour le journal, `nebuleuse.stats()` pour le taux de choix de chaque pouvoir (choisi / proposé).
+Dans la console du navigateur : `nebuleuse.runs()` pour le journal du pilote actif, `nebuleuse.allRuns()` pour celui de tous les pilotes (avec leur nom), `nebuleuse.profiles()` pour le résumé de chaque pilote, `nebuleuse.stats()` pour le taux de choix de chaque pouvoir (choisi / proposé) du pilote actif.
 
 ## Technique
 

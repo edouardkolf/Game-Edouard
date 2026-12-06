@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.5 : boss et mini-boss en fin de monde (design provisoire), musique de boss.
+// Nébuleuse — v0.6 : profils de joueurs (jusqu'à 5), chacun avec sa progression.
 (() => {
-  const VERSION = 'v0.5';
+  const VERSION = 'v0.6';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -68,6 +68,9 @@
     },
     set(key, value) {
       try { localStorage.setItem('nebuleuse.' + key, JSON.stringify(value)); } catch (e) { /* stockage plein ou bloqué */ }
+    },
+    remove(key) {
+      try { localStorage.removeItem('nebuleuse.' + key); } catch (e) { /* ignore */ }
     },
   };
 
@@ -401,12 +404,49 @@
       desc: (n) => `+${15 * n} % de crédits gagnés` },
   ];
 
+  // ---------------------------------------------------------------------------
+  // Profils : jusqu'à 5 pilotes, chacun avec ses crédits, son hangar, son record et son journal.
+  // Clés : nebuleuse.profiles = { active, next, list: [{ id, name, color, created }] },
+  // puis nebuleuse.<id>.save / .best / .runs. Les réglages (volumes, vibrations) restent communs.
+  // ---------------------------------------------------------------------------
+  const MAX_PROFILES = 5;
+  const PROFILE_COLORS = ['#4de8ff', '#ffd166', '#ff6bd5', '#7dff9b', '#ff9d3a'];
+  const HANGAR_MAX = META.reduce((a, m) => a + m.costs.length, 0);
+  const profileColor = (p) => PROFILE_COLORS[p.color % PROFILE_COLORS.length];
+
+  function loadProfiles() {
+    const raw = store.get('profiles', null);
+    if (raw && Array.isArray(raw.list)) return { active: raw.active || null, next: raw.next || raw.list.length + 1, list: raw.list };
+    // Première ouverture en v0.6 : la progression existante devient le premier pilote.
+    // Les anciennes clés (save, best, runs) sont laissées en place, comme copie de secours.
+    const p = { active: null, next: 1, list: [] };
+    const oldSave = store.get('save', null), oldBest = store.get('best', 0), oldRuns = store.get('runs', []);
+    if (oldSave || oldBest || oldRuns.length) {
+      const id = 'p' + p.next++;
+      p.list.push({ id, name: 'Pilote 1', color: 0, created: new Date().toISOString() });
+      store.set(id + '.save', oldSave || {});
+      store.set(id + '.best', oldBest);
+      store.set(id + '.runs', oldRuns);
+      p.active = id;
+    }
+    store.set('profiles', p);
+    return p;
+  }
+  const profiles = loadProfiles();
+  const writeProfiles = () => store.set('profiles', profiles);
+  const activeProfile = () => profiles.list.find((p) => p.id === profiles.active) || null;
+  // Stockage du pilote actif.
+  const pstore = {
+    get: (key, fallback) => (profiles.active ? store.get(profiles.active + '.' + key, fallback) : fallback),
+    set: (key, value) => { if (profiles.active) store.set(profiles.active + '.' + key, value); },
+  };
+
   function loadSave() {
-    const raw = store.get('save', null) || {};
+    const raw = pstore.get('save', null) || {};
     return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {} };
   }
   let save = loadSave();
-  const writeSave = () => store.set('save', save);
+  const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
 
   const lvl = (id) => player.powers[id] || 0;
@@ -878,7 +918,7 @@
   // ---------------------------------------------------------------------------
   // État du jeu
   // ---------------------------------------------------------------------------
-  let state = 'title'; // title | hangar | playing | levelup | paused | gameover
+  let state = 'profiles'; // profiles | title | hangar | settings | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [];
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
@@ -890,7 +930,15 @@
   let freeze = 0, damageFlash = 0, floats = [];
   let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
   let lastRun = null;
-  let best = store.get('best', 0);
+  let best = pstore.get('best', 0);
+
+  function selectProfile(id) {
+    profiles.active = id;
+    writeProfiles();
+    save = loadSave();
+    best = pstore.get('best', 0);
+    lastRun = null;
+  }
 
   function newRun() {
     player = {
@@ -924,7 +972,7 @@
   function endRun(cause) {
     state = 'gameover';
     gameoverDelay = 0.9;
-    if (score > best) { best = score; store.set('best', best); }
+    if (score > best) { best = score; pstore.set('best', best); }
     if (bossFight) {
       bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: false,
         hpLeft: activeBoss ? Math.round(100 * activeBoss.hp / activeBoss.maxHp) + ' %' : null });
@@ -942,9 +990,9 @@
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
       bossFights,
     };
-    const runs = store.get('runs', []);
+    const runs = pstore.get('runs', []);
     runs.push(lastRun);
-    store.set('runs', runs.slice(-200)); // journal local des parties, pour analyse plus tard
+    pstore.set('runs', runs.slice(-200)); // journal local des parties, pour analyse plus tard
     explode(player.x, player.y, '#4de8ff', 40, 260);
     shake = 14;
     if (cause !== 'Abandon') { sfx('gameover'); vibrate([120, 60, 250]); }
@@ -976,6 +1024,7 @@
     const y = Math.min(H * 0.62, H - 220);
     return { play: { x: 60, y, w: W - 120, h: 54 }, hangar: { x: 60, y: y + 68, w: W - 120, h: 48 } };
   }
+  const pilotBtn = () => ({ x: W / 2 - 110, y: 16, w: 220, h: 40 });
   function gameoverButtons() {
     return { replay: { x: 40, y: H - 150, w: W - 80, h: 52 }, hangar: { x: 40, y: H - 86, w: W - 80, h: 46 } };
   }
@@ -1022,8 +1071,10 @@
     initAudio();
     const p = toLogical(ev);
     if (state === 'settings') { settingsTap(p); return; }
+    if (state === 'profiles') { profilesTap(p); return; }
     if (state === 'title') {
       const b = titleButtons();
+      if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
       if (inRect(p, titleSettingsBtn())) { sfx('click'); openSettings('title'); return; }
       if (inRect(p, b.play)) { sfx('click'); newRun(); }
       else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
@@ -1088,6 +1139,7 @@
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
+    if ((ev.key === 'Enter' || ev.key === 'Escape') && state === 'profiles') { if (activeProfile()) state = 'title'; return; }
     if (ev.key === 'p' || ev.key === 'Escape') {
       if (state === 'playing') pause();
       else if (state === 'paused') state = 'playing';
@@ -1165,9 +1217,111 @@
 
   function showToast(text) { toast = { text, t: 2.5 }; }
 
+  // ---------------------------------------------------------------------------
+  // Écran « Qui joue ? » : 5 emplacements de pilote.
+  // ---------------------------------------------------------------------------
+  let profileManage = false, deleteArmed = null, profileInfo = {};
+
+  function refreshProfileInfo() {
+    profileInfo = {};
+    for (const p of profiles.list) {
+      const s = store.get(p.id + '.save', {}) || {};
+      const runs = store.get(p.id + '.runs', []);
+      const meta = s.meta || {};
+      profileInfo[p.id] = {
+        best: store.get(p.id + '.best', 0),
+        credits: s.credits || 0,
+        runs: runs.length,
+        maxWave: runs.reduce((a, r) => Math.max(a, r.wave || 0), 0),
+        hangar: META.reduce((a, m) => a + Math.min(meta[m.id] || 0, m.costs.length), 0),
+      };
+    }
+  }
+
+  function openProfiles() { profileManage = false; deleteArmed = null; refreshProfileInfo(); state = 'profiles'; }
+
+  function profilesLayout() {
+    const top = 112, bottom = H - 88, gap = 10;
+    const h = Math.min(84, (bottom - top - gap * (MAX_PROFILES - 1)) / MAX_PROFILES);
+    const slots = [];
+    for (let i = 0; i < MAX_PROFILES; i++) {
+      const r = { x: 16, y: top + i * (h + gap), w: W - 32, h };
+      const by = r.y + (h - 34) / 2;
+      slots.push({ r, profile: profiles.list[i] || null,
+        rename: { x: r.x + r.w - 190, y: by, w: 86, h: 34 }, del: { x: r.x + r.w - 96, y: by, w: 86, h: 34 } });
+    }
+    return { slots, manage: { x: 70, y: H - 70, w: W - 140, h: 42 } };
+  }
+
+  // Saisie du nom : fenêtre native. Si le navigateur la bloque (réponse instantanée), on garde le nom proposé.
+  function askName(message, fallback) {
+    const t0 = performance.now();
+    let name = null;
+    try { name = window.prompt(message, fallback); } catch (e) { return fallback; }
+    if (name === null) return performance.now() - t0 < 40 ? fallback : null;
+    return name.replace(/\s+/g, ' ').trim().slice(0, 14) || fallback;
+  }
+
+  function createProfile() {
+    if (profiles.list.length >= MAX_PROFILES) return;
+    const used = new Set(profiles.list.map((p) => p.color));
+    let n = 1;
+    while (profiles.list.some((p) => p.name === 'Pilote ' + n)) n++;
+    const name = askName('Nom du nouveau pilote :', 'Pilote ' + n);
+    if (name === null) return;
+    const id = 'p' + profiles.next++;
+    const color = PROFILE_COLORS.findIndex((_, i) => !used.has(i));
+    profiles.list.push({ id, name, color: color < 0 ? 0 : color, created: new Date().toISOString() });
+    sfx('buy');
+    selectProfile(id);
+    state = 'title';
+  }
+
+  function renameProfile(p) {
+    const name = askName('Nouveau nom du pilote :', p.name);
+    if (name === null) return;
+    p.name = name;
+    writeProfiles();
+    sfx('click');
+  }
+
+  function deleteProfile(p) {
+    for (const k of ['save', 'best', 'runs']) store.remove(p.id + '.' + k);
+    profiles.list = profiles.list.filter((q) => q !== p);
+    if (profiles.active === p.id) selectProfile(null);
+    writeProfiles();
+    deleteArmed = null;
+    if (!profiles.list.length) profileManage = false;
+    refreshProfileInfo();
+    sfx('deny');
+    showToast(p.name + ' supprimé');
+  }
+
+  function profilesTap(p) {
+    const L = profilesLayout();
+    if (profiles.list.length && inRect(p, L.manage)) { sfx('click'); profileManage = !profileManage; deleteArmed = null; return; }
+    for (const s of L.slots) {
+      if (!inRect(p, s.r)) continue;
+      if (!s.profile) { deleteArmed = null; createProfile(); return; }
+      if (profileManage) {
+        if (inRect(p, s.rename)) { deleteArmed = null; renameProfile(s.profile); }
+        else if (inRect(p, s.del)) {
+          if (deleteArmed === s.profile.id) deleteProfile(s.profile);
+          else { deleteArmed = s.profile.id; sfx('click'); vibrate(30); }
+        } else deleteArmed = null;
+        return;
+      }
+      sfx('click');
+      selectProfile(s.profile.id);
+      state = 'title';
+      return;
+    }
+    deleteArmed = null;
+  }
+
   // Sauvegarde exportée sous forme de code texte, à coller dans une note pour la mettre à l'abri.
   function exportSave() {
-    const data = { v: 1, save, best, runs: store.get('runs', []) };
+    const data = { v: 1, name: activeProfile() ? activeProfile().name : '', save, best, runs: pstore.get('runs', []) };
     const code = 'NEB1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
     const fallback = () => window.prompt('Copiez ce code de sauvegarde :', code);
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1181,12 +1335,13 @@
     try {
       const data = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^NEB1:/, '')))));
       if (!data || !data.save) throw new Error('format');
-      if (!window.confirm(`Remplacer la sauvegarde actuelle par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
+      const who = activeProfile() ? activeProfile().name : 'ce pilote';
+      if (!window.confirm(`Remplacer la progression de ${who} par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
       save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {} };
       writeSave();
       best = data.best || 0;
-      store.set('best', best);
-      if (Array.isArray(data.runs)) store.set('runs', data.runs);
+      pstore.set('best', best);
+      if (Array.isArray(data.runs)) pstore.set('runs', data.runs);
       showToast('Sauvegarde importée');
     } catch (e) {
       showToast('Code de sauvegarde invalide');
@@ -1376,7 +1531,7 @@
     gemComboT -= dt;
     nebula.y += 10 * dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
-    if (state === 'title' || state === 'hangar' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
+    if (state === 'profiles' || state === 'title' || state === 'hangar' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
     if (audio.ctx) {
       const ml = musicLevel();
       if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
@@ -1751,6 +1906,85 @@
     text(label, r.x + r.w / 2, r.y + r.h / 2, size, color, 'center', '800');
   }
 
+  // Raccourcit un texte avec « … » pour qu'il tienne dans maxW.
+  function fit(str, maxW, size, weight) {
+    setFont(size, weight);
+    if (ctx.measureText(str).width <= maxW) return str;
+    while (str.length > 1 && ctx.measureText(str + '…').width > maxW) str = str.slice(0, -1);
+    return str + '…';
+  }
+
+  // Pastille ronde avec l'initiale du pilote.
+  function drawAvatar(p, x, y, r) {
+    const c = profileColor(p);
+    ctx.fillStyle = c + '33';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    text(p.name.charAt(0).toUpperCase(), x, y + 1, Math.round(r * 1.05), c, 'center', '800');
+  }
+
+  function drawProfiles() {
+    ctx.fillStyle = 'rgba(5,6,15,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    text('QUI JOUE ?', W / 2, 52, 28, '#4de8ff', 'center', '800');
+    const sub = deleteArmed ? 'Touchez CONFIRMER : toute sa progression sera effacée'
+      : profileManage ? 'Renommer ou supprimer un pilote'
+      : profiles.list.length ? 'Chaque pilote a son hangar, ses crédits et son record' : 'Créez votre pilote pour commencer';
+    text(fit(sub, W - 30, 12, '500'), W / 2, 84, 12, deleteArmed ? '#ff5a6e' : 'rgba(255,255,255,0.6)', 'center', '500');
+    const L = profilesLayout();
+    for (const s of L.slots) {
+      const r = s.r, p = s.profile, cy = r.y + r.h / 2;
+      if (!p) {
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1.5;
+        roundRect(r.x, r.y, r.w, r.h, 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        text('+  NOUVEAU PILOTE', W / 2, cy, 14, 'rgba(255,255,255,0.5)', 'center', '700');
+        continue;
+      }
+      const c = profileColor(p), info = profileInfo[p.id] || {};
+      const active = p.id === profiles.active && !profileManage;
+      ctx.fillStyle = active ? c + '1f' : 'rgba(255,255,255,0.05)';
+      roundRect(r.x, r.y, r.w, r.h, 12);
+      ctx.fill();
+      ctx.strokeStyle = active ? c : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.stroke();
+      const ar = Math.min(18, r.h / 2 - 8);
+      drawAvatar(p, r.x + 14 + ar, cy, ar);
+      const tx = r.x + 24 + ar * 2;
+      if (profileManage) {
+        text(fit(p.name, s.rename.x - tx - 8, 16, '800'), tx, cy, 16, '#ffffff', 'left', '800');
+        button(s.rename, 'RENOMMER', 11, 'rgba(255,255,255,0.1)', '#ffffff');
+        const armed = deleteArmed === p.id;
+        button(s.del, armed ? 'CONFIRMER' : 'SUPPRIMER', 11, armed ? '#ff5a6e' : 'rgba(255,90,110,0.15)', armed ? '#05060f' : '#ff5a6e');
+        continue;
+      }
+      const two = r.h >= 56;
+      setFont(15, '800');
+      const cw = ctx.measureText(String(info.credits || 0)).width + 30;
+      text(fit(p.name, r.x + r.w - tx - cw - 18, 17, '800'), tx, two ? cy - 11 : cy, 17, '#ffffff', 'left', '800');
+      creditText(info.credits || 0, r.x + r.w - 14, two ? cy - 11 : cy, 15, 'right');
+      if (two) {
+        const stats = info.runs ? `Record ${info.best} · Vague ${info.maxWave}` : 'Aucune partie';
+        text(fit(stats, r.x + r.w - tx - 100, 12, '500'), tx, cy + 12, 12, 'rgba(255,255,255,0.6)', 'left', '500');
+        text(`Hangar ${info.hangar}/${HANGAR_MAX}`, r.x + r.w - 14, cy + 12, 12, 'rgba(255,209,102,0.75)', 'right', '600');
+      }
+    }
+    if (profiles.list.length) {
+      const m = L.manage;
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      roundRect(m.x, m.y, m.w, m.h, 10);
+      ctx.fill();
+      text(profileManage ? 'TERMINÉ' : 'GÉRER LES PILOTES', W / 2, m.y + m.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
+    }
+    text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
+  }
+
   function buildSummary(powers) {
     return POWERS.filter((p) => powers[p.id]).map((p) => `${p.name} ${powers[p.id]}`).join(' · ');
   }
@@ -1832,6 +2066,16 @@
   }
 
   function drawTitle() {
+    const pilot = activeProfile();
+    if (pilot) {
+      const pb = pilotBtn();
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      roundRect(pb.x, pb.y, pb.w, pb.h, 20);
+      ctx.fill();
+      drawAvatar(pilot, pb.x + 21, pb.y + pb.h / 2, 12);
+      text(fit(pilot.name, pb.w - 120, 14, '800'), pb.x + 42, pb.y + pb.h / 2, 14, '#ffffff', 'left', '800');
+      text('CHANGER', pb.x + pb.w - 16, pb.y + pb.h / 2, 11, profileColor(pilot), 'right', '700');
+    }
     drawShip(W / 2, H * 0.45 + Math.sin(performance.now() / 500) * 6, 1);
     text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
     text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
@@ -2100,6 +2344,7 @@
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (state === 'title') drawTitle();
+    else if (state === 'profiles') drawProfiles();
     else if (state === 'hangar') drawHangar();
     else if (state === 'settings') {
       if (fromPause) drawHUD(); else drawTitle();
@@ -2154,15 +2399,19 @@
   }
 
   resize();
+  refreshProfileInfo();
   requestAnimationFrame(frame);
 
   // Accès console : nebuleuse.runs() pour le journal des parties, nebuleuse.stats() pour les taux de choix.
   window.nebuleuse = {
     version: VERSION,
-    runs: () => store.get('runs', []),
+    runs: () => pstore.get('runs', []),
+    // Toutes les parties de tous les pilotes, avec le nom du pilote.
+    allRuns: () => profiles.list.flatMap((p) => store.get(p.id + '.runs', []).map((r) => ({ pilote: p.name, ...r }))),
+    profiles: () => { refreshProfileInfo(); return profiles.list.map((p) => ({ nom: p.name, actif: p.id === profiles.active, ...profileInfo[p.id] })); },
     stats() {
       const offered = {}, picked = {};
-      for (const run of store.get('runs', [])) {
+      for (const run of pstore.get('runs', [])) {
         for (const p of run.picks || []) {
           for (const id of p.offered) offered[id] = (offered[id] || 0) + 1;
           picked[p.picked] = (picked[p.picked] || 0) + 1;
