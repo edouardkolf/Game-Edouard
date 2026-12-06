@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.7.3 : néon pixel (v0.7) + Méduse en deux phases (rayon vertical puis rayons en V), PV des boss fixes.
+// Nébuleuse — v0.7.4 : PV des boss jamais adaptés au build ; néon pixel (v0.7) + Méduse en deux phases (rayon vertical puis rayons en V), PV des boss fixes.
 (() => {
-  const VERSION = 'v0.7.3';
+  const VERSION = 'v0.7.4';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -482,10 +482,13 @@
     escort:   { name: 'Escorteur',  r: 14, hp: 1, speed: 0,  score: 40,   xp: 3,  credits: 3,  color: '#ffd27a' },
   };
 
+  // Robustesse des ennemis selon la vague (la même courbe pour tous, boss compris).
+  const waveHpMult = (n) => { const k = n - 1; return 1 + 0.22 * k + 0.02 * k * k; };
+
   function spawnEnemy(type, x, y) {
     const def = ENEMY[type];
     const k = wave - 1;
-    const hpMult = 1 + 0.22 * k + 0.02 * k * k;
+    const hpMult = waveHpMult(wave);
     const spdMult = 1 + 0.05 * k;
     const e = {
       type, def,
@@ -572,17 +575,7 @@
   // ---------------------------------------------------------------------------
   const isBossWave = (n) => n % 5 === 0;
   const bossKindOf = (n) => (n % 10 === 0 ? 'boss' : 'miniboss');
-  const BOSS_FIGHT_SECONDS = { miniboss: 65, boss: 120 }; // durée visée en jouant normalement
   const BOSS_WARNING = 3.5;
-
-  // DPS théorique du build contre une grosse cible. Les PV du boss en découlent,
-  // pour que le combat dure 1 à 2 minutes quel que soit le build.
-  function expectedDps() {
-    const main = player.shots * player.dmgMult / player.fireRate * 0.35; // mesuré : ~1 tir sur 3 touche un boss mobile
-    const missiles = player.missileLvl * 3 * player.dmgMult / 1.6;
-    const burn = player.burnLvl * 0.9 * player.dmgMult;
-    return main + missiles + burn;
-  }
 
   // Nom propre aux boss conçus (les autres gardent le nom de leur catégorie).
   const BOSS_NAMES = { laser: { name: 'Méduse', fem: true } };
@@ -590,11 +583,12 @@
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
     e.boss = true;
-    // Boss conçus : PV fixes, pour qu'un meilleur build (et le hangar) raccourcisse le combat.
-    // Boss provisoires : PV calculés sur le build en attendant leur conception.
+    // PV fixes, jamais adaptés au build : c'est le build (pouvoirs + hangar) qui ouvre la porte.
+    // Boss pas encore conçus : PV du premier de leur catégorie, suivant la même courbe que les ennemis.
     const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
-    const fixedHp = BOSS_HP[kind][index];
-    e.hp = e.maxHp = fixedHp || Math.round(expectedDps() * BOSS_FIGHT_SECONDS[kind]);
+    const ref = kind === 'boss' ? 10 : 5;
+    e.hp = e.maxHp = BOSS_HP[kind][index]
+      || Math.round(BOSS_HP[kind][1] * waveHpMult(wave) / waveHpMult(ref) / 50) * 50;
     e.credits = e.def.credits + 3 * wave;
     e.score = e.def.score + 20 * wave;
     e.targetY = kind === 'boss' ? 140 : 118;
