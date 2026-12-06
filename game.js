@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.3.4';
+  const VERSION = 'v1.3.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -3628,6 +3628,7 @@
       fx.fillStyle = '#ffffff';
       fx.fillRect(Math.round(ox + 7 + Math.cos(a) * 7), Math.round(oy + 7 + Math.sin(a) * 7), 1, 1);
     }
+    e.barAt = [ox, oy - 3, 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d;
       fx.fillRect(ox, oy - 3, 15, 1);
@@ -3940,6 +3941,7 @@
     const charging = e.charge > 0, ex = x - side * 3;
     if (charging) { pxEllipse(ex, y, 1.5, 1.5, '#ffffff'); P1(ex, y, NP.k); }
     else { P1(ex - 1, y, NP.V); P1(ex, y + 1, NP.V); P1(ex + 1, y, NP.V); }
+    e.barAt = [Math.round(x - 7), Math.round(y - 10), 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 7), Math.round(y - 10), 15, 1);
       fx.fillStyle = '#e8dcff'; fx.fillRect(Math.round(x - 7), Math.round(y - 10), Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1);
@@ -4154,14 +4156,49 @@
     const charging = e.charge > 0;
     const r = charging ? 1 + Math.min(2, (0.4 - e.charge) * 5) : 1;
     pxEllipse(x, y + 1, r, r, charging ? '#ffffff' : gold);
+    e.barAt = [Math.round(x - 7), Math.round(y - 9), 15];
     if (e.hp < e.maxHp) {
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 7), Math.round(y - 9), 15, 1);
       fx.fillStyle = e.def.color; fx.fillRect(Math.round(x - 7), Math.round(y - 9), Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1);
     }
   }
 
+  // ----- Effets d'état lisibles sur l'ennemi (v1.3.3) -----
+  // Fissure (Laser) : une barre verte sous la barre de vie, 1 pixel au premier cumul, pleine au maximum
+  // (10 cumuls, 20 avec Focalisation) ; blanche qui pulse au maximum ; clignote dans la dernière 0,8 s avant de s'effacer.
+  function fisBar(e, x, y, w) {
+    const t = performance.now() / 1000;
+    if (e.fisT < 0.8 && Math.sin(t * 18) < 0) return; // ~3 Hz, sur une petite surface (photosensibilité)
+    const cap = has('focal') ? 20 : 10;
+    fx.fillStyle = NP.e; fx.fillRect(x, y, w, 1);
+    fx.fillStyle = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
+    fx.fillRect(x, y, Math.max(1, Math.round(w * Math.min(1, e.fis / cap))), 1);
+  }
+  // Brûlure d'un boss : une petite flamme qui vacille, posée sur sa barre de vie là où en est sa vie.
+  function bossBurnFlame(x, y) {
+    const t = performance.now() / 1000;
+    for (const [dx, h0] of [[-3, 2], [-2, 5], [-1, 8], [0, 10], [1, 8], [2, 5], [3, 2]]) {
+      const h = Math.max(1, h0 + Math.round(Math.sin(t * 14 + dx * 1.7) * 1.5));
+      for (let j = 0; j < h; j++) {
+        fx.fillStyle = j < h * 0.4 ? NP.y : j < h * 0.75 ? NP.o : NP.r;
+        fx.fillRect(x + dx, y - j, 1, 1);
+      }
+    }
+  }
+  function drawStatus(e) {
+    if (e.dead || e.type === 'mine') return;
+    if (e.fis > 0 && !e.boss) { // celle des boss est sous leur barre de vie, en haut de l'écran (drawHUDPixels)
+      let b = e.barAt; // position de la barre de vie, notée par le dessin de l'ennemi
+      if (!b) { // ennemi sans barre de vie : juste au-dessus du sprite
+        const R = Math.max(4, e.r / 2), w = clamp(Math.round(R * 1.6), 7, 15);
+        b = [Math.round(e.x / 2 - w / 2), Math.round(e.y / 2 - R - 4), w];
+      }
+      fisBar(e, b[0], b[1] + 2, b[2]);
+    }
+  }
+
   function drawEnemy(e) {
-    if (e.boss) { drawBoss(e); return; }
+    if (e.boss) { drawBoss(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
     if (e.type === 'drone') drawEssaim(e, variant);
     else if (e.type === 'chaser') drawFrelon(e, variant);
@@ -4172,11 +4209,13 @@
     else if (e.type === 'mine') drawMine(e);
     else if (e.type === 'gardien') drawGardien(e, variant);
     else if (e.type === 'asteroid') drawRock(e, variant);
+    drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
 
   // ----- Monde 2 -----
   function hpBar(ox, oy, w, e, col) {
+    e.barAt = [ox, oy - 3, w];
     if (e.hp >= e.maxHp) return;
     fx.fillStyle = NP.d; fx.fillRect(ox, oy - 3, w, 1);
     fx.fillStyle = col; fx.fillRect(ox, oy - 3, Math.max(0, Math.round(w * e.hp / e.maxHp)), 1);
@@ -4593,6 +4632,8 @@
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
+      if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
+      if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
   }
 
@@ -5420,6 +5461,8 @@
       hurt() { if (player) { player.inv = 0; const g = godMode; godMode = false; damagePlayer('Test'); godMode = g; } },
       draft: () => choices.map(cardKey),
       fx: () => ({ beams: beams.length, fields: fields.length, lines: lines.length, stasis, frozen: enemies.filter((e) => e.frozen > 0).length, fissured: enemies.filter((e) => e.fis > 0).length, burning: enemies.filter((e) => e.burn > 0).length }),
+      // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
+      afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
       wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
