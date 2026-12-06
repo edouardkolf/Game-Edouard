@@ -1,5 +1,5 @@
 'use strict';
-// Nébuleuse — v1.3.3 : flammes sur les ennemis en feu, barre de Fissure sous la vie ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.3 : barre de Fissure sous la vie des ennemis ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
   const VERSION = 'v1.3.3';
   const canvas = document.getElementById('game');
@@ -4171,25 +4171,8 @@
     fx.fillStyle = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
     fx.fillRect(x, y, Math.max(1, Math.round(w * Math.min(1, e.fis / cap))), 1);
   }
-  // Brûlure (Plasma) : des flammes qui lèchent le haut de l'ennemi, cœur jaune, bout rouge.
-  function drawFlames(e) {
-    const cx = e.x / 2, cy = e.y / 2, R = Math.max(4, e.r / 2), t = performance.now() / 1000;
-    const n = Math.max(4, Math.round(R * 1.5)); // une colonne par pixel : un rideau de flammes, pas un peigne
-    for (let k = 0; k < n; k++) {
-      const u = k / (n - 1) * 2 - 1; // de −1 (gauche) à 1 (droite)
-      const px = Math.round(cx + u * R * 0.75);
-      const base = Math.round(cy - Math.sqrt(1 - u * u) * R * 0.6);
-      const flick = 1.3 * Math.sin(t * 13 + k * 1.9 + e.r) + Math.sin(t * 7.3 + k * 0.7);
-      const h = Math.max(1, Math.round(Math.min(8, 3.5 + R * 0.25) * (1 - 0.4 * Math.abs(u)) + flick));
-      for (let j = 0; j < h; j++) {
-        fx.fillStyle = j < h * 0.4 ? NP.y : j < h * 0.75 ? NP.o : NP.r;
-        fx.fillRect(px, base - j, 1, 1);
-      }
-    }
-  }
   function drawStatus(e) {
     if (e.dead || e.type === 'mine') return;
-    if (e.burn > 0) drawFlames(e);
     if (e.fis > 0 && !e.boss) { // celle des boss est sous leur barre de vie, en haut de l'écran (drawHUDPixels)
       let b = e.barAt; // position de la barre de vie, notée par le dessin de l'ennemi
       if (!b) { // ennemi sans barre de vie : juste au-dessus du sprite
