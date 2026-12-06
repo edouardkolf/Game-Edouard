@@ -18,7 +18,8 @@ https://edouardkolf.github.io/Game-Edouard/
   - *Vaisseau* : Blindage (PV de départ), Canons (dégâts), Collecteur (rayon de collecte), Nanorobots (+1 PV toutes les 5 vagues) ;
   - *Tactique* : Relance des cartes, Bannissement d'un pouvoir, Quatrième carte, Arsenal de départ (pouvoir au choix en début de partie), Entraînement (XP), Prospection (crédits).
   - Export / import de la sauvegarde sous forme de code texte (à garder dans une note).
-- [ ] **Boss** : une étape toutes les 5 vagues, en alternant mini-boss et boss ; boss final en vague 50. Chaque boss conçu un par un.
+- [x] **v0.5 Boss (provisoire)** : la vague 5 de chaque monde est un combat de boss. Mini-boss « Sentinelle » aux vagues 5, 15, 25, 35, 45 ; boss « Cuirassé » aux vagues 10, 20, 30, 40, 50. Écran d'alerte avec sirène et vibrations, barre de vie, seconde phase plus agressive sous 50 % de vie, musique dédiée pour les boss. Un seul design par catégorie pour l'instant ; les PV sont calculés sur le build pour viser 1 à 2 minutes de combat.
+- [ ] **Boss uniques** : concevoir chaque mini-boss et chaque boss un par un ; boss final en vague 50.
 - [x] **v0.4 Ressenti** : effets sonores et musique synthétisés (aucun fichier audio), vibrations Android, micro-pause et écran rouge à l'impact, traînée du réacteur, flash du canon, recul des ennemis, gains de crédits flottants ; une nébuleuse de couleur différente par monde (5 vagues), avec « MONDE N » dans le HUD et en bannière ; interrupteurs Effets / Musique / Vibrations sur l'écran titre et dans la pause.
 
 ## Données

@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.4 : ressenti (sons, musique, vibrations, effets visuels, nébuleuse par monde).
+// Nébuleuse — v0.5 : boss et mini-boss en fin de monde (design provisoire), musique de boss.
 (() => {
-  const VERSION = 'v0.4.1';
+  const VERSION = 'v0.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -120,38 +120,69 @@
     playTrack();
   }
 
-  // Morceau de musique : chargé en entier (fetch → blob) pour passer par le cache hors ligne,
-  // puis branché sur le volume « musique » du mixage.
-  const track = { el: null, loading: false, ready: false };
-  function loadTrack() {
-    if (track.loading) return;
-    track.loading = true;
-    fetch('audio/music.mp3')
+  // Morceaux de musique : chargés en entier (fetch → blob) pour passer par le cache hors ligne,
+  // chacun avec son propre volume pour passer de l'un à l'autre en fondu.
+  const tracks = {
+    main: { url: 'audio/music.mp3', el: null, gain: null, loading: false, ready: false },
+    boss: { url: 'audio/boss.mp3', el: null, gain: null, loading: false, ready: false },
+  };
+  let currentTrack = 'main';
+  function loadTrack(t) {
+    if (t.loading) return;
+    t.loading = true;
+    fetch(t.url)
       .then((r) => { if (!r.ok) throw new Error('musique absente'); return r.blob(); })
       .then((blob) => {
         const el = new Audio();
         el.src = URL.createObjectURL(blob);
         el.loop = true;
         el.preload = 'auto';
-        track.el = el;
+        t.el = el;
         connectTrack();
         playTrack();
       })
       .catch(() => { /* on garde la musique synthétisée */ });
   }
   function connectTrack() {
-    if (track.ready || !track.el || !audio.ctx) return;
-    try {
-      audio.ctx.createMediaElementSource(track.el).connect(audio.music);
-      track.ready = true;
-    } catch (e) { /* ignore */ }
+    if (!audio.ctx) return;
+    for (const t of Object.values(tracks)) {
+      if (t.ready || !t.el) continue;
+      try {
+        t.gain = audio.ctx.createGain();
+        t.gain.gain.value = 0;
+        audio.ctx.createMediaElementSource(t.el).connect(t.gain);
+        t.gain.connect(audio.music);
+        t.ready = true;
+      } catch (e) { /* ignore */ }
+    }
   }
+  const activeTrack = () => (tracks[currentTrack].ready ? currentTrack : 'main');
   function playTrack() {
-    if (!track.ready) return;
-    if (settings.musicVol > 0 && !document.hidden) track.el.play().catch(() => {});
-    else track.el.pause();
+    if (!audio.ctx) return;
+    const want = activeTrack();
+    const now = audio.ctx.currentTime;
+    for (const [name, t] of Object.entries(tracks)) {
+      if (!t.ready) continue;
+      const on = name === want && settings.musicVol > 0 && !document.hidden;
+      t.gain.gain.cancelScheduledValues(now);
+      t.gain.gain.setValueAtTime(t.gain.gain.value, now);
+      if (on) {
+        if (t.el.paused) t.el.play().catch(() => {});
+        t.gain.gain.linearRampToValueAtTime(1, now + 1.2);
+      } else if (!t.el.paused) {
+        t.gain.gain.linearRampToValueAtTime(0, now + 1.2);
+        setTimeout(() => { if (activeTrack() !== name || settings.musicVol <= 0 || document.hidden) t.el.pause(); }, 1300);
+      }
+    }
   }
-  loadTrack();
+  function setTrack(name) {
+    if (currentTrack === name) return;
+    currentTrack = name;
+    if (name === 'boss' && tracks.boss.el) tracks.boss.el.currentTime = 0; // le thème du boss repart du début
+    playTrack();
+  }
+  loadTrack(tracks.main);
+  loadTrack(tracks.boss);
 
   function applyAudioSettings() {
     if (!audio.ctx) return;
@@ -242,6 +273,22 @@
     wave: () => allow('wave', 0.5) && arpeggio([392, 523], 0.09, 'triangle', 0.12),
     world: () => allow('world', 0.5) && arpeggio([262, 330, 392, 523, 659], 0.09, 'triangle', 0.16),
     gameover: () => allow('over', 1) && arpeggio([392, 311, 262, 196], 0.14, 'sawtooth', 0.12),
+    siren: () => {
+      if (!allow('siren', 2)) return;
+      const t = audio.ctx.currentTime;
+      for (let i = 0; i < 4; i++) {
+        tone({ freq: 520, freqEnd: 780, dur: 0.38, type: 'sawtooth', vol: 0.09, at: t + i * 0.8 });
+        tone({ freq: 780, freqEnd: 520, dur: 0.38, type: 'sawtooth', vol: 0.09, at: t + i * 0.8 + 0.4 });
+      }
+    },
+    charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
+    bossShot: () => allow('bshot', 0.12) && noise({ from: 1800, to: 400, dur: 0.15, vol: 0.12, filter: 'bandpass' }),
+    bossDeath: () => {
+      if (!allow('bdeath', 1)) return;
+      const t = audio.ctx.currentTime;
+      for (let i = 0; i < 4; i++) noise({ from: 2000, to: 60, dur: 0.7, vol: 0.4, at: t + i * 0.18 });
+      tone({ freq: 90, freqEnd: 30, dur: 1.4, type: 'sine', vol: 0.5 });
+    },
   };
   // N'appelle un son que si l'audio est prêt (premier toucher déjà fait).
   const sfx = (name) => { if (audio.ctx && settings.sfxVol > 0) SFX[name](); };
@@ -255,7 +302,7 @@
   function musicLevel() { return gainOf(settings.musicVol) * (state === 'playing' || state === 'levelup' ? 0.9 : 0.55); }
 
   function scheduleMusic() {
-    if (!audio.ctx || track.ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
+    if (!audio.ctx || tracks.main.ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
     const c = audio.ctx;
     const eighth = 60 / 100 / 2;
     if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
@@ -389,6 +436,9 @@
     drone:  { name: 'Drone',    r: 13, hp: 2, speed: 75,  score: 10, xp: 1, credits: 1, color: '#ff5a6e' },
     chaser: { name: 'Kamikaze', r: 10, hp: 1, speed: 160, score: 15, xp: 1, credits: 1, color: '#ffb340' },
     gunner: { name: 'Tourelle', r: 16, hp: 6, speed: 70,  score: 30, xp: 4, credits: 3, color: '#b46bff' },
+    // Design provisoire, le même pour tous les mini-boss et pour tous les boss : seuls les PV changent.
+    miniboss: { name: 'Sentinelle', r: 30, hp: 1, speed: 70, score: 300,  xp: 15, credits: 20, color: '#ff4fa3' },
+    boss:     { name: 'Cuirassé',   r: 44, hp: 1, speed: 55, score: 1000, xp: 30, credits: 50, color: '#ffb340' },
   };
 
   function spawnEnemy(type, x, y) {
@@ -430,6 +480,7 @@
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
     e.orbCd = Math.max(0, e.orbCd - dt);
+    if (e.boss) { updateBoss(e, dt); return; }
     if (e.type === 'drone') {
       e.y += e.speed * dt;
       e.baseX = clamp(e.baseX, e.r + e.amp, W - e.r - e.amp);
@@ -473,6 +524,129 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Boss : la dernière vague de chaque monde. Mini-boss aux vagues 5, 15, 25, 35, 45 ;
+  // boss aux vagues 10, 20, 30, 40, 50 (le 5e boss, en vague 50, sera le boss final).
+  // ---------------------------------------------------------------------------
+  const isBossWave = (n) => n % 5 === 0;
+  const bossKindOf = (n) => (n % 10 === 0 ? 'boss' : 'miniboss');
+  const BOSS_FIGHT_SECONDS = { miniboss: 65, boss: 120 }; // durée visée en jouant normalement
+  const BOSS_WARNING = 3.5;
+
+  // DPS théorique du build contre une grosse cible. Les PV du boss en découlent,
+  // pour que le combat dure 1 à 2 minutes quel que soit le build.
+  function expectedDps() {
+    const main = player.shots * player.dmgMult / player.fireRate * 0.35; // mesuré : ~1 tir sur 3 touche un boss mobile
+    const missiles = player.missileLvl * 3 * player.dmgMult / 1.6;
+    const burn = player.burnLvl * 0.9 * player.dmgMult;
+    return main + missiles + burn;
+  }
+
+  function spawnBoss(kind) {
+    const e = spawnEnemy(kind, W / 2, -60);
+    e.boss = true;
+    e.hp = e.maxHp = Math.round(expectedDps() * BOSS_FIGHT_SECONDS[kind]);
+    e.credits = e.def.credits + 3 * wave;
+    e.score = e.def.score + 20 * wave;
+    e.targetY = kind === 'boss' ? 140 : 118;
+    e.attackCd = 1.2;
+    e.charge = 0; e.step = 0;
+    e.burst = 0; e.burstT = 0;
+    e.spiral = 0; e.spiralT = 0; e.spiralA = 0; e.arms = 2;
+    activeBoss = e;
+    bossFight = { wave, kind, hp: e.maxHp, start: runTime };
+  }
+
+  function bossBullet(e, a, sp, r = 6) {
+    sp *= 1 + 0.01 * wave;
+    enemyBullets.push({
+      x: e.x + Math.cos(a) * e.r * 0.5, y: e.y + Math.sin(a) * e.r * 0.5,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, source: 'Tir de ' + e.def.name,
+    });
+  }
+
+  function updateBoss(e, dt) {
+    const mini = e.type === 'miniboss';
+    if (e.y < e.targetY) { e.y = Math.min(e.targetY, e.y + 80 * dt); return; } // entrée en scène
+    e.x = W / 2 + Math.sin(e.t * (mini ? 0.6 : 0.4)) * (W / 2 - e.r - 16);
+    if (state !== 'playing') return;
+    const rage = e.hp < e.maxHp / 2; // seconde phase : plus rapide, plus de projectiles
+    if (e.burst > 0) {
+      e.burstT -= dt;
+      if (e.burstT <= 0) {
+        e.burst -= 1;
+        e.burstT = 0.13;
+        const a = Math.atan2(player.y - e.y, player.x - e.x);
+        bossBullet(e, a, 220);
+        sfx('bossShot');
+      }
+    }
+    if (e.spiral > 0) {
+      e.spiral -= dt;
+      e.spiralT -= dt;
+      if (e.spiralT <= 0) {
+        e.spiralT = 0.1;
+        e.spiralA += 0.32;
+        for (let k = 0; k < e.arms; k++) bossBullet(e, e.spiralA + k * Math.PI * 2 / e.arms, 150, 5);
+      }
+    }
+    if (e.charge > 0) {
+      e.charge -= dt;
+      if (e.charge <= 0) bossAttack(e, rage);
+      return;
+    }
+    if (e.burst > 0 || e.spiral > 0) return;
+    e.attackCd -= dt;
+    if (e.attackCd <= 0) { e.charge = 0.55; sfx('charge'); } // télégraphe : le noyau grossit
+  }
+
+  function bossAttack(e, rage) {
+    const mini = e.type === 'miniboss';
+    const seq = mini ? ['burst', 'ring'] : ['fan', 'spiral', 'summon'];
+    const kind = seq[e.step % seq.length];
+    e.step += 1;
+    e.attackCd = mini ? (rage ? 1.2 : 1.7) : (rage ? 1.6 : 2.3);
+    sfx('bossShot');
+    if (kind === 'burst') {
+      e.burst = rage ? 5 : 3;
+      e.burstT = 0;
+    } else if (kind === 'ring') {
+      const n = rage ? 16 : 12;
+      const off = Math.random() * Math.PI;
+      for (let i = 0; i < n; i++) bossBullet(e, off + i * Math.PI * 2 / n, 140);
+    } else if (kind === 'fan') {
+      const n = rage ? 9 : 7;
+      const base = Math.atan2(player.y - e.y, player.x - e.x);
+      for (let i = 0; i < n; i++) bossBullet(e, base + (i - (n - 1) / 2) * 0.14, 190);
+    } else if (kind === 'spiral') {
+      e.spiral = 2.6;
+      e.spiralT = 0;
+      e.arms = rage ? 3 : 2;
+    } else if (kind === 'summon') {
+      spawnEnemy('drone', clamp(e.x - 50, 20, W - 20), e.y + 20).amp = 0;
+      spawnEnemy('drone', clamp(e.x + 50, 20, W - 20), e.y + 20).amp = 0;
+      spawnEnemy('chaser', e.x, e.y + 34);
+    }
+  }
+
+  function bossKilled(e) {
+    activeBoss = null;
+    if (bossFight) {
+      bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: true });
+      bossFight = null;
+    }
+    sfx('bossDeath');
+    vibrate([100, 50, 100, 50, 300]);
+    freeze = 0.12;
+    shake = 18;
+    for (let i = 0; i < 5; i++) explode(e.x + rand(-e.r, e.r), e.y + rand(-e.r * 0.6, e.r * 0.6), i % 2 ? '#ffffff' : e.def.color, 30, 320);
+    rings.push({ x: e.x, y: e.y, r: 10, max: 140, life: 0.3, color: e.def.color });
+    for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#ff4fa3', 3, 60); } // on efface ses tirs
+    floats.push({ x: e.x, y: e.y - 20, text: '+' + e.credits, color: '#ffd166', life: 1.6 });
+    showToast(`${e.def.name} détruit !`);
+    setTrack('main');
+  }
+
   // Tous les dégâts aux ennemis passent par ici.
   function damageEnemy(e, dmg, canBurn) {
     if (e.dead) return;
@@ -490,9 +664,10 @@
     if (e.dead) return;
     e.dead = true;
     kills += 1;
-    score += e.def.score;
-    runCredits += e.def.credits;
-    sfx(e.type === 'gunner' ? 'bigExplode' : 'explode');
+    score += e.score ?? e.def.score;
+    runCredits += e.credits ?? e.def.credits;
+    if (e.boss) bossKilled(e);
+    else sfx(e.type === 'gunner' ? 'bigExplode' : 'explode');
     if (e.type === 'gunner') floats.push({ x: e.x, y: e.y, text: '+' + e.def.credits, color: '#ffd166', life: 0.9 });
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
@@ -519,7 +694,8 @@
     while (remaining > 0) {
       const v = remaining >= 3 ? 3 : 1;
       remaining -= v;
-      gems.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), vx: rand(-40, 40), vy: rand(-70, -20), value: v, r: v === 3 ? 6 : 4, pulled: false });
+      const sp = e.boss ? 40 : 6;
+      gems.push({ x: e.x + rand(-sp, sp), y: e.y + rand(-sp, sp), vx: rand(-40, 40) * (e.boss ? 3 : 1), vy: rand(-70, -20), value: v, r: v === 3 ? 6 : 4, pulled: false });
     }
   }
 
@@ -680,11 +856,23 @@
 
   function startWave(n) {
     wave = n;
-    spawnQueue = buildWave(n);
     spawnTimer = 0.4;
-    waveBanner = 2.0;
     const w = worldOf(n);
-    if (w !== nebula.world) { setWorld(w); sfx('world'); } else sfx('wave');
+    if (w !== nebula.world) setWorld(w);
+    if (isBossWave(n)) {
+      // Vague de boss : pas d'ennemis ordinaires, écran d'alerte puis arrivée du boss.
+      spawnQueue = [];
+      waveBanner = 0;
+      bossKind = bossKindOf(n);
+      bossWarning = BOSS_WARNING;
+      sfx('siren');
+      vibrate([200, 120, 200, 120, 300]);
+      if (bossKind === 'boss') setTrack('boss'); // les mini-boss gardent la musique du monde
+    } else {
+      spawnQueue = buildWave(n);
+      waveBanner = 2.0;
+      sfx((n - 1) % 5 === 0 ? 'world' : 'wave');
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -700,6 +888,7 @@
   let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set();
   let hangarTab = 'ship', hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
+  let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
   let lastRun = null;
   let best = store.get('best', 0);
 
@@ -721,6 +910,8 @@
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
+    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = [];
+    setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
     startPicks = metaLvl('arsenal');
@@ -734,6 +925,12 @@
     state = 'gameover';
     gameoverDelay = 0.9;
     if (score > best) { best = score; store.set('best', best); }
+    if (bossFight) {
+      bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: false,
+        hpLeft: activeBoss ? Math.round(100 * activeBoss.hp / activeBoss.maxHp) + ' %' : null });
+      bossFight = null;
+    }
+    setTrack('main');
     const earned = Math.round(runCredits * creditMult);
     save.credits += earned;
     save.earned += earned;
@@ -743,6 +940,7 @@
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
       build: { ...player.powers }, picks: runPicks,
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
+      bossFights,
     };
     const runs = store.get('runs', []);
     runs.push(lastRun);
@@ -899,7 +1097,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') pause();
     if (audio.ctx) {
-      if (document.hidden) { audio.ctx.suspend().catch(() => {}); if (track.ready) track.el.pause(); }
+      if (document.hidden) { audio.ctx.suspend().catch(() => {}); for (const t of Object.values(tracks)) if (t.el) t.el.pause(); }
       else { audio.ctx.resume().catch(() => {}); playTrack(); }
     }
   });
@@ -1068,8 +1266,9 @@
   // ---------------------------------------------------------------------------
   // Mise à jour
   // ---------------------------------------------------------------------------
+  let godMode = false; // debug uniquement
   function damagePlayer(cause) {
-    if (player.inv > 0) return;
+    if (player.inv > 0 || godMode) return;
     if (player.shieldCharges > 0) {
       player.shieldCharges -= 1;
       player.inv = 0.6;
@@ -1234,6 +1433,10 @@
 
     // Apparitions
     waveBanner = Math.max(0, waveBanner - dt);
+    if (bossWarning > 0) {
+      bossWarning -= dt;
+      if (bossWarning <= 0) spawnBoss(bossKind);
+    }
     if (spawnQueue.length) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
@@ -1242,7 +1445,7 @@
         else spawnEnemy(next.type);
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
-    } else if (enemies.length === 0) {
+    } else if (enemies.length === 0 && bossWarning <= 0) {
       if (nextWaveTimer <= 0) nextWaveTimer = 1.2;
       nextWaveTimer -= dt;
       if (nextWaveTimer <= 0) {
@@ -1287,7 +1490,7 @@
         if (e.dead || b.hits.has(e) || !hit(b, e)) continue;
         b.hits.add(e);
         damageEnemy(e, b.dmg, true);
-        e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
+        if (!e.boss) e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
         explode(b.x, b.y, '#ffffff', 3, 90);
         if (b.ric > 0) {
           b.ric -= 1;
@@ -1310,7 +1513,7 @@
     for (const e of enemies) {
       if (e.dead || !hit(e, player)) continue;
       if (player.inv > 0) continue;
-      if (e.type !== 'gunner') killEnemy(e);
+      if (e.type !== 'gunner' && !e.boss) killEnemy(e);
       damagePlayer(e.def.name);
       if (state !== 'playing') return;
     }
@@ -1360,7 +1563,98 @@
     ctx.restore();
   }
 
+  function drawBoss(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    const c = e.flash > 0.05 ? '#ffffff' : e.def.color; // touché : la coque blanchit un instant
+    const glow = e.charge > 0 ? 1 - e.charge / 0.55 : 0;
+    const rage = e.hp < e.maxHp / 2;
+    if (e.type === 'miniboss') {
+      // Sentinelle : anneau octogonal + lame intérieure qui tourne
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 + e.t * 0.5;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 30, Math.sin(a) * 30);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.save();
+      ctx.rotate(-e.t * 1.6);
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = i * Math.PI * 2 / 3;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 19, Math.sin(a) * 19);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else {
+      // Cuirassé : coque large et deux canons
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      const hull = [[-46, -8], [-30, -24], [30, -24], [46, -8], [38, 14], [14, 26], [-14, 26], [-38, 14]];
+      hull.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffe0b0';
+      ctx.fillRect(-42, 8, 8, 20);
+      ctx.fillRect(34, 8, 8, 20);
+      ctx.fillStyle = '#2a1400';
+      ctx.beginPath(); ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // Noyau : grossit et blanchit pendant le télégraphe d'une attaque
+    ctx.fillStyle = glow > 0 ? '#ffffff' : (rage ? '#ff2a4a' : '#ffe9f4');
+    ctx.beginPath(); ctx.arc(0, 0, 7 + glow * 7, 0, Math.PI * 2); ctx.fill();
+    if (rage) {
+      ctx.strokeStyle = `rgba(255,42,74,${0.4 + 0.3 * Math.sin(e.t * 10)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, e.r + 8, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Bandeau d'alerte rayé qui défile.
+  function hazardBand(y, t, dir) {
+    ctx.fillStyle = '#ff2a4a';
+    ctx.fillRect(0, y - 9, W, 18);
+    ctx.fillStyle = '#1a0006';
+    const off = (((t * 60 * dir) % 24) + 24) % 24;
+    for (let x = -24 + off; x < W + 24; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 9); ctx.lineTo(x + 10, y - 9); ctx.lineTo(x + 2, y + 9); ctx.lineTo(x - 8, y + 9);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawBossWarning() {
+    const t = BOSS_WARNING - bossWarning;
+    ctx.globalAlpha = Math.max(0, Math.min(1, t * 3, bossWarning * 2));
+    ctx.fillStyle = 'rgba(60,0,15,0.45)';
+    ctx.fillRect(0, 0, W, H);
+    const cy = H * 0.4;
+    hazardBand(cy - 70, t, 1);
+    hazardBand(cy + 70, t, -1);
+    const blink = Math.floor(t * 4) % 2 === 0;
+    const isBoss = bossKind === 'boss';
+    text('ALERTE', W / 2, cy - 40, 14, blink ? '#ff5a6e' : 'rgba(255,90,110,0.45)', 'center', '800');
+    text(isBoss ? 'BOSS' : 'MINI-BOSS', W / 2, cy - 4, 42, '#ffffff', 'center', '800');
+    text(isBoss ? 'IMMINENT' : 'EN APPROCHE', W / 2, cy + 32, 20, '#ff5a6e', 'center', '800');
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBossBar() {
+    const e = activeBoss;
+    if (!e || e.dead || e.y < e.targetY - 40) return;
+    const x = 14, y = 78, w = W - 28;
+    text(e.def.name.toUpperCase(), x, y, 11, e.def.color, 'left', '800');
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x, y + 9, w, 6);
+    ctx.fillStyle = e.hp < e.maxHp / 2 ? '#ff2a4a' : e.def.color;
+    ctx.fillRect(x, y + 9, w * Math.max(0, e.hp) / e.maxHp, 6);
+  }
+
   function drawEnemy(e) {
+    if (e.boss) { drawBoss(e); return; }
     ctx.save();
     ctx.translate(e.x, e.y);
     const color = e.flash > 0 ? '#ffffff' : (e.burn > 0 ? '#ffab6e' : e.def.color);
@@ -1463,7 +1757,8 @@
 
   function drawHUD() {
     text(String(score), 14, 22, 20, '#ffffff', 'left');
-    text(`MONDE ${worldOf(wave)} · VAGUE ${wave}`, W / 2, 22, 12, 'rgba(255,255,255,0.6)', 'center', '600');
+    const stage = isBossWave(wave) ? (bossKindOf(wave) === 'boss' ? 'BOSS' : 'MINI-BOSS') : 'VAGUE ' + wave;
+    text(`MONDE ${worldOf(wave)} · ${stage}`, W / 2, 22, 12, 'rgba(255,255,255,0.6)', 'center', '600');
     // Bouton pause
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     roundRect(W - 42, 8, 28, 28, 7);
@@ -1487,6 +1782,7 @@
     ctx.fillRect(bx, by, bw * Math.min(1, player.xp / player.xpNext), 4);
     text('NIV ' + player.level, bx, by + 14, 11, 'rgba(125,255,155,0.8)', 'left', '700');
     creditText(Math.floor(runCredits * creditMult), bx + 52, by + 14, 11);
+    drawBossBar();
   }
 
   function drawLevelUp() {
@@ -1822,6 +2118,7 @@
         }
         ctx.globalAlpha = 1;
       }
+      if (state === 'playing' && bossWarning > 0) drawBossWarning();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
       if (state === 'gameover' && lastRun) drawGameover();
@@ -1878,12 +2175,19 @@
     // Outils de test : nebuleuse.debug.grant('missile', 4), nebuleuse.debug.wave(8)
     debug: {
       grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
-      wave(n) { if (player) { enemies = []; startWave(n); } },
+      wave(n) { if (player) { enemies = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
-      music: () => ({ ready: track.ready, playing: !!track.el && !track.el.paused, time: track.el ? Math.round(track.el.currentTime * 10) / 10 : 0, gain: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null }),
+      music: () => ({
+        current: activeTrack(),
+        ...Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { ready: t.ready, playing: !!t.el && !t.el.paused, gain: t.gain ? Math.round(t.gain.gain.value * 100) / 100 : null }])),
+        master: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null,
+      }),
+      boss: () => activeBoss && { kind: activeBoss.type, x: Math.round(activeBoss.x), hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
+      god(on = true) { godMode = on; },
+      move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
 })();
