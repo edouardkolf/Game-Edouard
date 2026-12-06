@@ -1,5 +1,5 @@
 'use strict';
-// Nébuleuse — v1.3.3 : barre de Fissure sous la vie des ennemis ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.3.3 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
   const VERSION = 'v1.3.3';
   const canvas = document.getElementById('game');
@@ -4171,6 +4171,17 @@
     fx.fillStyle = e.fis >= cap && Math.sin(t * 10) > 0 ? '#ffffff' : NP.g;
     fx.fillRect(x, y, Math.max(1, Math.round(w * Math.min(1, e.fis / cap))), 1);
   }
+  // Brûlure d'un boss : une petite flamme qui vacille, posée sur sa barre de vie là où en est sa vie.
+  function bossBurnFlame(x, y) {
+    const t = performance.now() / 1000;
+    for (const [dx, h0] of [[-3, 2], [-2, 5], [-1, 8], [0, 10], [1, 8], [2, 5], [3, 2]]) {
+      const h = Math.max(1, h0 + Math.round(Math.sin(t * 14 + dx * 1.7) * 1.5));
+      for (let j = 0; j < h; j++) {
+        fx.fillStyle = j < h * 0.4 ? NP.y : j < h * 0.75 ? NP.o : NP.r;
+        fx.fillRect(x + dx, y - j, 1, 1);
+      }
+    }
+  }
   function drawStatus(e) {
     if (e.dead || e.type === 'mine') return;
     if (e.fis > 0 && !e.boss) { // celle des boss est sous leur barre de vie, en haut de l'écran (drawHUDPixels)
@@ -4618,6 +4629,7 @@
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
+      if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
       if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
   }
