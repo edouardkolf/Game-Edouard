@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.7.4 : PV des boss jamais adaptés au build ; néon pixel (v0.7) + Méduse en deux phases (rayon vertical puis rayons en V), PV des boss fixes.
+// Nébuleuse — v0.8 : monde 2 « champ d'astéroïdes » (Grappe, Mineur, Gardien, Essaims violets, astéroïdes), fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.7.4';
+  const VERSION = 'v0.8';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -359,10 +359,10 @@
       total: (n) => `${n} drone${n > 1 ? 's' : ''} en orbite`,
       desc: (n) => (n === 1 ? 'Un drone tourne autour du vaisseau : il blesse les ennemis et bloque les tirs' : `${n} drones en orbite`) },
     { id: 'shield', name: 'Bouclier', max: 3, color: '#5ef2c2',
-      total: (n) => `Absorbe ${n} coup${n > 1 ? 's' : ''} par monde`,
+      total: (n) => `Absorbe ${n} coup${n > 1 ? 's' : ''} toutes les 5 vagues`,
       desc: (n) => (n === 1
-        ? 'Absorbe un coup. Se recharge seulement au monde suivant (toutes les 5 vagues)'
-        : `Absorbe ${n} coups par monde`) },
+        ? 'Absorbe un coup. Se recharge après chaque boss et mini-boss (toutes les 5 vagues)'
+        : `Absorbe ${n} coups toutes les 5 vagues`) },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
       total: (n) => `+${n} point${n > 1 ? 's' : ''} de vie max`,
       desc: () => '+1 point de vie maximum, et répare 1' },
@@ -380,27 +380,31 @@
   // ---------------------------------------------------------------------------
   // Hangar : améliorations permanentes, achetées avec les crédits gagnés en partie.
   // desc(n) décrit l'effet total au niveau n.
+  // Coûts exponentiels (environ ×3 par niveau). Le dernier niveau de chaque amélioration à plusieurs
+  // niveaux reste verrouillé tant que le pilote n'a pas découvert l'avant-dernier boss (vague 40).
   // ---------------------------------------------------------------------------
+  const UNLOCK_WAVE = 40;
+  const UNLOCK_LABEL = 'BOSS IV';
   const META = [
-    { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [40, 120, 300, 600],
+    { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
       desc: (n) => `Commence la partie avec ${n + 1} points de vie` },
-    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [50, 100, 200, 350, 550],
+    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
       desc: (n) => `+${10 * n} % de dégâts pour toutes les armes` },
-    { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [30, 80, 180],
+    { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
-    { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [250],
+    { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [900],
       desc: () => 'Répare 1 point de vie toutes les 5 vagues' },
-    { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [60, 150, 300],
+    { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [120, 500, 2000],
       desc: (n) => `Relancer les cartes proposées, ${n} fois par partie` },
-    { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [100, 250],
+    { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [250, 1500],
       desc: (n) => `Retirer un pouvoir du tirage, ${n} fois par partie` },
-    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [400],
+    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [2000],
       desc: () => '4 cartes proposées au lieu de 3' },
-    { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [250, 600],
+    { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [600, 3000],
       desc: (n) => `Commence la partie avec ${n} pouvoir${n > 1 ? 's' : ''} au choix` },
-    { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [70, 160, 320],
+    { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [100, 400, 1600],
       desc: (n) => `+${10 * n} % d'expérience` },
-    { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [80, 200, 400],
+    { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
   ];
 
@@ -441,13 +445,18 @@
     set: (key, value) => { if (profiles.active) store.set(profiles.active + '.' + key, value); },
   };
 
+  // reached : vague la plus loin atteinte par le pilote (reconstituée depuis le journal pour les anciennes sauvegardes).
+  const maxWaveOf = (runs) => (Array.isArray(runs) ? runs.reduce((a, r) => Math.max(a, (r && r.wave) || 0), 0) : 0);
   function loadSave() {
     const raw = pstore.get('save', null) || {};
-    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {} };
+    const reached = Math.max(raw.reached || 0, maxWaveOf(pstore.get('runs', [])));
+    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached };
   }
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
+  // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
+  const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
 
   const lvl = (id) => player.powers[id] || 0;
 
@@ -480,7 +489,17 @@
     miniboss: { name: 'Sentinelle', r: 30, hp: 1, speed: 70, score: 300,  xp: 15, credits: 20, color: '#ff4fa3' },
     boss:     { name: 'Cuirassé',   r: 44, hp: 1, speed: 55, score: 1000, xp: 30, credits: 50, color: '#ffb340' },
     escort:   { name: 'Escorteur',  r: 14, hp: 1, speed: 0,  score: 40,   xp: 3,  credits: 3,  color: '#ffd27a' },
+    // Monde 2 (vagues 11 à 20)
+    grappe:   { name: 'Grappe',     r: 17, hp: 14, speed: 45, score: 60, xp: 5, credits: 4, color: '#ff3fa4' },
+    mineur:   { name: 'Mineur',     r: 15, hp: 5,  speed: 95, score: 40, xp: 3, credits: 3, color: '#ffe14d' },
+    mine:     { name: 'Mine',       r: 8,  hp: 1,  speed: 22, score: 5,  xp: 0, credits: 0, color: '#ffe14d' },
+    gardien:  { name: 'Gardien',    r: 15, hp: 5,  speed: 60, score: 60, xp: 5, credits: 5, color: '#8a96ff' },
+    asteroid: { name: 'Astéroïde',  r: 16, hp: 1,  speed: 0,  score: 15, xp: 0, credits: 1, color: '#9a93bd' },
   };
+  // Monde 2 : astéroïdes après son mini-boss ; la bêta s'arrête après le boss de la vague 20.
+  const ROCK_FIRST_WAVE = 16;
+  const BETA_LAST_WAVE = 20;
+  const BETA_CAUSE = 'Fin de la bêta';
 
   // Robustesse des ennemis selon la vague (la même courbe pour tous, boss compris).
   const waveHpMult = (n) => { const k = n - 1; return 1 + 0.22 * k + 0.02 * k * k; };
@@ -515,9 +534,107 @@
       e.hold = 7;
       e.shootCd = rand(0.8, 1.4);
       e.charge = 0;
+    } else if (type === 'mine') {
+      e.hp = e.maxHp = 1; // toujours abattue d'un tir
+      e.life = 5;
+    } else if (type === 'gardien') {
+      e.targetY = rand(60, 100);
+      e.hold = 14;
+      e.hoverT = 0;
+      e.phase = Math.asin(clamp((e.x - W / 2) / (W / 2 - 40), -1, 1)) - Math.PI / 2;
+      e.links = [];
+      e.linkCd = 0;
+      e.alertT = -9;
     }
+    // Monde 2 : les Essaims sont violets et deux fois plus robustes.
+    if (type === 'drone' && worldOf(wave) === 2) { e.armored = true; e.hp *= 2; e.maxHp = e.hp; }
     enemies.push(e);
     return e;
+  }
+
+  // Le Mineur entre par un côté, traverse sans tirer et lâche 4 mines à intervalles réguliers.
+  function spawnMineur() {
+    const left = Math.random() < 0.5;
+    const e = spawnEnemy('mineur', left ? -30 : W + 30, rand(70, Math.max(80, Math.min(150, H * 0.24))));
+    e.vx = (left ? 1 : -1) * e.speed;
+    e.drops = 0;
+    const xs = [0.18, 0.39, 0.61, 0.82].map((f) => f * W);
+    e.dropXs = left ? xs : xs.reverse();
+    return e;
+  }
+
+  // Mine ignorée : elle éclate en 6 tirs.
+  function mineBurst(e) {
+    e.dead = true;
+    const a0 = rand(0, Math.PI / 3), sp = 105 + wave * 2;
+    for (let i = 0; i < 6; i++) {
+      const a = a0 + i * Math.PI / 3;
+      enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, source: 'Mine' });
+    }
+    rings.push({ x: e.x, y: e.y, r: 4, max: 22, life: 0.25, color: '#ff3d6e' });
+    explode(e.x, e.y, '#ffe14d', 8, 120);
+    sfx('hit');
+  }
+
+  // Grappe abattue : 3 éclats indestructibles, en éventail vers la position du vaisseau.
+  function grappeSplit(e) {
+    const aim = Math.atan2(player.y - e.y, player.x - e.x), sp = 190 * (1 + 0.01 * wave);
+    for (const d of [-0.44, 0, 0.44]) {
+      enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim + d) * sp, vy: Math.sin(aim + d) * sp, r: 6, kind: 'shard', source: 'Éclat de Grappe' });
+    }
+  }
+
+  // Le Gardien protège ses 2 voisins les plus proches (jamais un autre Gardien, une mine ou un astéroïde).
+  const guardable = (o) => !o.dead && !o.boss && o.y > 0 && !['gardien', 'mine', 'asteroid'].includes(o.type);
+  function updateGardienLinks(e, dt) {
+    e.linkCd -= dt;
+    if (e.linkCd > 0) return;
+    e.linkCd = 0.4;
+    e.links = enemies.filter((o) => guardable(o) && dist2(o, e) < 170 * 170)
+      .sort((a, b) => dist2(a, e) - dist2(b, e)).slice(0, 2);
+  }
+
+  // Astéroïdes : annoncés au bord de l'écran, ils descendent droit ou en diagonale ;
+  // certains entrent par un côté dans le premier quart, d'autres sortent par un côté dès le premier tiers.
+  const ROCK_SIZES = { small: { r: 10, hp: 2.4, score: 10, credits: 1 }, medium: { r: 16, hp: 6, score: 20, credits: 2 }, large: { r: 24, hp: 14, score: 40, credits: 4 } };
+  let rockTimer = 0, rockWarnings = [];
+  function planRock() {
+    const roll = Math.random();
+    const size = roll < 0.45 ? 'small' : roll < 0.8 ? 'medium' : 'large';
+    const r = ROCK_SIZES[size].r, slow = size === 'large' ? 0.8 : 1;
+    const kind = Math.random();
+    let x, y, vx, vy;
+    if (kind < 0.35) { // droit
+      x = rand(r + 10, W - r - 10); y = -r; vx = rand(-15, 15); vy = rand(95, 150) * slow;
+    } else if (kind < 0.7) { // diagonale depuis le haut (peut ressortir par un côté)
+      x = rand(W * 0.1, W * 0.9); y = -r;
+      vx = (x < W / 2 ? 1 : -1) * rand(70, 150) * (Math.random() < 0.25 ? -1 : 1); vy = rand(80, 140) * slow;
+    } else { // par un côté, dans le premier quart de l'écran
+      const left = Math.random() < 0.5;
+      x = left ? -r : W + r; y = rand(H * 0.04, H * 0.25);
+      vx = (left ? 1 : -1) * rand(90, 150); vy = rand(45, 110) * slow;
+    }
+    rockWarnings.push({ size, x, y, vx, vy, t: 0.9, wx: clamp(x, 8, W - 8), wy: clamp(y, 8, H - 8) });
+  }
+  function spawnRock(w) {
+    const def = ROCK_SIZES[w.size];
+    const e = spawnEnemy('asteroid', w.x, w.y);
+    e.r = def.r;
+    e.hp = e.maxHp = def.hp * waveHpMult(wave);
+    e.score = def.score; e.credits = def.credits;
+    e.vx = w.vx; e.vy = w.vy;
+    e.size = w.size;
+    e.shape = Math.floor(Math.random() * 2);
+    e.spin = rand(0, 4); e.spinRate = rand(1.2, 3.5) * (Math.random() < 0.5 ? -1 : 1);
+  }
+  function updateRocks(dt) {
+    const active = worldOf(wave) === 2 && wave >= ROCK_FIRST_WAVE && !isBossWave(wave) && spawnQueue.length > 0;
+    if (active) {
+      rockTimer -= dt;
+      if (rockTimer <= 0) { rockTimer = Math.max(1.6, rand(2.4, 4.6) - (wave - ROCK_FIRST_WAVE) * 0.3); planRock(); }
+    } else rockTimer = rand(1, 2);
+    for (const w of rockWarnings) if ((w.t -= dt) <= 0) spawnRock(w);
+    rockWarnings = rockWarnings.filter((w) => w.t > 0);
   }
 
   function moveEnemy(e, dt) {
@@ -556,6 +673,34 @@
       } else {
         e.y += e.speed * 1.6 * dt; // repart vers le bas
       }
+    } else if (e.type === 'grappe') {
+      e.y += e.speed * dt;
+      e.x += Math.sin(e.t * 0.9) * 8 * dt;
+    } else if (e.type === 'mineur') {
+      e.x += e.vx * dt;
+      while (e.drops < 4 && (e.vx > 0 ? e.x >= e.dropXs[e.drops] : e.x <= e.dropXs[e.drops])) {
+        e.drops += 1;
+        spawnEnemy('mine', e.x, e.y + 14);
+      }
+      if (e.x < -45 || e.x > W + 45) e.dead = true; // reparti de l'autre côté, sans récompense
+    } else if (e.type === 'mine') {
+      e.y += e.speed * dt;
+      e.life -= dt;
+      if (e.life <= 0 && state === 'playing') mineBurst(e);
+    } else if (e.type === 'gardien') {
+      if (e.y < e.targetY && e.hold > 0) e.y += e.speed * dt;
+      else if (e.hold > 0) {
+        e.hold -= dt;
+        e.hoverT += dt;
+        const tx = W / 2 + (W / 2 - 40) * Math.sin(e.hoverT * 0.6 + e.phase + Math.PI / 2);
+        e.x += clamp(tx - e.x, -90 * dt, 90 * dt);
+      } else e.y += e.speed * 1.4 * dt; // il finit par partir
+      updateGardienLinks(e, dt);
+    } else if (e.type === 'asteroid') {
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.spin += e.spinRate * dt;
+      if (e.x < -e.r - 30 || e.x > W + e.r + 30) e.dead = true;
     }
     if (e.y > H + e.r + 20) e.dead = true;
   }
@@ -1133,6 +1278,12 @@
   // Tous les dégâts aux ennemis passent par ici.
   function damageEnemy(e, dmg, canBurn) {
     if (e.dead) return;
+    if (e.guarded) { // protégé par un Gardien : le coup rebondit
+      e.guardHit = 0.15;
+      if (Math.random() < 0.5) explode(e.x + rand(-6, 6), e.y + e.r * 0.6, '#8a96ff', 2, 80);
+      return;
+    }
+    if (e.type === 'gardien') e.alertT = e.t;
     e.hp -= dmg;
     e.flash = 0.08;
     if (e.hp > 0) sfx('hit');
@@ -1155,6 +1306,9 @@
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
     dropXp(e);
+    if (e.type === 'grappe') grappeSplit(e);
+    else if (e.type === 'mine') blast(e.x, e.y, 46, 5 * waveHpMult(wave)); // son souffle détruit les Essaims voisins
+    else if (e.type === 'asteroid') explode(e.x, e.y, '#c4bde6', e.r, 140);
     if (e.burn > 0 && player.burnLvl >= 3) blast(e.x, e.y, 55, 2 * player.dmgMult);
   }
 
@@ -1306,6 +1460,7 @@
   // Vagues
   // ---------------------------------------------------------------------------
   function buildWave(n) {
+    if (worldOf(n) === 2) return buildWave2(n);
     const queue = [];
     const count = 7 + Math.round(n * 3.5);
     const interval = Math.max(0.22, 1.0 - n * 0.07);
@@ -1335,10 +1490,39 @@
       const e = spawnEnemy('drone', cx + k * 26, -20 - Math.abs(k) * 22);
       e.amp = 0;
     }
+    return cx;
+  }
+
+  // Monde 2 : Essaims violets, Grappes, Mineurs, et Gardiens qui escortent une formation en V.
+  // Chaque nouvel ennemi est présenté seul une première fois (vagues 11, 12 et 13).
+  function buildWave2(n) {
+    const k = n - 10;
+    const queue = [];
+    const count = 7 + Math.round(n * 3.5);
+    const interval = Math.max(0.3, 1.0 - n * 0.05);
+    const intro = { 11: 'grappe', 12: 'mineur', 13: 'G' }[n];
+    let i = 0;
+    while (i < count) {
+      const delay = interval * rand(0.6, 1.4);
+      let pick;
+      if (intro && queue.length === 2) pick = intro;
+      else {
+        const roll = Math.random();
+        const pG = n >= 13 ? 0.06 + 0.008 * k : 0, pM = n >= 12 ? 0.05 + 0.006 * k : 0, pGr = 0.14 + 0.012 * k;
+        pick = roll < pG ? 'G' : roll < pG + pM ? 'mineur' : roll < pG + pM + pGr ? 'grappe' : roll < pG + pM + pGr + 0.08 ? 'V' : 'drone';
+      }
+      if (pick === 'G') { queue.push({ formation: 'G', delay: delay + 1.2 }); i += 7; }
+      else if (pick === 'V') { queue.push({ formation: 'V', delay: delay + 0.6 }); i += 5; }
+      else if (pick === 'mineur') { queue.push({ type: 'mineur', delay: delay + 0.8 }); i += 5; }
+      else if (pick === 'grappe') { queue.push({ type: 'grappe', delay: delay + 0.5 }); i += 4; }
+      else { queue.push({ type: 'drone', delay }); i += 1; }
+    }
+    return queue;
   }
 
   function startWave(n) {
     wave = n;
+    if (n > save.reached) { save.reached = n; writeSave(); }
     spawnTimer = 0.4;
     const w = worldOf(n);
     if (w !== nebula.world) setWorld(w);
@@ -1354,7 +1538,7 @@
     } else {
       spawnQueue = buildWave(n);
       waveBanner = 2.0;
-      sfx((n - 1) % 5 === 0 ? 'world' : 'wave');
+      sfx((n - 1) % 10 === 0 ? 'world' : 'wave');
     }
   }
 
@@ -1402,6 +1586,7 @@
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = [];
+    rockTimer = 0; rockWarnings = [];
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
@@ -1413,6 +1598,7 @@
   }
 
   function endRun(cause) {
+    const beta = cause === BETA_CAUSE;
     state = 'gameover';
     gameoverDelay = 0.9;
     if (score > best) { best = score; pstore.set('best', best); }
@@ -1433,9 +1619,12 @@
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
       bossFights,
     };
+    if (beta) lastRun.beta = true;
     const runs = pstore.get('runs', []);
     runs.push(lastRun);
     pstore.set('runs', runs.slice(-200)); // journal local des parties, pour analyse plus tard
+    rockWarnings = [];
+    if (beta) { sfx('world'); vibrate([60, 40, 60]); return; }
     explode(player.x, player.y, '#4de8ff', 40, 260);
     shake = 14;
     if (cause !== 'Abandon') { sfx('gameover'); vibrate([120, 60, 250]); }
@@ -1650,6 +1839,11 @@
     const n = metaLvl(m.id);
     if (n >= m.costs.length) return;
     const cost = m.costs[n];
+    if (metaLocked(m)) {
+      hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny');
+      showToast(`Dernier niveau : découvrez le boss de la vague ${UNLOCK_WAVE}`);
+      return;
+    }
     if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny'); return; }
     sfx('buy');
     save.credits -= cost;
@@ -1780,7 +1974,8 @@
       if (!data || !data.save) throw new Error('format');
       const who = activeProfile() ? activeProfile().name : 'ce pilote';
       if (!window.confirm(`Remplacer la progression de ${who} par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
-      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {} };
+      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {},
+        reached: Math.max(data.save.reached || 0, maxWaveOf(data.runs)) };
       writeSave();
       best = data.best || 0;
       pstore.set('best', best);
@@ -1792,9 +1987,9 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Mondes : un bloc de 5 vagues (plus tard, terminé par un boss). Chaque monde a sa nébuleuse.
+  // Mondes : 10 vagues, d'un boss au suivant (mini-boss en vague 5 du monde). Chaque monde a son décor.
   // ---------------------------------------------------------------------------
-  const worldOf = (w) => Math.floor((w - 1) / 5) + 1;
+  const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
   const WORLD_HUES = [215, 275, 325, 25, 165, 350];
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
@@ -1825,7 +2020,9 @@
     c: '#3af2ff', C: '#0a86b8', w: '#ffffff', m: '#ff3fa4', M: '#9a1e66', r: '#ff3d6e', R: '#8e1438',
     o: '#ff9a1e', O: '#a84a08', y: '#ffe14d', v: '#c07bff', V: '#5a2aa0', g: '#5dff8a', G: '#1e8a44',
     k: '#14061c', p: '#ffd0e6', b: '#8ec5ff', B: '#2a5aa0', t: '#3affc2', d: '#2a1530', e: '#17472a',
+    Y: '#8a6a10', i: '#8a96ff', I: '#2c348a', // monde 2 : rayures du Mineur, indigo du Gardien
   };
+  const RECOLOR = { violet: { r: 'v', R: 'V' } }; // Essaims du monde 2
   const BURN = { r: 'o', R: 'O', p: 'y', v: 'o', V: 'O' }; // ennemi en feu
   const STAR_COLORS = ['#262c52', '#46518a', '#8f9ee0'];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -1900,6 +2097,45 @@
     ebulL: ['..mmm..', '.mmwmm.', 'mmwwwmm', 'mwwwwwm', 'mmwwwmm', '.mmwmm.', '..mmm..'],
     heart: ['.mm.mm.', 'mwmmmmm', 'mmmmmmm', '.mmmmm.', '..mmm..', '...m...'],
     heartE: ['.dd.dd.', 'd.dd..d', 'd.....d', '.d...d.', '..d.d..', '...d...'],
+    // Monde 2
+    grappe: [ // l'Amas : trois cellules, un œil chacune
+      '.......mmm.......',
+      '......mwwwm......',
+      '.....mwwwwwm.....',
+      '.....mwwwwwm.....',
+      '.....mwwwwwm.....',
+      '...mmmmwwwmmmm...',
+      '..mwwwmmmmmwwwm..',
+      '.mwwwwwmMmwwwwwm.',
+      '.mwwwwwmMmwwwwwm.',
+      '.mwwwwwm.mwwwwwm.',
+      '..mwwwm...mwwwm..',
+      '...mmm.....mmm...'],
+    shard: ['.mmm.', 'mwwwm', 'mwwwm', 'mwwwm', '.mmm.'],
+    mineur: [ // la Barge : coque rayée, visière qui scrute
+      '....yyyyyyyyyyy....',
+      '..yykykykykykykyy..',
+      '.yYYYYYYYYYYYYYYYy.',
+      'yYYwwwwwwwwwwwwwYYy',
+      'yYYwwwwwwwwwwwwwYYy',
+      '.yYYYYYYYYYYYYYYYy.',
+      '..yyyyyY...Yyyyyy..',
+      '....yY.......Yy....',
+      '....y.........y....'],
+    mine: ['y..y..y', '.yyyyy.', '.ykkky.', 'yykkkyy', '.ykkky.', '.yyyyy.', 'y..y..y'],
+    gardien: [ // l'Anneau : halo au-dessus, émetteurs turquoise
+      '.....iiiiiii.....',
+      '...ii.......ii...',
+      '.................',
+      '......IIIII......',
+      '....IIiiiiiII....',
+      '...Iii.....iiI...',
+      '..Iii.wwwww.iiI..',
+      'ttIi.wwwwwww.iItt',
+      '..Iii.wwwww.iiI..',
+      '...Iii.....iiI...',
+      '....IIiiiiiII....',
+      '......IIIII......'],
   };
   const spriteCache = new Map();
   function sprite(name, variant = '') {
@@ -1913,7 +2149,7 @@
       for (let i = 0; i < row.length; i++) {
         const ch = row[i];
         if (ch === '.') continue;
-        g.fillStyle = variant === 'flash' ? '#ffffff' : NP[(variant === 'burn' && BURN[ch]) || ch];
+        g.fillStyle = variant === 'flash' ? '#ffffff' : NP[(variant === 'burn' && BURN[ch]) || (RECOLOR[variant] && RECOLOR[variant][ch]) || ch];
         g.fillRect(i, j, 1, 1);
       }
     });
@@ -2026,6 +2262,7 @@
   // Nébuleuse tramée (matrice de Bayer), une teinte par monde ; hauteur multiple de 4
   // et taches recopiées en haut et en bas pour un défilement sans couture.
   function makeNebula(world) {
+    if (world === 2) return makeField();
     const th = Math.ceil(PH / 4) * 4;
     const c = mkCanvas(PW, th);
     const g = c.getContext('2d');
@@ -2079,11 +2316,53 @@
     return c;
   }
 
+  // Monde 2 : poussière tramée et petits cailloux lointains (couche lente)…
+  function makeField() {
+    const th = Math.ceil(PH / 4) * 4;
+    const c = mkCanvas(PW, th), g = c.getContext('2d');
+    let seed = 4242;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const blobs = [];
+    for (let i = 0; i < 5; i++) blobs.push({ x: rnd() * PW, y: rnd() * th, r: 35 + rnd() * 60 });
+    const dust = [hslRgb(255, 0.25, 0.07), hslRgb(25, 0.3, 0.09)];
+    const img = g.createImageData(PW, th);
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < PW; x++) {
+        let v = 0;
+        for (const b of blobs) for (const dy of [-th, 0, th]) { const d = Math.hypot(x - b.x, y - b.y - dy); if (d < b.r) v += 1 - d / b.r; }
+        const t = BAYER[y & 3][x & 3] / 16;
+        if (v < 0.35 + t * 0.6 || ((x + y) & 1)) continue;
+        const col = dust[v > 0.9 ? 1 : 0], i = (y * PW + x) * 4;
+        img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    for (let i = 0; i < 26; i++) {
+      const r = makeRock(0.8 + rnd() * 1.6, 77 + i * 131, ROCK_BG_PAL), x = Math.floor(rnd() * PW), y = Math.floor(rnd() * th);
+      for (const dy of [-th, 0, th]) g.drawImage(r, x, y + dy);
+    }
+    return c;
+  }
+  // … et rochers plus proches, sombres et sans halo pour ne pas être confondus avec les vrais (couche rapide).
+  function makeRockLayer() {
+    const th = Math.ceil(PH / 4) * 4;
+    const c = mkCanvas(PW, th), g = c.getContext('2d');
+    let seed = 991;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 9; i++) {
+      const r = makeRock(3 + rnd() * 6, 501 + i * 977, ROCK_BG_PAL), x = Math.floor(rnd() * PW) - r.width / 2, y = Math.floor(rnd() * th);
+      for (const dy of [-th, 0, th]) g.drawImage(r, x, y + dy);
+    }
+    return c;
+  }
+
   function setWorld(world) {
     if (nebula.world === world && nebula.cur) return;
     nebula.prev = nebula.cur;
+    nebula.prevGrid = nebula.grid;
     nebula.cur = makeNebula(world);
-    nebula.grid = makeGrid(world);
+    nebula.rocks = world === 2 ? makeRockLayer() : null;
+    nebula.grid = world === 2 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
@@ -2093,18 +2372,23 @@
     bx.globalAlpha = 1;
     bx.fillStyle = '#06041a';
     bx.fillRect(0, 0, PW, PH);
-    const tile = (c, a) => {
-      const th = c.height, oy = Math.floor((nebula.y / 2) % th);
+    const tile = (c, a, speed = 1) => {
+      const th = c.height, oy = Math.floor((nebula.y * speed / 2) % th);
       bx.globalAlpha = a;
       bx.drawImage(c, 0, oy - th);
       bx.drawImage(c, 0, oy);
     };
     if (nebula.prev && nebula.fade > 0) tile(nebula.prev, nebula.fade);
     tile(nebula.cur, 1 - nebula.fade);
+    if (nebula.rocks) tile(nebula.rocks, 1 - nebula.fade, 2.6);
+    const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
+    if (grid) {
+      bx.globalAlpha = nebula.grid ? 1 : nebula.fade;
+      bx.drawImage(grid, 0, 0);
+      const y0 = nebula.horizon, ph = (performance.now() / 5000) % 1;
+      for (let k = 0; k < 8; k++) bx.drawImage(nebula.gridLine, 0, Math.round(y0 + (PH - y0) * ((k + ph) / 8) ** 1.8));
+    }
     bx.globalAlpha = 1;
-    bx.drawImage(nebula.grid, 0, 0);
-    const y0 = nebula.horizon, ph = (performance.now() / 5000) % 1;
-    for (let k = 0; k < 8; k++) bx.drawImage(nebula.gridLine, 0, Math.round(y0 + (PH - y0) * ((k + ph) / 8) ** 1.8));
     for (const s of stars) {
       bx.fillStyle = STAR_COLORS[s.layer];
       bx.fillRect(Math.floor(s.x * PW), Math.floor(s.y * PH), 1, s.layer === 2 ? 2 : 1);
@@ -2345,6 +2629,8 @@
       if (spawnTimer <= 0) {
         const next = spawnQueue.shift();
         if (next.formation === 'V') spawnFormationV();
+        else if (next.formation === 'G') { const cx = spawnFormationV(); spawnEnemy('gardien', cx, -80); }
+        else if (next.type === 'mineur') spawnMineur();
         else spawnEnemy(next.type);
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
@@ -2354,8 +2640,9 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
+        if (wave >= BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; }
         if (wave % 5 === 0) {
-          // Nouveau monde (toutes les 5 vagues ; plus tard, après chaque boss)
+          // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
           if (player.shieldLvl > 0 && player.shieldCharges < player.shieldLvl) {
             player.shieldCharges = player.shieldLvl;
@@ -2374,10 +2661,14 @@
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
     for (const b of enemyBullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
     for (const e of enemies) moveEnemy(e, dt);
+    updateRocks(dt);
+    // Boucliers des Gardiens
+    for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
+    for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
 
     // Brûlure
     for (const e of enemies) {
-      if (e.dead || e.burn <= 0) continue;
+      if (e.dead || e.burn <= 0 || e.guarded) continue;
       e.burn -= dt;
       e.hp -= e.burnDps * dt;
       if (Math.random() < dt * 12) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), vx: rand(-10, 10), vy: rand(-50, -20), life: 0.4, max: 0.4, color: '#ff8c42', size: 2.5 });
@@ -2393,7 +2684,7 @@
         if (e.dead || b.hits.has(e) || !hit(b, e)) continue;
         b.hits.add(e);
         damageEnemy(e, b.dmg, true);
-        if (!e.boss) e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
+        if (!e.boss && e.type !== 'asteroid' && !e.guarded) e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
         explode(b.x, b.y, '#ffffff', 3, 90);
         if (b.ric > 0) {
           b.ric -= 1;
@@ -2416,7 +2707,8 @@
     for (const e of enemies) {
       if (e.dead || !hit(e, player)) continue;
       if (player.inv > 0) continue;
-      if (e.type !== 'gunner' && !e.boss) killEnemy(e);
+      if (e.type === 'mine') { e.dead = true; explode(e.x, e.y, '#ffe14d', 8, 120); } // percutée : pas de souffle
+      else if (e.type !== 'gunner' && e.type !== 'asteroid' && !e.boss) killEnemy(e);
       damagePlayer(e.name || e.def.name);
       if (state !== 'playing') return;
     }
@@ -2473,11 +2765,11 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
-    const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant);
+    const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || (e.armored ? 'violet' : ''));
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant === 'flash') return;
     if (e.t % 3.4 < 0.13) {
-      fx.fillStyle = variant === 'burn' ? NP.o : NP.r;
+      fx.fillStyle = variant === 'burn' ? NP.o : e.armored ? NP.v : NP.r;
       fx.fillRect(ox + 4, oy + 6, 5, 4);
       fx.fillStyle = NP.p;
       fx.fillRect(ox + 4, oy + 8, 5, 1);
@@ -3064,6 +3356,165 @@
     else if (e.type === 'chaser') drawFrelon(e, variant);
     else if (e.type === 'gunner') drawSentinelle(e, variant);
     else if (e.type === 'escort') (e.style === 'lune' ? drawLune : drawEscorteur)(e, variant);
+    else if (e.type === 'grappe') drawGrappe(e, variant);
+    else if (e.type === 'mineur') drawMineur(e, variant);
+    else if (e.type === 'mine') drawMine(e);
+    else if (e.type === 'gardien') drawGardien(e, variant);
+    else if (e.type === 'asteroid') drawRock(e, variant);
+    if (e.guarded) drawGuard(e);
+  }
+
+  // ----- Monde 2 -----
+  function hpBar(ox, oy, w, e, col) {
+    if (e.hp >= e.maxHp) return;
+    fx.fillStyle = NP.d; fx.fillRect(ox, oy - 3, w, 1);
+    fx.fillStyle = col; fx.fillRect(ox, oy - 3, Math.max(0, Math.round(w * e.hp / e.maxHp)), 1);
+  }
+
+  // Grappe (Amas) : trois cellules dont les yeux suivent le joueur et clignent chacun à leur tour.
+  function drawGrappe(e, variant) {
+    const [ox, oy] = blit(sprite('grappe', variant), e.x, e.y);
+    if (variant !== 'flash') {
+      const [dx, dy] = lookDir(e.x, e.y);
+      [[8, 3], [4, 8], [12, 8]].forEach(([cx, cy], i) => {
+        if ((e.t + i * 1.1) % 3.2 < 0.12) { fx.fillStyle = NP.m; fx.fillRect(ox + cx - 2, oy + cy, 5, 1); }
+        else { fx.fillStyle = NP.k; fx.fillRect(ox + cx + dx, oy + cy + dy, 1, 2); }
+      });
+    }
+    hpBar(ox, oy, 17, e, NP.m);
+  }
+
+  // Mineur (Barge) : la visière balaie le sol ; la prochaine mine pend sous la coque.
+  function drawMineur(e, variant) {
+    const [ox, oy] = blit(sprite('mineur', variant), e.x, e.y);
+    if (variant === 'flash') return;
+    const sweep = Math.round(Math.sin(e.t * 2.2) * 2);
+    fx.fillStyle = NP.k;
+    fx.fillRect(ox + 6 + sweep, oy + 3, 1, 2);
+    fx.fillRect(ox + 12 + sweep, oy + 3, 1, 2);
+    if (e.drops < 4) {
+      fx.fillStyle = NP.y; fx.fillRect(ox + 8, oy + 7, 3, 3);
+      fx.fillStyle = Math.sin(e.t * 8) > 0 ? NP.r : NP.k; fx.fillRect(ox + 9, oy + 8, 1, 1);
+    }
+  }
+
+  // Mine : le cœur clignote de plus en plus vite ; les points rouges autour sont le compte à rebours.
+  function drawMine(e) {
+    const [ox, oy] = blit(sprite('mine', e.flash > 0 ? 'flash' : ''), e.x, e.y);
+    const on = Math.sin(e.t * (6 + 18 * (1 - e.life / 5))) > -0.2;
+    fx.fillStyle = on ? NP.r : NP.k; fx.fillRect(ox + 3, oy + 3, 1, 1);
+    const n = 14, lit = Math.ceil(n * Math.max(0, e.life) / 5);
+    fx.fillStyle = NP.R;
+    for (let k = 0; k < lit; k++) {
+      const a = -Math.PI / 2 + k * Math.PI * 2 / n;
+      fx.fillRect(Math.round(ox + 3 + Math.cos(a) * 6), Math.round(oy + 3 + Math.sin(a) * 6), 1, 1);
+    }
+  }
+
+  // Gardien (Anneau) : halo qui flotte, œil qui s'éclaire quand on le touche.
+  function drawGardien(e, variant) {
+    const [ox, oy] = blit(sprite('gardien', variant), e.x, e.y);
+    if (variant === 'flash') return;
+    const bob = Math.round(Math.sin(e.t * 2.5));
+    if (bob) {
+      fx.clearRect(ox, oy, 17, 2);
+      fx.drawImage(sprite('gardien'), 0, 0, 17, 2, ox, oy + bob, 17, 2);
+    }
+    const [dx, dy] = lookDir(e.x, e.y);
+    const cx = ox + 8 + dx, cy = oy + 7 + dy;
+    fx.fillStyle = e.t - e.alertT < 1.2 ? NP.w : NP.i; fx.fillRect(cx - 1, cy - 1, 3, 3);
+    fx.fillStyle = NP.k; fx.fillRect(cx, cy, 1, 1);
+    hpBar(ox + 1, oy - 1, 15, e, NP.i);
+  }
+
+  // Bouclier d'un allié du Gardien : trois arcs qui tournent, plus vifs quand un tir rebondit.
+  function drawGuard(e) {
+    const cx = Math.round(e.x / 2), cy = Math.round(e.y / 2), R = Math.round((e.r + 7) / 2), t = performance.now() / 1000;
+    for (let s = 0; s < 3; s++) {
+      for (let a = 0; a < 0.9; a += 0.08) {
+        const b = t * 2.4 + s * Math.PI * 2 / 3 + a;
+        fx.fillStyle = a > 0.8 || e.guardHit > 0 ? '#ffffff' : NP.i;
+        fx.fillRect(Math.round(cx + Math.cos(b) * R), Math.round(cy + Math.sin(b) * R), 1, 1);
+      }
+    }
+  }
+  // Liens du Gardien vers ses protégés : trait indigo, une impulsion qui court dessus.
+  function drawGardienLinks() {
+    const t = performance.now() / 1000;
+    for (const g of enemies) {
+      if (g.type !== 'gardien' || g.dead) continue;
+      for (const o of g.links) {
+        if (o.dead) continue;
+        const sx = g.x / 2 + (o.x < g.x ? -9 : 9), sy = g.y / 2 + 1, ex = o.x / 2, ey = o.y / 2;
+        pxLine(sx, sy, ex, ey, NP.I);
+        const f = (t * 1.5) % 1;
+        fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(sx + (ex - sx) * f), Math.round(sy + (ey - sy) * f), 1, 1);
+      }
+    }
+  }
+
+  // Astéroïdes : rochers générés une fois (2 formes par taille), qui roulent par quarts de tour.
+  const ROCK_PAL = { body: '#7a7298', shade: '#4a4466', light: '#c4bde6', crater: '#2e2944' };
+  const ROCK_BG_PAL = { body: '#191530', shade: '#110d22', light: '#2b2548', crater: '#0d0a1a' };
+  function makeRock(R, seed, pal) {
+    let s = seed;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const n = 7, bumps = Array.from({ length: n }, () => 0.74 + rnd() * 0.26);
+    const rad = (a) => {
+      const f = (a / (Math.PI * 2)) * n, i = Math.floor(f), t = f - i, u = t * t * (3 - 2 * t);
+      return R * (bumps[((i % n) + n) % n] * (1 - u) + bumps[(i + 1) % n] * u);
+    };
+    const size = Math.ceil(R * 2) + 3, c = size / 2;
+    const inside = (i, j) => { const x = i + 0.5 - c, y = j + 0.5 - c; return Math.hypot(x, y) <= rad(Math.atan2(y, x) + Math.PI); };
+    const craters = Array.from({ length: R > 9 ? 4 : R > 5 ? 2 : 1 }, () => ({ x: c + (rnd() - 0.5) * R, y: c + (rnd() - 0.5) * R, r: 0.9 + rnd() * R * 0.2 }));
+    const cv = mkCanvas(size, size), g = cv.getContext('2d');
+    for (let j = 0; j < size; j++) {
+      for (let i = 0; i < size; i++) {
+        if (!inside(i, j)) continue;
+        let col = pal.body;
+        if (!inside(i - 1, j) || !inside(i, j - 1)) col = pal.light;
+        else if (!inside(i + 1, j) || !inside(i, j + 1) || !inside(i + 1, j + 1)) col = pal.shade;
+        for (const k of craters) {
+          const d = Math.hypot(i + 0.5 - k.x, j + 0.5 - k.y);
+          if (d < k.r) col = pal.crater;
+          else if (d < k.r + 1 && i + 0.5 > k.x && j + 0.5 > k.y) col = pal.light;
+        }
+        g.fillStyle = col; g.fillRect(i, j, 1, 1);
+      }
+    }
+    return cv;
+  }
+  const rockCache = new Map();
+  function rockFrame(size, shape, quarter, flash) {
+    const key = size + shape + quarter + (flash ? 'f' : '');
+    let c = rockCache.get(key);
+    if (c) return c;
+    const base = makeRock(ROCK_SIZES[size].r / 2, 1000 + shape * 7717 + ROCK_SIZES[size].r * 31, ROCK_PAL);
+    c = mkCanvas(base.width, base.height);
+    const g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate(quarter * Math.PI / 2);
+    g.drawImage(base, -base.width / 2, -base.height / 2);
+    if (flash) { g.globalCompositeOperation = 'source-in'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); }
+    rockCache.set(key, c);
+    return c;
+  }
+  function drawRock(e, variant) {
+    const q = ((Math.floor(e.spin) % 4) + 4) % 4;
+    const [ox, oy] = blit(rockFrame(e.size, e.shape, q, variant === 'flash'), e.x, e.y);
+    if (e.size !== 'small') hpBar(ox + 2, oy + 1, Math.max(6, Math.round(e.r * 0.8)), e, '#c4bde6');
+  }
+  // Annonce d'un astéroïde : chevron rouge qui clignote au bord, dans le sens de sa course.
+  function drawRockWarnings() {
+    for (const w of rockWarnings) {
+      if (Math.floor(w.t * 8) % 2) continue;
+      const sp = Math.hypot(w.vx, w.vy) || 1, ux = w.vx / sp, uy = w.vy / sp, nx = -uy, ny = ux;
+      const cx = w.wx / 2 + ux * 3, cy = w.wy / 2 + uy * 3;
+      const tipX = cx + ux * 3, tipY = cy + uy * 3;
+      pxLine(tipX, tipY, cx - ux * 2 + nx * 3, cy - uy * 2 + ny * 3, NP.r);
+      pxLine(tipX, tipY, cx - ux * 2 - nx * 3, cy - uy * 2 - ny * 3, NP.r);
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(tipX), Math.round(tipY), 1, 1);
+    }
   }
 
   // Trame ordonnée (Bayer 4 × 4) d'une couleur, à une densité donnée : la « transparence
@@ -3190,8 +3641,18 @@
       dot(3.5, 0, '#ffffff');
     }
     drawHazards();
+    drawGardienLinks();
     for (const e of enemies) drawEnemy(e);
-    for (const b of enemyBullets) blit(sprite(b.r >= 6 ? 'ebulL' : 'ebul'), b.x, b.y);
+    for (const b of enemyBullets) {
+      if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
+        const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+        for (let k = 1; k <= 3; k++) { fx.fillStyle = k === 1 ? NP.m : NP.M; fx.fillRect(Math.round(b.x / 2 - ux * (2 + k)), Math.round(b.y / 2 - uy * (2 + k)), 1, 1); }
+        const [ox, oy] = blit(sprite('shard'), b.x, b.y);
+        const [dx, dy] = lookDir(b.x, b.y);
+        fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
+      } else blit(sprite(b.r >= 6 ? 'ebulL' : 'ebul'), b.x, b.y);
+    }
+    drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
       drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
@@ -3682,6 +4143,7 @@
       const m = row.item;
       const n = metaLvl(m.id);
       const maxed = n >= m.costs.length;
+      const locked = metaLocked(m);
       const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
       if (flash) {
         ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
@@ -3693,16 +4155,29 @@
       setFont(15, '800');
       const px = 22 + ctx.measureText(m.name).width + 10;
       for (let k = 0; k < m.costs.length; k++) {
+        if (locked && k === n) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + k * 11 + 0.5, ny - 3.5, 7, 7);
+          continue;
+        }
         ctx.fillStyle = k < n ? m.color : 'rgba(255,255,255,0.14)';
         ctx.fillRect(px + k * 11, ny - 4, 8, 8);
       }
       if (row.h >= 50) {
-        const lines = wrap(m.desc(maxed ? n : n + 1), W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
+        const desc = locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
+        const lines = wrap(desc, W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
         lines.forEach((l, k) => text(l, 22, ny + 21 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
       }
       const r = row.btn;
       if (maxed) {
         text('MAX', r.x + r.w / 2, r.y + r.h / 2, 14, 'rgba(255,255,255,0.4)', 'center', '800');
+      } else if (locked) {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        roundRect(r.x, r.y, r.w, r.h, 10);
+        ctx.fill();
+        creditText(m.costs[n], r.x + r.w / 2, r.y + r.h / 2 - 7, 12, 'center', 'rgba(255,255,255,0.3)');
+        text(UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
       } else {
         const cost = m.costs[n];
         const ok = save.credits >= cost;
@@ -3721,8 +4196,13 @@
   function drawGameover() {
     ctx.fillStyle = 'rgba(5,6,15,0.82)';
     ctx.fillRect(0, 0, W, H);
-    const y0 = Math.max(60, H * 0.12);
-    text(lastRun.cause === 'Abandon' ? 'ABANDON' : 'DÉTRUIT', W / 2, y0, 34, '#ff5a6e', 'center', '800');
+    const beta = !!lastRun.beta;
+    const y0 = Math.max(60, H * 0.12) + (beta ? 40 : 0);
+    if (beta) {
+      text('VERSION BÊTA', W / 2, y0 - 46, 26, '#4de8ff', 'center', '800');
+      wrap('Je travaille sur la suite mais j\'ai pas assez de crédit Claude pour aller plus vite.', W - 60, 14, '600')
+        .forEach((l, i) => text(l, W / 2, y0 - 14 + i * 18, 14, 'rgba(255,255,255,0.85)', 'center', '600'));
+    } else text(lastRun.cause === 'Abandon' ? 'ABANDON' : 'DÉTRUIT', W / 2, y0, 34, '#ff5a6e', 'center', '800');
     text(String(lastRun.score), W / 2, y0 + 56, 44, '#ffffff', 'center', '800');
     if (lastRun.score >= best && lastRun.score > 0) text('Nouveau record !', W / 2, y0 + 92, 14, '#4de8ff', 'center', '700');
     setFont(18, '800');
@@ -3732,9 +4212,9 @@
       ['Niveau', String(lastRun.level)],
       ['Ennemis détruits', String(lastRun.kills)],
       ['Durée', formatTime(lastRun.duration)],
-      ['Abattu par', lastRun.cause],
+      beta ? ['Monde 2', 'terminé !'] : ['Abattu par', lastRun.cause],
       ['Meilleur score', String(best)],
-    ];
+    ].filter(Boolean);
     lines.forEach(([k, v], i) => {
       const y = y0 + 164 + i * 24;
       text(k, W / 2 - 115, y, 14, 'rgba(255,255,255,0.6)', 'left', '500');
@@ -3838,10 +4318,11 @@
       drawHUD();
       if (state === 'playing' && waveBanner > 0) {
         ctx.globalAlpha = Math.min(1, waveBanner);
-        if ((wave - 1) % 5 === 0) {
+        if ((wave - 1) % 10 === 0) {
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
           text('MONDE ' + worldOf(wave), W / 2, H * 0.38, 36, `hsl(${hue},90%,72%)`, 'center', '800');
-          text('VAGUE ' + wave, W / 2, H * 0.38 + 38, 16, 'rgba(255,255,255,0.8)', 'center', '800');
+          if (worldOf(wave) === 2) text('CHAMP D\'ASTÉROÏDES', W / 2, H * 0.38 + 36, 13, `hsl(${hue},70%,80%)`, 'center', '800');
+          text('VAGUE ' + wave, W / 2, H * 0.38 + (worldOf(wave) === 2 ? 64 : 38), 16, 'rgba(255,255,255,0.8)', 'center', '800');
         } else {
           text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
         }
@@ -3912,8 +4393,9 @@
     // Outils de test : nebuleuse.debug.grant('missile', 4), nebuleuse.debug.wave(8)
     debug: {
       grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
+      enemies: () => enemies.filter((e) => !e.dead).map((e) => e.type + (e.armored ? '+' : '') + (e.guarded ? '*' : '')),
       music: () => ({
         current: activeTrack(),
         ...Object.fromEntries(Object.entries(tracks).map(([k, t]) => [k, { ready: t.ready, playing: !!t.el && !t.el.paused, gain: t.gain ? Math.round(t.gain.gain.value * 100) / 100 : null }])),
@@ -3922,7 +4404,8 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
-      reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
+      reset() { save = { credits: 0, earned: 0, meta: {}, reached: 0 }; writeSave(); },
+      reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
       god(on = true) { godMode = on; },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
