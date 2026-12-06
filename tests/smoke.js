@@ -1,0 +1,129 @@
+// Tests de fumée : `node tests/smoke.js`
+// Statique (cohérence des fichiers) puis navigateur sans interface (Playwright) :
+// le jeu doit se charger, démarrer, traverser des vagues, des boss et des passages de monde sans erreur.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); if (!cond) failures++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------------------
+// 1. Contrôles statiques
+// ---------------------------------------------------------------------------
+function staticChecks() {
+  console.log('Contrôles statiques');
+  const game = read('game.js');
+  const sw = read('sw.js');
+  const html = read('index.html');
+
+  const version = (game.match(/const VERSION = '(v[\d.]+)'/) || [])[1];
+  const cache = (sw.match(/const CACHE = 'nebuleuse-(v[\d.]+)'/) || [])[1];
+  ok(version && version === cache, `VERSION de game.js (${version}) = CACHE de sw.js (${cache})`);
+
+  const assets = [...sw.matchAll(/^\s+'\.\/([^']+)',?$/gm)].map((m) => m[1]).filter(Boolean);
+  const missing = assets.filter((a) => !fs.existsSync(path.join(ROOT, a)));
+  ok(missing.length === 0, `tous les ASSETS de sw.js existent${missing.length ? ' (manquants : ' + missing.join(', ') + ')' : ''}`);
+
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  const unlisted = scripts.filter((s) => !assets.includes(s));
+  ok(unlisted.length === 0, `tous les <script> d'index.html sont dans le cache hors-ligne${unlisted.length ? ' (absents : ' + unlisted.join(', ') + ')' : ''}`);
+
+  // Doublons de déclaration au niveau de l'IIFE (typique après une fusion de branches).
+  const names = {};
+  for (const m of game.matchAll(/^ {2}(?:async )?function\s+([A-Za-z_$][\w$]*)/gm)) names[m[1]] = (names[m[1]] || 0) + 1;
+  const dupes = Object.keys(names).filter((n) => names[n] > 1);
+  ok(dupes.length === 0, `aucune fonction déclarée deux fois${dupes.length ? ' : ' + dupes.join(', ') : ''}`);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Serveur statique minimal
+// ---------------------------------------------------------------------------
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+function serve() {
+  const server = http.createServer((req, res) => {
+    const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' });
+    fs.createReadStream(p).pipe(res);
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+// ---------------------------------------------------------------------------
+// 3. Parcours dans le navigateur
+// ---------------------------------------------------------------------------
+async function browserChecks() {
+  console.log('Navigateur');
+  const server = await serve();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+
+  const dbg = (expr) => page.evaluate(`(() => { const d = window.nebuleuse.debug; return ${expr}; })()`);
+  const noErrors = (label) => ok(errors.length === 0, `${label}: aucune erreur JS${errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''}`);
+
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(() => window.nebuleuse && window.nebuleuse.debug, null, { timeout: 5000 });
+    noErrors('chargement');
+
+    // Partie de base
+    await dbg('d.start()');
+    await dbg('d.god(true)');
+    ok((await dbg('d.state()')) === 'playing', 'debug.start() lance une partie (state = playing)');
+    await sleep(2500);
+    const p = await dbg('d.player()');
+    ok(p && p.hp > 0 && p.wave === 1, 'joueur vivant en vague 1');
+    ok((await dbg('d.enemies().length')) > 0, 'des ennemis apparaissent');
+    noErrors('vague 1');
+
+    // Une vague par type d'ennemi nouveau + les boss, à travers les 3 mondes
+    for (const w of [2, 8, 11, 12, 13, 16, 21, 22, 23, 26]) {
+      await dbg(`d.wave(${w})`);
+      await sleep(2500);
+      ok((await dbg('d.state()')) === 'playing', `vague ${w} : la partie tourne`);
+    }
+    noErrors('vagues 1 à 26');
+
+    // Boss : chaque pattern, en combat direct
+    for (const pattern of ['laser', 'barrage', 'toile', 'eclipse', 'charge', 'alveoles']) {
+      await dbg(`d.bossTest('${pattern}')`);
+      await dbg('d.god(true)');
+      await sleep(6500);
+      const b = await dbg('d.boss()');
+      ok(b && b.kind, `boss « ${pattern} » présent${b ? ' (' + b.kind + ')' : ''}`);
+      await sleep(3000); // laisse passer une salve du pattern
+      ok((await dbg('d.state()')) === 'playing', `boss « ${pattern} » : la partie tourne`);
+    }
+    noErrors('boss');
+
+    // Passages entre mondes
+    for (const to of [2, 3]) {
+      await dbg(`d.warp(${to})`);
+      await sleep(7000);
+      ok((await dbg('d.state()')) === 'playing', `passage vers le monde ${to} : la partie reprend`);
+    }
+    noErrors('passages de monde');
+  } catch (e) {
+    ok(false, 'exception du test : ' + e.message);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+(async () => {
+  staticChecks();
+  await browserChecks();
+  console.log(failures ? `\n${failures} échec(s)` : '\nTout est vert');
+  process.exit(failures ? 1 : 0);
+})();
