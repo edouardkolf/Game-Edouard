@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v0.3 : hangar (améliorations permanentes achetées avec les crédits), départ à 1 PV.
 (() => {
-  const VERSION = 'v0.3';
+  const VERSION = 'v0.3.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -102,9 +102,11 @@
     { id: 'orbs', name: 'Drones orbitaux', max: 4, color: '#8ec5ff',
       total: (n) => `${n} drone${n > 1 ? 's' : ''} en orbite`,
       desc: (n) => (n === 1 ? 'Un drone tourne autour du vaisseau : il blesse les ennemis et bloque les tirs' : `${n} drones en orbite`) },
-    { id: 'shield', name: 'Bouclier', max: 4, color: '#5ef2c2',
-      total: (n) => `Bloque un coup, recharge en ${12 - 2 * (n - 1)} s`,
-      desc: (n) => (n === 1 ? 'Absorbe un coup, se recharge en 12 s' : `Se recharge en ${12 - 2 * (n - 1)} s`) },
+    { id: 'shield', name: 'Bouclier', max: 3, color: '#5ef2c2',
+      total: (n) => `Absorbe ${n} coup${n > 1 ? 's' : ''} par monde`,
+      desc: (n) => (n === 1
+        ? 'Absorbe un coup. Se recharge seulement au monde suivant (toutes les 5 vagues)'
+        : `Absorbe ${n} coups par monde`) },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
       total: (n) => `+${n} point${n > 1 ? 's' : ''} de vie max`,
       desc: () => '+1 point de vie maximum, et répare 1' },
@@ -166,7 +168,6 @@
     player.missileLvl = lvl('missile');
     player.orbCount = lvl('orbs');
     player.shieldLvl = lvl('shield');
-    player.shieldRecharge = 12 - 2 * Math.max(0, lvl('shield') - 1);
     player.maxHp = 1 + metaLvl('armor') + lvl('hull');
     player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
   }
@@ -323,7 +324,7 @@
         g.vx = dx / d * sp;
         g.vy = dy / d * sp;
       } else {
-        g.vy = Math.min(35, g.vy + 80 * dt);
+        g.vy = Math.min(90, g.vy + 220 * dt);
         g.vx *= 0.95;
       }
       g.x += g.vx * dt;
@@ -403,7 +404,7 @@
       player.powers[c.id] = lvl(c.id) + 1;
       applyPowers();
       if (c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + 1);
-      if (c.id === 'shield' && lvl('shield') === 1) player.shield = true;
+      if (c.id === 'shield') player.shieldCharges += 1; // la nouvelle charge est disponible tout de suite
     }
     pendingLevelUps -= 1;
     choices = [];
@@ -490,7 +491,7 @@
       level: 1, xp: 0, xpNext: xpFor(1),
       powers: {},
       missileCd: 1, orbAngle: 0,
-      shield: false, shieldCd: 0,
+      shieldCharges: 0,
       xpMult: 1 + 0.1 * metaLvl('training'),
     };
     applyPowers();
@@ -737,9 +738,8 @@
   // ---------------------------------------------------------------------------
   function damagePlayer(cause) {
     if (player.inv > 0) return;
-    if (player.shield) {
-      player.shield = false;
-      player.shieldCd = player.shieldRecharge;
+    if (player.shieldCharges > 0) {
+      player.shieldCharges -= 1;
       player.inv = 0.6;
       shake = 4;
       explode(player.x, player.y, '#5ef2c2', 18, 200);
@@ -824,11 +824,6 @@
       }
     }
 
-    // Bouclier
-    if (player.shieldLvl > 0 && !player.shield) {
-      player.shieldCd -= dt;
-      if (player.shieldCd <= 0) player.shield = true;
-    }
   }
 
   const ORB_RADIUS = 60;
@@ -897,9 +892,18 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave % 5 === 0 && metaLvl('nanobots') && player.hp < player.maxHp) {
-          player.hp += 1;
-          showToast('Nanorobots : +1 point de vie');
+        if (wave % 5 === 0) {
+          // Nouveau monde (toutes les 5 vagues ; plus tard, après chaque boss)
+          const msgs = [];
+          if (player.shieldLvl > 0 && player.shieldCharges < player.shieldLvl) {
+            player.shieldCharges = player.shieldLvl;
+            msgs.push('Bouclier rechargé');
+          }
+          if (metaLvl('nanobots') && player.hp < player.maxHp) {
+            player.hp += 1;
+            msgs.push('Nanorobots : +1 PV');
+          }
+          if (msgs.length) showToast(msgs.join(' · '));
         }
         startWave(wave + 1);
       }
@@ -1356,10 +1360,11 @@
       if (state !== 'gameover') {
         const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
         drawShip(player.x, player.y, blink ? 0.3 : 1);
-        if (player.shield) {
-          ctx.strokeStyle = 'rgba(94,242,194,0.8)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(player.x, player.y + 1, 22, 0, Math.PI * 2); ctx.stroke();
+        // Un anneau par charge de bouclier
+        ctx.strokeStyle = 'rgba(94,242,194,0.8)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < player.shieldCharges; i++) {
+          ctx.beginPath(); ctx.arc(player.x, player.y + 1, 22 + i * 5, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.fillStyle = '#8ec5ff';
         for (let i = 0; i < player.orbCount; i++) {
@@ -1447,9 +1452,10 @@
     },
     // Outils de test : nebuleuse.debug.grant('missile', 4), nebuleuse.debug.wave(8)
     debug: {
-      grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shield = true; } },
+      grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
       wave(n) { if (player) { enemies = []; startWave(n); } },
       state: () => state,
+      player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = { credits: 0, earned: 0, meta: {} }; writeSave(); },
     },
