@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v1.6';
+  const VERSION = 'v1.6.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -444,7 +444,7 @@
     'shield.plasma': { name: 'Couronne solaire',
       desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} ; une charge perdue se rallume en ${num(shieldRegenT(s))} s. Chaque coup absorbé libère une onde de feu` },
     'shield.glace': { name: 'Stase',
-      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo de ${haloR(s)} px ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. Un halo large de ${Math.round(200 * haloR(s) / W)} % de l'écran ralentit les tirs autour de toi ; chaque coup absorbé fige tous les tirs ${num(1.2 * slotP(s))} s` },
     'shield.foudre': { name: 'Paratonnerre',
       desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues. La foudre abat un tir proche toutes les ${num(rodCd(s))} s ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
     'shield.laser': { name: 'Miroir',
