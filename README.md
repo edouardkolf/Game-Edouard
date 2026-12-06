@@ -13,13 +13,15 @@ https://edouardkolf.github.io/Game-Edouard/
 ## Feuille de route
 
 - [x] **v0.1 Mouvement et combat** : vaisseau, tir automatique, 3 ennemis (Drone, Kamikaze, Tourelle), vagues de difficulté croissante, mort, meilleur score.
-- [ ] **v0.2 Pouvoirs en partie** : XP, montée de niveau, choix 1 parmi 3, synergies.
+- [x] **v0.2 Pouvoirs en partie** : cristaux d'XP à ramasser, montée de niveau, choix 1 parmi 3 parmi 11 pouvoirs (Tir multiple, Cadence, Puissance, Perforation, Ricochet, Incendiaire, Missiles, Drones orbitaux, Bouclier, Coque renforcée, Aimant).
 - [ ] **v0.3 Hangar** : monnaie gagnée en fin de partie, améliorations permanentes, export/import de la sauvegarde.
 - [ ] **v0.4 Ressenti** : sons, boss, polish.
 
 ## Données
 
-Chaque partie est enregistrée localement (`localStorage`, 200 dernières) : score, vague, durée, ennemis détruits, cause de la mort. Dans la console du navigateur : `nebuleuse.runs()`.
+Chaque partie est enregistrée localement (`localStorage`, 200 dernières) : score, vague, niveau, durée, ennemis détruits, cause de la mort, build final et, pour chaque montée de niveau, les 3 pouvoirs proposés et celui choisi.
+
+Dans la console du navigateur : `nebuleuse.runs()` pour le journal, `nebuleuse.stats()` pour le taux de choix de chaque pouvoir (choisi / proposé).
 
 ## Technique
 
