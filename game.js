@@ -2,7 +2,7 @@
 // Nébuleuse — v0.7 : direction artistique « néon pixel » (sprites à personnalité, halo, trame CRT),
 // sur la v0.6.1 (pilotes, premiers patterns de boss).
 (() => {
-  const VERSION = 'v0.7';
+  const VERSION = 'v0.7.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -585,6 +585,9 @@
     return main + missiles + burn;
   }
 
+  // Nom propre aux boss conçus (les autres gardent le nom de leur catégorie).
+  const BOSS_NAMES = { laser: { name: 'Méduse', fem: true } };
+
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
     e.boss = true;
@@ -599,6 +602,9 @@
     // Patterns conçus un par un ; les boss pas encore conçus gardent le pattern provisoire.
     const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
     e.pattern = BOSS_PATTERNS[kind][index] || 'legacy';
+    const named = BOSS_NAMES[e.pattern];
+    e.name = named ? named.name : e.def.name;
+    e.fem = !!(named && named.fem);
     e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
     e.zoneCd = 1.5; e.shotCd = 2; e.escortCd = 0;
     activeBoss = e;
@@ -609,7 +615,7 @@
     sp *= 1 + 0.01 * wave;
     enemyBullets.push({
       x: e.x + Math.cos(a) * e.r * 0.5, y: e.y + Math.sin(a) * e.r * 0.5,
-      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, source: 'Tir de ' + e.def.name,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, source: 'Tir de ' + e.name,
     });
   }
 
@@ -681,7 +687,7 @@
         e.phase = 'fire';
         const warn = rage ? 1.0 : 1.5;
         e.phaseT = warn + HAZARD_FIRE;
-        addHazard({ kind: 'column', x: e.x, w, top: e.y, warn, owner: e, color: e.def.color, source: 'Rayon de ' + e.def.name });
+        addHazard({ kind: 'column', x: e.x, w, top: e.y, warn, owner: e, color: e.def.color, source: 'Rayon de ' + e.name });
         if (rage) { // en rage, un anneau lent au début de l'annonce : se mettre à l'abri devient plus dur
           const off = Math.random() * Math.PI;
           for (let i = 0; i < 10; i++) bossBullet(e, off + i * Math.PI / 5, 110, 5);
@@ -716,7 +722,7 @@
       const minTop = 60, maxTop = H - h;
       const top = clamp(player.y - rand(16, h - 16), minTop, maxTop);
       const warn = rage ? 1.1 : 1.6;
-      const src = 'Barrage du ' + e.def.name;
+      const src = 'Barrage du ' + e.name;
       addHazard({ kind: 'band', y: top, h, warn, owner: e, color: e.def.color, source: src });
       if (rage) { // une seconde bande, ailleurs, qui réduit les refuges
         const gap = 80;
@@ -849,7 +855,7 @@
     rings.push({ x: e.x, y: e.y, r: 10, max: 140, life: 0.3, color: e.def.color });
     for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#ff4fa3', 3, 60); } // on efface ses tirs
     floats.push({ x: e.x, y: e.y - 20, text: '+' + e.credits, color: '#ffd166', life: 1.6 });
-    showToast(`${e.def.name} détruit !`);
+    showToast(`${e.name || e.def.name} ${e.fem ? 'détruite' : 'détruit'} !`);
     setTrack('main');
   }
 
@@ -2138,7 +2144,7 @@
       if (e.dead || !hit(e, player)) continue;
       if (player.inv > 0) continue;
       if (e.type !== 'gunner' && !e.boss) killEnemy(e);
-      damagePlayer(e.def.name);
+      damagePlayer(e.name || e.def.name);
       if (state !== 'playing') return;
     }
     updateHazards(dt);
@@ -2260,8 +2266,124 @@
     return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
   }
 
-  // Boss (design provisoire) : formes géométriques tramées en pixels.
+  // ----- Boss conçus un par un (néon pixel) -----
+  function bossCtx(e) {
+    const h = hazards.find((z) => z.owner === e);
+    return {
+      x: e.x / 2, y: e.y / 2, t: e.t, rage: e.hp < e.maxHp / 2, flash: e.flash > 0.05,
+      tele: !!(h && h.warn > 0), warnP: h && h.warn > 0 ? 1 - h.warn / h.warnMax : 0, firing: !!(h && h.warn <= 0), hz: h,
+    };
+  }
+  const P1 = (x, y, c) => { fx.fillStyle = c; fx.fillRect(Math.round(x), Math.round(y), 1, 1); };
+  const tint = (s) => (c) => (s.flash ? mixWhite(c, 0.55) : c);
+
+  // Méduse (mini-boss I, rayon vertical) : somnolente au repos ; pour viser, elle ouvre l'œil
+  // et ses tentacules extérieurs s'écartent jusqu'aux bords exacts de la colonne.
+  function drawMeduse(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const pink = s.rage ? '#ff2a4a' : '#ff4fa3';
+    const align = e.phase === 'align';
+    const colHalf = (s.hz ? s.hz.w : (s.rage ? 96 : 76)) / 4;
+    const spread = s.firing ? 1 : s.tele ? Math.min(1, s.warnP * 1.6) : align ? 0.2 : 0;
+    const roots = [-10, -6, -2, 2, 6, 10];
+    roots.forEach((rx, i) => {
+      const outer = i === 0 || i === 5, side = rx < 0 ? -1 : 1;
+      const len = outer ? 17 : 11 + (i % 2) * 3;
+      for (let k = 0; k < len; k++) {
+        const f = k / len;
+        let dx = Math.sin(t * (s.rage ? 7 : 3) + i * 1.3 + k * 0.45) * f * (s.rage ? 3 : 2);
+        if (outer) dx = dx * (1 - spread) + side * (colHalf - Math.abs(rx)) * Math.min(1, f * 1.6) * spread;
+        else dx = dx * (1 - spread) - side * f * 3 * spread;
+        const tip = k >= len - 2;
+        const c = tip ? (s.tele || s.firing ? '#ffffff' : '#ffd1ea') : (k % 3 === 2 ? '#a0206a' : pink);
+        P1(x + rx + dx, y + 2 + k * (outer && spread > 0 ? 1 - 0.35 * spread : 1), col(c));
+      }
+    });
+    // Cloche
+    const hwOf = (dy) => (dy < -12 ? -1 : Math.floor(13 * Math.sqrt(Math.max(0, 1 - (dy / 12.5) ** 2))));
+    for (let dy = -12; dy <= 0; dy++) {
+      const hw = hwOf(dy), up = hwOf(dy - 1);
+      for (let dx = -hw; dx <= hw; dx++) {
+        const edge = Math.abs(dx) === hw || Math.abs(dx) > up;
+        const shade = (dx + 13) / 26 * 0.55 + (dy + 12) / 12 * 0.45;
+        const c = edge ? pink : (BAYER[(dy + 16) & 3][(dx + 16) & 3] / 16 > shade ? '#7a1850' : '#3a0a26');
+        P1(x + dx, y + dy, col(c));
+      }
+    }
+    [[-7, -10], [-9, -8], [-10, -6]].forEach(([a, b]) => P1(x + a, y + b, col('#ffd1ea')));
+    // Volants du bord
+    for (let dx = -13; dx <= 13; dx++) P1(x + dx, y + 1 + (((dx + 40 + Math.floor(t * 6)) % 4) < 2 ? 0 : 1), col(dx % 2 ? pink : '#ffd1ea'));
+    // Œil : endormi au repos, grand ouvert quand il vise
+    const open = s.tele || s.firing || s.rage ? 1 : align ? 0.75 : 0.4;
+    const ex = x, ey = y - 5;
+    const [lx, ly] = lookDir(e.x, e.y);
+    for (let dy = -2; dy <= 2; dy++) {
+      const hw = [2, 3, 4, 3, 2][dy + 2];
+      const lid = dy < -2 + Math.round((1 - open) * 4);
+      for (let dx = -hw; dx <= hw; dx++) P1(ex + dx, ey + dy, col(lid ? '#7a1850' : s.firing ? '#ffffff' : '#ffe9f4'));
+    }
+    if (!s.firing) {
+      const pxx = ex + lx * 2, pyy = ey + Math.max(-2 + Math.round((1 - open) * 4), ly);
+      if (s.rage) { fx.fillStyle = col('#ff2a4a'); fx.fillRect(Math.round(pxx) - 1, Math.round(pyy) - 1, 3, 3); }
+      fx.fillStyle = NP.k; fx.fillRect(Math.round(pxx), Math.round(pyy), s.tele ? 1 : 2, s.tele ? 1 : 2);
+    }
+    if (s.rage) [[-6, -9], [-5, -8], [-4, -8], [6, -9], [5, -8], [4, -8]].forEach(([a, b]) => P1(x + a, y + b, col('#ffffff')));
+    if (s.tele) pxEllipse(x, y + 3, 1 + s.warnP * 2.5, 1 + s.warnP * 1.5, '#ffffff');
+  }
+
+  // Cuirassé (boss I, barrage) : visage de fer aux sourcils froncés ; les canons de flanc pivotent
+  // vers les bords pour annoncer le barrage, la mâchoire s'ouvre pour les tirs en éventail.
+  function drawCuirasse(e) {
+    const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    const amber = '#ffb340', dark = '#3a1c06', seam = '#a8661a';
+    // Réacteurs (vers le haut)
+    for (const ex of [-8, 8]) for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) P1(x + ex, y - 13 - i, ['#ffffff', NP.y, NP.o, NP.O][i]);
+    const hull = [[-23, -4], [-15, -12], [15, -12], [23, -4], [19, 7], [7, 13], [-7, 13], [-19, 7]].map(([a, b]) => [x + a, y + b]);
+    pxFillPoly(hull, col(dark));
+    for (let dy = -11; dy <= 0; dy++) for (let dx = -20; dx <= 20; dx++) if (BAYER[(dy + 16) & 3][(dx + 16) & 3] < 4 - dy / 4) P1(x + dx, y + dy, col('#5a2e0a'));
+    pxLine(x - 18, y + 4, x + 18, y + 4, col(seam));
+    pxLine(x - 10, y - 11, x - 10, y + 4, col(seam)); pxLine(x + 10, y - 11, x + 10, y + 4, col(seam));
+    for (const rx of [-16, -13, 13, 16]) P1(x + rx, y - 3, col(amber));
+    pxPoly(hull, col(s.rage && Math.floor(t * 8) % 2 ? '#ff2a4a' : amber));
+    // Visière et yeux
+    fx.fillStyle = NP.k; fx.fillRect(Math.round(x - 11), Math.round(y - 8), 23, 6);
+    const [lx, ly] = lookDir(e.x, e.y);
+    const look = s.tele ? [0, 1] : [lx, ly];
+    for (const sx of [-5, 5]) {
+      fx.fillStyle = col(s.rage ? '#ff2a4a' : '#ffe0b0'); fx.fillRect(Math.round(x + sx - 2), Math.round(y - 7), 5, 4);
+      fx.fillStyle = s.rage ? '#ffffff' : '#2a1400'; fx.fillRect(Math.round(x + sx - 1 + look[0]), Math.round(y - 6 + Math.max(0, look[1])), 2, 2);
+    }
+    // Sourcils : froncés, plus bas en rage
+    const b = s.rage ? 1 : 0;
+    pxLine(x - 12, y - 10 + b, x - 2, y - 7 + b, col(amber)); pxLine(x - 12, y - 9 + b, x - 3, y - 7 + b, col(amber));
+    pxLine(x + 12, y - 10 + b, x + 2, y - 7 + b, col(amber)); pxLine(x + 12, y - 9 + b, x + 3, y - 7 + b, col(amber));
+    // Mâchoire : s'ouvre au moment des tirs en éventail
+    const cd = s.rage ? 1.3 : 1.8, mouth = e.shotCd > cd - 0.3 || e.shotCd < 0.15;
+    if (mouth) { pxEllipse(x, y + 8, 4, 2, '#ffffff'); fx.fillStyle = NP.y; fx.fillRect(Math.round(x - 5), Math.round(y + 6), 11, 1); }
+    else for (const gx of [-4, -2, 0, 2, 4]) { fx.fillStyle = col(gx % 4 ? seam : amber); fx.fillRect(Math.round(x + gx), Math.round(y + 6), 1, 4); }
+    // Canons de flanc : vers le bas au repos, pivotent vers l'extérieur pendant l'annonce du barrage
+    const turn = s.firing ? 1 : s.tele ? Math.min(1, s.warnP * 2) : 0;
+    for (const side of [-1, 1]) {
+      const bx = x + side * 21, by = y + 2, a = Math.PI / 2 * (1 - turn);
+      const ux = Math.cos(a) * side, uy = Math.sin(a), rec = s.firing ? -1.5 : 0;
+      const L = 6;
+      for (let k = 0; k <= L; k++) { const cx = bx + ux * (k + rec), cy = by + uy * (k + rec); P1(cx, cy, col('#ffe0b0')); P1(cx - Math.abs(uy), cy - Math.abs(ux), col(amber)); P1(cx + Math.abs(uy), cy + Math.abs(ux), col(seam)); }
+      pxEllipse(bx, by, 3, 3, col(amber)); pxEllipse(bx, by, 1, 1, col(dark));
+      const tx = bx + ux * (L + 1 + rec), ty = by + uy * (L + 1 + rec);
+      if (s.tele) pxEllipse(tx, ty, s.warnP * 2, s.warnP * 2, s.warnP > 0.6 && Math.floor(t * 20) % 2 ? '#ffffff' : NP.y);
+      if (s.firing) pxEllipse(tx, ty, 3, 3, '#ffffff');
+    }
+    if (s.rage) {
+      pxLine(x - 17, y - 2, x - 13, y + 2, '#ff2a4a'); pxLine(x - 13, y + 2, x - 15, y + 6, '#ff2a4a');
+      for (let i = 0; i < 4; i++) { const k = (t * 0.8 + i * 0.25) % 1; P1(x - 15 + Math.sin(i * 3 + t) * 2, y - 2 - k * 14, `rgba(150,140,160,${1 - k})`); }
+    }
+  }
+
+
+  // Boss : dessin propre à chaque pattern conçu, sinon design provisoire (formes géométriques tramées).
   function drawBoss(e) {
+    if (e.pattern === 'laser') { drawMeduse(e); return; }
+    if (e.pattern === 'barrage') { drawCuirasse(e); return; }
     const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
     const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
     const rage = e.hp < e.maxHp / 2;
@@ -2548,7 +2670,7 @@
   function drawBossBar() {
     const e = activeBoss;
     if (!e || e.dead || e.y < e.targetY - 40) return;
-    text(e.def.name.toUpperCase(), 14, 78, 11, e.def.color, 'left', '800');
+    text(e.name.toUpperCase(), 14, 78, 11, e.def.color, 'left', '800');
   }
 
   // Polices pixel : Press Start 2P pour les titres en capitales et les nombres,
