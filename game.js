@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v0.8.2 : fond du monde 2, la planète éventrée ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v0.8.2';
+  const VERSION = 'v1.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -327,42 +327,134 @@
   setInterval(scheduleMusic, 80);
 
   // ---------------------------------------------------------------------------
-  // Pouvoirs : chacun a un niveau max ; desc(n) décrit le niveau n qu'on s'apprête à prendre.
+  // IDÉES EN RÉSERVE pour le système de pouvoirs par catégories × familles (inspiré de Hades).
+  // Lancement prévu : 4 catégories (Canon, Secondaire, Bouclier, Escorte) × 4 familles
+  // (Plasma, Glace, Foudre, Laser). Mis de côté pour plus tard :
+  //
+  // Famille GRAVITÉ (●, à ne pas colorer en violet : le violet est réservé à la rareté Épique)
+  //   État « Masse » : à 5 cumuls, l'ennemi devient un mini-puits qui attire ses voisins
+  //   et les tirs ennemis pendant 1,5 s (clin d'œil au trou noir de l'Éclipse).
+  //   - Canon      « Tirs lestés » : chaque tir pose un cumul de Masse.
+  //   - Secondaire « Singularité » : le missile devient un mini trou noir 2 s (aspire ennemis + tirs).
+  //   - Bouclier   « Horizon »     : un coup absorbé aspire et détruit les tirs ennemis proches.
+  //   - Escorte    « Lunes »       : orbite large, les tirs ennemis sont attirés par les drones.
+  //   Talent  « Effondrement » : le puits explose à la fin.
+  //   Réaction Laser + Gravité « Lentille » : les tirs se courbent vers les puits.
+  //   Réaction Foudre + Gravité « Tempête » : les arcs sautent entre ennemis attirés.
+  //   Boss : insensibles à l'attraction (sinon la Gravité les neutralise).
+  //
+  // Catégorie V RÉACTEUR (le seul verbe du joueur est le déplacement : effet dans la traînée)
+  //   - Plasma « Traînée de feu »  : la traînée brûle.
+  //   - Glace  « Brouillard »      : le sillage ralentit les tirs ennemis qui le traversent.
+  //   - Foudre « Statique »        : la distance parcourue charge une décharge sur les ennemis proches.
+  //   - Laser  « Lame de lumière » : la trace du vaisseau blesse pendant 0,5 s.
+  //   - Gravité « Distorsion »     : en mouvement rapide, les tirs ennemis contournent le vaisseau.
+  //
+  // Autres réactions possibles (10 paires au total avec Gravité) : à piocher quand on en ajoutera.
   // ---------------------------------------------------------------------------
-  const POWERS = [
-    { id: 'multi', name: 'Tir multiple', max: 4, color: '#9ff3ff',
-      total: (n) => `${n + 1} projectiles en éventail`,
-      desc: (n) => `Tire ${n + 1} projectiles en éventail` },
+
+  // ---------------------------------------------------------------------------
+  // Pouvoirs (v0.9), à la Hades : 4 catégories × 4 familles.
+  // Une catégorie porte au plus une famille. Sa forme ne change pas (tir, missiles, bouclier, drones) :
+  // la famille y ajoute son effet d'état (Brûlure, Givre, Arc, Fissure).
+  // Rareté tirée quand on prend la catégorie, niveaux 1 à SLOT_MAX en la reprenant.
+  // L'échange change la famille d'une catégorie et garde sa rareté et son niveau.
+  // ---------------------------------------------------------------------------
+  const CATS = [
+    { id: 'canon', name: 'Canon', icon: 'multi' },
+    { id: 'second', name: 'Secondaire', icon: 'missile' },
+    { id: 'shield', name: 'Bouclier', icon: 'shield' },
+    { id: 'escort', name: 'Escorte', icon: 'orbs' },
+  ];
+  const CAT_BY_ID = Object.fromEntries(CATS.map((c) => [c.id, c]));
+  // Couleurs des familles choisies loin de celles des raretés (blanc, bleu, violet, rouge).
+  const FAMS = [
+    { id: 'plasma', name: 'Plasma', color: '#ff9a1e', status: 'Brûlure' },
+    { id: 'glace', name: 'Glace', color: '#7ff6ff', status: 'Givre' },
+    { id: 'foudre', name: 'Foudre', color: '#ffe14d', status: 'Arc' },
+    { id: 'laser', name: 'Laser', color: '#5dff8a', status: 'Fissure' },
+  ];
+  const FAM_BY_ID = Object.fromEntries(FAMS.map((f) => [f.id, f]));
+  const RARITIES = [
+    { id: 'C', name: 'Commun', color: '#e9fdff', mult: 1 },
+    { id: 'R', name: 'Rare', color: '#4d8bff', mult: 1.5 },
+    { id: 'E', name: 'Épique', color: '#b46bff', mult: 2 },
+    { id: 'H', name: 'Héroïque', color: '#ff3d6e', mult: 2.5 }, // existe dans le code, jamais tirée pour l'instant
+  ];
+  const SLOT_MAX = 6;
+  const SWAP_CHANCE = 0.3; // probabilité qu'un tirage contienne une carte d'échange (une seule, imposée)
+  const lvlF = (l) => 1 + 0.15 * (l - 1);                 // le niveau renforce la forme et l'effet
+  const slotP = (s) => RARITIES[s.rar].mult * lvlF(s.lvl); // la rareté renforce l'effet de la famille
+  // Forme de chaque catégorie selon son niveau (indépendante de la famille).
+  const canonShots = (l) => 1 + (l >= 3) + (l >= 6);
+  const missileCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
+  const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
+  const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
+  const num = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+
+  // Les 16 pouvoirs : desc(s) décrit l'état s = { rar, lvl } de la catégorie.
+  const BOONS = {
+    'canon.plasma': { name: 'Tirs incendiaires',
+      desc: (s) => `Chaque tir enflamme l'ennemi : brûlure de ${num(0.8 * slotP(s))} par seconde pendant 2 s` },
+    'canon.glace': { name: 'Éclats de givre',
+      desc: (s) => `Chaque tir pose 1 Givre (−15 % de vitesse, tirs compris). À 4 Givre : gel ${num(0.6 * slotP(s))} s` },
+    'canon.foudre': { name: 'Arc',
+      desc: (s) => `Chaque tir saute vers ${plural(1 + s.rar, 'ennemi')} (${Math.round(40 * slotP(s))} % des dégâts)` },
+    'canon.laser': { name: 'Lance',
+      desc: (s) => `Les tirs traversent ${plural(1 + s.rar, 'ennemi')} et posent 1 Fissure (+4 % de dégâts subis)` },
+    'second.plasma': { name: 'Missiles thermiques',
+      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : explosion en zone et flaque de feu 2 s` },
+    'second.glace': { name: 'Ogives cryo',
+      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : zone de givre 2,5 s qui ralentit ennemis et tirs` },
+    'second.foudre': { name: 'Missiles Tesla',
+      desc: (s) => `${plural(missileCount(s.lvl), 'missile')} toutes les 1,6 s : à l'impact, arc vers ${2 + s.rar} ennemis` },
+    'second.laser': { name: 'Rayon orbital',
+      desc: (s) => `${missileCount(s.lvl) > 1 ? missileCount(s.lvl) + ' rayons verticaux annoncés' : 'Un rayon vertical annoncé'} toutes les 2,4 s sur les groupes d'ennemis, +3 Fissure` },
+    'shield.plasma': { name: 'Couronne solaire',
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé libère une onde de feu` },
+    'shield.glace': { name: 'Stase',
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé fige les tirs ennemis ${num(1.2 * slotP(s))} s` },
+    'shield.foudre': { name: 'Paratonnerre',
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé foudroie ${4 + s.rar} ennemis` },
+    'shield.laser': { name: 'Miroir',
+      desc: (s) => `Absorbe ${plural(shieldCap(s.lvl), 'coup')} toutes les 5 vagues ; chaque coup absorbé efface les tirs proches et renvoie ${5 + 2 * s.rar} traits laser` },
+    'escort.plasma': { name: 'Braises',
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite : ils bloquent les tirs et enflamment au contact` },
+    'escort.glace': { name: 'Cristaux',
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} plus gros en orbite : ils bloquent les tirs et posent 2 Givre au contact` },
+    'escort.foudre': { name: 'Relais',
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite, reliés par un arc électrique qui blesse` },
+    'escort.laser': { name: 'Prismes',
+      desc: (s) => `${plural(droneCount(s.lvl), 'drone')} en orbite : chacun tire un trait laser toutes les 1,1 s` },
+  };
+  const boonOf = (cat, fam) => BOONS[cat + '.' + fam];
+
+  // Talents : un par famille, proposés seulement si une catégorie porte déjà cette famille.
+  const TALENTS = [
+    { id: 'combustion', fam: 'plasma', name: 'Combustion', desc: () => 'Les ennemis en feu explosent en mourant et enflamment leurs voisins' },
+    { id: 'hiver', fam: 'glace', name: 'Hiver profond', desc: () => 'Les ennemis gelés subissent +50 % de dégâts' },
+    { id: 'conducteur', fam: 'foudre', name: 'Conducteur', desc: () => 'Tous les arcs sautent vers 1 ennemi de plus, 30 % plus loin' },
+    { id: 'focal', fam: 'laser', name: 'Focalisation', desc: () => 'Fissure jusqu\'à 20 cumuls au lieu de 10 (+80 % de dégâts subis)' },
+  ];
+  // Réactions (les « duos » de Hades) : proposées seulement si on a les deux familles.
+  // En réserve : Glace + Laser « Prisme de glace » (les lasers posent du Givre),
+  // Foudre + Laser « Réfraction » (les arcs posent de la Fissure).
+  const REACTIONS = [
+    { id: 'choc', fams: ['plasma', 'glace'], name: 'Choc thermique', desc: () => 'Un ennemi gelé qui brûle (ou l\'inverse) éclate et blesse ses voisins' },
+    { id: 'supra', fams: ['glace', 'foudre'], name: 'Supraconducteur', desc: () => 'Les arcs font +60 % de dégâts aux ennemis givrés, leur posent 1 Givre et repartent deux fois plus loin' },
+    { id: 'ionise', fams: ['plasma', 'foudre'], name: 'Plasma ionisé', desc: () => 'Les arcs enflamment les ennemis touchés' },
+    { id: 'fusion', fams: ['plasma', 'laser'], name: 'Fusion', desc: () => 'Les ennemis en feu prennent 1 Fissure par seconde' },
+  ];
+  const BONUS_BY_ID = Object.fromEntries([...TALENTS, ...REACTIONS].map((t) => [t.id, t]));
+  // Modules : améliorations neutres, sans catégorie ni famille.
+  const MODULES = [
     { id: 'rate', name: 'Cadence', max: 5, color: '#4de8ff',
       total: (n) => `+${20 * n} % de cadence de tir`,
       desc: () => '+20 % de cadence de tir' },
     { id: 'power', name: 'Puissance', max: 5, color: '#ff6b6b',
       total: (n) => `+${30 * n} % de dégâts`,
       desc: () => '+30 % de dégâts pour toutes les armes' },
-    { id: 'pierce', name: 'Perforation', max: 3, color: '#c7f464',
-      total: (n) => `Traverse ${n} ennemi${n > 1 ? 's' : ''}`,
-      desc: (n) => `Les tirs traversent ${n} ennemi${n > 1 ? 's' : ''} de plus` },
-    { id: 'ricochet', name: 'Ricochet', max: 3, color: '#ffd166',
-      total: (n) => `${n} rebond${n > 1 ? 's' : ''} après impact`,
-      desc: (n) => `Après un impact, le tir rebondit vers l'ennemi le plus proche (${n} rebond${n > 1 ? 's' : ''})` },
-    { id: 'burn', name: 'Incendiaire', max: 3, color: '#ff8c42',
-      total: (n) => ['Brûlure', 'Brûlure ×2', 'Brûlure ×3, explosions en chaîne'][n - 1],
-      desc: (n) => [
-        'Les tirs enflamment les ennemis : dégâts pendant 2 s',
-        'Brûlure deux fois plus forte',
-        'Les ennemis en feu explosent en mourant et enflamment leurs voisins',
-      ][n - 1] },
-    { id: 'missile', name: 'Missiles', max: 4, color: '#ff9d3a',
-      total: (n) => `${n} missile${n > 1 ? 's' : ''} toutes les 1,6 s`,
-      desc: (n) => (n === 1 ? 'Un missile à tête chercheuse toutes les 1,6 s' : `${n} missiles par salve`) },
-    { id: 'orbs', name: 'Drones orbitaux', max: 4, color: '#8ec5ff',
-      total: (n) => `${n} drone${n > 1 ? 's' : ''} en orbite`,
-      desc: (n) => (n === 1 ? 'Un drone tourne autour du vaisseau : il blesse les ennemis et bloque les tirs' : `${n} drones en orbite`) },
-    { id: 'shield', name: 'Bouclier', max: 3, color: '#5ef2c2',
-      total: (n) => `Absorbe ${n} coup${n > 1 ? 's' : ''} toutes les 5 vagues`,
-      desc: (n) => (n === 1
-        ? 'Absorbe un coup. Se recharge après chaque boss et mini-boss (toutes les 5 vagues)'
-        : `Absorbe ${n} coups toutes les 5 vagues`) },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
       total: (n) => `+${n} point${n > 1 ? 's' : ''} de vie max`,
       desc: () => '+1 point de vie maximum, et répare 1' },
@@ -370,7 +462,7 @@
       total: (n) => `+${70 * n} % de rayon de collecte`,
       desc: () => '+70 % de rayon de collecte des cristaux' },
   ];
-  const POWER_BY_ID = Object.fromEntries(POWERS.map((p) => [p.id, p]));
+  const MODULE_BY_ID = Object.fromEntries(MODULES.map((p) => [p.id, p]));
   // Choix de secours quand il ne reste plus assez de pouvoirs à proposer.
   const FILLERS = [
     { id: 'repair', name: 'Réparation', color: '#e9fdff', desc: () => 'Répare 1 point de vie' },
@@ -394,12 +486,16 @@
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
     { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [900],
       desc: () => 'Répare 1 point de vie toutes les 5 vagues' },
+    { id: 'fortune', tab: 'ship', name: 'Fortune', color: '#b46bff', costs: [3000, 10000],
+      desc: (n) => `Pouvoirs rares et épiques ${num(1 + 0.75 * n)} fois plus fréquents` },
     { id: 'reroll', tab: 'tactic', name: 'Relance', color: '#4de8ff', costs: [120, 500, 2000],
       desc: (n) => `Relancer les cartes proposées, ${n} fois par partie` },
     { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [250, 1500],
-      desc: (n) => `Retirer un pouvoir du tirage, ${n} fois par partie` },
+      desc: (n) => `Bannir une famille ou un module, ${n} fois par partie` },
     { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [2000],
       desc: () => '4 cartes proposées au lieu de 3' },
+    { id: 'broker', tab: 'tactic', name: 'Courtier', color: '#ffe14d', costs: [1500],
+      desc: () => 'Change l\'échange proposé, 1 fois par partie' },
     { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [600, 3000],
       desc: (n) => `Commence la partie avec ${n} pouvoir${n > 1 ? 's' : ''} au choix` },
     { id: 'training', tab: 'tactic', name: 'Entraînement', color: '#9ff3ff', costs: [100, 400, 1600],
@@ -458,18 +554,19 @@
   // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
   const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
 
-  const lvl = (id) => player.powers[id] || 0;
+  const lvl = (id) => player.powers[id] || 0; // niveau d'un module
+  const has = (id) => !!player.talents[id];   // talent ou réaction acquis
+  const famOf = (cat) => player.slots[cat] && player.slots[cat].fam;
 
   function applyPowers() {
     player.fireRate = 0.16 / (1 + 0.2 * lvl('rate'));
     player.dmgMult = (1 + 0.3 * lvl('power')) * (1 + 0.1 * metaLvl('cannons'));
-    player.shots = 1 + lvl('multi');
-    player.pierce = lvl('pierce');
-    player.ricochet = lvl('ricochet');
-    player.burnLvl = lvl('burn');
-    player.missileLvl = lvl('missile');
-    player.orbCount = lvl('orbs');
-    player.shieldLvl = lvl('shield');
+    const cn = player.slots.canon, sc = player.slots.second, sh = player.slots.shield, es = player.slots.escort;
+    player.shots = cn ? canonShots(cn.lvl) : 1;
+    player.canonMult = cn ? lvlF(cn.lvl) : 1;
+    player.missileCount = sc ? missileCount(sc.lvl) : 0;
+    player.shieldLvl = sh ? shieldCap(sh.lvl) : 0;
+    player.orbCount = es ? droneCount(es.lvl) : 0;
     player.maxHp = 1 + metaLvl('armor') + lvl('hull');
     player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
   }
@@ -521,6 +618,9 @@
       flash: 0,
       burn: 0,
       burnDps: 0,
+      frost: 0, frostT: 0, frozen: 0, // Givre (Glace)
+      fis: 0, fisT: 0, fusionT: 0,    // Fissure (Laser)
+      relayCd: 0,                     // Relais (Escorte Foudre)
       orbCd: 0,
       dead: false,
     };
@@ -1278,8 +1378,11 @@
     setTrack('main');
   }
 
-  // Tous les dégâts aux ennemis passent par ici.
-  function damageEnemy(e, dmg, canBurn) {
+  // Multiplicateur de dégâts subis : Fissure (Laser) et Hiver profond (ennemis gelés).
+  const takenMult = (e) => (1 + 0.04 * e.fis) * (e.frozen > 0 && has('hiver') ? 1.5 : 1);
+
+  // Tous les dégâts aux ennemis passent par ici (les effets d'état sont posés par l'appelant).
+  function damageEnemy(e, dmg) {
     if (e.dead) return;
     if (e.guarded) { // protégé par un Gardien : le coup rebondit
       e.guardHit = 0.15;
@@ -1287,14 +1390,64 @@
       return;
     }
     if (e.type === 'gardien') e.alertT = e.t;
-    e.hp -= dmg;
+    e.hp -= dmg * takenMult(e);
     e.flash = 0.08;
     if (e.hp > 0) sfx('hit');
-    if (canBurn && player.burnLvl > 0) {
-      e.burn = 2;
-      e.burnDps = 0.9 * player.burnLvl * player.dmgMult;
-    }
     if (e.hp <= 0) killEnemy(e);
+  }
+
+  // ----- Effets d'état des familles -----
+  // Brûlure (Plasma) : dégâts sur 2 s ; la plus forte brûlure en cours l'emporte.
+  function applyBurn(e, dps) {
+    if (e.dead || e.guarded) return;
+    e.burnDps = e.burn > 0 ? Math.max(e.burnDps, dps) : dps;
+    e.burn = 2;
+    if (e.frozen > 0 && has('choc')) shatter(e);
+  }
+  // Givre (Glace) : −15 % de vitesse par cumul (tirs compris), jusqu'à 4 ; à 4, gel (jamais pour les boss).
+  function applyFrost(e, n, freezeT) {
+    if (e.dead || e.guarded || e.frozen > 0) return;
+    e.frost = Math.min(4, e.frost + n);
+    e.frostT = 2.5;
+    if (e.frost >= 4 && !e.boss) {
+      e.frozen = freezeT;
+      e.frost = 0;
+      rings.push({ x: e.x, y: e.y, r: e.r * 0.6, max: e.r + 8, life: 0.25, color: '#bff6ff' });
+      if (e.burn > 0 && has('choc')) shatter(e);
+    }
+  }
+  // Fissure (Laser) : +4 % de dégâts subis par cumul, jusqu'à 10 (20 avec Focalisation) ; s'efface après 3 s.
+  function applyFissure(e, n) {
+    if (e.dead || e.guarded) return;
+    e.fis = Math.min(has('focal') ? 20 : 10, e.fis + n);
+    e.fisT = 3;
+  }
+  // Choc thermique (Plasma + Glace) : l'ennemi gelé et en feu éclate.
+  function shatter(e) {
+    e.frozen = 0; e.burn = 0;
+    blast(e.x, e.y, 60, 6 * player.dmgMult, '#bff6ff');
+  }
+  // Arc (Foudre) : saute d'ennemi en ennemi ; exclude = ennemis déjà touchés.
+  function arcChain(x, y, n, dmg, exclude) {
+    const done = new Set(exclude || []);
+    const range = 150 * (has('conducteur') ? 1.3 : 1);
+    if (has('conducteur')) n += 1;
+    let px = x, py = y, fromFrost = false;
+    for (let k = 0; k < n; k++) {
+      const t = nearestEnemy(px, py, fromFrost && has('supra') ? range * 2 : range, done);
+      if (!t) break;
+      done.add(t);
+      zap(px, py, t, dmg);
+      fromFrost = t.frost > 0 || t.frozen > 0;
+      px = t.x; py = t.y;
+    }
+  }
+  // Un éclair de (x, y) jusqu'à t, avec les réactions de la Foudre.
+  function zap(x, y, t, dmg) {
+    lines.push({ x1: x, y1: y, x2: t.x, y2: t.y, life: 0.14, max: 0.14, color: '#ffe14d', jag: true });
+    if (has('supra') && (t.frost > 0 || t.frozen > 0)) { dmg *= 1.6; applyFrost(t, 1, 0.8); }
+    if (has('ionise')) applyBurn(t, player.dmgMult);
+    damageEnemy(t, dmg);
   }
 
   function killEnemy(e) {
@@ -1312,17 +1465,20 @@
     if (e.type === 'grappe') grappeSplit(e);
     else if (e.type === 'mine') blast(e.x, e.y, 46, 5 * waveHpMult(wave)); // son souffle détruit les Essaims voisins
     else if (e.type === 'asteroid') explode(e.x, e.y, '#c4bde6', e.r, 140);
-    if (e.burn > 0 && player.burnLvl >= 3) blast(e.x, e.y, 55, 2 * player.dmgMult);
+    if (e.burn > 0 && has('combustion')) blast(e.x, e.y, 55, 2 * player.dmgMult, '#ff8c42', 0.8 * player.dmgMult);
   }
 
-  // Explosion de zone (Incendiaire niv. 3) : peut déclencher des réactions en chaîne.
-  function blast(x, y, radius, dmg) {
-    rings.push({ x, y, r: 6, max: radius, life: 0.3 });
+  // Explosion de zone ; burnDps > 0 : enflamme les ennemis touchés (réactions en chaîne possibles).
+  function blast(x, y, radius, dmg, color = '#ff8c42', burnDps = 0) {
+    rings.push({ x, y, r: 6, max: radius, life: 0.3, color });
     sfx('blast');
-    explode(x, y, '#ff8c42', 12, 200);
+    explode(x, y, color, 12, 200);
     for (const e of enemies) {
       if (e.dead) continue;
-      if ((e.x - x) ** 2 + (e.y - y) ** 2 < (radius + e.r) ** 2) damageEnemy(e, dmg, true);
+      if ((e.x - x) ** 2 + (e.y - y) ** 2 < (radius + e.r) ** 2) {
+        damageEnemy(e, dmg);
+        if (burnDps > 0) applyBurn(e, burnDps);
+      }
     }
   }
 
@@ -1378,14 +1534,73 @@
   // ---------------------------------------------------------------------------
   // Montée de niveau : 3 cartes, on en choisit une
   // ---------------------------------------------------------------------------
+  // Cartes : { kind: 'new' | 'level' | 'swap' | 'talent' | 'reaction' | 'mod' | 'filler', cat, fam, rar, id }.
+  function rarityOdds() {
+    const f = 1 + 0.75 * metaLvl('fortune');
+    return { E: Math.min(0.25, (0.01 + 0.004 * wave) * f), R: Math.min(0.5, (0.08 + 0.012 * wave) * f) };
+  }
+  function rollRarity() {
+    const o = rarityOdds(), x = Math.random();
+    return x < o.E ? 2 : x < o.E + o.R ? 1 : 0;
+  }
+  const ownedFams = () => new Set(CATS.map((c) => famOf(c.id)).filter(Boolean));
+  // Clé d'une carte : sert au journal des parties et à éviter les doublons.
+  function cardKey(c) {
+    if (c.kind === 'new') return c.cat + '.' + c.fam;
+    if (c.kind === 'level') return '+' + c.cat;
+    if (c.kind === 'swap') return c.cat + '>' + c.fam;
+    return c.id;
+  }
+  // Ce que le bannissement retire du tirage : une famille ou un module.
+  const banKey = (c) => (c.kind === 'new' || c.kind === 'swap' ? c.fam : c.kind === 'mod' ? c.id : null);
+
+  function candidates() {
+    const list = [];
+    const fams = FAMS.filter((f) => !banished.has(f.id));
+    for (const c of CATS) {
+      const s = player.slots[c.id];
+      if (!s) for (const f of fams) list.push({ w: 3 / fams.length, card: { kind: 'new', cat: c.id, fam: f.id } });
+      else if (s.lvl < SLOT_MAX) list.push({ w: 2.5, card: { kind: 'level', cat: c.id } });
+    }
+    const owned = ownedFams();
+    for (const t of TALENTS) if (owned.has(t.fam) && !has(t.id)) list.push({ w: 1.5, card: { kind: 'talent', id: t.id } });
+    for (const r of REACTIONS) if (r.fams.every((f) => owned.has(f)) && !has(r.id)) list.push({ w: 2, card: { kind: 'reaction', id: r.id } });
+    for (const m of MODULES) if (lvl(m.id) < m.max && !banished.has(m.id)) list.push({ w: 1, card: { kind: 'mod', id: m.id } });
+    const taken = new Set(choices.map(cardKey));
+    return list.filter((x) => !taken.has(cardKey(x.card)));
+  }
+  function drawCandidate(pool) {
+    const tot = pool.reduce((a, x) => a + x.w, 0);
+    let r = Math.random() * tot, k = 0;
+    while (k < pool.length - 1 && (r -= pool[k].w) > 0) k++;
+    const c = pool.splice(k, 1)[0].card;
+    if (c.kind === 'new') c.rar = rollRarity();
+    return c;
+  }
+  // Échange : une catégorie possédée, une autre famille ; on garde rareté et niveau.
+  function makeSwap(avoid) {
+    const opts = [];
+    for (const c of CATS) {
+      const s = player.slots[c.id];
+      if (!s) continue;
+      for (const f of FAMS) if (f.id !== s.fam && !banished.has(f.id)) opts.push({ kind: 'swap', cat: c.id, fam: f.id });
+    }
+    const pool = avoid ? opts.filter((o) => cardKey(o) !== cardKey(avoid)) : opts;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+
   function rollChoices() {
     const n = 3 + metaLvl('fourth');
-    const available = POWERS.filter((p) => lvl(p.id) < p.max && !banished.has(p.id));
-    choices = shuffle(available.slice()).slice(0, n);
-    for (const f of FILLERS) if (choices.length < n) choices.push(f);
+    choices = [];
+    const swap = startPicks === 0 && Math.random() < SWAP_CHANCE ? makeSwap() : null;
+    const pool = candidates();
+    while (choices.length < (swap ? n - 1 : n) && pool.length) choices.push(drawCandidate(pool));
+    if (swap) choices.splice(Math.floor(Math.random() * (choices.length + 1)), 0, swap);
+    for (const f of FILLERS) if (choices.length < n) choices.push({ kind: 'filler', id: f.id });
   }
 
   function openLevelUp() {
+    choices = [];
     rollChoices();
     sfx('levelUp');
     vibrate(20);
@@ -1402,23 +1617,37 @@
     rerollsUsed += 1;
     sfx('click');
     banishMode = false;
+    choices = [];
     rollChoices();
+    levelupDelay = 0.25;
+  }
+
+  // Courtier (hangar) : retire au hasard la carte d'échange, une fois par partie.
+  function brokerSwap(i) {
+    const c = choices[i];
+    if (!c || c.kind !== 'swap' || brokerLeft <= 0) return;
+    const next = makeSwap(c);
+    if (!next) { sfx('deny'); return; }
+    brokerLeft -= 1;
+    choices[i] = next;
+    sfx('click');
     levelupDelay = 0.25;
   }
 
   function banishChoice(i) {
     const c = choices[i];
-    if (!c || !POWER_BY_ID[c.id] || banishesLeft <= 0) return;
-    banished.add(c.id);
+    const key = c && banKey(c);
+    if (!key || banishesLeft <= 0) return;
+    banished.add(key);
     banishesLeft -= 1;
     sfx('deny');
     banishMode = false;
-    const pool = POWERS.filter((p) => lvl(p.id) < p.max && !banished.has(p.id) && !choices.includes(p));
-    if (pool.length) choices[i] = pool[Math.floor(Math.random() * pool.length)];
-    else {
-      const f = FILLERS.find((x) => !choices.includes(x));
-      if (f) choices[i] = f; else choices.splice(i, 1);
-    }
+    // Toutes les cartes de la famille (ou du module) bannie sont remplacées.
+    choices = choices.filter((x) => banKey(x) !== key);
+    const pool = candidates();
+    const n = 3 + metaLvl('fourth');
+    while (choices.length < n && pool.length) choices.push(drawCandidate(pool));
+    for (const f of FILLERS) if (choices.length < n && !choices.some((x) => x.id === f.id)) choices.push({ kind: 'filler', id: f.id });
     levelupDelay = 0.25;
   }
 
@@ -1426,19 +1655,25 @@
     const c = choices[i];
     if (!c) return;
     const level = startPicks > 0 ? 0 : player.level - pendingLevelUps + 1; // 0 = arsenal de départ
-    runPicks.push({ level, t: Math.round(runTime), offered: choices.map((x) => x.id), picked: c.id });
+    const pick = { level, t: Math.round(runTime), offered: choices.map(cardKey), picked: cardKey(c) };
+    if (c.kind === 'new') pick.rar = RARITIES[c.rar].id;
+    if (c.kind === 'swap' || c.kind === 'level') { const s = player.slots[c.cat]; pick.from = s.fam + ' ' + RARITIES[s.rar].id + s.lvl; }
+    runPicks.push(pick);
     if (startPicks > 0) startPicks -= 1;
     sfx('pick');
-    if (c.id === 'repair') {
-      player.hp = Math.min(player.maxHp, player.hp + 1);
-    } else if (c.id === 'bonus') {
-      score += 250;
-    } else {
-      player.powers[c.id] = lvl(c.id) + 1;
-      applyPowers();
-      if (c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + 1);
-      if (c.id === 'shield') player.shieldCharges += 1; // la nouvelle charge est disponible tout de suite
-    }
+    const capBefore = player.shieldLvl;
+    if (c.kind === 'filler') {
+      if (c.id === 'repair') player.hp = Math.min(player.maxHp, player.hp + 1);
+      else score += 250;
+    } else if (c.kind === 'new') player.slots[c.cat] = { fam: c.fam, rar: c.rar, lvl: 1 };
+    else if (c.kind === 'level') player.slots[c.cat].lvl += 1;
+    else if (c.kind === 'swap') player.slots[c.cat].fam = c.fam;
+    else if (c.kind === 'talent' || c.kind === 'reaction') player.talents[c.id] = true;
+    else if (c.kind === 'mod') player.powers[c.id] = lvl(c.id) + 1;
+    applyPowers();
+    if (c.kind === 'mod' && c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + 1);
+    // Chaque nouvelle charge de bouclier est disponible tout de suite.
+    if (player.shieldLvl > capBefore) player.shieldCharges += player.shieldLvl - capBefore;
     pendingLevelUps -= 1;
     choices = [];
     if (pendingLevelUps > 0) openLevelUp();
@@ -1449,8 +1684,13 @@
     const n = Math.max(3, choices.length);
     const top = Math.max(150, H * 0.27);
     const bottom = H - 130; // place pour les boutons Relancer / Bannir
-    const h = Math.min(96, (bottom - top) / n - 12);
+    const h = Math.min(116, (bottom - top) / n - 12);
     return { x: 20, y: top + i * (h + 12), w: W - 40, h };
+  }
+  // Bouton Courtier, dans la carte d'échange.
+  function brokerRect(i) {
+    const r = cardRect(i);
+    return { x: r.x + r.w - 96, y: r.y + r.h - 34, w: 86, h: 26 };
   }
 
   function levelupButtons() {
@@ -1551,11 +1791,12 @@
   let state = 'profiles'; // profiles | title | hangar | settings | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
+  let fields = [], beams = [], lines = [], stasis = 0; // zones (flaque, givre), rayons orbitaux, éclairs et traits, tirs ennemis figés
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
   let runCredits = 0, creditMult = 1, startPicks = 0;
-  let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set();
+  let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set(), brokerLeft = 0;
   let hangarTab = 'ship', hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
   let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
@@ -1576,14 +1817,17 @@
       hp: 1, inv: 0,
       fireCd: 0, bulletSpeed: 560,
       level: 1, xp: 0, xpNext: xpFor(1),
-      powers: {},
-      missileCd: 1, orbAngle: 0,
+      powers: {},                                              // modules
+      slots: { canon: null, second: null, shield: null, escort: null }, // { fam, rar, lvl }
+      talents: {},                                             // talents et réactions
+      missileCd: 1, beamCd: 1, prismCd: 1, orbAngle: 0,
       shieldCharges: 0,
       xpMult: 1 + 0.1 * metaLvl('training'),
     };
     applyPowers();
     player.hp = player.maxHp;
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = []; pops = [];
+    fields = []; beams = []; lines = []; stasis = 0;
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
@@ -1593,6 +1837,7 @@
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
     banishesLeft = metaLvl('banish'); banishMode = false; banished = new Set();
+    brokerLeft = metaLvl('broker');
     startPicks = metaLvl('arsenal');
     pendingLevelUps = startPicks; // l'arsenal de départ s'ouvre dès la première image
     drag = null;
@@ -1618,7 +1863,7 @@
     lastRun = {
       date: new Date().toISOString(), version: VERSION,
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
-      build: { ...player.powers }, picks: runPicks,
+      build: buildRecord(), picks: runPicks,
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
       bossFights,
     };
@@ -1768,6 +2013,7 @@
       if (i >= 0 && i < choices.length) (banishMode ? banishChoice : pickChoice)(i);
       if (ev.key === 'r' && metaLvl('reroll')) rerollChoices();
       if (ev.key === 'b' && banishesLeft > 0) banishMode = !banishMode;
+      if (ev.key === 'c') { const k = choices.findIndex((c) => c.kind === 'swap'); if (k >= 0) brokerSwap(k); }
     }
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0)) newRun();
@@ -1802,6 +2048,7 @@
     }
     for (let i = 0; i < choices.length; i++) {
       if (!inRect(p, cardRect(i))) continue;
+      if (!banishMode && choices[i].kind === 'swap' && brokerLeft > 0 && inRect(p, brokerRect(i))) { brokerSwap(i); break; }
       if (banishMode) banishChoice(i); else pickChoice(i);
       break;
     }
@@ -2025,7 +2272,13 @@
     k: '#14061c', p: '#ffd0e6', b: '#8ec5ff', B: '#2a5aa0', t: '#3affc2', d: '#2a1530', e: '#17472a',
     Y: '#8a6a10', i: '#8a96ff', I: '#2c348a', // monde 2 : rayures du Mineur, indigo du Gardien
   };
-  const RECOLOR = { violet: { r: 'v', R: 'V' } }; // Essaims du monde 2
+  const RECOLOR = {
+    violet: { r: 'v', R: 'V' }, // Essaims du monde 2
+    // Gelé (Glace) : tout vire au bleu glacier
+    ice: { r: 'b', R: 'B', m: 'b', M: 'B', o: 'b', O: 'B', y: 'w', Y: 'B', v: 'b', V: 'B', p: 'w', g: 'b', G: 'B', i: 'b', I: 'B', t: 'b' },
+    // Drones d'escorte aux couleurs de leur famille
+    plasma: { b: 'o' }, glace: { b: 'c' }, foudre: { b: 'y' }, laser: { b: 'g' },
+  };
   const BURN = { r: 'o', R: 'O', p: 'y', v: 'o', V: 'O' }; // ennemi en feu
   const STAR_COLORS = ['#262c52', '#46518a', '#8f9ee0'];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -2609,6 +2862,7 @@
       explode(player.x, player.y, '#5ef2c2', 18, 200);
       sfx('shield');
       vibrate(30);
+      shieldEffect();
       return;
     }
     player.hp -= 1;
@@ -2622,19 +2876,64 @@
     if (player.hp <= 0) endRun(cause);
   }
 
+  // Effet de la famille du bouclier quand il absorbe un coup.
+  function shieldEffect() {
+    const s = player.slots.shield;
+    if (!s) return;
+    const p = slotP(s), d = player.dmgMult;
+    if (s.fam === 'plasma') { // Couronne solaire
+      blast(player.x, player.y, 100 + 15 * s.rar, 4 * p * d, '#ff9a1e', p * d);
+    } else if (s.fam === 'glace') { // Stase
+      stasis = 1.2 * p;
+      rings.push({ x: player.x, y: player.y, r: 10, max: 160, life: 0.3, color: '#bff6ff' });
+      for (const e of enemies) if (e.y > 0) applyFrost(e, 2, 0.6 * p);
+    } else if (s.fam === 'foudre') { // Paratonnerre
+      const near = enemies.filter((e) => !e.dead && e.y > -5).sort((a, b) => dist2(a, player) - dist2(b, player));
+      for (const t of near.slice(0, 4 + s.rar)) zap(player.x, player.y, t, 5 * p * d);
+    } else if (s.fam === 'laser') { // Miroir
+      for (const b of enemyBullets) if (!b.dead && dist2(b, player) < 90 * 90) { b.dead = true; explode(b.x, b.y, '#5dff8a', 3, 80); }
+      const n = 5 + 2 * s.rar;
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.22;
+        bullets.push({ x: player.x, y: player.y - 10, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, r: 3,
+          dmg: 2 * p * d, pierce: 3, fam: 'laser', p, arcs: 0, hits: new Set() });
+      }
+    }
+  }
+
   function fire() {
     sfx('shoot');
     const n = player.shots;
     const spread = 0.1;
+    const s = player.slots.canon, fam = s ? s.fam : null, p = s ? slotP(s) : 1;
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;
       const a = -Math.PI / 2 + off * spread;
       bullets.push({
         x: player.x + off * 6, y: player.y - 14,
         vx: Math.cos(a) * player.bulletSpeed, vy: Math.sin(a) * player.bulletSpeed,
-        r: 3, dmg: player.dmgMult, pierce: player.pierce, ric: player.ricochet, hits: new Set(),
+        r: 3, dmg: player.dmgMult * player.canonMult, hits: new Set(),
+        fam, p, pierce: fam === 'laser' ? 1 + s.rar : 0, arcs: fam === 'foudre' ? 1 + s.rar : 0,
       });
     }
+  }
+
+  // Effet de la famille d'un tir quand il touche e.
+  function bulletEffect(b, e) {
+    if (b.fam === 'plasma') applyBurn(e, 0.8 * b.p * player.dmgMult);
+    else if (b.fam === 'glace') applyFrost(e, 1, 0.6 * b.p);
+    else if (b.fam === 'foudre' && b.arcs > 0) arcChain(e.x, e.y, b.arcs, 0.4 * b.p * player.dmgMult, b.hits);
+    else if (b.fam === 'laser') applyFissure(e, 1);
+  }
+
+  // Colonnes des rayons orbitaux : là où les ennemis sont les plus nombreux.
+  function beamColumns(n) {
+    const live = enemies.filter((e) => !e.dead && e.y > 0 && e.y < H);
+    const scored = live.map((e) => ({ x: e.x, k: live.filter((o) => Math.abs(o.x - e.x) < 24).length + (e.boss ? 3 : 0) }))
+      .sort((a, b) => b.k - a.k);
+    const xs = [];
+    for (const c of scored) if (xs.length < n && xs.every((x) => Math.abs(x - c.x) > 36)) xs.push(c.x);
+    return xs;
   }
 
   function updateWeapons(dt) {
@@ -2645,18 +2944,42 @@
       fire();
     }
 
-    // Missiles à tête chercheuse
-    if (player.missileLvl > 0) {
+    // Secondaire : missiles à tête chercheuse, ou rayon orbital pour le Laser
+    const sec = player.slots.second;
+    if (sec && sec.fam === 'laser') {
+      player.beamCd -= dt;
+      if (player.beamCd <= 0 && enemies.length) {
+        player.beamCd = 2.4;
+        const p = slotP(sec);
+        for (const x of beamColumns(player.missileCount)) {
+          beams.push({ x, w: 16 + 4 * sec.rar, warn: 0.45, fire: 0.3, dmg: 5 * p * player.dmgMult, hit: new Set() });
+        }
+      }
+    } else if (sec) {
       player.missileCd -= dt;
       if (player.missileCd <= 0 && enemies.length) {
         player.missileCd = 1.6;
         sfx('missile');
-        for (let i = 0; i < player.missileLvl; i++) {
+        for (let i = 0; i < player.missileCount; i++) {
           const side = i % 2 ? 1 : -1;
-          missiles.push({ x: player.x + side * 10, y: player.y, vx: side * rand(80, 160), vy: rand(-180, -100), r: 4, dmg: 3 * player.dmgMult, life: 3, target: null });
+          missiles.push({ x: player.x + side * 10, y: player.y, vx: side * rand(80, 160), vy: rand(-180, -100), r: 4,
+            dmg: 3 * player.dmgMult * lvlF(sec.lvl), fam: sec.fam, p: slotP(sec), rar: sec.rar, life: 3, target: null });
         }
       }
     }
+    for (const b of beams) {
+      if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { sfx('blast'); shake = Math.max(shake, 3); } continue; }
+      b.fire -= dt;
+      for (const e of enemies) {
+        if (e.dead || b.hit.has(e) || e.y < -e.r || Math.abs(e.x - b.x) > b.w / 2 + e.r) continue;
+        b.hit.add(e);
+        damageEnemy(e, b.dmg);
+        applyFissure(e, 3);
+        explode(e.x, e.y, '#5dff8a', 5, 100);
+      }
+    }
+    beams = beams.filter((b) => b.warn > 0 || b.fire > 0);
+    const MCOL = { plasma: '#ff9d3a', glace: '#7ff6ff', foudre: '#ffe14d' };
     for (const m of missiles) {
       if (!m.target || m.target.dead) m.target = nearestEnemy(m.x, m.y, 600);
       let a = Math.atan2(m.vy, m.vx);
@@ -2668,40 +2991,102 @@
       m.x += m.vx * dt;
       m.y += m.vy * dt;
       m.life -= dt;
-      if (Math.random() < 0.6) particles.push({ x: m.x, y: m.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.25, max: 0.3, color: '#ff9d3a', size: 2 });
+      if (Math.random() < 0.6) particles.push({ x: m.x, y: m.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.25, max: 0.3, color: MCOL[m.fam] || '#ff9d3a', size: 2 });
       for (const e of enemies) {
         if (e.dead || !hit(m, e)) continue;
-        damageEnemy(e, m.dmg, true);
-        explode(m.x, m.y, '#ff9d3a', 8, 140);
+        damageEnemy(e, m.dmg);
+        explode(m.x, m.y, MCOL[m.fam] || '#ff9d3a', 8, 140);
+        const d = player.dmgMult;
+        if (m.fam === 'plasma') { // Missiles thermiques
+          blast(m.x, m.y, 45, 1.5 * m.p * d, '#ff9a1e', 0.8 * m.p * d);
+          fields.push({ fam: 'plasma', x: m.x, y: m.y, r: 40, t: 2, max: 2, p: m.p });
+        } else if (m.fam === 'glace') { // Ogives cryo
+          applyFrost(e, 2, 0.6 * m.p);
+          fields.push({ fam: 'glace', x: m.x, y: m.y, r: 50 + 10 * m.rar, t: 2.5, max: 2.5, p: m.p, tick: 0.5 });
+        } else if (m.fam === 'foudre') { // Missiles Tesla
+          arcChain(m.x, m.y, 2 + m.rar, 2 * m.p * d, [e]);
+        }
         m.life = 0;
         break;
       }
     }
     missiles = missiles.filter((m) => m.life > 0 && m.y > -60 && m.y < H + 60 && m.x > -60 && m.x < W + 60);
 
-    // Drones orbitaux
-    if (player.orbCount > 0) {
+    // Zones au sol : flaque de feu (Plasma), zone de givre (Glace)
+    for (const f of fields) {
+      f.t -= dt;
+      if (f.fam === 'glace') f.tick -= dt;
+      for (const e of enemies) {
+        if (e.dead || (e.x - f.x) ** 2 + (e.y - f.y) ** 2 > (f.r + e.r) ** 2) continue;
+        if (f.fam === 'plasma') applyBurn(e, 0.8 * f.p * player.dmgMult);
+        else if (f.tick <= 0) applyFrost(e, 1, 0.6 * f.p);
+      }
+      if (f.fam === 'glace' && f.tick <= 0) f.tick = 0.5;
+    }
+    fields = fields.filter((f) => f.t > 0);
+
+    // Escorte : drones orbitaux
+    const es = player.slots.escort;
+    if (es) {
+      const p = slotP(es), d = player.dmgMult;
       player.orbAngle += 3.2 * dt;
       for (let i = 0; i < player.orbCount; i++) {
         const o = orbPos(i);
         for (const e of enemies) {
           if (e.dead || e.orbCd > 0 || !hit(o, e)) continue;
-          damageEnemy(e, 1.5 * player.dmgMult, true);
+          damageEnemy(e, 1.5 * d * lvlF(es.lvl));
+          if (es.fam === 'plasma') applyBurn(e, p * d);       // Braises
+          else if (es.fam === 'glace') applyFrost(e, 2, 0.6 * p); // Cristaux
           e.orbCd = 0.35;
-          explode(o.x, o.y, '#8ec5ff', 4, 100);
+          explode(o.x, o.y, FAM_BY_ID[es.fam].color, 4, 100);
         }
         for (const b of enemyBullets) {
-          if (!b.dead && hit(o, b)) { b.dead = true; explode(b.x, b.y, '#8ec5ff', 5, 90); }
+          if (!b.dead && hit(o, b)) { b.dead = true; explode(b.x, b.y, FAM_BY_ID[es.fam].color, 5, 90); }
+        }
+      }
+      if (es.fam === 'foudre') { // Relais : arc entre les drones (ou entre le drone et le vaisseau)
+        for (const [a, b] of relaySegments()) {
+          for (const e of enemies) {
+            if (e.dead || e.relayCd > 0 || segDist2(e, a, b) > (e.r + 3) ** 2) continue;
+            damageEnemy(e, 2.5 * p * d);
+            e.relayCd = 0.3;
+            if (has('ionise')) applyBurn(e, d);
+          }
+        }
+      } else if (es.fam === 'laser') { // Prismes
+        player.prismCd -= dt;
+        if (player.prismCd <= 0) {
+          player.prismCd = 1.1;
+          for (let i = 0; i < player.orbCount; i++) {
+            const o = orbPos(i), t = nearestEnemy(o.x, o.y, 260);
+            if (!t) continue;
+            lines.push({ x1: o.x, y1: o.y, x2: t.x, y2: t.y, life: 0.12, max: 0.12, color: '#5dff8a' });
+            damageEnemy(t, 1.6 * p * d);
+            applyFissure(t, 1);
+          }
         }
       }
     }
+  }
 
+  function relaySegments() {
+    const pts = [];
+    for (let i = 0; i < player.orbCount; i++) pts.push(orbPos(i));
+    if (pts.length === 1) return [[pts[0], player]];
+    if (pts.length === 2) return [[pts[0], pts[1]]];
+    return pts.map((q, i) => [q, pts[(i + 1) % pts.length]]);
+  }
+  // Distance² du point e au segment [a, b].
+  function segDist2(e, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1;
+    const k = clamp(((e.x - a.x) * dx + (e.y - a.y) * dy) / L, 0, 1);
+    return (e.x - a.x - k * dx) ** 2 + (e.y - a.y - k * dy) ** 2;
   }
 
   const ORB_RADIUS = 60;
   function orbPos(i) {
     const a = player.orbAngle + i * Math.PI * 2 / player.orbCount;
-    return { x: player.x + Math.cos(a) * ORB_RADIUS, y: player.y + Math.sin(a) * ORB_RADIUS, r: 7 };
+    return { x: player.x + Math.cos(a) * ORB_RADIUS, y: player.y + Math.sin(a) * ORB_RADIUS, r: famOf('escort') === 'glace' ? 10 : 7 };
   }
 
   function update(dt) {
@@ -2733,6 +3118,8 @@
     pops = pops.filter((p) => p.life > 0);
     for (const r of rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 20); }
     rings = rings.filter((r) => r.life > 0);
+    for (const l of lines) l.life -= dt;
+    lines = lines.filter((l) => l.life > 0);
     shake = Math.max(0, shake - 40 * dt);
     if (toast && (toast.t -= dt) <= 0) toast = null;
     if (hangarFlash && (hangarFlash.t -= dt) <= 0) hangarFlash = null;
@@ -2809,43 +3196,50 @@
     }
 
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
-    for (const b of enemyBullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
-    for (const e of enemies) moveEnemy(e, dt);
+    // Tirs ennemis : figés par la Stase, ralentis dans les zones de givre
+    stasis = Math.max(0, stasis - dt);
+    for (const b of enemyBullets) {
+      b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4 : 1;
+      b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
+    }
+    // Givre : −15 % de vitesse par cumul (−5 % pour les boss), gel = immobile et sans tir
+    for (const e of enemies) moveEnemy(e, dt * (e.frozen > 0 ? 0 : 1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
 
+    // Minuteurs des effets d'état
+    for (const e of enemies) {
+      if (e.frostT > 0 && (e.frostT -= dt) <= 0) e.frost = 0;
+      if (e.frozen > 0) e.frozen -= dt;
+      if (e.fisT > 0 && (e.fisT -= dt) <= 0) e.fis = 0;
+      if (e.relayCd > 0) e.relayCd -= dt;
+      if (!e.dead && e.frost > 0 && Math.random() < dt * 6) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), vx: 0, vy: 15, life: 0.4, max: 0.4, color: '#bff6ff', size: 2 });
+    }
     // Brûlure
     for (const e of enemies) {
       if (e.dead || e.burn <= 0 || e.guarded) continue;
       e.burn -= dt;
-      e.hp -= e.burnDps * dt;
+      e.hp -= e.burnDps * dt * takenMult(e);
+      if (has('fusion') && (e.fusionT += dt) >= 1) { e.fusionT -= 1; applyFissure(e, 1); }
       if (Math.random() < dt * 12) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), vx: rand(-10, 10), vy: rand(-50, -20), life: 0.4, max: 0.4, color: '#ff8c42', size: 2.5 });
       if (e.hp <= 0) killEnemy(e);
     }
 
     updateWeapons(dt);
 
-    // Tirs du joueur → ennemis (perforation et ricochet)
+    // Tirs du joueur → ennemis (effet de la famille, perforation du Laser)
     for (const b of bullets) {
       if (b.dead) continue;
       for (const e of enemies) {
         if (e.dead || b.hits.has(e) || !hit(b, e)) continue;
         b.hits.add(e);
-        damageEnemy(e, b.dmg, true);
-        if (!e.boss && e.type !== 'asteroid' && !e.guarded) e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
+        damageEnemy(e, b.dmg);
+        bulletEffect(b, e);
+        if (!e.boss && e.type !== 'asteroid' && !e.guarded && !(e.frozen > 0)) e.y -= e.type === 'gunner' ? 0.5 : 2.5; // léger recul
         explode(b.x, b.y, '#ffffff', 3, 90);
-        if (b.ric > 0) {
-          b.ric -= 1;
-          const t = nearestEnemy(b.x, b.y, 260, b.hits);
-          if (t) {
-            const a = Math.atan2(t.y - b.y, t.x - b.x);
-            b.vx = Math.cos(a) * player.bulletSpeed;
-            b.vy = Math.sin(a) * player.bulletSpeed;
-          } else if (b.pierce > 0) b.pierce -= 1;
-          else b.dead = true;
-        } else if (b.pierce > 0) {
+        if (b.pierce > 0) {
           b.pierce -= 1;
         } else {
           b.dead = true;
@@ -3501,7 +3895,7 @@
 
   function drawEnemy(e) {
     if (e.boss) { drawBoss(e); return; }
-    const variant = e.flash > 0 ? 'flash' : (e.burn > 0 ? 'burn' : '');
+    const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
     if (e.type === 'drone') drawEssaim(e, variant);
     else if (e.type === 'chaser') drawFrelon(e, variant);
     else if (e.type === 'gunner') drawSentinelle(e, variant);
@@ -3765,18 +4159,48 @@
       blit(sprite(g.r > 5 ? 'gemB' : 'gem'), g.x, g.y);
     }
     fx.globalAlpha = 1;
-    // Tirs du joueur : tête blanche, traînée cyan
-    const trail = ['#ffffff', NP.c, NP.c, NP.C];
+    // Zones au sol : flaque de feu (Plasma), zone de givre (Glace)
+    for (const f of fields) {
+      fx.globalAlpha = Math.min(1, f.t / 0.4) * 0.8;
+      pxCircle(f.x / 2, f.y / 2, f.r / 2, f.fam === 'plasma' ? NP.o : '#bff6ff');
+      if (Math.random() < 0.5) {
+        const a = rand(0, Math.PI * 2), d = rand(0, f.r);
+        particles.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, vx: 0, vy: f.fam === 'plasma' ? -40 : 10, life: 0.35, max: 0.35, color: f.fam === 'plasma' ? '#ff9a1e' : '#bff6ff', size: 2 });
+      }
+    }
+    fx.globalAlpha = 1;
+    // Rayons orbitaux (Secondaire Laser) : bords en pointillés pendant l'annonce, puis colonne pleine
+    for (const b of beams) {
+      const x0 = (b.x - b.w / 2) / 2, x1 = (b.x + b.w / 2) / 2;
+      if (b.warn > 0) {
+        const ph = Math.floor(performance.now() / 60);
+        pxLine(x0, 0, x0, H / 2, NP.g, 3, ph);
+        pxLine(x1, 0, x1, H / 2, NP.g, 3, ph);
+      } else {
+        fx.globalAlpha = 0.75 * Math.min(1, b.fire / 0.15);
+        fx.fillStyle = NP.g; fx.fillRect(Math.round(x0), 0, Math.round(x1 - x0), Math.ceil(H / 2));
+        fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(b.x / 2) - 1, 0, 2, Math.ceil(H / 2));
+        fx.globalAlpha = 1;
+      }
+    }
+    // Tirs du joueur : tête blanche, traînée à la couleur de la famille du canon (cyan sans famille)
+    const TRAILS = {
+      none: ['#ffffff', NP.c, NP.c, NP.C], plasma: ['#ffffff', NP.y, NP.o, NP.O], glace: ['#ffffff', '#bff6ff', NP.b, NP.B],
+      foudre: ['#ffffff', NP.y, NP.y, NP.Y], laser: ['#ffffff', NP.g, NP.g, NP.g, NP.G, NP.G],
+    };
     for (const b of bullets) {
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      for (let k = 0; k < 4; k++) {
+      const trail = TRAILS[b.fam || 'none'];
+      for (let k = 0; k < trail.length; k++) {
         fx.fillStyle = trail[k];
         fx.fillRect(Math.round(b.x / 2 - ux * k), Math.round(b.y / 2 - uy * k), 1, 1);
       }
     }
     // Missiles : ogive blanche, corps doré de 2 pixels, ailerons et flamme qui crachote,
     // orientés dans le sens de la course.
+    const MBODY = { plasma: [NP.y, '#ffe0b0', NP.o], glace: ['#bff6ff', '#ffffff', NP.b], foudre: [NP.y, '#ffffff', NP.Y] };
     for (const m of missiles) {
+      const [body, tip, fin] = MBODY[m.fam] || MBODY.plasma;
       const sp = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / sp, uy = m.vy / sp, nx = -uy, ny = ux;
       const cx = m.x / 2, cy = m.y / 2;
       const dot = (a, b, col, s = 1) => {
@@ -3785,8 +4209,8 @@
       };
       const flame = 2 + Math.floor(Math.random() * 3);
       for (let k = 0; k < flame; k++) dot(-3.5 - k, 0, [NP.y, NP.o, NP.o, NP.r][k], k ? 1 : 2);
-      for (const side of [-1, 1]) dot(-2.5, side * 1.8, NP.o);
-      for (let a = -2.5; a <= 1.5; a += 0.5) dot(a, 0, a > 0 ? '#ffe0b0' : NP.y, 2);
+      for (const side of [-1, 1]) dot(-2.5, side * 1.8, fin);
+      for (let a = -2.5; a <= 1.5; a += 0.5) dot(a, 0, a > 0 ? tip : body, 2);
       dot(2.5, 0, '#ffffff', 2);
       dot(3.5, 0, '#ffffff');
     }
@@ -3800,8 +4224,22 @@
         const [ox, oy] = blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
-      } else blit(sprite(b.r >= 6 ? 'ebulL' : 'ebul'), b.x, b.y);
+      } else blit(sprite(b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
+    // Éclairs (Foudre) et traits (Laser)
+    for (const l of lines) {
+      fx.globalAlpha = Math.max(0, l.life / l.max);
+      if (l.jag) {
+        let px = l.x1 / 2, py = l.y1 / 2;
+        for (let k = 1; k <= 3; k++) {
+          const nx = (l.x1 + (l.x2 - l.x1) * k / 3) / 2 + (k < 3 ? rand(-4, 4) : 0);
+          const ny = (l.y1 + (l.y2 - l.y1) * k / 3) / 2 + (k < 3 ? rand(-4, 4) : 0);
+          pxLine(px, py, nx, ny, k === 2 ? '#ffffff' : l.color);
+          px = nx; py = ny;
+        }
+      } else pxLine(l.x1 / 2, l.y1 / 2, l.x2 / 2, l.y2 / 2, l.color);
+    }
+    fx.globalAlpha = 1;
     drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
@@ -3810,18 +4248,27 @@
         fx.fillStyle = '#ffffff';
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - 17) / 2) - 1, 2, 2);
       }
-      // Un hexagone par charge de bouclier
+      // Un hexagone par charge de bouclier, à la couleur de sa famille
+      const shCol = player.slots.shield ? FAM_BY_ID[player.slots.shield.fam].color : NP.t;
       for (let i = 0; i < player.shieldCharges; i++) {
         const R = (22 + i * 5) / 2, pts = [];
         for (let j = 0; j < 6; j++) {
           const a = j * Math.PI / 3 + Math.PI / 6;
           pts.push([player.x / 2 + Math.cos(a) * R, player.y / 2 + 0.5 + Math.sin(a) * R]);
         }
-        pxPoly(pts, NP.t);
+        pxPoly(pts, shCol);
+      }
+      const esFam = famOf('escort');
+      if (esFam === 'foudre') { // Relais : l'arc qui relie les drones
+        for (const [a, b] of relaySegments()) {
+          const mx = (a.x + b.x) / 4 + rand(-3, 3), my = (a.y + b.y) / 4 + rand(-3, 3);
+          pxLine(a.x / 2, a.y / 2, mx, my, NP.y);
+          pxLine(mx, my, b.x / 2, b.y / 2, '#ffffff');
+        }
       }
       for (let i = 0; i < player.orbCount; i++) {
         const o = orbPos(i);
-        blit(sprite('orb'), o.x, o.y);
+        blit(sprite('orb', esFam || ''), o.x, o.y, esFam === 'glace' ? 2 : 1);
       }
     }
   }
@@ -4143,8 +4590,18 @@
     text(VERSION, W - 10, H - 12, 10, 'rgba(255,255,255,0.3)', 'right', '500');
   }
 
-  function buildSummary(powers) {
-    return POWERS.filter((p) => powers[p.id]).map((p) => `${p.name} ${powers[p.id]}`).join(' · ');
+  // Build enregistré dans le journal : { slots: { canon: { fam, rar, lvl }, … }, talents: [ids], mods: { id: niveau } }.
+  function buildRecord() {
+    const slots = {};
+    for (const c of CATS) { const s = player.slots[c.id]; if (s) slots[c.id] = { fam: s.fam, rar: RARITIES[s.rar].id, lvl: s.lvl }; }
+    return { slots, talents: Object.keys(player.talents), mods: { ...player.powers } };
+  }
+  function buildSummary(b) {
+    if (!b || !b.slots) return '';
+    const parts = CATS.filter((c) => b.slots[c.id]).map((c) => { const s = b.slots[c.id]; return `${boonOf(c.id, s.fam).name} ${s.rar}${s.lvl}`; });
+    for (const id of b.talents || []) if (BONUS_BY_ID[id]) parts.push(BONUS_BY_ID[id].name);
+    for (const m of MODULES) if (b.mods && b.mods[m.id]) parts.push(`${m.name} ${b.mods[m.id]}`);
+    return parts.join(' · ');
   }
 
   function drawHUD() {
@@ -4156,47 +4613,116 @@
     drawBossBar();
   }
 
+  // Pictogrammes 7 × 7 des familles (flamme, flocon, éclair, losange).
+  const FAM_GLYPHS = {
+    plasma: ['...x...', '..xx...', '..xxx..', '.xxxxx.', '.xx.xx.', '.xx.xx.', '..xxx..'],
+    glace: ['...x...', '.x.x.x.', '..xxx..', 'xxxxxxx', '..xxx..', '.x.x.x.', '...x...'],
+    foudre: ['....xx.', '...xx..', '..xx...', '.xxxxx.', '...xx..', '..xx...', '.xx....'],
+    laser: ['...x...', '..xxx..', '.xx.xx.', 'xx...xx', '.xx.xx.', '..xxx..', '...x...'],
+  };
+  const glyphCache = new Map();
+  function drawGlyph(fam, x, y, size) {
+    let c = glyphCache.get(fam);
+    if (!c) {
+      c = mkCanvas(7, 7);
+      const g = c.getContext('2d');
+      g.fillStyle = FAM_BY_ID[fam].color;
+      FAM_GLYPHS[fam].forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === 'x') g.fillRect(i, j, 1, 1); });
+      glyphCache.set(fam, c);
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.shadowColor = FAM_BY_ID[fam].color; ctx.shadowBlur = 6 * scale;
+    ctx.drawImage(c, Math.round(x), Math.round(y), size, size);
+    ctx.restore();
+  }
+
+  // Ce qu'affiche une carte : titre, couleurs (famille au texte, rareté au cadre), sous-titre, badge, texte, icône.
+  function cardView(c) {
+    if (c.kind === 'new' || c.kind === 'level' || c.kind === 'swap') {
+      const s = player.slots[c.cat];
+      const fam = c.kind === 'level' ? s.fam : c.fam;
+      const rar = c.kind === 'new' ? c.rar : s.rar;
+      const lv = c.kind === 'new' ? 1 : c.kind === 'level' ? s.lvl + 1 : s.lvl;
+      const boon = boonOf(c.cat, fam), F = FAM_BY_ID[fam], R = RARITIES[rar];
+      const v = { title: boon.name, color: F.color, edge: R.color, icon: CAT_BY_ID[c.cat].icon, glyphs: [fam],
+        sub: `${CAT_BY_ID[c.cat].name} · ${F.name} · ${R.name}`.toUpperCase(), subCol: R.color, desc: boon.desc({ rar, lvl: lv }) };
+      if (c.kind === 'new') { v.badge = 'NOUVEAU'; v.badgeCol = NP.y; }
+      else if (c.kind === 'level') { v.badge = `NIV ${s.lvl} → ${lv}`; v.badgeCol = 'rgba(200,210,255,0.6)'; }
+      else {
+        v.badge = 'ÉCHANGE'; v.badgeCol = '#ffd166';
+        v.desc = `Remplace ${boonOf(c.cat, s.fam).name} et garde ${R.name.toLowerCase()} niv ${s.lvl}. ` + v.desc;
+      }
+      return v;
+    }
+    if (c.kind === 'talent' || c.kind === 'reaction') {
+      const T = BONUS_BY_ID[c.id], fams = T.fams || [T.fam];
+      // Le cadre est réservé à la rareté : talents et réactions (sans rareté) ont un cadre neutre.
+      return { title: T.name, color: FAM_BY_ID[fams[0]].color, edge: '#8890b0', icon: null, glyphs: fams,
+        sub: (c.kind === 'talent' ? 'TALENT · ' : 'RÉACTION · ') + fams.map((f) => FAM_BY_ID[f].name).join(' + ').toUpperCase(),
+        subCol: 'rgba(200,210,255,0.6)', badge: 'NOUVEAU', badgeCol: NP.y, desc: T.desc() };
+    }
+    if (c.kind === 'mod') {
+      const M = MODULE_BY_ID[c.id], n = lvl(c.id);
+      return { title: M.name, color: M.color, edge: '#8890b0', icon: c.id, glyphs: [], sub: 'MODULE', subCol: 'rgba(200,210,255,0.5)',
+        badge: n ? `NIV ${n} → ${n + 1}` : 'NOUVEAU', badgeCol: n ? 'rgba(200,210,255,0.6)' : NP.y, desc: M.desc() };
+    }
+    const F = FILLERS.find((x) => x.id === c.id);
+    return { title: F.name, color: F.color, edge: F.color, icon: F.id, glyphs: [], sub: '', desc: F.desc() };
+  }
+
   function drawLevelUp() {
     ctx.fillStyle = 'rgba(6,4,26,0.86)';
     ctx.fillRect(0, 0, W, H);
     const top = cardRect(0).y;
     const title = startPicks > 0 ? 'ARSENAL DE DÉPART' : 'NIVEAU ' + (player.level - pendingLevelUps + 1);
     text(title, W / 2, top - 62, startPicks > 0 ? 24 : 28, startPicks > 0 ? '#ff9d3a' : NP.g, 'center', '800');
-    text(banishMode ? 'Touchez le pouvoir à bannir pour cette partie' : 'Choisissez une amélioration', W / 2, top - 30, 13,
+    text(banishMode ? 'Touchez la famille ou le module à bannir' : 'Choisissez une amélioration', W / 2, top - 30, 13,
       banishMode ? '#ff5a6e' : 'rgba(200,210,255,0.7)', 'center', '500');
     const ready = levelupDelay <= 0;
     choices.forEach((c, i) => {
       const r = cardRect(i);
-      const current = POWER_BY_ID[c.id] ? lvl(c.id) : null;
-      const banishable = banishMode && current !== null;
-      const edge = banishable ? '#ff5a6e' : c.color;
+      const v = cardView(c);
+      const banishable = banishMode && !!banKey(c);
+      const edge = banishable ? '#ff5a6e' : v.edge;
       ctx.globalAlpha = ready ? (banishMode && !banishable ? 0.35 : 1) : 0.5;
       roundRect(r.x, r.y, r.w, r.h, 12);
-      ctx.fillStyle = hexA(edge.startsWith('#') ? edge : '#ffffff', 0.08);
+      ctx.fillStyle = hexA(edge, 0.08);
       ctx.fill();
       ctx.save();
       ctx.shadowColor = edge; ctx.shadowBlur = 10 * scale;
-      ctx.strokeStyle = edge; ctx.lineWidth = 2;
+      ctx.strokeStyle = edge; ctx.lineWidth = c.kind === 'new' && c.rar > 0 ? 3 : 2;
       ctx.stroke();
       ctx.restore();
-      // Boîte de l'icône
+      // Boîte de l'icône : catégorie à la couleur de la famille, pictogramme de la famille en coin
       const ib = Math.min(56, r.h - 16), ix = r.x + 10, iy = r.y + (r.h - ib) / 2;
       ctx.fillStyle = '#06041a';
       ctx.fillRect(ix, iy, ib, ib);
-      ctx.strokeStyle = hexA(c.color, 0.55); ctx.lineWidth = 1.5;
+      ctx.strokeStyle = hexA(v.color, 0.55); ctx.lineWidth = 1.5;
       ctx.strokeRect(ix + 0.75, iy + 0.75, ib - 1.5, ib - 1.5);
-      drawIcon(c.id, c.color, ix + 5, iy + 5, ib - 10);
+      if (v.icon) {
+        drawIcon(v.icon, v.color, ix + 5, iy + 5, ib - 10);
+        if (v.glyphs[0]) drawGlyph(v.glyphs[0], ix + ib - 17, iy + ib - 17, 14);
+      } else if (v.glyphs.length === 1) drawGlyph(v.glyphs[0], ix + ib / 2 - 14, iy + ib / 2 - 14, 28);
+      else v.glyphs.forEach((f, k) => drawGlyph(f, ix + 5 + k * (ib - 31), iy + 5 + k * (ib - 31), 21));
       const tx = ix + ib + 12, tw = r.x + r.w - 12 - tx;
-      const ny = r.y + Math.min(22, r.h / 2);
-      text(c.name, tx, ny, 17, c.color, 'left', '800');
-      let badge = '';
-      if (current === 0) badge = 'NOUVEAU';
-      else if (current !== null) badge = `NIV ${current} → ${current + 1}`;
-      if (badge) text(badge, r.x + r.w - 12, r.y + 12, 10, current === 0 ? NP.y : 'rgba(200,210,255,0.6)', 'right', '700');
-      const next = current === null ? 1 : current + 1;
-      const maxLines = Math.max(0, Math.min(3, Math.floor((r.h - 36) / 17)));
-      wrap(c.desc(next), tw, 13, '500').slice(0, maxLines)
-        .forEach((l, k) => text(l, tx, r.y + 46 + k * 17, 13, 'rgba(225,230,255,0.9)', 'left', '500'));
+      text(fit(v.title, tw, 17, '800'), tx, r.y + 20, 17, v.color, 'left', '800');
+      if (v.badge) text(v.badge, r.x + r.w - 12, r.y + 38, 10, v.badgeCol, 'right', '700');
+      if (v.sub) text(fit(v.sub, tw - 80, 10, '700'), tx, r.y + 38, 10, v.subCol, 'left', '700');
+      const y0 = r.y + (v.sub ? 56 : 44);
+      const hasBroker = c.kind === 'swap' && brokerLeft > 0;
+      const maxLines = Math.max(0, Math.floor((r.y + r.h - (hasBroker ? 30 : 6) - y0 + 8) / 16));
+      const all = wrap(v.desc, tw, 13, '500');
+      const shown = all.slice(0, maxLines);
+      if (all.length > shown.length && shown.length) shown[shown.length - 1] = fit(shown[shown.length - 1] + '…', tw, 13, '500');
+      shown.forEach((l, k) => text(l, tx, y0 + k * 16, 13, 'rgba(225,230,255,0.9)', 'left', '500'));
+      if (hasBroker) {
+        const b = brokerRect(i);
+        ctx.fillStyle = 'rgba(255,225,77,0.12)';
+        roundRect(b.x, b.y, b.w, b.h, 8);
+        ctx.fill();
+        text('COURTIER', b.x + b.w / 2, b.y + b.h / 2, 11, '#ffe14d', 'center', '800');
+      }
       ctx.globalAlpha = 1;
     });
     // Boutons Relancer / Bannir (débloqués au hangar)
@@ -4391,31 +4917,39 @@
     ctx.fillRect(0, 0, W, H);
     text('PAUSE', W / 2, 62, 30, '#ffffff', 'center', '800');
     text(`Monde ${worldOf(wave)} · Vague ${wave} · Niv. ${player.level} · ${player.hp}/${player.maxHp} PV`, W / 2, 94, 13, 'rgba(255,255,255,0.6)', 'center', '500');
-    const owned = POWERS.filter((p) => lvl(p.id) > 0);
-    const top = 130;
+    const top = 128;
     const sb = pauseSettingsBtn();
     const bottom = sb.y - 14;
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     roundRect(sb.x, sb.y, sb.w, sb.h, 10);
     ctx.fill();
     text('RÉGLAGES', W / 2, sb.y + sb.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
-    if (!owned.length) {
-      text('Aucun pouvoir pour l\'instant', W / 2, top + 30, 14, 'rgba(255,255,255,0.45)', 'center', '500');
-    }
-    const rh = Math.min(46, (bottom - top) / Math.max(1, owned.length));
-    owned.forEach((p, i) => {
-      const y = top + i * rh;
-      const n = lvl(p.id);
-      drawIcon(p.id, p.color, 22, y + 2, 20, false);
-      text(p.name, 50, y + 12, 14, p.color, 'left', '800');
-      // Pastilles de niveau
-      for (let k = 0; k < p.max; k++) {
-        const x = W - 24 - (p.max - 1 - k) * 14 - 10;
-        ctx.fillStyle = k < n ? p.color : 'rgba(255,255,255,0.12)';
+    // Les 4 catégories, puis talents et réactions, puis modules
+    const rh = Math.min(46, (bottom - top - 60) / CATS.length);
+    CATS.forEach((c, i) => {
+      const y = top + i * rh, s = player.slots[c.id];
+      if (!s) {
+        drawIcon(c.icon, '#4a4f78', 22, y + 2, 20, false);
+        text(c.name, 50, y + 12, 14, 'rgba(255,255,255,0.35)', 'left', '800');
+        if (rh >= 36) text('Pas encore de famille', 50, y + 30, 12, 'rgba(255,255,255,0.3)', 'left', '500');
+        return;
+      }
+      const F = FAM_BY_ID[s.fam], R = RARITIES[s.rar];
+      drawIcon(c.icon, F.color, 22, y + 2, 20, false);
+      text(boonOf(c.id, s.fam).name, 50, y + 12, 14, F.color, 'left', '800');
+      for (let k = 0; k < SLOT_MAX; k++) { // pastilles de niveau
+        const x = W - 24 - (SLOT_MAX - 1 - k) * 14 - 10;
+        ctx.fillStyle = k < s.lvl ? F.color : 'rgba(255,255,255,0.12)';
         ctx.fillRect(x, y + 7, 10, 10);
       }
-      if (rh >= 36) text(p.total(n), 50, y + 30, 12, 'rgba(255,255,255,0.6)', 'left', '500');
+      if (rh >= 36) text(`${c.name} · ${F.name} · ${R.name}`, 50, y + 30, 12, R.color, 'left', '600');
     });
+    const extras = [
+      ...Object.keys(player.talents).map((id) => BONUS_BY_ID[id].name),
+      ...MODULES.filter((m) => lvl(m.id)).map((m) => `${m.name} ${lvl(m.id)}`),
+    ].join(' · ');
+    if (extras) wrap(extras, W - 44, 12, '600').slice(0, 3)
+      .forEach((l, k) => text(l, 22, top + CATS.length * rh + 14 + k * 17, 12, 'rgba(200,210,255,0.75)', 'left', '600'));
     const b = pauseButtons();
     ctx.fillStyle = '#4de8ff';
     roundRect(b.resume.x, b.resume.y, b.resume.w, b.resume.h, 12);
@@ -4541,9 +5075,24 @@
         .map((id) => ({ pouvoir: id, propose: offered[id], choisi: picked[id] || 0, taux: Math.round(100 * (picked[id] || 0) / offered[id]) + ' %' }))
         .sort((a, b) => parseInt(b.taux, 10) - parseInt(a.taux, 10));
     },
-    // Outils de test : nebuleuse.debug.grant('missile', 4), nebuleuse.debug.wave(8)
+    // Outils de test : nebuleuse.debug.grant('second', 'foudre', 'E', 4), nebuleuse.debug.wave(8)
     debug: {
-      grant(id, n = 1) { if (player && POWER_BY_ID[id]) { player.powers[id] = Math.min(POWER_BY_ID[id].max, lvl(id) + n); applyPowers(); if (id === 'shield') player.shieldCharges = lvl('shield'); } },
+      // grant('canon', 'glace', 'R', 3) pour une catégorie, grant('rate', 2) pour un module, grant('hiver') pour un talent ou une réaction
+      grant(id, a, b, c) {
+        if (!player) return;
+        if (CAT_BY_ID[id] && FAM_BY_ID[a]) player.slots[id] = { fam: a, rar: Math.max(0, RARITIES.findIndex((r) => r.id === b)), lvl: clamp(c || 1, 1, SLOT_MAX) };
+        else if (MODULE_BY_ID[id]) player.powers[id] = Math.min(MODULE_BY_ID[id].max, lvl(id) + (a || 1));
+        else if (BONUS_BY_ID[id]) player.talents[id] = true;
+        applyPowers();
+        player.shieldCharges = player.shieldLvl;
+        return buildSummary(buildRecord());
+      },
+      // Propose un tirage tout de suite (test des cartes).
+      levelUp() { if (player && state === 'playing') { pendingLevelUps += 1; } },
+      hurt() { if (player) { player.inv = 0; const g = godMode; godMode = false; damagePlayer('Test'); godMode = g; } },
+      draft: () => choices.map(cardKey),
+      fx: () => ({ beams: beams.length, fields: fields.length, lines: lines.length, stasis, frozen: enemies.filter((e) => e.frozen > 0).length, fissured: enemies.filter((e) => e.fis > 0).length, burning: enemies.filter((e) => e.burn > 0).length }),
+      setChoices(list) { choices = list; },
       wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; activeBoss = null; bossFight = null; bossWarning = 0; startWave(n); } },
       state: () => state,
       enemies: () => enemies.filter((e) => !e.dead).map((e) => e.type + (e.armored ? '+' : '') + (e.guarded ? '*' : '')),
