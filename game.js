@@ -1725,13 +1725,13 @@
     return all[i];
   }
 
-  const BRIEF_SIZE = 16, BRIEF_LH = 22, BRIEF_PAD = 14;
+  const BRIEF_SIZE = 18, BRIEF_LH = 26;
   function openBrief(kind) {
     const msg = pickLine(kind);
-    const lines = wrap(msg, W - 96 - 2 * BRIEF_PAD, BRIEF_SIZE, '500');
+    const lines = wrap(msg, W - 60, BRIEF_SIZE, '500');
     setFont(BRIEF_SIZE, '500');
-    const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    brief = { kind, msg, lines, width, t: 0, wait: kind === 'depart' ? 0.7 : 0.9, acc: 0, typed: 0, doneT: -1 };
+    const widths = lines.map((l) => ctx.measureText(l).width);
+    brief = { kind, msg, lines, widths, t: 0, wait: kind === 'depart' ? 0.7 : 0.9, acc: 0, typed: 0, doneT: -1 };
     drag = null;
     state = 'briefing';
   }
@@ -1799,37 +1799,23 @@
     ctx.fillRect(16, hy + 32, W - 32, 1);
     if (b.t < 0.15) return;
 
-    // Bulle du message
-    const x0 = 26, y0 = hy + 62;
+    // Message centré, tapé lettre par lettre (chaque ligne part de sa position finale : pas de tremblement)
     ctx.save();
     ctx.globalAlpha = Math.min(1, (b.t - 0.15) * 6);
-    const shown = b.t < b.wait && b.doneT < 0 ? null : [...b.msg].slice(0, b.typed).length;
-    let bw, bh;
-    if (shown === null) { bw = 66; bh = 38; }
-    else {
-      let left = shown, n = 0;
-      for (const l of b.lines) { if (left <= 0) break; n++; left -= [...l].length + 1; }
-      bw = b.width + 2 * BRIEF_PAD; bh = Math.max(1, n) * BRIEF_LH + 2 * BRIEF_PAD - 6;
-    }
-    roundRect(x0, y0, bw, bh, 12);
-    ctx.fillStyle = 'rgba(255,209,102,0.10)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,209,102,0.55)'; ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,209,102,0.55)'; // petite pointe vers l'avatar
-    ctx.beginPath(); ctx.moveTo(x0 + 10, y0); ctx.lineTo(x0 - 2, y0 - 8); ctx.lineTo(x0 + 20, y0); ctx.closePath(); ctx.fill();
-    if (shown === null) {
+    const cy = H * 0.46;
+    if (b.t < b.wait && b.doneT < 0) {
       for (let i = 0; i < 3; i++) {
         const k = Math.max(0, Math.sin(now * 7 - i * 0.9));
         ctx.fillStyle = `rgba(255,209,102,${0.4 + 0.6 * k})`;
-        ctx.beginPath(); ctx.arc(x0 + 19 + i * 14, y0 + bh / 2 - k * 3, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 16, cy - k * 3, 3.5, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      let left = shown;
+      const top = cy - (b.lines.length - 1) * BRIEF_LH / 2;
+      let left = b.typed;
       b.lines.forEach((l, i) => {
         if (left <= 0) return;
         const chars = [...l];
-        text(chars.slice(0, left).join(''), x0 + BRIEF_PAD, y0 + BRIEF_PAD + 5 + i * BRIEF_LH, BRIEF_SIZE, '#ffffff', 'left', '500');
+        text(chars.slice(0, left).join(''), W / 2 - b.widths[i] / 2, top + i * BRIEF_LH, BRIEF_SIZE, '#ffffff', 'left', '500');
         left -= chars.length + 1;
       });
     }
