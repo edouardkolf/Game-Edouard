@@ -784,9 +784,9 @@
     remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
     // Monde 4 (vagues 31 à 40)
     glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
-    berger:   { name: 'Berger',     world: 4, r: 14, hp: 8, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
-    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 5,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
-    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
+    berger:   { name: 'Berger',     world: 4, r: 14, hp: 12, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
+    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7.5, speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
+    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 15, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
@@ -1108,7 +1108,7 @@
   // Seuls les petits blocs détruits donnent un cristal. Règles des rebonds : les morceaux d'une découpe partent
   // sur les côtés, jamais plus vite vers le bas que le bloc coupé ; un rebond n'accélère jamais un bloc ;
   // au plus ICE_MAX blocs libres à l'écran (au-delà, une découpe ne donne qu'un morceau).
-  const ICE_SIZES = { big: { r: 20, hp: 4 }, mid: { r: 14, hp: 2.2 }, small: { r: 9, hp: 1.2 } };
+  const ICE_SIZES = { big: { r: 20, hp: 6 }, mid: { r: 14, hp: 3.3 }, small: { r: 9, hp: 1.8 } }; // v2.6.1 : PV du bestiaire du monde 4 × 1,5 (un cran au-dessus du monde 3)
   const ICE_MAX = 14, ICE_MID_WAVE = 36;
   const stage4 = () => ring4.stage || clamp(wave - 30, 1, 10);
   const colFall = (x) => (55 + 70 * clamp(x / W, 0, 1)) * (1 + 0.01 * Math.max(0, wave - 31));
@@ -1476,9 +1476,9 @@
   // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
   const BOSS_HP = {
     // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
-    miniboss: { 1: 530, 2: 2900, 3: 6450, 4: 6500 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
-    // Broyeuse (4) : PV du Squale ; ses sondes (2 × 2 segments, au fond la moitié du temps) et leurs blocs font l'escalade.
-    // Torchère (4) : PV du cœur ; ses trois modules en ajoutent chacun 15 % (courbe de robustesse : ~20 900 au total).
+    miniboss: { 1: 530, 2: 2900, 3: 6450, 4: 9750 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
+    // Broyeuse (4) : PV du Squale × 1,5 (v2.6.1 : un cran au-dessus du monde 3) ; ses sondes (2 × 2 segments, au fond la moitié du temps) et leurs blocs font l'escalade.
+    // Torchère (4) : référence de ses PV (voir TORCH_MOD_HP, TORCH_PHASE_HP) : 15 600 pour la bête au niveau 2.
     boss: { 1: 2400, 2: 6450, 3: 12650, 4: 14000 },
   };
   const ESCORT_HP = 45;
@@ -2084,7 +2084,7 @@
   // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (700 au niveau 2), une ouverture du cœur (1 200)
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.1, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (1 400 au niveau 2, doublés en v2.6.1), une ouverture du cœur (1 200)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
