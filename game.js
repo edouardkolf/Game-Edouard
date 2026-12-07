@@ -1098,7 +1098,7 @@
   const ICE_SIZES = { big: { r: 20, hp: 4 }, mid: { r: 14, hp: 2.2 }, small: { r: 9, hp: 1.2 } };
   const ICE_MAX = 14, ICE_MID_WAVE = 36;
   const stage4 = () => ring4.stage || clamp(wave - 30, 1, 10);
-  const colFall = (x) => (48 + 62 * clamp(x / W, 0, 1)) * (1 + 0.01 * Math.max(0, wave - 31));
+  const colFall = (x) => (55 + 70 * clamp(x / W, 0, 1)) * (1 + 0.01 * Math.max(0, wave - 31));
   const freeIce = () => enemies.filter((o) => o.type === 'glacon' && !o.dead && !o.herd).length;
 
   function spawnIce(size, x, y, vx, vy) {
