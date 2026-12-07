@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.2.2';
+  const VERSION = 'v2.2.3';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -1613,9 +1613,11 @@
       const w1 = sigWarn(rage ? 1.3 : 1.6), p = shipParity();
       const h = addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
       if (e.over) h.eggs = broodCells(h.cells); // surcharge : deux œufs, loin du vaisseau
-      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: sigWarn(1.0) }] : [];
-      // v2.1 : alvéoles un peu moins fréquentes (écart 4,6 → 5,8 s, 3,8 → 4,8 s en rage), trouvées trop rapides en jeu.
-      e.zoneCd = rage ? sigCd(4.8) + w1 + sigWarn(1.0) + HAZARD_FIRE : sigCd(5.8) + w1 + HAZARD_FIRE;
+      // Rage : la seconde salve (les autres alvéoles) arrive une seconde après la première, le temps de se replacer.
+      const rest = sigCd(1.0);
+      e.queue = rage ? [{ t: w1 + rest, parity: 1 - p, warn: sigWarn(1.0) }] : [];
+      // Écart entre deux attaques : 4,6 s à l'origine (3,8 s en rage), 5,8 s (4,8 s) en v2.1, 5,2 s (4,4 s) en v2.2.3.
+      e.zoneCd = rage ? sigCd(4.4) + w1 + rest + sigWarn(1.0) + HAZARD_FIRE : sigCd(5.2) + w1 + HAZARD_FIRE;
     }
     e.escortCd -= dt;
     if (e.escortCd <= 0) { // ouvrières : sa tarière pond 4 œufs en V, qui éclosent en Essaims dès qu'ils se posent
@@ -4127,7 +4129,7 @@
   const ribScroll = () => Math.floor(nebula.y * RIB_SCROLL);
   function spawnEggs(motion, y = null, x = null) {
     const k = makeEggCluster(motion);
-    const s = clamp(((x === null ? rand(38, PW - 16) : x) - 22) / (PW - 34), 0.14, 0.95);
+    const s = x === null ? rand(0.14, 2 / 3) : clamp((x - 22) / (PW - 34), 0.14, 0.95); // sur les 2/3 de la côte côté colonne
     const slope = (92 * s + 12 * Math.cos(s * 3)) / (PW - 34); // pente de la côte à cet endroit
     for (const e of k.eggs) e.dy += e.dx * slope;
     k.eggs.sort((p, q) => p.dy - q.dy);
@@ -7943,6 +7945,7 @@
       bossFx: () => ({ fx: bossFx.map((f) => f.kind), pos: bossFx.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.t * 10) / 10]), pinces: enemies.filter((e) => e.type === 'pince' && !e.dead).length, remoras: enemies.filter((e) => e.type === 'remora' && !e.dead).length, guarded: !!(activeBoss && activeBoss.guarded), eggs: hazards.filter((h) => h.eggs).length, nova: enemyBullets.filter((b) => b.nova && !b.dead).length }),
       end(beta = false) { if (player && state === 'playing') endRun(beta ? BETA_CAUSE : 'Test'); },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
+      hazards: () => hazards.map((h) => ({ kind: h.kind, warn: Math.round(h.warn * 100) / 100 })), // zones annoncées en cours
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
       bossTest(pattern) {
