@@ -5047,8 +5047,8 @@
   }
 
   // Monde 4 : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
-  // est vue de nuit : un mince croissant vert en contre-jour. Son ombre couvre l'anneau là où vole
-  // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
+  // est vue de nuit : un mince croissant vert en contre-jour. L'anneau est au soleil (son ombre, qui
+  // couvrait le milieu de l'écran, a été retirée en v2.6.1). Chaque bande de l'anneau défile à
   // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
   // des étoiles ; il grossit de vague en vague (étapes 1 à 10, vagues 31 à 40).
   // Variante B retenue : juste au-dessus du croissant (A, en haut à gauche, reste pour comparer).
@@ -5200,8 +5200,7 @@
           const ri = Math.min(T.r1, Math.floor(r));
           let v = Math.round(r * th) % L; if (v < 0) v += L;
           ridx[i] = (ri - T.r0) * L; vv[i] = v; band[i] = T.bandOf[ri - T.r0];
-          const ay = Math.abs(qy);
-          shade[i] = ay < Rp - 2 ? 0 : ay < Rp + 3 ? (ay < Rp + t * 4 ? 1 : 2) : 2;
+          shade[i] = 2; // v2.6.1 : plus d'ombre de la géante sur l'anneau (elle se lisait comme une bande posée sur l'écran)
         }
       }
     }
@@ -7743,6 +7742,176 @@
     }
     drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
   }
+  // ----- Maquettes v2.6.1 : menaces par les côtés et par derrière (monde 4), dessin seul : debug.mockS(id, f, x, y) -----
+  // Vagues : 'convoi' (train de glace sur une bande de l'anneau), 'patineur' (glisse le long d'un bord, tire en travers),
+  // 'meteore' (bloc chauffé qui double le vaisseau par derrière), 'flanc' (Berger qui entre par le côté, files horizontales).
+  // Broyeuse : 'base1' (Carambole à 2 blocs), 'base2' (Débâcle en 3 éclats), 'boulet' (bloc au bout du câble, en pendule),
+  // 'ricochet' (rebond sur le bas de l'écran, retour par derrière), 'foret' (laser vertical qui balaie, fin annoncée).
+  // f : avancement, de 0 (annonce) à 1. Le reste du jeu est figé avec hold().
+  let mockS = null;
+  function msBlock(x, y, sz, ux, uy, fr = 3) { // bloc lancé, avec sa traînée de givre (comme la Carambole)
+    const X = x / 2, Y = y / 2;
+    for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(X - ux * k * 3), Math.round(Y - uy * k * 3), 2, 2); }
+    blit(iceFrame(sz, 1, fr % 16, false, false), x, y, sz === 'big' ? 1.4 : 1.3);
+  }
+  function msChevrons(x, y, dx, dy, n, col) { // flèches d'annonce au bord de l'écran (coordonnées logiques)
+    for (let i = 0; i < n; i++) {
+      const cx = x / 2 + dx * i * 5, cy = y / 2 + dy * i * 5, px = -dy, py = dx;
+      pxLine(cx - dx * 3 + px * 3, cy - dy * 3 + py * 3, cx, cy, col);
+      pxLine(cx - dx * 3 - px * 3, cy - dy * 3 - py * 3, cx, cy, col);
+    }
+  }
+  function msCable(x0, y0, x1, y1) { // câble tendu : maillons alternés
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 5));
+    for (let i = 0; i <= n; i++) { const q = i / n; fx.fillStyle = i % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round((x0 + (x1 - x0) * q) / 2), Math.round((y0 + (y1 - y0) * q) / 2), 1, 1); }
+  }
+  function msPatineur(x, y, side, firing) { // Patineur : coque fuselée verticale, lame de glace côté bord, canon vers l'intérieur
+    const X = x / 2, Y = y / 2, s = -side;
+    for (let k = 1; k <= 8; k++) { fx.fillStyle = k < 3 ? '#ffffff' : k < 6 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(X - s * (6 + (k % 2))), Math.round(Y - 14 - k * 2), 1, 2); } // gerbe de givre : il patine sur le bord
+    pxLine(X - s * 6, Y - 14, X - s * 6, Y + 14, '#ffffff'); pxLine(X - s * 7, Y - 11, X - s * 7, Y + 11, '#76b8e4'); // lame
+    const hull = [[X - s * 5, Y - 14], [X + s * 3, Y - 8], [X + s * 6, Y + 4], [X + s * 2, Y + 10], [X - s * 5, Y + 14]];
+    pxFillPoly(hull, '#4a5468'); pxPoly(hull, '#d8f2ff');
+    for (let k = -8; k <= 8; k += 4) { fx.fillStyle = NP.o; fx.fillRect(Math.round(X - s * 3), Math.round(Y + k), 1, 2); } // rayures de chantier
+    fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(X + s * 5) - (s < 0 ? 5 : 0), Math.round(Y) - 1, 6, 3); // canon
+    fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(X) - 1, Math.round(Y - 6), 4, 4); fx.fillStyle = NP.o; fx.fillRect(Math.round(X + s), Math.round(Y - 5), 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(X + s), Math.round(Y - 5), 1, 1); // œil
+    if (firing) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(X + s * 12) - 1, Math.round(Y) - 1, 3, 3); }
+  }
+  function msBolt(x, y, dir) { // tir horizontal du Patineur
+    const X = Math.round(x / 2), Y = Math.round(y / 2);
+    for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 2 ? '#d8f2ff' : '#3e7eb0'; fx.fillRect(X - dir * k * 2, Y, 2, 1); }
+    fx.fillStyle = '#ffffff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#9fe8ff'; fx.fillRect(X, Y - 1, 1, 3);
+  }
+  function msMeteor(x, y, ux, uy) { // bloc chauffé par le trou noir : orange, longue traînée
+    const X = x / 2, Y = y / 2;
+    for (let k = 1; k <= 16; k++) { fx.fillStyle = k < 3 ? '#ffb43a' : k < 6 ? '#ff6a1a' : k < 11 ? '#b8401a' : '#4a120c'; const w = k < 7 ? 3 : 2; fx.fillRect(Math.round(X - ux * k * 2.5) - 1, Math.round(Y - uy * k * 2.5) - 1, w, w); }
+    pxEllipse(X, Y, 5, 5, '#7a1e10'); pxEllipse(X, Y, 4, 4, '#b8401a'); pxEllipse(X - 1, Y - 1, 2.5, 2.5, '#ff6a1a'); pxEllipse(X - 1, Y - 1, 1, 1, '#ffb43a');
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(X) - 1, Math.round(Y) - 2, 1, 1);
+  }
+  function msIce(x, y, sz, fr = 0) { blit(iceFrame(sz, fr % 3, fr % 16, false, false), x, y, 1); }
+  function setupMockS() { // placements figés selon f (le Berger et la Broyeuse sont de vrais ennemis)
+    enemies = enemies.filter((o) => !o.mockS);
+    if (!mockS) return;
+    const { id, f } = mockS, e = activeBoss;
+    if (id === 'flanc') {
+      const b = spawnEnemy('berger', W + 6 - (f < 0.5 ? 0 : (f - 0.5) * 2 * 60), player.y);
+      b.mockS = true; b.entered = true; b.vx = -40; b.vy = 0;
+    }
+    if (e && e.pattern === 'broyeuse') {
+      e.x = mockS.bx ?? W / 2; e.phase = 'patrol'; e.grab = null; e.paths = null; e.glow = 0;
+      if (id === 'base1' || id === 'base2' || (id === 'ricochet' && f < 0.5)) {
+        e.phase = 'aim'; e.glow = 0.6;
+        e.grab = { x: e.x, y: e.y + 100, tipX: e.x, tipY: e.y + BROY_HOLD, depth: 0, k: 1 };
+      }
+      if (id === 'base2') e.hp = e.maxHp * 0.4;
+      const bx = e.x, by = e.y + BROY_HOLD, px = player.x, py = player.y;
+      if (id === 'base1') e.paths = [-1, 1].map((side) => ({ side, P: caramboleLine(bx, by, px, py, side), split: false }));
+      if (id === 'base2') {
+        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by, px, py, side), [wx, hy] = P[1];
+        const a = Math.atan2(py - hy, px - wx);
+        e.paths = [{ side, P, split: true, branch: [[wx, hy], [wx + Math.cos(a + side * 0.42) * 900, hy + Math.sin(a + side * 0.42) * 900]] }];
+        mockS.extra = [[wx, hy], [wx + Math.cos(a - side * 0.42) * 900, hy + Math.sin(a - side * 0.42) * 900]];
+      }
+    }
+  }
+  function drawMockS() {
+    const { id, f } = mockS, t = performance.now() / 1000, blink = Math.floor(t * 6) % 2;
+    const px = player.x, py = player.y, ly = mockS.ly ?? py, e = activeBoss;
+    if (id === 'convoi') { // un train de blocs porté par une bande de l'anneau traverse l'écran à hauteur du vaisseau
+      const top = ly - 32, bot = ly + 32;
+      dotted([[0, top], [W, top]], f < 0.4 && blink ? '#d8f2ff' : '#3e7eb0', t, 6);
+      dotted([[0, bot], [W, bot]], f < 0.4 && blink ? '#d8f2ff' : '#3e7eb0', t, 6);
+      if (f < 0.4) { msChevrons(10, ly, 1, 0, 3, blink ? '#ffffff' : '#76b8e4'); fx.fillStyle = '#d8f2ff'; for (let k = 0; k < 5; k++) fx.fillRect(0, Math.round(ly / 2) - 8 + k * 4, 1 + (k % 2), 2); }
+      else {
+        const head = -40 + (f - 0.4) / 0.6 * (W + 420);
+        for (let i = 0; i < 6; i++) { const x = head - i * 66; if (x > -30 && x < W + 30) msBlock(x, ly + [0, -7, 5, -3, 7, -6][i], i % 3 === 1 ? 'mid' : 'big', 1, 0, i * 5); }
+      }
+    } else if (id === 'patineur') { // deux Patineurs glissent le long des bords en tirant en travers : un rideau qui descend
+      const yL = mockS.yL ?? (py - 160 + f * 140);
+      if (f >= 0.5) { // tirs déjà partis, en escalier (il descend en tirant)
+        for (let k = 1; k <= 3; k++) msBolt(20 + k * 85 * (f + 0.1), yL - k * 26, 1);
+      }
+      dotted([[40, yL], [W, yL]], blink ? '#9fe8ff' : '#3e7eb0', t, 4); // visée du prochain tir
+      msPatineur(16, yL, -1, f >= 0.5);
+      const yR = (mockS.yR ?? 70) + f * 60;
+      dotted([[0, yR], [W - 40, yR]], '#2a4a70', t, 4);
+      msPatineur(W - 16, yR, 1, false);
+      if (f < 0.5) msChevrons(W - 16, yR - 50, 0, 1, 2, blink ? '#ffffff' : '#76b8e4');
+    } else if (id === 'meteore') { // un bloc chauffé par le trou noir double le vaisseau par derrière
+      const sx = mockS.sx ?? px - 150, sy = H + 20, P = mockS.P ?? [px, py], ex = P[0] + (P[0] - sx) * 1.6, ey = P[1] + (P[1] - sy) * 1.6;
+      const ux = (P[0] - sx) / Math.hypot(P[0] - sx, P[1] - sy), uy = (P[1] - sy) / Math.hypot(P[0] - sx, P[1] - sy);
+      if (f < 0.5) {
+        dotted([[sx, sy], P, [ex, ey]], blink ? '#ffb43a' : '#a84a08', t, 6);
+        viseur(P[0], P[1], '#ffb43a');
+        msChevrons(sx, H - 8, 0, -1, 3, blink ? '#ffffff' : '#ff6a1a');
+        fx.fillStyle = blink ? '#ff6a1a' : '#7a1e10'; for (let k = -8; k <= 8; k++) fx.fillRect(Math.round(sx / 2) + k, Math.round(H / 2) - 1 - (Math.abs(k) < 4 ? 1 : 0), 1, 1 + (Math.abs(k) < 4 ? 1 : 0));
+      } else {
+        const u = (f - 0.5) / 0.5 * 1.3, mx = sx + (P[0] - sx) * u, my = sy + (P[1] - sy) * u;
+        dotted([[mx, my], [ex, ey]], '#7a1e10', t, 6);
+        msMeteor(mx, my, ux, uy);
+      }
+    } else if (id === 'flanc') { // le Berger entre par le côté : ses deux files de glace, horizontales, encadrent le vaisseau
+      const bx = W + 6 - (f < 0.5 ? 0 : (f - 0.5) * 2 * 60), gap = 34;
+      for (const sd of [-1, 1]) {
+        const y = ly + sd * gap;
+        if (f < 0.5) { dotted([[0, y], [W, y]], blink ? '#d8d2c4' : '#6a6458', t, 6); msChevrons(W - 10, y, -1, 0, 3, blink ? '#ffffff' : '#d8d2c4'); }
+        else for (let j = 0; j < 4; j++) msIce(bx - 40 - j * 52 - (f - 0.5) * 2 * 120, y + (j % 2 ? 3 : -3), j === 3 ? 'big' : 'small', j + (sd > 0 ? 3 : 0));
+      }
+    } else if (id === 'base2' && mockS.extra) {
+      dotted(mockS.extra, blink ? '#ffb43a' : '#a84a08', t, 6);
+    } else if (id === 'boulet' && e) { // bloc accroché au câble, lâché du bord : il fauche en pendule à travers le vaisseau
+      const D = [e.x, e.y + 20], P = mockS.P ?? [px, py], R = Math.hypot(P[0] - D[0], P[1] - D[1]);
+      const side = P[0] < D[0] ? -1 : 1, wx = side < 0 ? 8 : W - 8, dyA = Math.sqrt(Math.max(0, R * R - (wx - D[0]) ** 2));
+      const a0 = Math.atan2(dyA, wx - D[0]), a1 = Math.PI - a0; // du bord du vaisseau au bord opposé, en passant par le bas
+      const arc = (r, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [D[0] + Math.cos(a) * r, D[1] + Math.sin(a) * r]; });
+      if (f < 0.5) {
+        dotted(arc(R - 16), blink ? '#d8f2ff' : '#76b8e4', t, 6); dotted(arc(R + 16), blink ? '#d8f2ff' : '#76b8e4', t, 6);
+        viseur(P[0], P[1], '#d8f2ff');
+        const A = [D[0] + Math.cos(a0) * R, D[1] + Math.sin(a0) * R];
+        msCable(D[0], D[1], A[0] + side * 20, A[1]);
+        msChevrons(wx + side * -4, A[1], -side, 0, 2, blink ? '#ffffff' : '#76b8e4');
+        fx.fillStyle = '#ffb02e'; fx.fillRect(Math.round(wx / 2) - (side < 0 ? 1 : 0), Math.round(A[1] / 2) - 1, 2, 3); // le grappin mord le bloc, hors écran
+      } else {
+        const u = (f - 0.5) / 0.5 * 0.75, a = a0 + (a1 - a0) * u, bx = D[0] + Math.cos(a) * R, by = D[1] + Math.sin(a) * R;
+        dotted(arc(R - 16).slice(Math.round(u * 40)), '#2a4a70', t, 6); dotted(arc(R + 16).slice(Math.round(u * 40)), '#2a4a70', t, 6);
+        msCable(D[0], D[1], bx, by);
+        const s = Math.sign(a1 - a0);
+        msBlock(bx, by, 'big', -Math.sin(a) * s, Math.cos(a) * s, 7);
+        fx.fillStyle = '#ff9a1e'; fx.fillRect(Math.round(bx / 2) - 1, Math.round(by / 2) - 10, 3, 2); // grappin
+      }
+    } else if (id === 'ricochet' && e) { // la Carambole rebondit sur le bas de l'écran et revient sur le vaisseau par derrière
+      const bx = e.x, by = e.y + BROY_HOLD, P = mockS.P ?? [px, py], fy = H - 8, my = 2 * fy - P[1];
+      const hx = bx + (P[0] - bx) * (fy - by) / (my - by), ex = P[0] + (P[0] - hx) * 0.8, ey = P[1] + (P[1] - fy) * 0.8;
+      if (f < 0.5) {
+        dotted([[bx, by], [hx, fy], P], blink ? '#d8f2ff' : '#76b8e4', t, 6);
+        fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(hx / 2) - 3, Math.round(fy / 2), 7, 2);
+        viseur(P[0], P[1], '#d8f2ff');
+        msChevrons(hx, fy - 14, 0, 1, 2, blink ? '#ffffff' : '#76b8e4');
+      } else {
+        const u = (f - 0.5) / 0.5 * 0.8, x = hx + (P[0] - hx) * u, y = fy + (P[1] - fy) * u, L = Math.hypot(P[0] - hx, P[1] - fy);
+        dotted([[x, y], P, [ex, ey]], '#2a4a70', t, 6);
+        msBlock(x, y, 'big', (P[0] - hx) / L, (P[1] - fy) / L, 9);
+        for (let k = 0; k < 7; k++) { fx.fillStyle = k % 2 ? '#d8f2ff' : '#76b8e4'; fx.fillRect(Math.round(hx / 2) - 6 + k * 2, Math.round(fy / 2) - (k % 3), 1, 1); } // givre soulevé au rebond
+      }
+    } else if (id === 'foret' && e) { // laser de forage vertical : la Broyeuse glisse sur le côté, fin de course annoncée
+      const x0 = mockS.x0 ?? 70, x1 = mockS.x1 ?? 260, top = e.y + 30, dir = Math.sign(x1 - x0);
+      if (f < 0.5) {
+        for (const x of [x0, x1]) dotted([[x, top], [x, H]], blink ? '#ffb43a' : '#a84a08', t, 6);
+        fx.globalAlpha = 0.07; fx.fillStyle = '#ff6a1a'; fx.fillRect(Math.round(Math.min(x0, x1) / 2), Math.round(top / 2), Math.round(Math.abs(x1 - x0) / 2), Math.round((H - top) / 2)); fx.globalAlpha = 1;
+        for (let k = 0; k < 3; k++) msChevrons(x0 + dir * (40 + k * 50), top + 20, dir, 0, 2, blink ? '#ffffff' : '#ff6a1a');
+        fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x0 / 2) - 1, Math.round(top / 2) - 1, 3, 3);
+      } else {
+        const x = e.x;
+        dotted([[x1, top], [x1, H]], '#a84a08', t, 6);
+        fx.globalAlpha = 0.07; fx.fillStyle = '#ff6a1a'; fx.fillRect(Math.round(Math.min(x, x1) / 2), Math.round(top / 2), Math.round(Math.abs(x1 - x) / 2), Math.round((H - top) / 2)); fx.globalAlpha = 1;
+        const X = Math.round(x / 2);
+        fx.fillStyle = '#7a1e10'; fx.fillRect(X - 3, Math.round(top / 2), 7, Math.round((H - top) / 2));
+        fx.fillStyle = '#ff6a1a'; fx.fillRect(X - 2, Math.round(top / 2), 5, Math.round((H - top) / 2));
+        fx.fillStyle = '#ffb43a'; fx.fillRect(X - 1, Math.round(top / 2), 3, Math.round((H - top) / 2));
+        fx.fillStyle = '#ffffff'; fx.fillRect(X, Math.round(top / 2), 1, Math.round((H - top) / 2));
+        for (let k = 0; k < 14; k++) { fx.fillStyle = k % 3 ? '#ffb43a' : '#ffffff'; fx.fillRect(X - dir * (3 + (k * 7) % 9), Math.round(top / 2) + 20 + k * 23 % Math.round((H - top) / 2), 1, 1); } // étincelles derrière le faisceau
+      }
+    }
+  }
   // ----- Maquettes du boss du monde 4 (vague 40), dessin seul, sans logique : debug.mockD(dessin, scène) -----
   // dessin 1 « Derrick » (tour en treillis vue d'en haut, livrée violette) ; 2 « Torchère » (plateforme hexagonale, livrée de chantier comme la Broyeuse).
   // scènes : 'idle' (modules amarrés), 'p1' (modules détachés, cœur fermé), 'exit' (un module détruit, les deux autres plongent), 'p2' (cœur ouvert), 'rage'.
@@ -8751,6 +8920,7 @@
     drawGardienLinks();
     for (const e of enemies) drawEnemy(e);
     if (mockD) drawMockD();
+    if (mockS) drawMockS();
     for (const b of enemyBullets) {
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -10153,6 +10323,8 @@
       ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
+      // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
+      mockS(id, f = 0.3, o = {}) { if (o.x != null) { player.x = o.x; player.y = o.y; } mockS = id ? { id, f, ...o } : null; setupMockS(); return !!mockS; },
       mockD(look, scene = 'idle') { mockD = look ? { look, scene, t0: performance.now() } : null; return mockD; }, // attaques animées : 'banquise', 'coupe', 'degazage', 'pompage', 'eruption', 'surcharge'
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
