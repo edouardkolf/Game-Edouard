@@ -772,7 +772,7 @@
     // Monde 4 (vagues 31 à 40, prototype)
     glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
     berger:   { name: 'Berger',     world: 4, r: 14, hp: 8, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
-    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
+    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 5,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
     frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
@@ -1215,7 +1215,7 @@
     e.r = e.def.r * (1 + 0.9 * Math.min(1, e.swell / BULLE_T));
     if (e.swell >= BULLE_T) {
       e.dead = true;
-      const n = clamp(6 + Math.floor(e.hits / 2), 6, 18), a0 = rand(0, Math.PI * 2), sp = 72 * (1 + 0.01 * (wave - 31));
+      const n = clamp(8 + Math.floor(e.hits / 2), 8, 18), a0 = Math.atan2(player.y - e.y, player.x - e.x), sp = 82 * (1 + 0.01 * (wave - 31)); // un tir de l'anneau part toujours vers le vaisseau
       for (let i = 0; i < n; i++) {
         const a = a0 + i * Math.PI * 2 / n;
         enemyBullets.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, kind: 'gaz', source: 'Bulle' });
@@ -1275,7 +1275,7 @@
     }
     if (e.aim > 0) {
       e.aim -= dt;
-      if (e.aim <= 0) { frondeShot(e); e.burst = wave >= ICE_MID_WAVE ? 1 : 0; e.burstT = 0.2; e.shootCd = 2.4; }
+      if (e.aim <= 0) { frondeShot(e); e.burst = wave >= ICE_MID_WAVE ? 2 : 1; e.burstT = 0.2; e.shootCd = 2.1; }
     } else if ((e.shootCd -= dt) <= 0 && e.hold > FR_WARN) { frondePlan(e); e.aim = FR_WARN; e.ox = e.x; }
   }
   function frondeShot(e) {
@@ -2732,7 +2732,7 @@
   // et les trois ennemis du monde présentés un par un (Berger 31, Bulle 32, Frondeur 33).
   function buildWave4(n) {
     const k = n - 31, queue = [];
-    const budget = 26 + k * 3;
+    const budget = 30 + k * 3;
     const intro = { 31: 'berger', 32: 'bulle', 33: 'frondeur' }[n];
     let i = 0;
     while (i < budget) {
