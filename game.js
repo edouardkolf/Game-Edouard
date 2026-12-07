@@ -412,8 +412,8 @@
   const FLAME_R = 260, FLAME_FULL = [80, 110, 140];    // Lance-flammes : portée, plein régime
   const waveW = (l) => 110 + 20 * (l - 1);             // Onde de froid : largeur
   // Dégâts de base des canons v2.0 (× puissance), calés au banc d'essai contre la v1.6 (voir près de updateCanon).
-  // Éclairs et rayons en plus qui frappent la même cible ne font que moitié : la forme sert d'abord contre les vagues.
-  const FLAME_DPS = 10, FAN_DMG = 0.75, ZAP_DMG = 2, BEAM_DPS = 8.5, SAME_TARGET = 0.5;
+  // Éclairs et rayons en plus qui frappent la même cible ne font qu'un quart : la forme sert d'abord contre les vagues.
+  const FLAME_DPS = 10, FAN_DMG = 0.75, ZAP_DMG = 1.7, BEAM_DPS = 7, SAME_TARGET = 0.25;
   const missileCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
   const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
@@ -443,16 +443,16 @@
       text: (s, h) => `Long jet de flammes : ${h('dps')} dégâts/s sur ${h('full')}, moins au bout. Brûle de près (${h('burn')}/s)` },
     'canon.glace': { name: 'Éventail de givre',
       stats: (s) => [['n', 'Éclats par salve', FAN_N[canonTier(s.lvl)]], ['dmg', 'Dégâts par éclat', num(FAN_DMG * slotP(s))], ['frz', 'Gel', secs(0.6 * slotP(s))]],
-      text: (s, h) => `Salve de ${h('n')} éclats : ${h('dmg')} dégâts et 1 Givre chacun, gel de ${h('frz')} à 4 Givre. Faible contre une cible seule` },
+      text: (s, h) => `Salve de ${h('n')} éclats qui traversent 1 ennemi : ${h('dmg')} dégâts et 1 Givre chacun, gel de ${h('frz')} à 4 Givre` },
     'canon.foudre': { name: 'Décharge',
       stats: (s) => [['n', 'Éclairs', canonTier(s.lvl) + 1], ['dmg', 'Dégâts par éclair', num(ZAP_DMG * slotP(s))]],
       text: (s, h) => (canonTier(s.lvl)
-        ? `${h('n')} éclairs vers les plus proches : ${h('dmg')} dégâts (moitié sur une même cible) et saut sur 1 voisin`
+        ? `${h('n')} éclairs vers les plus proches : ${h('dmg')} dégâts (un quart sur une même cible) et saut sur 1 voisin`
         : `${h('n')} éclair frappe l'ennemi le plus proche (${h('dmg')} dégâts) puis 1 voisin, plus vite de près. Pas besoin de viser`) },
     'canon.laser': { name: 'Faisceau',
       stats: (s) => [['n', 'Rayons', canonTier(s.lvl) + 1], ['dps', 'Dégâts/s par rayon', num(BEAM_DPS * slotP(s))]],
       text: (s, h) => (canonTier(s.lvl)
-        ? `${h('n')} rayons continus : ${h('dps')} dégâts/s (moitié en plus sur une même cible), traversent tout, posent de la Fissure`
+        ? `${h('n')} rayons continus : ${h('dps')} dégâts/s (un quart en plus sur une même cible), traversent tout, posent de la Fissure`
         : `${h('n')} rayon continu droit devant (${h('dps')} dégâts/s) : traverse tout et pose de la Fissure. Lent contre une vague`) },
     'second.plasma': { name: 'Missiles thermiques',
       stats: (s) => [['n', 'Missiles', missileCount(s.lvl)], ['dmg', 'Dégâts d\'explosion', num(3 * lvlF(s.lvl) + 1.5 * slotP(s))], ['burn', 'Brûlure/s', num(0.8 * slotP(s))]],
@@ -4045,7 +4045,7 @@
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + (n > 1 ? -half + 2 * half * i / (n - 1) : 0);
         bullets.push({ x: player.x, y: player.y - 14, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 3, kind: 'ice',
-          dmg: FAN_DMG * p * d, hits: new Set(), fam: 'glace', p, pierce: 0, arcs: 0 });
+          dmg: FAN_DMG * p * d, hits: new Set(), fam: 'glace', p, pierce: 1, arcs: 0 }); // traverse 1 ennemi : fort contre les vagues
       }
     } else if (s.fam === 'foudre') { // Décharge : cadence selon la distance de la cible la plus proche
       if (player.fireCd > 0) return;
@@ -4055,7 +4055,7 @@
       const dn = Math.sqrt(dist2(ts[0], player)) - ts[0].r * 0.5;
       player.fireCd = (dn < 120 ? 0.2 : 0.2 + 0.18 * Math.min(1, (dn - 120) / 230)) * rf;
       for (let k = 0; k < T + 1; k++) {
-        const t = ts[k % ts.length], f = k < ts.length ? 1 : SAME_TARGET; // pas assez de cibles : moitié
+        const t = ts[k % ts.length], f = k < ts.length ? 1 : SAME_TARGET; // pas assez de cibles : un quart
         if (t.dead) continue;
         zap(player.x, player.y - 12, t, ZAP_DMG * f * p * d);
         arcChain(t.x, t.y, 1, 0.9 * p * d, [t]);
@@ -4077,7 +4077,7 @@
         if (e.dead || e.hidden || e.y > player.y || e.y < -e.r) continue;
         const n = player.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
         if (!n) continue;
-        damageEnemy(e, BEAM_DPS / 10 * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants à moitié
+        damageEnemy(e, BEAM_DPS / 10 * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants au quart
         e.beamFis = (e.beamFis || 0) + 0.1 * rf;
         if (e.beamFis >= 0.3) { e.beamFis -= 0.3; applyFissure(e, 1); }
         if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
