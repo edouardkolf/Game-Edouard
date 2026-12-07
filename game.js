@@ -3713,6 +3713,7 @@
   function makeNebula(world) {
     if (world === 2) return makeField();
     if (world === 3) return makeAbyss();
+    if (world === 4) return mkCanvas(PW, 4); // monde 4 : le ciel est dessiné avec l'anneau (drawRing4)
     const th = Math.ceil(PH / 4) * 4;
     const c = mkCanvas(PW, th);
     const g = c.getContext('2d');
@@ -3972,6 +3973,217 @@
     return { base, glow };
   }
 
+  // Monde 4 (maquette) : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
+  // est vue de nuit : un mince croissant or pâle en contre-jour. Son ombre couvre l'anneau là où vole
+  // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
+  // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
+  // des étoiles ; il grossit de vague en vague (étapes 1 à 10, vagues 31 à 40).
+  // Variante A : en haut à gauche, en face de la géante ; B : juste au-dessus de son croissant.
+  // Rendu : pour chaque pixel, on calcule une fois par étape d'où vient sa lumière (lentille
+  // gravitationnelle) ; à chaque image, il ne reste qu'à décaler la texture de chaque bande.
+  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024 };
+  const BH4 = { // rayon de l'horizon et rayon d'Einstein (déviation) par étape, en pixels basse résolution
+    r: [0, 0, 1, 1.6, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10],
+    E: [0, 5, 6, 7, 8.5, 10, 12, 14.5, 17, 20, 23],
+  };
+  const RING4_PAL = [ // niveaux 1 à 4 de densité, puis reflet et ombre d'un bloc de glace
+    ['#0a0f17', '#101824', '#172233', '#1f2d42', '#4a6282', '#06090e'], // dans l'ombre de la géante
+    ['#15131a', '#211d24', '#2e2830', '#3d3540', '#8a7a8a', '#0b0a0e'], // pénombre
+    ['#1c1912', '#29241a', '#383022', '#4a402c', '#b8a478', '#120f0a'], // au soleil
+  ];
+  const DISK4 = ['#2a1005', '#341407', '#3e1808', '#4a1d0a']; // disque naissant : orange très sombre
+  const ring4 = { key: '', variant: 'A', stage: null, tex: null };
+  const rgba32 = (h) => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; };
+  const hash2 = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  // Bandes de l'anneau (une seule fois) : densité, vitesse, et texture le long de l'arc pour chaque rayon entier.
+  function makeRingTex() {
+    const { Rp, rin, rout, L } = RING4;
+    const r0 = Math.floor(rin * Rp), r1 = Math.ceil(rout * Rp);
+    const bandOf = new Uint8Array(r1 - r0 + 1), bands = [];
+    let seed = 2025;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    // Régions (en rayons de la géante) : anneau intérieur pâle, anneau dense, division, anneau extérieur et sa fine lacune.
+    const regions = [[rin, 1.48, 0.18, 0.36], [1.48, 1.84, 0.68, 1], [1.84, 1.89, 0, 0.04], [1.89, 2.13, 0.45, 0.7], [2.13, 2.145, 0, 0], [2.145, rout + 1, 0.4, 0.6]];
+    for (let r = r0; r <= r1;) {
+      const reg = regions.find((g) => r / Rp < g[1]);
+      const w = Math.max(1, Math.min(Math.round(3 + rnd() * 9), Math.ceil(reg[1] * Rp) - r));
+      const d = reg[2] + rnd() * (reg[3] - reg[2]);
+      bands.push({ d, k: (1.85 / ((r + w / 2) / Rp)) ** 1.5, phase: rnd() * 6.28, k1: 1 + Math.floor(rnd() * 5), k2: 5 + Math.floor(rnd() * 9), r0: r, r1: r + w });
+      for (let j = r; j < r + w && j <= r1; j++) bandOf[j - r0] = bands.length - 1;
+      r += w;
+    }
+    const tex = new Uint8Array((r1 - r0 + 1) * L);
+    for (let r = r0; r <= r1; r++) {
+      const b = bands[bandOf[r - r0]], ripple = (hash2(r, 7) - 0.5) * 0.3;
+      if (b.d <= 0.01) continue;
+      for (let v = 0; v < L; v++) {
+        const clump = 0.5 + 0.5 * Math.sin(6.2832 * v * b.k1 / L + b.phase) * Math.sin(6.2832 * v * b.k2 / L + b.phase * 2);
+        const t = BAYER[r & 3][v & 3] / 16;
+        let val = b.d * (0.7 + 0.45 * clump) + ripple * b.d + (t - 0.5) * 0.3;
+        if (hash2(r * 31 + 1, v) < 0.025) val += 0.25;
+        tex[(r - r0) * L + v] = val < 0.14 ? 0 : val < 0.36 ? 1 : val < 0.56 ? 2 : val < 0.78 ? 3 : 4;
+      }
+    }
+    // Blocs de glace : quelques taches nettes dans les bandes denses (reflet d'un côté, ombre de l'autre).
+    for (const b of bands) {
+      if (b.d < 0.4 || b.r1 - b.r0 < 3) continue;
+      const n = Math.round(L / 70 * b.d);
+      for (let i = 0; i < n; i++) {
+        const s = 0.8 + rnd() * 1.4, rc = b.r0 + s + rnd() * Math.max(0, b.r1 - b.r0 - 2 * s), vc = Math.round(rnd() * L);
+        for (let r = Math.floor(rc - s); r <= Math.ceil(rc + s); r++) {
+          if (r < b.r0 || r >= b.r1 || r > r1) continue;
+          for (let dv = -Math.ceil(s); dv <= Math.ceil(s); dv++) {
+            const dr = r - rc;
+            if (dr * dr + dv * dv > s * s + 0.5) continue;
+            tex[(r - r0) * L + ((vc + dv + L) % L)] = dv > 0 || (dv === 0 && dr > 0) ? 5 : 6;
+          }
+        }
+      }
+    }
+    return { r0, r1, bands, bandOf, tex };
+  }
+
+  function bh4Pos(variant) {
+    const { Rp, dx, cy } = RING4, cx = PW + dx, py = PH * cy;
+    if (variant === 'B') { const a = Math.PI * 1.2; return [cx + Math.cos(a) * Rp * 1.11, py + Math.sin(a) * Rp * 1.11]; }
+    // A : juste au-delà du bord de l'anneau, sous le HUD, quelle que soit la hauteur de l'écran.
+    const D = RING4.rout * Rp + 16, y = Math.max(PH * 0.19, 46), ddy = py - y;
+    return [cx - Math.sqrt(Math.max(0, D * D - ddy * ddy)), y];
+  }
+
+  // Ciel fixe derrière l'anneau : petites étoiles lointaines et une galaxie juste derrière le trou noir
+  // (la lentille l'étire en arc, puis en anneau).
+  const SKY4 = ['#232838', '#454d64', '#9aa6c0'], GAL4 = ['#141620', '#1c1f2d', '#282c40', '#383d58'];
+  function sky4(sx, sy, gx, gy) {
+    const ci = Math.floor(sx / 4), cj = Math.floor(sy / 4), h = hash2(ci + 1000, cj + 1000);
+    if (h < 0.33) {
+      const ox = ci * 4 + hash2(ci + 99, cj) * 4, oy = cj * 4 + hash2(ci, cj + 77) * 4;
+      if ((sx - ox) ** 2 + (sy - oy) ** 2 < 0.45) return SKY4[h < 0.03 ? 2 : h < 0.12 ? 1 : 0];
+    }
+    const ux = sx - gx, uy = sy - gy, a = (ux * 0.8 + uy * 0.6) ** 2 / 70 + (-ux * 0.6 + uy * 0.8) ** 2 / 12;
+    const val = Math.exp(-a) + (BAYER[Math.floor(sy) & 3][Math.floor(sx) & 3] / 16 - 0.5) * 0.3;
+    return val > 0.8 ? GAL4[3] : val > 0.5 ? GAL4[2] : val > 0.28 ? GAL4[1] : val > 0.12 ? GAL4[0] : null;
+  }
+
+  function buildRing4(variant, stage) {
+    if (!ring4.tex) ring4.tex = makeRingTex();
+    const T = ring4.tex, { Rp, dx, cy, L } = RING4, cx = PW + dx, py = PH * cy, n = PW * PH;
+    const ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n);
+    const glow = mkCanvas(PW, PH), gg = glow.getContext('2d'), gimg = gg.createImageData(PW, PH), g32 = new Uint32Array(gimg.data.buffer);
+    const [hx, hy] = bh4Pos(variant), hr = BH4.r[stage], E = BH4.E[stage], E2 = E * E;
+    const gx = hx + 8, gy = hy - 4;
+    const C = {}; const col = (h) => C[h] || (C[h] = rgba32(h));
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const i = y * PW + x, ex = x + 0.5 - hx, ey = y + 0.5 - hy, d2 = ex * ex + ey * ey;
+        if (d2 < hr * hr) { base[i] = col('#000000'); continue; }
+        // anneau de photons : un fil de lumière déviée qui dessine le bord de l'horizon
+        if (hr >= 1 && d2 < (hr + 1.3) ** 2 && (x + y) % 3) { base[i] = col(d2 < (hr + 0.6) ** 2 ? '#3a4460' : '#242b3e'); continue; }
+        const f = 1 - E2 / Math.max(d2, 0.25), sx = hx + ex * f, sy = hy + ey * f;
+        const qx = sx - cx, qy = sy - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
+        const t = BAYER[y & 3][x & 3] / 16;
+        if (r < Rp) { // la géante, de nuit : bandes à peine visibles, croissant en contre-jour sur le bord gauche
+          const e = Rp - r, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
+          let c;
+          if (e < w * 0.35) { c = '#f4e2a8'; g32[i] = col('#c4a364'); }
+          else if (e < w * 0.7) { c = '#c4a364'; g32[i] = col('#5a4628'); }
+          else if (e < w) c = '#7a6038';
+          else if (e < w + 2.5 && t < 0.5) c = '#2a2018';
+          else { const s = Math.sin(r * 0.23) + Math.sin(r * 0.61 + 1.3) * 0.6 + (t - 0.5) * 0.5; c = s > 0.7 ? '#110e16' : s > -0.2 ? '#0c0a10' : '#08070b'; }
+          base[i] = col(c);
+          continue;
+        }
+        const s = sky4(sx, sy, gx, gy);
+        if (s) base[i] = col(s);
+        if (r >= T.r0 && r < T.r1 + 1) {
+          const ri = Math.min(T.r1, Math.floor(r));
+          let v = Math.round(r * th) % L; if (v < 0) v += L;
+          ridx[i] = (ri - T.r0) * L; vv[i] = v; band[i] = T.bandOf[ri - T.r0];
+          const ay = Math.abs(qy);
+          shade[i] = ay < Rp - 2 ? 0 : ay < Rp + 3 ? (ay < Rp + t * 4 ? 1 : 2) : 2;
+        }
+      }
+    }
+    gg.putImageData(gimg, 0, 0);
+    const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
+    Object.assign(ring4, {
+      ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
+      off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
+    });
+  }
+
+  // Étoiles qui défilent, déviées par le trou noir : l'image principale s'étire en arc près de lui.
+  function lensStar(x, y, big) {
+    const { hx, hy, hr, E } = ring4, ex = x - hx, ey = y - hy, b = Math.hypot(ex, ey) || 0.01;
+    const q = Math.sqrt(b * b + 4 * E * E), dp = (b + q) / 2, a0 = Math.atan2(ey, ex);
+    const len = Math.min(18, Math.round(dp / b));
+    for (let j = 0; j < len; j++) {
+      const a = a0 + (j - (len - 1) / 2) / dp;
+      bx.fillRect(Math.floor(hx + Math.cos(a) * dp), Math.floor(hy + Math.sin(a) * dp), 1, big ? 2 : 1);
+    }
+    const dm = (q - b) / 2; // seconde image, de l'autre côté, plus petite
+    if (dm > hr + 0.8 && dm < E) bx.fillRect(Math.floor(hx - Math.cos(a0) * dm), Math.floor(hy - Math.sin(a0) * dm), 1, 1);
+  }
+
+  function drawRing4(alpha) {
+    const st = ring4.stage || clamp(wave - 30, 1, 10), key = ring4.variant + st + 'x' + PH;
+    if (ring4.key !== key) { buildRing4(ring4.variant, st); ring4.key = key; }
+    const R = ring4, T = R.tex, L = RING4.L, out = R.out;
+    for (let b = 0; b < T.bands.length; b++) R.off[b] = Math.floor(nebula.y * 1.6 * T.bands[b].k);
+    for (let i = 0; i < out.length; i++) {
+      const ri = R.ridx[i];
+      if (ri >= 0) {
+        const lv = T.tex[ri + ((R.vv[i] + R.off[R.band[i]]) & (L - 1))];
+        if (lv) { out[i] = R.pal[R.shade[i] * 6 + lv - 1]; continue; }
+      }
+      out[i] = R.base[i];
+    }
+    R.g.putImageData(R.img, 0, 0);
+    bx.globalAlpha = alpha;
+    bx.drawImage(R.canvas, 0, 0);
+    if (R.st >= 9) drawDisk4(R.st >= 10);
+    bx.globalAlpha = 1;
+  }
+
+  // Vagues 39-40 : un filet de glace arraché à l'anneau s'enroule autour du trou noir,
+  // et le disque du monde 5 commence à se former (orange très sombre, à peine plus clair selon les zones).
+  function drawDisk4(full) {
+    const { hx, hy, hr } = ring4, { Rp, dx, cy } = RING4, cx = PW + dx, py = PH * cy, t = nebula.y / 10;
+    const edge = (ring4.variant === 'B' ? RING4.rin : RING4.rout) * Rp;
+    const a = Math.atan2(hy - py, hx - cx), p0x = cx + Math.cos(a) * edge, p0y = py + Math.sin(a) * edge;
+    const d0 = Math.hypot(p0x - hx, p0y - hy), a0 = Math.atan2(p0y - hy, p0x - hx), N = full ? 140 : 90;
+    for (let k = 0; k < N; k++) {
+      const u = (k / N + t * 0.05) % 1, rho = d0 + (hr * 2.1 - d0) * u ** 0.8, ang = a0 + u * 2.6;
+      const j = (hash2(k, 3) - 0.5) * 3 * (1 - u);
+      const x = hx + Math.cos(ang) * (rho + j), y = hy + Math.sin(ang) * (rho + j) * (1 - 0.65 * u ** 2);
+      if ((x - hx) ** 2 + (y - hy) ** 2 < hr * hr) continue;
+      bx.fillStyle = u < 0.7 ? (hash2(k, 9) < 0.35 ? '#8496b4' : '#4c5a76') : DISK4[k & 3];
+      bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+    }
+    const rIn = full ? hr * 1.55 : hr * 2, rOut = hr * 2.7, span = full ? Math.PI * 2 : Math.PI * 1.3;
+    for (let rx = rIn; rx <= rOut; rx += 0.8) {
+      const steps = Math.ceil(rx * 7);
+      for (let s = 0; s < steps; s++) {
+        const ph = s / steps * span + (full ? 0 : 2.2), x = hx + Math.cos(ph) * rx, y = hy + Math.sin(ph) * rx * 0.16;
+        if (Math.sin(ph) < 0 && (x - hx) ** 2 + (y - hy) ** 2 < (hr + 0.5) ** 2) continue; // moitié arrière, cachée par l'horizon
+        const zone = Math.floor(ph * 3 - t * 0.6 + rx * 0.4);
+        bx.fillStyle = DISK4[(zone % 4 + 4) % 4];
+        bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+    }
+    if (full) { // l'arrière du disque, dévié par-dessus l'horizon (et un reflet plus fin par-dessous)
+      for (const [from, to, rr, n] of [[1.02, 1.98, hr + 1.6, 80], [0.12, 0.88, hr + 0.9, 50]]) {
+        for (let s = 0; s < n; s++) {
+          const ph = Math.PI * (from + (to - from) * s / (n - 1));
+          bx.fillStyle = DISK4[(Math.floor(s / 6 + t * 0.3) % 4 + 4) % 4];
+          bx.fillRect(Math.floor(hx + Math.cos(ph) * rr), Math.floor(hy + Math.sin(ph) * rr), 1, 1);
+          if (n === 80 && Math.abs(Math.cos(ph)) < 0.85) bx.fillRect(Math.floor(hx + Math.cos(ph) * (rr + 1)), Math.floor(hy + Math.sin(ph) * (rr + 1)), 1, 1);
+        }
+      }
+    }
+  }
+
   function setWorld(world) {
     if (nebula.world === world && nebula.cur) return;
     nebula.prev = nebula.cur;
@@ -3983,13 +4195,13 @@
     nebula.planetT = 0;
     nebula.prevWorld = nebula.world;
     nebula.spine = world === 3 ? makeSpine() : null;
-    nebula.grid = world === 2 || world === 3 ? null : makeGrid(world);
+    nebula.grid = world >= 2 && world <= 4 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
 
-  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#03100f' };
-  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#0f2a28', '#1f4c46', '#7cc9b8'] };
+  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#03100f', 4: '#04050a' };
+  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#0f2a28', '#1f4c46', '#7cc9b8'], 4: ['#1a1f2c', '#363f54', '#aab6cc'] };
   function mixHex(a, b, t) {
     if (a === b || t >= 1) return b;
     const x = hexRgb(a), y = hexRgb(b);
@@ -3999,6 +4211,11 @@
   const planetDrift = () => Math.round(Math.min(nebula.planetT * 0.12, 45));
   // Cœur et lave dans le premier plan, pour qu'ils reçoivent le halo ; la lueur respire.
   function drawPlanetGlow() {
+    if (nebula.world === 4 && ring4.glow) { // croissant de la géante du monde 4
+      fx.globalAlpha = (1 - nebula.fade) * 0.35;
+      fx.drawImage(ring4.glow, 0, 0);
+      fx.globalAlpha = 1;
+    }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
     if (!pl) return;
     const vis = nebula.planet ? 1 - nebula.fade : nebula.fade;
@@ -4022,8 +4239,10 @@
     tile(nebula.cur, 1 - nebula.fade);
     bx.globalAlpha = 1;
     const starPal = [0, 1, 2].map((k) => mixHex((WORLD_STARS[pw] || STAR_COLORS)[k], (WORLD_STARS[nebula.world] || STAR_COLORS)[k], mixT));
+    const lens = nebula.world === 4 && ring4.key && nebula.fade < 1;
     for (const s of stars) { // les étoiles, au plus loin, passent derrière la planète
       bx.fillStyle = starPal[s.layer];
+      if (lens) { lensStar(s.x * PW, s.y * PH, s.layer === 2); continue; }
       bx.fillRect(Math.floor(s.x * PW), Math.floor(s.y * PH), 1, s.layer === 2 ? 2 : 1);
     }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
@@ -4033,6 +4252,7 @@
     }
     if (nebula.rocks) tile(nebula.rocks, 1 - nebula.fade, 2.6);
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, 1.8);
+    if (nebula.world === 4) drawRing4(1 - nebula.fade);
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
       bx.globalAlpha = nebula.grid ? 1 : nebula.fade;
@@ -7613,6 +7833,11 @@
       },
       hold(on = true) { debugHold = on; },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
+      // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
+      // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
+      // Vide l'écran (ennemis, tirs, effets) : captures du décor seul, avec hold().
+      clear() { enemies = []; enemyBullets = []; bullets = []; particles = []; gems = []; missiles = []; rings = []; pops = []; waveBanner = 0; },
+      ring4(variant = 'A', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
