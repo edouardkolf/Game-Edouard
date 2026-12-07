@@ -771,9 +771,9 @@
     remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
     // Monde 4 (vagues 31 à 40, prototype)
     glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
-    berger:   { name: 'Berger',     world: 4, r: 14, hp: 11, speed: 40, score: 80, xp: 6, credits: 6, color: '#d8d2c4' },
-    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7,  speed: 36, score: 50, xp: 4, credits: 4, color: '#78c066' },
-    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 5, credits: 5, color: '#ff9a1e' },
+    berger:   { name: 'Berger',     world: 4, r: 14, hp: 8, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
+    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
+    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
@@ -1105,7 +1105,7 @@
     const d = ICE_SIZES[size], e = spawnEnemy('glacon', x, y);
     e.r = d.r; e.size = size;
     e.hp = e.maxHp = d.hp * waveHpMult(wave) * runDiff.hp;
-    e.xp = size === 'small' ? 1 : 0;
+    e.xp = size === 'small' ? 2 : 0; // équilibrage : 2 cristaux par petit bloc (le monde 4 a moins d'ennemis)
     e.score = size === 'small' ? 8 : 4;
     e.vx = vx ?? rand(-10, 10); e.vy = vy ?? colFall(e.x);
     e.shape = Math.floor(Math.random() * 3);
@@ -1208,6 +1208,7 @@
   const BULLE_T = 2.6;
   function updateBulle(e, dt) {
     e.y += e.speed * dt;
+    e.baseX += clamp(player.x - e.baseX, -16 * dt, 16 * dt); // elle dérive vers la colonne du vaisseau : la tuer vite, ou s'écarter
     e.x = clamp(e.baseX + Math.sin(e.t * 0.9) * 26, 20, W - 20);
     if (e.swell < 0) return;
     e.swell += dt;
@@ -2739,11 +2740,11 @@
       if (intro && queue.length === 2) pick = intro;
       else {
         const roll = Math.random();
-        const pF = n >= 33 ? 0.1 + 0.01 * k : 0, pBu = n >= 32 ? 0.12 + 0.01 * k : 0, pBe = 0.07 + 0.008 * k;
+        const pF = n >= 33 ? 0.13 + 0.012 * k : 0, pBu = n >= 32 ? 0.12 + 0.01 * k : 0, pBe = 0.07 + 0.008 * k;
         pick = roll < pF ? 'frondeur' : roll < pF + pBu ? 'bulle' : roll < pF + pBu + pBe ? 'berger' : 'ice';
       }
       const cost = { ice: 3, bulle: 5, frondeur: 7, berger: 10 }[pick];
-      queue.push({ type: pick, delay: (pick === 'ice' ? 1.3 : 2.2) * rand(0.7, 1.3) + (pick === 'berger' ? 2 : 0) });
+      queue.push({ type: pick, delay: (pick === 'ice' ? 1.15 : 2) * rand(0.7, 1.3) + (pick === 'berger' ? 2 : 0) });
       i += cost;
     }
     return queue;
@@ -5169,6 +5170,7 @@
   const newBench = (auto) => ({ auto, t: 0, invT: 0, hits: {}, shots: 0, kills: 0, escaped: 0, hpKilled: 0, hpEscaped: 0, esc: {}, kil: {}, xpDrop: 0, xpGot: 0, spawned: {} });
   // Pilote automatique, le même pour tous les mondes : il esquive en extrapolant tirs et ennemis sur 0,9 s
   // (vitesse latérale plafonnée à 420 px/s), sinon il se place sous l'ennemi le plus proche.
+  // bench(true, 'aim') : il vise sans jamais esquiver (mesure la pression brute d'une vague).
   function botStep(dt) {
     const th = [];
     for (const b of enemyBullets) if (!b.dead) th.push([b.x, b.y, b.vx || 0, b.vy || 0, b.r || 5]);
@@ -5189,7 +5191,7 @@
         const px = player.x + clamp(cx - player.x, -S * t, S * t);
         for (const [x, y, vx, vy, r] of th) { const dx = px - x - vx * t, dy = py - y - vy * t, rr = r + player.r + 6; if (dx * dx + dy * dy < rr * rr) danger += 1 - t * 0.8; }
       }
-      const sc = danger * 1000 + Math.abs(cx - tX) * 0.3 + Math.abs(cx - player.x) * 0.05;
+      const sc = (bench.auto === 'aim' ? 0 : danger * 1000) + Math.abs(cx - tX) * 0.3 + Math.abs(cx - player.x) * 0.05;
       if (sc < bs) { bs = sc; best = cx; }
     }
     player.x = clamp(player.x + clamp(best - player.x, -S * dt, S * dt), player.r, W - player.r);
