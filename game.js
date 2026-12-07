@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.0';
+  const VERSION = 'v2.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -644,16 +644,47 @@
 
   // reached : vague la plus loin atteinte par le pilote (reconstituée depuis le journal pour les anciennes sauvegardes).
   const maxWaveOf = (runs) => (Array.isArray(runs) ? runs.reduce((a, r) => Math.max(a, (r && r.wave) || 0), 0) : 0);
-  function loadSave() {
-    const raw = pstore.get('save', null) || {};
-    const reached = Math.max(raw.reached || 0, maxWaveOf(pstore.get('runs', [])));
-    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached };
+  const DIFF_DEFAULT = 2; // niveau 2 = le jeu d'avant la v2.1 : les pilotes existants y restent
+  // diff : niveau de difficulté du pilote ; dstats : défaites de suite dans le monde 1, fins de jeu par niveau, niveau 3 débloqué.
+  function saveFrom(raw, runs) {
+    raw = raw || {};
+    const reached = Math.max(raw.reached || 0, maxWaveOf(runs));
+    const d = raw.dstats || {};
+    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached,
+      diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek } };
   }
+  const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
   // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
   const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
+
+  // ---------------------------------------------------------------------------
+  // Niveaux de difficulté (v2.1) : un par pilote, choisi à sa création, modifiable au hangar.
+  // Lu au décollage (runDiff) : changer de niveau au hangar ne touche pas une partie en cours.
+  // hp : PV de tous les ennemis (boss compris) ; shot : vitesse des tirs ennemis ;
+  // sig : écart entre deux attaques signatures des boss ; warn : durée de leurs annonces.
+  // over : boss et mini-boss en surcharge au bout de leur vie (voir « Surcharge »).
+  // ---------------------------------------------------------------------------
+  const DIFFS = [
+    null,
+    { n: 1, name: 'Pilote de poussette', color: '#7dff9b', hp: 0.6, shot: 0.5, sig: 2, warn: 1.4,
+      desc: 'Un niveau qui convient aux enfants ou aux gens qui ont des gros doigts.' },
+    { n: 2, name: 'Chauffeur du dimanche', color: '#4de8ff', hp: 1, shot: 1, sig: 1, warn: 1,
+      desc: 'Pour ceux qui sauvent la galaxie depuis leur canapé le soir quand les enfants sont couchés.' },
+    { n: 3, name: 'Geek galactique', color: '#ff9d3a', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true,
+      desc: 'La difficulté commence ici, ne vous lancez que si vous avez de l\'entraînement… ou si vous êtes en arrêt maladie !' },
+    { n: 4, name: 'Le pourfendeur d\'étoiles à neutrons', color: '#ff3d6e', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true, soon: true,
+      desc: 'Personne n\'en est jamais revenu pour en parler.' },
+  ];
+  const W1_LOSS_OFFER = 10; // plus de 10 défaites de suite dans le monde 1 : proposer le niveau du dessous
+  const END_OFFER = 3;      // arrivé 3 fois au bout du jeu : proposer le niveau du dessus
+  // Le niveau 3 se débloque en allant au bout du jeu au niveau 2 (ou 3) ; le 4 n'existe pas encore.
+  const diffUnlocked = (n) => n <= 2 || (n === 3 && save.dstats.geek);
+  let runDiff = DIFFS[DIFF_DEFAULT];
+  const sigCd = (t) => t * runDiff.sig;     // écart entre deux attaques signatures
+  const sigWarn = (t) => t * runDiff.warn;  // durée d'annonce d'une attaque signature
 
   const lvl = (id) => player.powers[id] || 0; // niveau d'un module
   const has = (id) => !!player.talents[id] && !player.bonusOff[id]; // talent, duo ou super-pouvoir acquis et actif
@@ -714,6 +745,9 @@
     lamproie: { name: 'Lamproie',   r: 12, hp: 5,  speed: 0,  score: 45, xp: 4, credits: 3, color: '#ff3d6e' },
     sardine:  { name: 'Banc',       r: 7,  hp: 1,  speed: 0,  score: 8,  xp: 1, credits: 1, color: '#ff3fa4' },
     nautile:  { name: 'Nautile',    r: 18, hp: 14, speed: 50, score: 70, xp: 6, credits: 5, color: '#ff9a1e' },
+    // Renforts de la surcharge (niveau 3) : PV fixés à l'apparition, couleur du boss.
+    pince:    { name: 'Pince',      r: 12, hp: 1,  speed: 0,  score: 60, xp: 3, credits: 4, color: '#5d9dff' },
+    remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
@@ -735,7 +769,7 @@
       x: x ?? rand(def.r + 10, W - def.r - 10),
       y: y ?? -def.r - 10,
       r: def.r,
-      hp: def.hp * hpMult,
+      hp: def.hp * hpMult * runDiff.hp,
       speed: def.speed * spdMult,
       vx: 0,
       t: rand(0, 10),
@@ -851,7 +885,7 @@
     const def = ROCK_SIZES[w.size];
     const e = spawnEnemy('asteroid', w.x, w.y);
     e.r = def.r;
-    e.hp = e.maxHp = def.hp * waveHpMult(wave);
+    e.hp = e.maxHp = def.hp * waveHpMult(wave) * runDiff.hp;
     e.score = def.score; e.credits = def.credits;
     e.vx = w.vx; e.vy = w.vy;
     e.size = w.size;
@@ -1027,6 +1061,8 @@
     e.orbCd = Math.max(0, e.orbCd - dt);
     if (e.boss) { updateBoss(e, dt); return; }
     if (e.type === 'escort') { updateEscort(e, dt); return; }
+    if (e.type === 'pince') { updatePince(e, dt); return; }
+    if (e.type === 'remora') { updateRemora(e, dt); return; }
     if (e.type === 'drone') {
       e.y += e.speed * dt;
       e.baseX = clamp(e.baseX, e.r + e.amp, W - e.r - e.amp);
@@ -1125,8 +1161,9 @@
     // Boss pas encore conçus : PV du premier de leur catégorie, suivant la même courbe que les ennemis.
     const index = kind === 'boss' ? wave / 10 : (wave + 5) / 10; // 1er, 2e… de sa catégorie
     const ref = kind === 'boss' ? 10 : 5;
-    e.hp = e.maxHp = BOSS_HP[kind][index]
-      || Math.round(BOSS_HP[kind][1] * waveHpMult(wave) / waveHpMult(ref) / 50) * 50;
+    // Niveau de difficulté : un multiplicateur fixe, choisi par le joueur (jamais calculé sur le build).
+    e.hp = e.maxHp = Math.round(runDiff.hp * (BOSS_HP[kind][index]
+      || Math.round(BOSS_HP[kind][1] * waveHpMult(wave) / waveHpMult(ref) / 50) * 50));
     e.credits = e.def.credits + 3 * wave;
     e.score = e.def.score + 20 * wave;
     e.targetY = kind === 'boss' ? 140 : 118;
@@ -1249,7 +1286,7 @@
       e.glow = Math.min(1, e.phaseT * 2) * 0.5;
       if (e.phaseT > 0.35) {
         e.phase = 'fire';
-        const warn = rage ? 1.2 : 1.3;
+        const warn = sigWarn(rage ? 1.2 : 1.3);
         e.phaseT = warn + HAZARD_FIRE;
         const src = 'Rayon de ' + e.name;
         const ray = (a) => addHazard({ kind: 'ray', x0: e.x, y0: e.y, a, w, warn, owner: e, color: e.def.color, source: src });
@@ -1278,7 +1315,7 @@
       e.phaseT -= dt;
       e.glow = 1;
       // Reprend sa patrouille là où elle l'avait laissée (elle n'a pas bougé).
-      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = rage ? 1.8 : 2.2; }
+      if (e.phaseT <= 0) { e.phase = 'patrol'; e.glow = 0; e.zoneCd = sigCd(rage ? 1.8 : 2.2); }
     }
   }
 
@@ -1303,7 +1340,7 @@
       const h = rage ? 100 : 110;
       const minTop = 60, maxTop = H - h;
       const top = clamp(player.y - rand(16, h - 16), minTop, maxTop);
-      const warn = rage ? 1.1 : 1.6;
+      const warn = sigWarn(rage ? 1.1 : 1.6);
       const src = 'Barrage du ' + e.name;
       addHazard({ kind: 'band', y: top, h, warn, owner: e, color: e.def.color, source: src });
       if (rage) { // une seconde bande, ailleurs, qui réduit les refuges
@@ -1313,7 +1350,7 @@
         if (top + h + gap <= maxTop) spots.push(rand(top + h + gap, maxTop));
         if (spots.length) addHazard({ kind: 'band', y: spots[Math.floor(Math.random() * spots.length)], h, warn, owner: e, color: e.def.color, source: src });
       }
-      e.zoneCd = (rage ? 3.5 : 4.5) + warn + HAZARD_FIRE;
+      e.zoneCd = sigCd(rage ? 3.5 : 4.5) + warn + HAZARD_FIRE;
     }
     // Escorteurs : deux, de chaque côté ; reviennent quelques secondes après avoir été détruits
     const escorts = enemies.filter((x) => x.type === 'escort' && !x.dead);
@@ -1323,7 +1360,7 @@
         for (const side of [-1, 1]) {
           const x = spawnEnemy('escort', clamp(e.x + side * 80, 20, W - 20), -30);
           x.side = side; x.owner = e;
-          x.hp = x.maxHp = ESCORT_HP;
+          x.hp = x.maxHp = Math.round(ESCORT_HP * runDiff.hp);
           x.shotCd = 1.5 + (side > 0 ? 0.8 : 0); x.charge = 0;
         }
         e.escortCd = rage ? 7 : 10;
@@ -1391,14 +1428,15 @@
     if (!mine.some((h) => h.warn > 0)) e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.7) * (W / 2 - e.r - 16), 110 * dt);
     e.zoneCd -= dt;
     if (e.zoneCd <= 0) {
-      const warn = rage ? 1.1 : 1.3, hold = rage ? 2.4 : 2.8;
+      const warn = sigWarn(rage ? 1.1 : 1.3), hold = rage ? 2.4 : 2.8;
       const sgn = Math.random() < 0.5 ? 1 : -1;
       const a1 = sgn * rand(0.45, 1.1); // entre 26° et 63° de l'horizontale
       const angles = rage ? [a1, -sgn * rand(0.45, 1.1)] : [a1];
-      for (const a of angles) {
-        addHazard({ kind: 'ray', ...lineThrough(player.x, player.y, a), w: 22, warn, fireDur: hold, style: 'thread', owner: e, color: e.def.color, source: 'Fil de la ' + e.name });
-      }
-      e.zoneCd = warn + hold + (rage ? 1.0 : 1.6);
+      angles.forEach((a, i) => {
+        const h = addHazard({ kind: 'ray', ...lineThrough(player.x, player.y, a), w: 22, warn, fireDur: hold, style: 'thread', owner: e, color: e.def.color, source: 'Fil de la ' + e.name });
+        if (e.over && i === 0) layEgg(e, h, warn + hold); // surcharge : un cocon sur le fil
+      });
+      e.zoneCd = warn + hold + sigCd(rage ? 1.0 : 1.6);
     }
   }
 
@@ -1407,7 +1445,7 @@
   // sur le mur (couloir en deux segments, annoncés ensemble) et sème un sillage de tirs lents.
   function updateCharge(e, dt, rage) {
     if (e.heading == null) e.heading = Math.PI / 2;
-    const w = e.r * 2 + 8, warnT = rage ? 0.9 : 1.1;
+    const w = e.r * 2 + 8, warnT = sigWarn(rage ? 0.9 : 1.1);
     if (e.phase === 'patrol') {
       e.patrolT += dt;
       e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.8) * (W / 2 - e.r - 16), 130 * dt);
@@ -1434,9 +1472,12 @@
     } else if (e.phase === 'aim') {
       e.phaseT -= dt;
       e.glow = 1 - e.phaseT / warnT;
-      if (e.phaseT <= 0) { e.phase = 'dash'; e.wakeT = 0; shake = Math.max(shake, 6); sfx('bossShot'); }
+      if (e.phaseT <= 0) {
+        e.phase = 'dash'; e.wakeT = 0; shake = Math.max(shake, 6); sfx('bossShot');
+        if (e.over) spawnRemoras(e); // surcharge : deux rémoras chargent avec lui
+      }
     } else if (e.phase === 'dash') {
-      const tgt = e.path[0], step = 820 * dt;
+      const tgt = e.path[0], step = 820 * runDiff.shot * dt; // il est lui-même le projectile
       const dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.hypot(dx, dy);
       if (d > 1) e.heading = Math.atan2(dy, dx);
       if (rage) {
@@ -1455,7 +1496,7 @@
     } else if (e.phase === 'return') {
       e.y = approach(e.y, e.targetY, 220 * dt);
       if (Math.abs(e.y - e.targetY) < 1) {
-        e.phase = 'patrol'; e.zoneCd = rage ? 2.2 : 3.0;
+        e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 2.2 : 3.0);
         e.patrolT = Math.asin(clamp((e.x - W / 2) / (W / 2 - e.r - 16), -1, 1)) / 0.8;
       }
     }
@@ -1494,11 +1535,11 @@
     }
     e.zoneCd -= dt;
     if (e.zoneCd <= 0 && !h) {
-      const warn = rage ? 1.8 : 2.1;
+      const warn = sigWarn(rage ? 1.8 : 2.1);
       const refuges = pickRefuges(2, rage ? 38 : 46);
       if (rage) for (const r of refuges) { const a = rand(0, Math.PI * 2); r.vx = Math.cos(a) * 35; r.vy = Math.sin(a) * 35; }
       addHazard({ kind: 'flood', refuges, warn, owner: e, color: e.def.color, source: "Ombre de l'" + e.name });
-      e.zoneCd = (rage ? 4.2 : 5.2) + warn + HAZARD_FIRE;
+      e.zoneCd = sigCd(rage ? 4.2 : 5.2) + warn + HAZARD_FIRE;
     }
     const escorts = enemies.filter((x) => x.type === 'escort' && !x.dead);
     if (!escorts.length) {
@@ -1507,7 +1548,7 @@
         for (const side of [-1, 1]) {
           const x = spawnEnemy('escort', e.x + side * 90, e.y);
           x.style = 'lune'; x.side = side; x.owner = e; x.orbA = side > 0 ? 0 : Math.PI;
-          x.hp = x.maxHp = 70;
+          x.hp = x.maxHp = Math.round(70 * runDiff.hp);
           x.shotCd = 1.6 + (side > 0 ? 1 : 0); x.charge = 0;
         }
         e.escortCd = rage ? 7 : 10;
@@ -1543,19 +1584,22 @@
     }
     const src = 'Alvéole de la ' + e.name;
     e.glow = hazards.some((z) => z.owner === e) ? 1 : 0;
+    for (const h of hazards) if (h.owner === e && h.eggs && !h.hatched && h.warn <= 0) hatchBrood(e, h);
     if (e.queue && e.queue.length) {
       e.queue[0].t -= dt;
       if (e.queue[0].t <= 0) {
         const q = e.queue.shift();
-        addHazard({ kind: 'cells', cells: cellSet(q.parity), warn: q.warn, owner: e, color: e.def.color, source: src });
+        const h = addHazard({ kind: 'cells', cells: cellSet(q.parity), warn: q.warn, owner: e, color: e.def.color, source: src });
+        if (e.over) h.eggs = broodCells(h.cells);
       }
     }
     e.zoneCd -= dt;
     if (e.zoneCd <= 0) {
-      const w1 = rage ? 1.3 : 1.6, p = shipParity();
-      addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
-      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: 1.0 }] : [];
-      e.zoneCd = rage ? 3.8 + w1 + 1.0 + HAZARD_FIRE : 4.6 + w1 + HAZARD_FIRE;
+      const w1 = sigWarn(rage ? 1.3 : 1.6), p = shipParity();
+      const h = addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
+      if (e.over) h.eggs = broodCells(h.cells); // surcharge : deux œufs, loin du vaisseau
+      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: sigWarn(1.0) }] : [];
+      e.zoneCd = rage ? sigCd(3.8) + w1 + sigWarn(1.0) + HAZARD_FIRE : sigCd(4.6) + w1 + HAZARD_FIRE;
     }
     e.escortCd -= dt;
     if (e.escortCd <= 0) { // ouvrières : 4 Essaims en V qui piquent vers le bas
@@ -1573,7 +1617,8 @@
       e.entered = true;
     }
     if (state !== 'playing') return;
-    const rage = e.hp < e.maxHp / 2;
+    if (e.regen > 0 && !updateRegen(e, dt)) return; // surcharge : se régénère, n'attaque pas
+    const rage = raging(e);
     if (e.burst > 0) {
       e.burstT -= dt;
       if (e.burstT <= 0) {
@@ -1583,13 +1628,14 @@
         sfx('bossShot');
       }
     }
-    if (e.pattern === 'laser') { updateLaser(e, dt, rage); return; }
-    if (e.pattern === 'barrage') { updateBarrage(e, dt, rage); return; }
-    if (e.pattern === 'toile') { updateToile(e, dt, rage); return; }
-    if (e.pattern === 'charge') { updateCharge(e, dt, rage); return; }
-    if (e.pattern === 'eclipse') { updateEclipse(e, dt, rage); return; }
-    if (e.pattern === 'alveoles') { updateAlveoles(e, dt, rage); return; }
-    updateLegacy(e, dt, rage);
+    if (e.pattern === 'laser') updateLaser(e, dt, rage);
+    else if (e.pattern === 'barrage') updateBarrage(e, dt, rage);
+    else if (e.pattern === 'toile') updateToile(e, dt, rage);
+    else if (e.pattern === 'charge') updateCharge(e, dt, rage);
+    else if (e.pattern === 'eclipse') updateEclipse(e, dt, rage);
+    else if (e.pattern === 'alveoles') updateAlveoles(e, dt, rage);
+    else updateLegacy(e, dt, rage);
+    if (e.over && state === 'playing') updateSurcharge(e, dt);
   }
 
   // Pattern provisoire des mini-boss et boss pas encore conçus.
@@ -1646,8 +1692,8 @@
 
   function bossKilled(e) {
     activeBoss = null;
-    hazards = [];
-    for (const x of enemies) if (x.type === 'escort' && !x.dead) killEnemy(x);
+    hazards = []; bossFx = [];
+    for (const x of enemies) if ((x.type === 'escort' || x.type === 'pince' || x.type === 'remora') && !x.dead) killEnemy(x);
     if (bossFight) {
       bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: true });
       bossFight = null;
@@ -1664,12 +1710,270 @@
     setTrack('main');
   }
 
+  // ---------------------------------------------------------------------------
+  // Surcharge (niveau 3 « Geek galactique ») : au bout de sa vie, un boss ou mini-boss se régénère
+  // (jusqu'à OVER_HP de sa vie), change de couleur et ajoute une attaque à sa signature :
+  // Méduse : deux petites méduses qui suivent le vaisseau et explosent au bout de 3 s.
+  // Cuirassé : deux pinces devant lui, qui lancent des arcs électriques ; invulnérable tant qu'elles vivent.
+  // Tisseuse : un cocon sort de sa bouche et grossit le long du fil, puis éclot (un ennemi des mondes 1 et 2).
+  // Éclipse : 4 supernovae ; leurs éclats partent en cercle, ralentissent, reviennent et explosent au centre.
+  // Squale : deux rémoras chargent avec lui, chacun dans son couloir annoncé.
+  // Reine : deux alvéoles allumées portent un œuf, qui éclate en dards quand l'alvéole tire.
+  // Pendant la régénération (OVER_REGEN s), le boss ne prend ni ne fait de dégâts.
+  // ---------------------------------------------------------------------------
+  const OVER_HP = 0.5, OVER_REGEN = 1.6;
+  const OVERCHARGE = { // hue : rotation de teinte du dessin ; color : barre de vie, zones, explosion, renforts
+    laser:    { hue: 170, color: '#4dffd8' },
+    barrage:  { hue: 185, color: '#5d9dff' },
+    toile:    { hue: 190, color: '#ff5dd3' },
+    eclipse:  { hue: 125, color: '#ffa04d' },
+    charge:   { hue: 150, color: '#ff4f4f' },
+    alveoles: { hue: 120, color: '#a6ff3d' },
+    legacy:   { hue: 160, color: '#4dffd8' },
+  };
+  const overOf = (e) => OVERCHARGE[e.pattern] || OVERCHARGE.legacy;
+  const raging = (e) => !!e.over || e.hp < e.maxHp / 2;
+  let bossFx = []; // petites méduses, cocons, supernovae
+
+  function startSurcharge(e) {
+    const o = overOf(e);
+    e.over = true; e.regen = OVER_REGEN; e.hp = 1;
+    e.burn = 0; e.burnDps = 0; e.fis = 0; e.frost = 0; e.burst = 0;
+    e.def = { ...e.def, color: o.color };
+    hazards = hazards.filter((h) => h.owner !== e);
+    bossFx = [];
+    for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, o.color, 3, 60); }
+    // Une attaque interrompue ne doit pas repartir sans son annonce.
+    if (e.pattern === 'laser') { e.phase = 'patrol'; e.glow = 0; }
+    if (e.pattern === 'charge' && e.phase !== 'patrol') { e.phase = 'return'; e.path = null; e.glow = 0; }
+    if (e.pattern === 'alveoles') e.queue = [];
+    if (bossFight) bossFight.surcharge = Math.round(runTime - bossFight.start);
+    sfx('siren');
+    vibrate([80, 40, 80, 40, 160]);
+    shake = 12; freeze = 0.1;
+    rings.push({ x: e.x, y: e.y, r: 10, max: 120, life: 0.4, color: o.color });
+    showToast(`${e.name} entre en surcharge !`);
+  }
+
+  // Régénération : la barre remonte, des étincelles convergent vers le boss. Vrai à la fin.
+  function updateRegen(e, dt) {
+    e.regen -= dt;
+    const k = 1 - Math.max(0, e.regen) / OVER_REGEN;
+    e.hp = Math.max(1, e.maxHp * OVER_HP * k);
+    if (Math.random() < 0.8) {
+      const a = rand(0, Math.PI * 2), d = rand(50, 90);
+      particles.push({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.5, vy: -Math.sin(a) * d * 2.5, life: 0.35, max: 0.35, color: Math.random() < 0.5 ? '#ffffff' : e.def.color, size: 2 });
+    }
+    if (e.regen > 0) return false;
+    e.regen = 0;
+    e.hp = e.maxHp * OVER_HP;
+    e.overCd = 1.5; e.pinceCd = 0;
+    rings.push({ x: e.x, y: e.y, r: e.r, max: e.r + 60, life: 0.3, color: '#ffffff' });
+    return true;
+  }
+
+  // Attaques de surcharge qui tournent à côté de la signature (les autres y sont greffées).
+  function updateSurcharge(e, dt) {
+    if (e.pattern === 'laser') overMeduse(e, dt);
+    else if (e.pattern === 'barrage') overCuirasse(e, dt);
+    else if (e.pattern === 'eclipse') overEclipse(e, dt);
+  }
+
+  // Explosion qui blesse le vaisseau s'il est dans le rayon.
+  function blastShip(x, y, radius, color, source) {
+    rings.push({ x, y, r: 6, max: radius, life: 0.35, color });
+    explode(x, y, color, 16, 200);
+    explode(x, y, '#ffffff', 6, 120);
+    sfx('blast');
+    shake = Math.max(shake, 5);
+    if (Math.hypot(player.x - x, player.y - y) < radius + player.r * 0.4) damagePlayer(source);
+  }
+
+  // Méduse : deux petites méduses lancées de part et d'autre du vaisseau (MEDUSON_DROP s), puis elles le suivent
+  // lentement, clignotent de plus en plus vite et explosent au bout de MEDUSON_LIFE s.
+  const MEDUSON_LIFE = 3, MEDUSON_DROP = 1.2, MEDUSON_R = 44, MEDUSON_SPEED = 34;
+  function overMeduse(e, dt) {
+    if ((e.overCd -= dt) > 0) return;
+    e.overCd = sigCd(6.5);
+    for (const sd of [-1, 1]) {
+      const x0 = e.x + sd * 16, y0 = e.y + 18;
+      bossFx.push({ kind: 'meduson', x: x0, y: y0, x0, y0, tx: clamp(player.x + sd * 60, 20, W - 20), ty: clamp(player.y - 50, y0 + 40, H - 40), vx: 0, vy: 0, t: 0, color: e.def.color });
+    }
+    sfx('charge');
+  }
+
+  // Cuirassé : deux pinces devant lui ; elles reviennent 12 s après la dernière détruite.
+  const PINCE_HP = 90;
+  const pincesOf = (e) => enemies.filter((x) => x.type === 'pince' && !x.dead && x.owner === e);
+  function overCuirasse(e, dt) {
+    if (pincesOf(e).length) return;
+    if ((e.pinceCd -= dt) > 0) return;
+    e.pinceCd = 12;
+    for (const side of [-1, 1]) {
+      const p = spawnEnemy('pince', e.x + side * 20, e.y + 10);
+      p.owner = e; p.side = side;
+      p.hp = p.maxHp = Math.round(PINCE_HP * runDiff.hp);
+      p.def = { ...p.def, color: e.def.color };
+      p.zapCd = side < 0 ? 1.4 : 3.2;
+    }
+    sfx('charge');
+  }
+  function updatePince(e, dt) {
+    const o = e.owner;
+    const busy = hazards.some((h) => h.owner === e); // immobile tant que son arc est annoncé ou tire
+    if (o && !o.dead && !busy) {
+      e.x = approach(e.x, clamp(o.x + e.side * 36, e.r + 4, W - e.r - 4), 240 * dt);
+      e.y = approach(e.y, o.y + 54, 200 * dt);
+    }
+    if (state !== 'playing' || busy) return;
+    if ((e.zapCd -= dt) > 0) return;
+    e.zapCd = sigCd(3.6);
+    addHazard({ kind: 'ray', x0: e.x, y0: e.y + 6, a: Math.atan2(player.y - e.y - 6, player.x - e.x), w: 18, warn: sigWarn(1.0), style: 'zap', owner: e, color: e.def.color, source: 'Arc électrique' });
+  }
+
+  // Éclipse : 4 supernovae à la fois, loin du vaisseau et entre elles.
+  const NOVA_N = 10, NOVA_SP = 120, NOVA_DEC = 120, NOVA_BLINK = 1.3, NOVA_CORE = 28;
+  const NOVA_R = NOVA_SP * NOVA_SP / (2 * NOVA_DEC); // distance où les éclats s'arrêtent
+  function overEclipse(e, dt) {
+    if ((e.overCd -= dt) > 0 || bossFx.some((f) => f.kind === 'nova')) return;
+    e.overCd = sigCd(6.5);
+    const pts = [];
+    for (let tries = 0; pts.length < 4 && tries < 500; tries++) {
+      const p = { x: rand(46, W - 46), y: rand(H * 0.28, H - 70) };
+      if (tries < 350 && Math.hypot(p.x - player.x, p.y - player.y) < 110) continue;
+      if (pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 95)) continue;
+      pts.push(p);
+    }
+    for (const p of pts) bossFx.push({ kind: 'nova', x: p.x, y: p.y, t: 0, phase: 'blink', color: e.def.color });
+    sfx('charge');
+  }
+  // Éclat de supernova : part, freine jusqu'à l'arrêt, puis revient en accélérant vers le centre.
+  function moveNovaBullet(b, k) {
+    const f = b.nova, T = NOVA_SP / NOVA_DEC;
+    b.nt += k;
+    let r, v;
+    if (b.nt < T) { r = NOVA_SP * b.nt - NOVA_DEC * b.nt * b.nt / 2; v = NOVA_SP - NOVA_DEC * b.nt; }
+    else { const u = b.nt - T; r = NOVA_R - NOVA_DEC * u * u / 2; v = -NOVA_DEC * u; }
+    if (b.nt > T && r <= 0) { r = 0; b.dead = true; f.meet = true; }
+    b.x = f.x + Math.cos(b.a) * r; b.y = f.y + Math.sin(b.a) * r;
+    b.vx = Math.cos(b.a) * v; b.vy = Math.sin(b.a) * v;
+  }
+
+  // Tisseuse : cocon posé sur le fil (le premier s'il y en a deux), à la seconde moitié de l'attaque.
+  const EGG_POOL = ['drone', 'chaser', 'gunner', 'grappe', 'mineur'];
+  function layEgg(e, h, total) {
+    bossFx.push({ kind: 'egg', owner: e, hz: h, t: 0, start: total / 2, total, x: e.x, y: e.y, r: 0, color: e.def.color });
+  }
+  function hatchEgg(f) {
+    explode(f.x, f.y, f.color, 14, 160);
+    explode(f.x, f.y, '#ffffff', 6, 100);
+    rings.push({ x: f.x, y: f.y, r: 4, max: 30, life: 0.3, color: f.color });
+    sfx('blast');
+    const type = EGG_POOL[Math.floor(Math.random() * EGG_POOL.length)];
+    const x = clamp(f.x, 24, W - 24), y = clamp(f.y, 40, H * 0.5);
+    const m = spawnEnemy(type, x, y);
+    if (type === 'mineur') { // repart vers le bord le plus loin et lâche ses mines devant lui
+      const dir = x < W / 2 ? 1 : -1;
+      m.vx = dir * m.speed; m.drops = 0;
+      m.dropXs = [0.18, 0.39, 0.61, 0.82].map((q) => q * W).filter((q) => (dir > 0 ? q > x : q < x));
+      if (dir < 0) m.dropXs.reverse();
+    }
+  }
+
+  // Squale : deux rémoras partent des coins du haut quand il charge, chacun dans son couloir annoncé.
+  function spawnRemoras(e) {
+    for (const sd of [-1, 1]) {
+      const x = sd < 0 ? 26 : W - 26, y = 16;
+      const r = spawnEnemy('remora', x, y);
+      r.owner = e;
+      r.hp = r.maxHp = Math.round(40 * runDiff.hp);
+      r.def = { ...r.def, color: e.def.color };
+      r.heading = Math.atan2(player.y - y, player.x - x);
+      r.phase = 'aim'; r.phaseT = sigWarn(0.9);
+      addHazard({ kind: 'ray', x0: x, y0: y, a: r.heading, w: r.r * 2 + 8, warn: r.phaseT, fireDur: 0.01, noHit: true, owner: r, color: e.def.color, source: 'Rémora' });
+    }
+  }
+  function updateRemora(e, dt) {
+    if (state !== 'playing') return;
+    if (e.phase === 'aim') { if ((e.phaseT -= dt) <= 0) { e.phase = 'dash'; sfx('bossShot'); } return; }
+    const sp = 600 * runDiff.shot;
+    e.x += Math.cos(e.heading) * sp * dt; e.y += Math.sin(e.heading) * sp * dt;
+    if (Math.random() < 0.7) particles.push({ x: e.x, y: e.y, vx: -Math.cos(e.heading) * 90, vy: -Math.sin(e.heading) * 90, life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : e.def.color, size: 2 });
+    if (e.x < -30 || e.x > W + 30 || e.y < -40) e.dead = true; // reparti, sans récompense
+  }
+
+  // Reine : les 2 alvéoles allumées les plus loin du vaisseau portent un œuf, qui éclate en dards au tir.
+  function broodCells(cells) {
+    const d = (c) => Math.hypot(c.x + c.w / 2 - player.x, c.y + c.h / 2 - player.y);
+    return [...cells].sort((a, b) => d(b) - d(a)).slice(0, 2);
+  }
+  function hatchBrood(e, h) {
+    h.hatched = true;
+    for (const c of h.eggs) {
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2, off = rand(0, Math.PI);
+      for (let i = 0; i < 8; i++) {
+        const a = off + i * Math.PI / 4, sp = 95 * (1 + 0.01 * wave);
+        enemyBullets.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, source: 'Couvain de la ' + e.name });
+      }
+      rings.push({ x: cx, y: cy, r: 4, max: 34, life: 0.3, color: e.def.color });
+      explode(cx, cy, e.def.color, 10, 140);
+    }
+  }
+
+  function updateBossFx(dt) {
+    for (const f of bossFx) {
+      f.t += dt;
+      if (f.kind === 'meduson') {
+        if (f.t < MEDUSON_DROP) { // lancée : freine en arrivant près du vaisseau
+          const u = 1 - (1 - f.t / MEDUSON_DROP) ** 3;
+          f.x = f.x0 + (f.tx - f.x0) * u; f.y = f.y0 + (f.ty - f.y0) * u;
+          continue;
+        }
+        const a = Math.atan2(player.y - f.y, player.x - f.x), k = Math.min(1, dt * 1.5);
+        f.vx += (Math.cos(a) * MEDUSON_SPEED - f.vx) * k;
+        f.vy += (Math.sin(a) * MEDUSON_SPEED - f.vy) * k;
+        f.x += f.vx * dt; f.y += f.vy * dt;
+        if (f.t >= MEDUSON_LIFE) { f.done = true; blastShip(f.x, f.y, MEDUSON_R, f.color, 'Petite méduse'); }
+      } else if (f.kind === 'nova') {
+        if (f.phase === 'blink') {
+          if (f.t < NOVA_BLINK) continue;
+          f.phase = 'out';
+          const off = rand(0, Math.PI * 2);
+          for (let i = 0; i < NOVA_N; i++) enemyBullets.push({ x: f.x, y: f.y, vx: 0, vy: 0, r: 4, nova: f, a: off + i * Math.PI * 2 / NOVA_N, nt: 0, source: 'Supernova' });
+          rings.push({ x: f.x, y: f.y, r: 4, max: 26, life: 0.25, color: '#ffffff' });
+          sfx('blast');
+        } else if (f.meet) { // les éclats se retrouvent au centre : explosion
+          f.done = true;
+          for (const b of enemyBullets) if (b.nova === f) b.dead = true;
+          blastShip(f.x, f.y, NOVA_CORE, f.color, 'Supernova');
+        } else if (!enemyBullets.some((b) => b.nova === f && !b.dead)) f.done = true; // tous ses éclats arrêtés
+      } else if (f.kind === 'egg') {
+        const o = f.owner, h = f.hz;
+        if (o.dead) { f.done = true; continue; }
+        if (f.t < f.start) continue;
+        const c = Math.cos(h.a), sn = Math.sin(h.a);
+        const k0 = (o.x - h.x0) * c + (o.y - h.y0) * sn; // point du fil le plus proche de la Tisseuse
+        const qx = h.x0 + c * k0, qy = h.y0 + sn * k0;
+        const dir = sn >= 0 ? 1 : -1; // le cocon glisse vers le bas du fil, sans dépasser le milieu de l'écran
+        const slide = clamp((H * 0.48 - qy) / Math.max(0.3, Math.abs(sn)), 0, 120);
+        const p = Math.min(1, (f.t - f.start) / (f.total - f.start));
+        const mx = o.x, my = o.y + 22;
+        if (p < 0.3) { const u = p / 0.3; f.x = mx + (qx - mx) * u; f.y = my + (qy - my) * u; }
+        else { const u = (p - 0.3) / 0.7; f.x = qx + c * dir * slide * u; f.y = qy + sn * dir * slide * u; }
+        f.r = 4 + 10 * p;
+        if (p >= 1) { f.done = true; hatchEgg(f); }
+      }
+      if (state !== 'playing') return;
+    }
+    bossFx = bossFx.filter((f) => !f.done);
+  }
+
   // Multiplicateur de dégâts subis : Fissure (Laser) et Hiver profond (ennemis gelés).
   const takenMult = (e) => (1 + 0.04 * e.fis) * (e.frozen > 0 && has('hiver') ? 1.5 : 1) * (superFx.zero > 0 ? 3.5 : 1);
 
   // Tous les dégâts aux ennemis passent par ici (les effets d'état sont posés par l'appelant).
   function damageEnemy(e, dmg) {
-    if (e.dead || e.hidden) return;
+    if (e.dead || e.hidden || e.regen > 0) return;
     if (e.guarded) { // protégé par un Gardien : le coup rebondit
       e.guardHit = 0.15;
       if (Math.random() < 0.5) explode(e.x + rand(-6, 6), e.y + e.r * 0.6, '#8a96ff', 2, 80);
@@ -1765,6 +2069,8 @@
 
   function killEnemy(e) {
     if (e.dead) return;
+    if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
+    if (e.boss && runDiff.over && !e.over) { startSurcharge(e); return; } // niveau 3 : il se relève une fois
     e.dead = true;
     kills += 1;
     score += e.score ?? e.def.score;
@@ -2194,7 +2500,7 @@
   // ---------------------------------------------------------------------------
   // État du jeu
   // ---------------------------------------------------------------------------
-  let state = 'profiles'; // profiles | title | hangar | settings | briefing | playing | levelup | paused | gameover
+  let state = 'profiles'; // profiles | difficulty | title | hangar | settings | briefing | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
   let fields = [], beams = [], lines = [], stasis = 0;
@@ -2248,7 +2554,8 @@
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
-    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = [];
+    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
+    runDiff = DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage
     rockTimer = 0; rockWarnings = []; ribs = []; schools = []; warp = null;
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
@@ -2277,8 +2584,9 @@
     save.credits += earned;
     save.earned += earned;
     writeSave();
+    trackDifficulty(cause, beta);
     lastRun = {
-      date: new Date().toISOString(), version: VERSION,
+      date: new Date().toISOString(), version: VERSION, diff: runDiff.n,
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
       build: buildRecord(), picks: runPicks,
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
@@ -2602,6 +2910,7 @@
     const p = toLogical(ev);
     if (state === 'settings') { settingsTap(p); return; }
     if (state === 'profiles') { profilesTap(p); return; }
+    if (state === 'difficulty') { difficultyTap(p); return; }
     if (state === 'title') {
       const b = titleButtons();
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
@@ -2614,6 +2923,7 @@
     else if (state === 'briefing') { briefTap(); return; }
     else if (state === 'gameover') {
       if (gameoverDelay > 0 || debriefWait > 0) return;
+      if (diffOffer) { offerTap(p); return; }
       const b = gameoverButtons();
       if (inRect(p, b.replay)) { sfx('click'); launch(); }
       else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
@@ -2671,10 +2981,12 @@
     if (ev.key === ' ' && state === 'playing' && player) triggerSuper(); // super-pouvoir au clavier
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'briefing') briefTap();
-      else if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0)) launch();
+      else if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0 && !diffOffer)) launch();
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
+    if (ev.key === 'Escape' && state === 'difficulty' && diffReturn === 'hangar') { state = 'hangar'; return; }
+    if (ev.key === 'Escape' && state === 'gameover' && diffOffer) { diffOffer = null; return; }
     if ((ev.key === 'Enter' || ev.key === 'Escape') && state === 'profiles') {
       if (deleteArmed) { if (ev.key === 'Escape') deleteArmed = null; return; }
       if (activeProfile()) state = 'title';
@@ -2724,6 +3036,7 @@
     });
     return {
       rows,
+      diff: { x: 16, y: 56, w: W - 32, h: 36 },
       tabShip: { x: 16, y: 104, w: (W - 32) / 2, h: 38 },
       tabTactic: { x: W / 2, y: 104, w: (W - 32) / 2, h: 38 },
       exp: { x: 16, y: H - 168, w: W / 2 - 24, h: 34 },
@@ -2737,6 +3050,7 @@
     const L = hangarLayout();
     if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
     else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
+    else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
     else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
     else if (inRect(p, L.exp)) exportSave();
@@ -2833,7 +3147,7 @@
     profiles.list.push({ id, name, color: color < 0 ? 0 : color, created: new Date().toISOString() });
     sfx('buy');
     selectProfile(id);
-    state = 'title';
+    openDifficulty('create'); // le nouveau pilote choisit son niveau
   }
 
   function renameProfile(p) {
@@ -2883,6 +3197,136 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Écran « Niveau de difficulté » : à la création d'un pilote, puis depuis le hangar.
+  // Proposition de changer de niveau en fin de partie (voir trackDifficulty).
+  // ---------------------------------------------------------------------------
+  let diffReturn = 'title'; // 'create' (nouveau pilote : on file au titre) ou 'hangar'
+  let diffOffer = null;     // { to, why: 'losses' | 'ends', n } : proposé sur l'écran de fin de partie
+  function openDifficulty(from) { diffReturn = from; state = 'difficulty'; }
+  const lockText = (n) => (n === 3 ? 'Allez au bout du jeu au niveau 2 pour le débloquer' : 'Indisponible pour le moment');
+  function setDifficulty(n) { save.diff = n; writeSave(); }
+
+  function difficultyLayout() {
+    const top = 92, bottom = H - (diffReturn === 'hangar' ? 76 : 30), gap = 10;
+    const h = Math.min(124, (bottom - top - gap * 3) / 4);
+    return {
+      cards: [1, 2, 3, 4].map((n, i) => ({ n, r: { x: 16, y: top + i * (h + gap), w: W - 32, h } })),
+      back: { x: 100, y: H - 62, w: W - 200, h: 40 },
+    };
+  }
+
+  function difficultyTap(p) {
+    const L = difficultyLayout();
+    if (diffReturn === 'hangar' && inRect(p, L.back)) { sfx('click'); state = 'hangar'; return; }
+    for (const c of L.cards) {
+      if (!inRect(p, c.r)) continue;
+      if (!diffUnlocked(c.n)) { sfx('deny'); vibrate(15); showToast(lockText(c.n)); return; }
+      setDifficulty(c.n);
+      sfx('buy');
+      state = diffReturn === 'hangar' ? 'hangar' : 'title';
+      return;
+    }
+  }
+
+  function drawDifficulty() {
+    ctx.fillStyle = 'rgba(5,6,15,0.9)';
+    ctx.fillRect(0, 0, W, H);
+    text('NIVEAU DE DIFFICULTÉ', W / 2, 42, 18, '#ffffff', 'center', '800');
+    text(diffReturn === 'create' ? 'Vous pourrez en changer au hangar' : 'Compte à partir de la prochaine partie',
+      W / 2, 70, 12, 'rgba(255,255,255,0.55)', 'center', '500');
+    const L = difficultyLayout();
+    for (const c of L.cards) {
+      const d = DIFFS[c.n], r = c.r, open = diffUnlocked(c.n), cur = save.diff === c.n;
+      ctx.save();
+      roundRect(r.x, r.y, r.w, r.h, 12);
+      ctx.fillStyle = cur ? d.color + '24' : 'rgba(255,255,255,0.05)';
+      ctx.fill();
+      if (cur) { ctx.shadowColor = d.color; ctx.shadowBlur = 10 * scale; }
+      ctx.strokeStyle = cur ? d.color : open ? d.color + '66' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = cur ? 2 : 1;
+      ctx.stroke();
+      ctx.restore();
+      const dim = open ? d.color : 'rgba(255,255,255,0.35)';
+      text(String(c.n), r.x + 24, r.y + 24, 22, dim, 'center', '800');
+      const tx = r.x + 48, tw = r.w - 60;
+      text(fit(d.name, cur ? tw - 60 : tw, 15, '800'), tx, r.y + 20, 15, dim, 'left', '800');
+      if (cur) text('ACTUEL', r.x + r.w - 12, r.y + 20, 10, d.color, 'right', '800');
+      const lock = open ? null : lockText(c.n);
+      const room = Math.max(1, Math.floor((r.h - 40) / 15) - (lock ? 1 : 0));
+      const lines = wrap(d.desc, tw, 12, '500');
+      lines.slice(0, room).forEach((l, k) => text(k === room - 1 && lines.length > room ? fit(l + '…', tw, 12, '500') : l,
+        tx, r.y + 40 + k * 15, 12, open ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', 'left', '500'));
+      if (lock) text(fit('VERROUILLÉ · ' + lock, tw, 11, '700'), tx, r.y + 40 + Math.min(room, lines.length) * 15, 11, 'rgba(255,90,110,0.85)', 'left', '700');
+    }
+    if (diffReturn === 'hangar') text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+  }
+
+  // Fin de partie : au bout du jeu, on compte les fins par niveau (le niveau 3 se débloque à la première
+  // fin en niveau 2 ou 3, et 3 fins proposent le niveau du dessus) ; plus de 10 défaites de suite
+  // dans le monde 1 proposent le niveau du dessous. Un abandon ne compte pas.
+  function trackDifficulty(cause, beta) {
+    diffOffer = null;
+    const ds = save.dstats, d = runDiff.n;
+    if (beta) {
+      ds.w1 = 0;
+      ds.ends[d] = (ds.ends[d] || 0) + 1;
+      if (d >= 2 && !ds.geek) { ds.geek = true; showToast('Niveau 3 « Geek galactique » débloqué !'); }
+      if (d < 3 && save.diff === d && ds.ends[d] % END_OFFER === 0) diffOffer = { to: d + 1, why: 'ends', n: ds.ends[d] };
+    } else if (worldOf(wave) > 1) ds.w1 = 0;
+    else if (cause !== 'Abandon') {
+      ds.w1 += 1;
+      if (ds.w1 > W1_LOSS_OFFER && d > 1 && save.diff === d) { diffOffer = { to: d - 1, why: 'losses', n: ds.w1 }; ds.w1 = 0; }
+    }
+    writeSave();
+  }
+
+  function offerLayout() {
+    const w = Math.min(W - 40, 330), h = 330;
+    const panel = { x: (W - w) / 2, y: Math.max(20, (H - h) / 2), w, h };
+    return {
+      panel,
+      yes: { x: panel.x + 20, y: panel.y + h - 118, w: w - 40, h: 46 },
+      no: { x: panel.x + 20, y: panel.y + h - 60, w: w - 40, h: 42 },
+    };
+  }
+
+  function offerTap(p) {
+    const D = offerLayout(), o = diffOffer;
+    if (inRect(p, D.yes)) {
+      setDifficulty(o.to);
+      sfx('buy');
+      showToast(`Niveau ${o.to} : ${DIFFS[o.to].name}`);
+      diffOffer = null;
+    } else if (inRect(p, D.no)) { sfx('click'); diffOffer = null; }
+  }
+
+  function drawOffer() {
+    const o = diffOffer, d = DIFFS[o.to], D = offerLayout(), P = D.panel, cx = W / 2;
+    ctx.fillStyle = 'rgba(5,6,15,0.82)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    roundRect(P.x, P.y, P.w, P.h, 14);
+    ctx.fillStyle = '#0d0f1f';
+    ctx.fill();
+    ctx.shadowColor = d.color; ctx.shadowBlur = 14 * scale;
+    ctx.strokeStyle = d.color; ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    const down = o.why === 'losses';
+    text(down ? 'UN COUP DE POUCE ?' : 'TROP FACILE ?', cx, P.y + 30, 15, d.color, 'center', '800');
+    const intro = down ? `Le monde 1 vous a battu ${o.n} fois de suite. On passe au niveau ${o.to} ?`
+      : `Vous avez atteint ${o.n} fois le bout du jeu. On passe au niveau ${o.to} ?`;
+    let y = P.y + 62;
+    for (const l of wrap(intro, P.w - 40, 13, '600')) { text(l, cx, y, 13, '#ffffff', 'center', '600'); y += 18; }
+    y += 8;
+    for (const l of wrap(d.name, P.w - 40, 16, '800')) { text(l, cx, y, 16, d.color, 'center', '800'); y += 20; }
+    y += 2;
+    for (const l of wrap(d.desc, P.w - 40, 12, '500').slice(0, 4)) { text(l, cx, y, 12, 'rgba(255,255,255,0.6)', 'center', '500'); y += 15; }
+    button(D.yes, down ? 'OUI, ON SOUFFLE' : 'OUI, J\'Y VAIS', 14, d.color, '#05060f');
+    button(D.no, 'NON, JE RESTE', 13, 'rgba(255,255,255,0.08)', '#ffffff');
+  }
+
   // Sauvegarde exportée sous forme de code texte, à coller dans une note pour la mettre à l'abri.
   function exportSave() {
     const data = { v: 1, name: activeProfile() ? activeProfile().name : '', save, best, runs: pstore.get('runs', []) };
@@ -2901,8 +3345,7 @@
       if (!data || !data.save) throw new Error('format');
       const who = activeProfile() ? activeProfile().name : 'ce pilote';
       if (!window.confirm(`Remplacer la progression de ${who} par celle-ci (${data.save.credits || 0} crédits) ?`)) return;
-      save = { credits: data.save.credits || 0, earned: data.save.earned || 0, meta: data.save.meta || {},
-        reached: Math.max(data.save.reached || 0, maxWaveOf(data.runs)) };
+      save = saveFrom(data.save, data.runs);
       writeSave();
       best = data.best || 0;
       pstore.set('best', best);
@@ -2941,6 +3384,7 @@
     }
   }
   let bx = null, fx = null; // contextes du fond et du premier plan
+  let overX = null; // calque d'un boss en surcharge (recoloré)
   let scanPattern = null;
 
   // Palette néon (les lettres servent dans les sprites ci-dessous)
@@ -3229,6 +3673,7 @@
     PH = Math.ceil(H / 2);
     layer.bg = mkCanvas(PW, PH); bx = layer.bg.getContext('2d');
     layer.fg = mkCanvas(PW, PH); fx = layer.fg.getContext('2d');
+    layer.over = mkCanvas(PW, PH); overX = layer.over.getContext('2d');
     layer.blur = [2, 4, 8].map((d) => {
       const c = mkCanvas(Math.ceil(PW / d), Math.ceil(PH / d));
       const g = c.getContext('2d');
@@ -3654,7 +4099,7 @@
     const from = worldOf(wave);
     warp = { from, to, phase: 'align', t: 0, speed: 0, streaks: [], rocks: [], jaw: 0, black: 0, flash: 0, swapped: false, sx: player.x, sy: player.y };
     for (let i = 0; i < 26; i++) warp.streaks.push({ x: rand(0, W), y: rand(0, H), k: rand(0.5, 1), c: i % 3 });
-    enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = [];
+    enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = []; bossFx = [];
     flames = []; sparks = []; frostWaves = []; vapors = []; fireCols = [];
     for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
   }
@@ -4564,11 +5009,13 @@
     // Tirs ennemis : figés par la Stase, ralentis dans les zones de givre
     stasis = Math.max(0, stasis - dt);
     const halo = famOf('shield') === 'glace' ? haloR(player.slots.shield) : 0;
+    const shotK = runDiff.shot; // niveau 1 : tirs ennemis deux fois moins rapides
     for (const b of enemyBullets) {
       b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
-      b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
+      if (b.nova) moveNovaBullet(b, dt * b.slowed * shotK);
+      else { b.x += b.vx * dt * b.slowed * shotK; b.y += b.vy * dt * b.slowed * shotK; }
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
       if (vapors.length && vapors.some((v) => (b.x - v.x) ** 2 + (b.y - v.y) ** 2 < v.r * v.r)) { b.dead = true; explode(b.x, b.y, '#e8f0ff', 3, 50); }
     }
@@ -4581,6 +5028,7 @@
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
+    for (const p of enemies) if (p.type === 'pince' && !p.dead && p.owner) p.owner.guarded = true; // Cuirassé en surcharge
 
     // Minuteurs des effets d'état
     for (const e of enemies) {
@@ -4632,6 +5080,8 @@
       if (state !== 'playing') return;
     }
     updateHazards(dt);
+    if (state !== 'playing') return;
+    updateBossFx(dt);
     if (state !== 'playing') return;
     // Tirs ennemis → joueur
     for (const b of enemyBullets) {
@@ -4755,7 +5205,7 @@
   function bossCtx(e) {
     const h = hazards.find((z) => z.owner === e);
     return {
-      x: e.x / 2, y: e.y / 2, t: e.t, rage: e.hp < e.maxHp / 2, flash: e.flash > 0.05,
+      x: e.x / 2, y: e.y / 2, t: e.t, rage: raging(e), flash: e.flash > 0.05,
       tele: !!(h && h.warn > 0), warnP: h && h.warn > 0 ? 1 - h.warn / h.warnMax : 0, firing: !!(h && h.warn <= 0), hz: h,
     };
   }
@@ -5211,7 +5661,7 @@
     if (e.pattern === 'alveoles') { drawReine(e); return; }
     const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
     const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
-    const rage = e.hp < e.maxHp / 2;
+    const rage = raging(e);
     const x = e.x / 2, y = e.y / 2;
     if (e.type === 'miniboss') {
       const outer = [], inner = [];
@@ -5245,6 +5695,132 @@
       fx.globalAlpha = 0.45 + 0.3 * Math.sin(e.t * 10);
       pxCircle(x, y, (e.r + 8) / 2, '#ff2a4a');
       fx.globalAlpha = 1;
+    }
+  }
+
+  // ----- Surcharge (niveau 3) -----
+  // Boss en surcharge : dessiné à part, puis recopié avec une rotation de teinte (sa nouvelle couleur) ;
+  // pendant la régénération, la teinte tourne peu à peu et le boss pulse en blanc.
+  function drawBossTinted(e) {
+    if (!e.over || !layer.over || !('filter' in fx)) { drawBoss(e); return; }
+    const main = fx;
+    overX.setTransform(1, 0, 0, 1, 0, 0);
+    overX.clearRect(0, 0, PW, PH);
+    fx = overX;
+    try { drawBoss(e); } finally { fx = main; }
+    const k = e.regen > 0 ? 1 - e.regen / OVER_REGEN : 1;
+    const bright = e.regen > 0 ? 1 + 0.8 * Math.abs(Math.sin(e.regen * 9)) : 1;
+    fx.save();
+    fx.filter = `hue-rotate(${Math.round(overOf(e).hue * k)}deg) saturate(1.3) brightness(${bright.toFixed(2)})`;
+    fx.drawImage(layer.over, 0, 0);
+    fx.restore();
+  }
+
+  // Pince du Cuirassé : deux mâchoires qui s'ouvrent pendant l'annonce de l'arc, étincelle entre les pointes.
+  function drawPince(e, variant) {
+    const x = e.x / 2, y = e.y / 2, t = e.t;
+    const c = variant === 'flash' ? '#ffffff' : e.def.color;
+    const h = hazards.find((z) => z.owner === e);
+    const open = h ? (h.warn > 0 ? 1 - h.warn / h.warnMax : 1) : 0.15 + 0.1 * Math.sin(t * 4);
+    pxEllipse(x, y - 3, 5, 4.5, '#0d1430');
+    pxCircle(x, y - 3, 5, c);
+    pxEllipse(x, y - 3, 1.5, 1.5, h ? '#ffffff' : c);
+    for (const sd of [-1, 1]) { // deux mâchoires épaisses
+      const bx = x + sd * 3, by = y + 1, sp = 1.5 + open * 3.5;
+      const mx = bx + sd * sp, my = y + 5, tx = x + sd * (0.5 + sp * 0.4), ty = y + 10;
+      pxLine(bx, by, mx, my, c); pxLine(mx, my, tx, ty, c);
+      pxLine(bx - sd, by, mx - sd, my, c); pxLine(mx - sd, my, tx - sd * 0.5, ty - 1, c);
+      P1(tx, ty, '#ffffff');
+    }
+    if (h && h.warn > 0 && Math.floor(t * 24) % 2) pxLine(x - 1 - open * 2, y + 10, x + 1 + open * 2, y + 10, '#ffffff');
+  }
+
+  // Rémora : petit requin tourné dans le sens de sa charge.
+  function drawRemora(e, variant) {
+    const x = e.x / 2, y = e.y / 2, c = Math.cos(e.heading), sn = Math.sin(e.heading);
+    const R = (a, b) => [x + c * a - sn * b, y + sn * a + c * b];
+    const body = [R(5, 0), R(2, -2), R(-3, -1.5), R(-5, -3), R(-4, 0), R(-5, 3), R(-3, 1.5), R(2, 2)];
+    const col = variant === 'flash' ? '#ffffff' : e.def.color;
+    pxFillPoly(body, variant === 'flash' ? '#ffffff' : '#1a0a14');
+    pxPoly(body, col);
+    pxLine(...R(0, -2), ...R(-1, -4), col); pxLine(...R(0, 2), ...R(-1, 4), col); // nageoires
+    P1(...R(2.5, -1), '#ffffff'); P1(...R(2.5, 1), '#ffffff');
+  }
+
+  // Arc électrique d'une Pince : un éclair qui vacille dans tout le couloir.
+  function drawZapFire(h) {
+    const L = rayLen(h), c = Math.cos(h.a), sn = Math.sin(h.a), hw = h.w / 2;
+    const P = (along, across) => [(h.x0 + c * along - sn * across) / 2, (h.y0 + sn * along + c * across) / 2];
+    fx.globalAlpha = 0.3;
+    pxFillPoly([P(0, -hw), P(L, -hw), P(L, hw), P(0, hw)], h.color);
+    fx.globalAlpha = 1;
+    for (const [col, amp] of [[h.color, hw * 0.9], ['#ffffff', hw * 0.5]]) {
+      let prev = P(0, 0);
+      for (let d = 14; d < L + 14; d += 14) {
+        const nxt = P(Math.min(d, L), d < L ? rand(-amp, amp) : 0);
+        pxLine(prev[0], prev[1], nxt[0], nxt[1], col);
+        prev = nxt;
+      }
+    }
+  }
+
+  // Liens électriques des Pinces vers le Cuirassé (il est invulnérable tant qu'elles vivent),
+  // petites méduses, cocons de la Tisseuse, supernovae, œufs dans les alvéoles de la Reine.
+  function drawBossFx() {
+    const now = performance.now() / 1000;
+    for (const p of enemies) {
+      if (p.type !== 'pince' || p.dead || !p.owner || p.owner.dead) continue;
+      const o = p.owner;
+      let px = p.x / 2, py = p.y / 2 - 3;
+      for (let k = 1; k <= 4; k++) {
+        const nx = px + (o.x / 2 - px) / (5 - k) + (k < 4 ? rand(-2, 2) : 0);
+        const ny = py + (o.y / 2 + 6 - py) / (5 - k) + (k < 4 ? rand(-2, 2) : 0);
+        pxLine(px, py, nx, ny, k % 2 ? p.def.color : '#ffffff');
+        px = nx; py = ny;
+      }
+    }
+    for (const h of hazards) {
+      if (!h.eggs || h.hatched) continue;
+      const p = h.warn > 0 ? 1 - h.warn / h.warnMax : 1;
+      for (const c of h.eggs) {
+        const cx = (c.x + c.w / 2) / 2, cy = (c.y + c.h / 2) / 2, r = 3 + p * 2 + Math.sin(now * 10) * 0.5;
+        pxEllipse(cx, cy, r, r * 1.3, '#1a2a06');
+        pxEllipse(cx, cy, r * 0.6, r * 0.8, p > 0.7 && Math.floor(now * 16) % 2 ? '#ffffff' : h.color);
+        pxCircle(cx, cy, r + 1, h.color);
+      }
+    }
+    for (const f of bossFx) {
+      const x = f.x / 2, y = f.y / 2;
+      if (f.kind === 'meduson') {
+        const on = Math.floor(f.t * f.t * 3.2) % 2 === 1; // clignote de plus en plus vite
+        const c = on ? '#ffffff' : f.color;
+        if (f.t > MEDUSON_LIFE - 1) { fx.globalAlpha = 0.35 + 0.35 * on; pxCircle(x, y, MEDUSON_R / 2, f.color); fx.globalAlpha = 1; }
+        for (let dx = -5; dx <= 5; dx++) { // cloche
+          const hgt = Math.max(1, Math.round(Math.sqrt(30 - dx * dx) * 0.85));
+          for (let dy = 0; dy < hgt; dy++) P1(x + dx, y - dy, Math.abs(dx) === 5 || dy === hgt - 1 ? c : on ? '#ffffff' : '#0d2a2a');
+        }
+        for (const tx of [-4, -1.5, 1.5, 4]) for (let k = 1; k <= 5; k++) P1(x + tx + Math.round(Math.sin(f.t * 8 + tx + k) * 0.8), y + k, k === 5 ? '#ffffff' : c);
+        fx.fillStyle = on ? f.color : '#ffffff'; fx.fillRect(Math.round(x) - 2, Math.round(y) - 3, 2, 2); fx.fillRect(Math.round(x) + 1, Math.round(y) - 3, 2, 2);
+      } else if (f.kind === 'nova' && f.phase === 'blink') {
+        const k = f.t / NOVA_BLINK, on = Math.floor(f.t * f.t * 10) % 2 === 1;
+        fx.globalAlpha = 0.25 + 0.35 * k;
+        pxCircle(x, y, NOVA_R / 2, f.color);
+        fx.globalAlpha = 1;
+        pxEllipse(x, y, 1 + k * 2, 1 + k * 2, on ? '#ffffff' : f.color);
+        if (on) { P1(x - 3 - k * 2, y, '#ffffff'); P1(x + 3 + k * 2, y, '#ffffff'); P1(x, y - 3 - k * 2, '#ffffff'); P1(x, y + 3 + k * 2, '#ffffff'); }
+      } else if (f.kind === 'nova') {
+        fx.globalAlpha = 0.5;
+        pxEllipse(x, y, 1.5, 1.5, f.color);
+        fx.globalAlpha = 1;
+      } else if (f.kind === 'egg' && f.t >= f.start) {
+        const o = f.owner, r = f.r / 2;
+        fx.globalAlpha = 0.7;
+        pxLine(o.x / 2, o.y / 2 + 11, x, y, '#ffffff', 2, Math.floor(now * 20)); // soie
+        fx.globalAlpha = 1;
+        pxEllipse(x, y, r, r, '#2a0a24');
+        pxCircle(x, y, Math.max(1, r), f.color);
+        if (r > 2) { P1(x - r * 0.4, y - r * 0.4, '#ffffff'); P1(x + r * 0.3, y + r * 0.2, Math.floor(now * 8) % 2 ? '#ffffff' : f.color); }
+      }
     }
   }
 
@@ -5306,7 +5882,7 @@
   }
 
   function drawEnemy(e) {
-    if (e.boss) { drawBoss(e); drawStatus(e); return; }
+    if (e.boss) { drawBossTinted(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
     if (e.type === 'drone') drawEssaim(e, variant);
     else if (e.type === 'chaser') drawFrelon(e, variant);
@@ -5320,6 +5896,8 @@
     else if (e.type === 'lamproie') drawLamproie(e, variant);
     else if (e.type === 'sardine') drawSardine(e, variant);
     else if (e.type === 'nautile') drawNautile(e, variant);
+    else if (e.type === 'pince') drawPince(e, variant);
+    else if (e.type === 'remora') drawRemora(e, variant);
     drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
@@ -5576,6 +6154,7 @@
       if (h.kind === 'flood') { drawFlood(h); continue; }
       if (h.kind === 'cells') { drawCells(h); continue; }
       if (h.style === 'thread' && h.warn <= 0) { drawThreadFire(h); continue; }
+      if (h.style === 'zap' && h.warn <= 0) { drawZapFire(h); continue; }
       if (h.noHit && h.warn <= 0) continue;
       // Zone en coordonnées basse résolution : polygone (rayon orienté ou bande pleine largeur),
       // bords, jauge (de l'origine vers le bout pour un rayon, du centre vers les bords pour une bande).
@@ -5719,6 +6298,7 @@
       dot(3.5, 0, '#ffffff');
     }
     drawHazards();
+    drawBossFx();
     drawGardienLinks();
     for (const e of enemies) drawEnemy(e);
     for (const b of enemyBullets) {
@@ -6594,6 +7174,7 @@
     text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
     text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
     if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 62, 13, 'rgba(255,255,255,0.7)', 'center', '600');
+    if (pilot) { const d = DIFFS[save.diff]; text(`Niveau ${d.n} · ${d.name}`, W / 2, H * 0.24 + (best > 0 ? 82 : 62), 12, d.color, 'center', '700'); }
     const b = titleButtons();
     button(b.play, 'JOUER', 20, '#4de8ff', '#05060f');
     button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
@@ -6647,9 +7228,19 @@
   function drawHangar() {
     ctx.fillStyle = 'rgba(5,6,15,0.6)';
     ctx.fillRect(0, 0, W, H);
-    text('HANGAR', W / 2, 46, 26, '#ffd166', 'center', '800');
-    creditText(save.credits, W / 2, 80, 20, 'center');
+    text('HANGAR', 16, 32, 24, '#ffd166', 'left', '800');
+    creditText(save.credits, W - 16, 32, 18, 'right');
     const L = hangarLayout();
+    // Niveau de difficulté du pilote : touchez pour en changer
+    const dv = DIFFS[save.diff], dr = L.diff;
+    ctx.fillStyle = dv.color + '1a';
+    roundRect(dr.x, dr.y, dr.w, dr.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = dv.color + '88'; ctx.lineWidth = 1;
+    ctx.stroke();
+    text('NIV ' + dv.n, dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
+    text(fit(dv.name, dr.w - 150, 14, '800'), dr.x + 62, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
+    text('CHANGER', dr.x + dr.w - 12, dr.y + dr.h / 2, 11, dv.color, 'right', '700');
     for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
       const active = hangarTab === tab;
       text(label, r.x + r.w / 2, r.y + r.h / 2, 14, active ? '#ffffff' : 'rgba(255,255,255,0.4)', 'center', '800');
@@ -6730,6 +7321,7 @@
       ['Ennemis détruits', String(lastRun.kills)],
       ['Durée', formatTime(lastRun.duration)],
       beta ? ['Monde ' + worldOf(BETA_LAST_WAVE), 'terminé !'] : ['Abattu par', lastRun.cause],
+      ['Niveau', fit(DIFFS[lastRun.diff || DIFF_DEFAULT].name, 150, 14, '700')],
       ['Meilleur score', String(best)],
     ].filter(Boolean);
     lines.forEach(([k, v], i) => {
@@ -6805,7 +7397,7 @@
     const fromPause = state === 'settings' && settingsReturn === 'paused';
     const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     const onTitle = state === 'title' || (state === 'settings' && !fromPause);
-    const hudOn = player && !onTitle && state !== 'hangar' && state !== 'briefing';
+    const hudOn = player && !onTitle && !['hangar', 'briefing', 'difficulty', 'profiles'].includes(state);
 
     // 1. Calques basse résolution : fond, puis premier plan (tout ce qui brille)
     drawBackground();
@@ -6846,6 +7438,7 @@
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
     else if (state === 'hangar') drawHangar();
+    else if (state === 'difficulty') drawDifficulty();
     else if (state === 'briefing') drawBrief();
     else if (state === 'settings') {
       if (fromPause) drawHUD(); else drawTitle();
@@ -6869,7 +7462,10 @@
       if (state === 'playing' && bossWarning > 0) drawBossWarning();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
-      if (state === 'gameover' && lastRun && debriefWait <= 0) drawGameover();
+      if (state === 'gameover' && lastRun && debriefWait <= 0) {
+        drawGameover();
+        if (diffOffer && gameoverDelay <= 0) drawOffer();
+      }
     }
 
     if (toast) {
@@ -6965,7 +7561,7 @@
         const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
         return { desc: v.desc, lines: richWrap(v.desc, tw, 13).length, max: Math.floor((r.h - 6 - (v.sub ? 56 : 44) + 8) / CARD_LH) };
       },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
@@ -6980,9 +7576,14 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
-      reset() { save = { credits: 0, earned: 0, meta: {}, reached: 0 }; writeSave(); },
+      reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
       reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
       god(on = true) { godMode = on; },
+      // Niveau de difficulté (1 à 3), appliqué tout de suite ; surcharge forcée du boss en cours ; fin de partie de test.
+      diff(n) { if (n) { save.diff = n; writeSave(); runDiff = DIFFS[n]; } return { diff: save.diff, run: runDiff.n, ...save.dstats, offer: diffOffer }; },
+      surcharge() { if (activeBoss && !activeBoss.over) startSurcharge(activeBoss); return activeBoss && { over: !!activeBoss.over, regen: activeBoss.regen }; },
+      bossFx: () => ({ fx: bossFx.map((f) => f.kind), pos: bossFx.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.t * 10) / 10]), pinces: enemies.filter((e) => e.type === 'pince' && !e.dead).length, remoras: enemies.filter((e) => e.type === 'remora' && !e.dead).length, guarded: !!(activeBoss && activeBoss.guarded), eggs: hazards.filter((h) => h.eggs).length, nova: enemyBullets.filter((b) => b.nova && !b.dead).length }),
+      end(beta = false) { if (player && state === 'playing') endRun(beta ? BETA_CAUSE : 'Test'); },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')

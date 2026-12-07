@@ -106,6 +106,31 @@ async function browserChecks() {
     }
     noErrors('boss');
 
+    // Niveaux de difficulté : niveau 1 (tirs ralentis), niveau 3 (surcharge de chaque boss et son attaque en plus)
+    await dbg('d.start(true)'); await dbg('d.diff(1)'); await dbg('d.god(true)');
+    await dbg('d.shoot(20, 100, 0, 200)');
+    const s0 = (await dbg('d.bullets()')).find((b) => b.x === 20);
+    await sleep(500);
+    const s1 = (await dbg('d.bullets()')).find((b) => b.x === 20);
+    ok(s0 && s1 && s1.y - s0.y < 75, `niveau 1 : tirs ennemis ralentis (${s0 && s1 ? s1.y - s0.y : '?'} en 0,5 s au lieu de ~100)`);
+    await dbg('d.diff(3)');
+    const extra = { laser: (f) => f.fx.includes('meduson'), barrage: (f) => f.pinces > 0 && f.guarded, toile: (f) => f.fx.includes('egg'),
+      eclipse: (f) => f.nova > 0, charge: (f) => f.remoras > 0, alveoles: (f) => f.eggs > 0 };
+    for (const [pattern, seen] of Object.entries(extra)) {
+      await dbg(`d.bossTest('${pattern}')`);
+      await dbg('d.god(true)');
+      await sleep(4000);
+      await dbg('d.surcharge()');
+      await sleep(2000);
+      const b = await dbg('d.boss()');
+      ok(b && b.hp >= b.maxHp * 0.45, `surcharge « ${pattern} » : le boss se régénère`);
+      let hit = false;
+      for (let i = 0; i < 40 && !hit; i++) { await sleep(250); hit = seen(await dbg('d.bossFx()')); }
+      ok(hit, `surcharge « ${pattern} » : son attaque en plus apparaît`);
+    }
+    await dbg('d.diff(2)');
+    noErrors('niveaux de difficulté');
+
     // Passages entre mondes
     for (const to of [2, 3]) {
       await dbg(`d.warp(${to})`);

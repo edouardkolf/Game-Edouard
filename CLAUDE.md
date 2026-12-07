@@ -30,17 +30,18 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 95 | Audio | `SFX` (synthétisés, WebAudio), pistes mp3, musique synthétique de secours |
 | 379 | Pouvoirs | `CATS` × `FAMS`, `RARITIES`, constantes d'équilibre (`FLAME_DPS`, `ZAP_DMG`, `BEAM_DPS`, `SAME_TARGET`…), `BOONS` (textes de cartes), `TALENTS`, `DUOS`, `SUPERS`, `MODULES` |
 | 575 | Hangar | `META` : améliorations permanentes achetées avec les crédits |
-| 610 | Profils | jusqu'à 5 pilotes ; `loadSave`/`writeSave` (`save`), `pstore` ; `famCount`, `famPower` (super-pouvoirs) |
+| 610 | Profils | jusqu'à 5 pilotes ; `saveFrom`/`loadSave`/`writeSave` (`save`, dont `diff` et `dstats`), `pstore` ; `DIFFS` (niveaux de difficulté), `runDiff`, `sigCd`/`sigWarn` ; `famCount`, `famPower` (super-pouvoirs) |
 | 698 | Ennemis | `ENEMY` (table), `spawnEnemy`, `moveEnemy`, comportements par monde (Grappe, Mineur, Gardien ; Lamproie, Banc, Nautile ; rochers ; côtes d'os) |
 | 1105 | Boss (monde 1) | `BOSS_PATTERNS`, `BOSS_HP`, `spawnBoss`, `updateBoss`, rayon/barrage, zones annoncées (`hazards`) |
 | 1361 | Boss des mondes 2 et 3 | Tisseuse, Éclipse, Squale, Reine (`updateToile/Eclipse/Charge/Alveoles`) |
-| 1670 | Dégâts et effets d'état | `damageEnemy`, `applyFrost`, `zap`, `killEnemy`, Fissure ; effets des duos (`prismSplit`, `ruptureTarget`…) |
+| 1714 | Surcharge (niveau 3) | `OVERCHARGE`, `startSurcharge`, `updateRegen`, attaque en plus de chaque boss (`overMeduse`, `overCuirasse` + `updatePince`, `layEgg`, `overEclipse` + `moveNovaBullet`, `spawnRemoras`, `broodCells`), `bossFx`, `updateBossFx` |
+| 1970 | Dégâts et effets d'état | `damageEnemy`, `applyFrost`, `zap`, `killEnemy`, Fissure ; effets des duos (`prismSplit`, `ruptureTarget`…) |
 | 1821 | Expérience, montée de niveau, cartes | cristaux, `rollChoices` (tirage de 3 cartes, cartes roses duo/super), `pickChoice`, `pendingLevelUps` |
 | 2082 | Vagues | `startWave`, files d'apparition (`spawnQueue`) |
 | 2196 | État du jeu | `state`, `newRun`, `endRun`, `wave`, listes d'entités |
 | 2301 | Le Général | briefing/retour, répliques (`GENERAL_LINES`), machine à écrire |
 | 2516 | Entrées | tactile (déplacement relatif) + clavier ; double tap (`tapEnd`) et Espace → `triggerSuper` ; boutons des écrans |
-| 2768 | « Qui joue ? » | écran de choix de pilote |
+| 2768 | « Qui joue ? » | écran de choix de pilote ; écran « Niveau de difficulté » (`openDifficulty`, `drawDifficulty`), `trackDifficulty` et proposition de fin de partie (`diffOffer`, `drawOffer`) |
 | 2918 | Mondes | définition des 3 mondes (10 vagues chacun) |
 | 2926 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
 | 3625 | Particules | effets |
@@ -51,7 +52,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Machine à états
 
-`state` ∈ `profiles | title | hangar | settings | briefing | playing | levelup | paused | gameover`. `update(dt)` et `render()` se branchent dessus. Boucle : `frame` → `update(dt)` (dt plafonné à 1/30 s) → `render()`.
+`state` ∈ `profiles | difficulty | title | hangar | settings | briefing | playing | levelup | paused | gameover`. `update(dt)` et `render()` se branchent dessus. Boucle : `frame` → `update(dt)` (dt plafonné à 1/30 s) → `render()`.
 
 ## Conventions et pièges
 
@@ -62,6 +63,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 - **Rareté et niveau** sont des multiplicateurs (`slotP`) ; les paliers de forme du canon tombent aux niveaux 3 et 6 (`canonTier`).
 - **Duos et super-pouvoirs** (rose `PINK`, sans rareté, à partir de la vague `DUO_WAVE` = 21) : stockés dans `player.talents` comme les talents, testés avec `has(id)`. `applyPowers()` les éteint (`player.bonusOff`) quand leur condition tombe (paire de familles cassée par un échange, moins de 3 catégories de la famille). Super : une seule charge (`player.superG` de 0 à 1, remplie par `superAdd(fam, n)`), libérée au double tap, puis la jauge repart de zéro. Offensifs seulement : ils n'effacent jamais les tirs ennemis.
 - **Équilibrage** : se fait au banc d'essai (script Playwright : `debug.start(true)` pour un build propre, `grant`, `bossTest`, `hold`, mesure des PV retirés sur un temps fixe), contre la version précédente. L'aléa impose de moyenner plusieurs essais.
+- **Niveaux de difficulté** : `runDiff` (lu dans `newRun`) multiplie les PV de tous les ennemis (`spawnEnemy`, `spawnBoss`, escorteurs), la vitesse des tirs ennemis (boucle des `enemyBullets`), l'écart (`sigCd`) et l'annonce (`sigWarn`) des attaques signatures. Un nouveau boss doit passer ses cooldowns et annonces de signature par `sigCd`/`sigWarn`, tester la rage avec `raging(e)` (vraie en surcharge) et avoir son entrée dans `OVERCHARGE` + son attaque de surcharge. La surcharge passe par `killEnemy` (le boss ne meurt pas la première fois au niveau 3).
 - Règle de design : les zones annoncées (rayons, couloirs…) **contiennent toujours la position du vaisseau** au début de l'annonce. La difficulté ne s'adapte **jamais** au build du joueur (PV de boss fixes).
 - **Après une fusion de branches**, chercher les **déclarations de fonction/const en double** dans l'IIFE (un doublon `const` casse tout le jeu ; un doublon `function` écrase silencieusement l'autre).
 - Ne jamais figer la hauteur : `H` varie (ratio 1,5 à 2,3). Ne rien positionner en dur depuis le bas sans `H`.
@@ -77,7 +79,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Outils de test dans le navigateur
 
-`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`. Tout nouvel outil de test se range là.
+`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `end(beta)`. Tout nouvel outil de test se range là.
 
 ## Tests
 
