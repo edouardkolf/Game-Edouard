@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.2.4';
+  const VERSION = 'v2.3';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -92,7 +92,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Audio : effets synthétisés ; musique = audio/music.mp3 (monde 3 : music3.mp3, boss3.mp3 ; musique synthétisée en secours)
+  // Audio : effets synthétisés ; musique = audio/music.mp3 (monde 2 : music2.mp3, boss2.mp3 ; monde 3 : music3.mp3, boss3.mp3 ; musique synthétisée en secours)
   // ---------------------------------------------------------------------------
   const audio = { ctx: null, sfx: null, music: null, noise: null, last: {} };
 
@@ -128,11 +128,13 @@
   const tracks = {
     main: { url: 'audio/music.mp3', el: null, gain: null, loading: false, ready: false },
     boss: { url: 'audio/boss.mp3', el: null, gain: null, loading: false, ready: false },
-    // Monde 3 : chargés seulement à l'approche (dès le monde 2) pour ne pas tout télécharger au lancement.
+    // Mondes 2 et 3 : chargés seulement à l'approche (dès le monde 1 pour le 2, dès le monde 2 pour le 3) pour ne pas tout télécharger au lancement.
+    main2: { url: 'audio/music2.mp3', el: null, gain: null, loading: false, ready: false },
+    boss2: { url: 'audio/boss2.mp3', el: null, gain: null, loading: false, ready: false },
     main3: { url: 'audio/music3.mp3', el: null, gain: null, loading: false, ready: false },
     boss3: { url: 'audio/boss3.mp3', el: null, gain: null, loading: false, ready: false },
   };
-  const WORLD_TRACKS = { 3: { main: 'main3', boss: 'boss3' } }; // les autres mondes gardent les thèmes de base
+  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' } }; // le monde 1 garde les thèmes de base
   let currentTrack = 'main';
   function loadTrack(t) {
     if (t.loading) return;
@@ -189,16 +191,20 @@
   }
   // kind = 'main' ou 'boss' ; world = monde en cours (menus : monde 1, thème principal).
   function setTrack(kind, world = 1) {
-    if (world >= 2) preloadWorldTracks();
+    if (world >= 2) preloadWorldTracks(world);
     const name = (WORLD_TRACKS[world] && WORLD_TRACKS[world][kind]) || kind;
     if (currentTrack === name) return;
     currentTrack = name;
     const t = tracks[name];
     if (kind === 'boss' && t.el) t.el.currentTime = 0; // le thème du boss repart du début
-    if (name === 'main3' && t.el && t.el.paused) t.el.currentTime = 0; // le monde 3 aussi, à l'arrivée
+    if ((name === 'main2' || name === 'main3') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 et 3 aussi, à l'arrivée
     playTrack();
   }
-  function preloadWorldTracks() { loadTrack(tracks.main3); loadTrack(tracks.boss3); }
+  // Monde 2 : à l'entrée ; monde 3 : dès le monde 2 (le monde 2 se charge dès qu'on y arrive).
+  function preloadWorldTracks(world) {
+    loadTrack(tracks.main2); loadTrack(tracks.boss2);
+    if (world >= 2) { loadTrack(tracks.main3); loadTrack(tracks.boss3); }
+  }
   loadTrack(tracks.main);
   loadTrack(tracks.boss);
 
