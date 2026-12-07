@@ -4750,7 +4750,7 @@
   // Variante B retenue : juste au-dessus du croissant (A, en haut à gauche, reste pour comparer).
   // Rendu : pour chaque pixel, on calcule une fois par étape d'où vient sa lumière (lentille
   // gravitationnelle) ; à chaque image, il ne reste qu'à décaler la texture de chaque bande.
-  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024 };
+  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024, bhD: 1.32 }; // bhD : distance du trou noir (variante B), en rayons de la géante
   const BH4 = { // rayon de l'horizon et rayon d'Einstein (déviation) par étape, en pixels basse résolution
     r: [0, 0, 1, 1.6, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10],
     E: [0, 5, 6, 7, 8.5, 10, 12, 14.5, 17, 20, 23],
@@ -4766,6 +4766,8 @@
   const heat4 = (h) => HEAT4[Math.max(0, Math.min(5, Math.round(h * 5)))];
   const hot4 = []; // pixels assez chauds pour briller (halo néon), redessinés dans le premier plan
   const ring4 = { key: '', variant: 'B', stage: null, tex: null };
+  // Force de marée sur la géante, par étape (0 à 1) ; tip : allongement de la pointe (part du rayon)
+  const TIDE4 = Object.assign([0, 0, 0, 0, 0, 0.3, 0.45, 0.6, 0.75, 0.88, 1], { tip: 0.14 });
   const GIANT4 = [['#0a1d15', '#0f281c', '#153424'], ['#1a2010', '#222a14', '#2c3319']]; // vert bouteille, vert-marron
   const rgba32 = (h) => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; };
   const hash2 = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -4820,7 +4822,7 @@
 
   function bh4Pos(variant) {
     const { Rp, dx, cy } = RING4, cx = PW + dx, py = PH * cy;
-    if (variant === 'B') { const a = Math.PI * 1.2; return [cx + Math.cos(a) * Rp * 1.11, py + Math.sin(a) * Rp * 1.11]; }
+    if (variant === 'B') { const a = Math.PI * 1.2; return [cx + Math.cos(a) * Rp * RING4.bhD, py + Math.sin(a) * Rp * RING4.bhD]; }
     // A : juste au-delà du bord de l'anneau, sous le HUD, quelle que soit la hauteur de l'écran.
     const D = RING4.rout * Rp + 16, y = Math.max(PH * 0.19, 46), ddy = py - y;
     return [cx - Math.sqrt(Math.max(0, D * D - ddy * ddy)), y];
@@ -4848,37 +4850,47 @@
     const [hx, hy] = bh4Pos(variant), hr = BH4.r[stage], E = BH4.E[stage], E2 = E * E;
     const gx = hx + 8, gy = hy - 4;
     const C = {}; const col = (h) => C[h] || (C[h] = rgba32(h));
+    // Marée : la géante s'allonge vers le trou noir et prend une forme de goutte (pointe au point L1).
+    // Le trou noir est derrière elle : la lentille ne dévie que le ciel du fond, jamais la géante ni l'anneau.
+    const tid = TIDE4[stage], dhx = hx - cx, dhy = hy - py, dh = Math.hypot(dhx, dhy), ux = dhx / dh, uy = dhy / dh;
+    const rimR = (c) => Rp * (1 + tid * (0.02 * c * c + TIDE4.tip * Math.max(0, c) ** 6));
     for (let y = 0; y < PH; y++) {
       for (let x = 0; x < PW; x++) {
         const i = y * PW + x, ex = x + 0.5 - hx, ey = y + 0.5 - hy, d2 = ex * ex + ey * ey;
-        if (d2 < hr * hr) { base[i] = col('#000000'); continue; }
-        // anneau de photons : un fil de lumière déviée qui dessine le bord de l'horizon
-        if (hr >= 1 && d2 < (hr + 1.3) ** 2 && (x + y) % 3) { base[i] = col(d2 < (hr + 0.6) ** 2 ? '#3a4460' : '#242b3e'); continue; }
-        const f = 1 - E2 / Math.max(d2, 0.25), sx = hx + ex * f, sy = hy + ey * f;
-        const qx = sx - cx, qy = sy - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
         const t = BAYER[y & 3][x & 3] / 16;
-        if (r < Rp) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant vert en contre-jour sur le bord gauche
-          const e = Rp - r, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
-          let c;
+        const qx = x + 0.5 - cx, qy = y + 0.5 - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
+        const c = (qx * ux + qy * uy) / r, Rb = rimR(c);
+        // près de la pointe, le gaz s'effiloche : le bord devient une trame qui s'éclaircit
+        const fray = tid * Math.max(0, (c - 0.9) / 0.1) * 5;
+        if (r < Rb && !(r > Rb - fray && t > (Rb - r) / fray)) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant vert en contre-jour sur le bord gauche
+          const e = Rb - r, rr = r * Rp / Rb, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
+          let col0;
           // bord vert (jamais doré ni gris-bleu : il ne doit pas se confondre avec le bord du trou noir)
-          if (e < w * 0.35) { c = '#c6f2a4'; g32[i] = col('#6cb85a'); }
-          else if (e < w * 0.7) { c = '#78c066'; g32[i] = col('#2a4e22'); }
-          else if (e < w) c = '#3e7034';
-          else if (e < w + 2.5 && t < 0.5) c = '#1e3a1c';
+          if (e < w * 0.35 + fray * 0.3) { col0 = '#c6f2a4'; g32[i] = col('#6cb85a'); }
+          else if (e < w * 0.7 + fray * 0.5) { col0 = '#78c066'; g32[i] = col('#2a4e22'); }
+          else if (e < w + fray * 0.6) col0 = '#3e7034';
+          else if (e < w + 2.5 && t < 0.5) col0 = '#1e3a1c';
           else {
-            // bandes concentriques (on voit la géante par le pôle), de largeurs inégales ; plus sombres loin du bord
-            const k = Math.floor((r + 2.2 * Math.sin(r * 0.17)) / 4.3), h = hash2(k, 5);
+            // bandes concentriques (on voit la géante par le pôle), de largeurs inégales, étirées par la marée ; plus sombres loin du bord
+            const k = Math.floor((rr + 2.2 * Math.sin(rr * 0.17)) / 4.3), h = hash2(k, 5);
             const tone = Math.max(0, Math.min(2, Math.floor(hash2(k, 11) * 3) - (e > 14 + t * 10 ? 1 : 0) - (e > 30 + t * 12 ? 1 : 0)));
-            c = GIANT4[h < 0.55 ? 0 : 1][tone];
-            if (hash2(k, 23) < 0.18 && (r + 2.2 * Math.sin(r * 0.17)) % 4.3 < 0.9) c = '#08140e'; // fine ligne sombre entre deux bandes
+            col0 = GIANT4[h < 0.55 ? 0 : 1][tone];
+            if (hash2(k, 23) < 0.18 && (rr + 2.2 * Math.sin(rr * 0.17)) % 4.3 < 0.9) col0 = '#08140e'; // fine ligne sombre entre deux bandes
           }
-          base[i] = col(c);
+          base[i] = col(col0);
           pmask[i] = 1;
           continue;
         }
-        const s = sky4(sx, sy, gx, gy);
-        if (s) base[i] = col(s);
-        if (r >= T.r0 && r < T.r1 + 1) {
+        if (d2 < hr * hr) base[i] = col('#000000');
+        // anneau de photons : un fil de lumière déviée qui dessine le bord de l'horizon
+        else if (hr >= 1 && d2 < (hr + 1.3) ** 2 && (x + y) % 3) base[i] = col(d2 < (hr + 0.6) ** 2 ? '#3a4460' : '#242b3e');
+        else {
+          const f = 1 - E2 / Math.max(d2, 0.25), s = sky4(hx + ex * f, hy + ey * f, gx, gy);
+          if (s) base[i] = col(s);
+        }
+        // l'anneau, devant le trou noir, sans déviation ; mais la marée a vidé une clairière autour de lui
+        const clr = E * 0.9 + 2;
+        if (r >= T.r0 && r < T.r1 + 1 && !(d2 < clr * clr && t < 1.6 - Math.sqrt(d2) / clr * 1.4)) {
           const ri = Math.min(T.r1, Math.floor(r));
           let v = Math.round(r * th) % L; if (v < 0) v += L;
           ridx[i] = (ri - T.r0) * L; vv[i] = v; band[i] = T.bandOf[ri - T.r0];
@@ -4899,12 +4911,13 @@
       return null;
     };
     const aP = Math.atan2(py - hy, cx - hx), aR = variant === 'B' ? aP + Math.PI : aP, pStarts = [], rStarts = [];
+    const tipR = rimR(1), tip = [cx + ux * tipR, py + uy * tipR];
     for (let j = -7; j <= 7; j++) {
-      const sp = march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp);
+      const sp = tid ? [tip[0] - uy * j * 0.12 * (1 + 2 * tid), tip[1] + ux * j * 0.12 * (1 + 2 * tid)] : march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp);
       const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
     }
     const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
-    Object.assign(ring4, { pStarts, rStarts,
+    Object.assign(ring4, { pStarts, rStarts, tip, tid,
       ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
       off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
     });
@@ -4942,6 +4955,7 @@
     hot4.length = 0;
     if (R.st >= 5) drawStreams4(R.st);
     if (R.st >= 9) drawDisk4(R.st >= 10);
+    if (R.tid) drawTide4(R.st); // par-dessus le disque, qu'il nourrit
     bx.globalAlpha = 1;
   }
 
@@ -4958,6 +4972,7 @@
     const { hx, hy, hr } = ring4, t = nebula.y / 10, rEnd = Math.max(hr * 2.1, 2.5);
     for (const [kind, starts, seed] of [['planet', ring4.pStarts, 1], ['ring', ring4.rStarts, 2]]) {
       const S = STREAM4[kind], N = S.n[st];
+      if (kind === 'planet' && ring4.tid) continue; // la marée a son propre flot (drawTide4)
       if (!N || !starts.length) continue;
       for (let k = 0; k < N; k++) {
         const s0 = starts[Math.floor(hash2(k, seed * 17) * starts.length)];
@@ -4977,6 +4992,43 @@
           bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
           if (hu > 0.45) hot4.push(Math.floor(x), Math.floor(y), c);
         }
+      }
+    }
+  }
+
+  // Marée (vagues 35 à 40) : un flot continu part de la pointe de la géante (point L1) et s'enroule
+  // jusqu'au trou noir. Mince filet à la vague 35, flot épais qui nourrit le disque à la vague 40.
+  // Des grumeaux le parcourent : on voit la matière couler.
+  function drawTide4(st) {
+    const { hx, hy, hr, tip, tid } = ring4, t = nebula.y / 10, flat = st >= 9, rEnd = flat ? hr * 1.8 : Math.max(hr * 2.1, 2.5);
+    const d0 = Math.hypot(tip[0] - hx, tip[1] - hy), a0 = Math.atan2(tip[1] - hy, tip[0] - hx);
+    const W0 = 0.6 + 4 * tid;
+    // il passe large sous l'horizon puis, aux vagues 39-40, se couche dans le plan du disque (aplati comme lui)
+    const at = (u) => {
+      const rho = flat ? rEnd + (d0 - rEnd) * (1 - u) ** 2 + hr * 0.5 * Math.sin(u * Math.PI) : d0 + (rEnd - d0) * u ** 0.8;
+      const ang = a0 + u * (flat ? 2.6 : 2.4);
+      return [hx + Math.cos(ang) * rho, hy + Math.sin(ang) * rho * (flat ? 1 - 0.84 * u ** 3 : 1)];
+    };
+    const len = d0 * 2.4 + 20, steps = Math.ceil(len * 2), seen = new Set();
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps, [x, y] = at(u), [x2, y2] = at(Math.min(1, u + 0.01));
+      let nx = -(y2 - y), ny = x2 - x; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const w = W0 * (1 - 0.55 * u) * (u < 0.06 ? 0.6 + u / 0.15 : 1); // évasé à la sortie de la pointe
+      for (let o = -w / 2; o <= w / 2 + 0.01; o += 0.5) {
+        const px = Math.floor(x + nx * o), py = Math.floor(y + ny * o), key = px * 4096 + py;
+        if (seen.has(key)) continue;
+        if ((px + 0.5 - hx) ** 2 + (py + 0.5 - hy) ** 2 < hr * hr) continue;
+        // grumeaux qui coulent : plus dense au cœur du flot, trame sur les bords
+        const clump = 0.55 + 0.45 * Math.sin(u * 38 - t * 1.6 + hash2(Math.round(o * 2), 3) * 2);
+        const edge = 1 - Math.abs(o) / (w / 2 + 0.5);
+        if (edge < 0.5 && clump * edge * 1.6 < BAYER[py & 3][px & 3] / 16) continue; // cœur plein, bords en trame
+        seen.add(key);
+        const hu = (u - 0.5) / 0.5 * (0.55 + 0.09 * (st - 5));
+        let c = clump > 0.75 ? '#c6f2a4' : clump > 0.35 ? '#78c066' : '#3e7034'; // grumeaux clairs qui coulent
+        if (hu > 0.08) c = hu < 0.22 ? '#8a8a2a' : heat4(0.45 + hu * 0.6);
+        bx.fillStyle = c;
+        bx.fillRect(px, py, 1, 1);
+        if (hu > 0.45) hot4.push(px, py, c);
       }
     }
   }
