@@ -11,7 +11,7 @@ Langue : tout est en français (UI, commentaires, commits). Garder le ton et l'o
 | `icons.js` | Tracés des icônes de pouvoirs (chargé avant `game.js`) |
 | `index.html` | Canvas + chargement des scripts + enregistrement du service worker |
 | `sw.js` | Service worker (réseau d'abord, cache de secours) ; liste `ASSETS` à tenir à jour |
-| `audio/` | `music.mp3` (thème principal), `boss.mp3` |
+| `audio/` | `music.mp3` (thème principal), `boss.mp3` ; monde 3 : `music3.mp3`, `boss3.mp3` |
 | `fonts/`, `icons/`, `manifest.webmanifest` | Polices, icônes PWA, manifeste |
 
 Tester en local : `python3 -m http.server` puis http://localhost:8000. Tests : voir « Tests » plus bas.
@@ -79,7 +79,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Outils de test dans le navigateur
 
-`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `end(beta)`. Tout nouvel outil de test se range là.
+`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `hazards()`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `wreck(kind, y, x)`, `eggs(motion, y, x)`, `flesh()`, `fleshStep(dt)` (décor du monde 3 : épaves, amas d'œufs, apparitions prévues), `end(beta)`. Tout nouvel outil de test se range là.
 
 ## Tests
 

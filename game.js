@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.1';
+  const VERSION = 'v2.3';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -92,7 +92,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Audio : effets synthétisés ; musique = audio/music.mp3 (musique synthétisée en secours)
+  // Audio : effets synthétisés ; musique = audio/music.mp3 (monde 2 : music2.mp3, boss2.mp3 ; monde 3 : music3.mp3, boss3.mp3 ; musique synthétisée en secours)
   // ---------------------------------------------------------------------------
   const audio = { ctx: null, sfx: null, music: null, noise: null, last: {} };
 
@@ -128,7 +128,13 @@
   const tracks = {
     main: { url: 'audio/music.mp3', el: null, gain: null, loading: false, ready: false },
     boss: { url: 'audio/boss.mp3', el: null, gain: null, loading: false, ready: false },
+    // Mondes 2 et 3 : chargés seulement à l'approche (dès le monde 1 pour le 2, dès le monde 2 pour le 3) pour ne pas tout télécharger au lancement.
+    main2: { url: 'audio/music2.mp3', el: null, gain: null, loading: false, ready: false },
+    boss2: { url: 'audio/boss2.mp3', el: null, gain: null, loading: false, ready: false },
+    main3: { url: 'audio/music3.mp3', el: null, gain: null, loading: false, ready: false },
+    boss3: { url: 'audio/boss3.mp3', el: null, gain: null, loading: false, ready: false },
   };
+  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' } }; // le monde 1 garde les thèmes de base
   let currentTrack = 'main';
   function loadTrack(t) {
     if (t.loading) return;
@@ -159,7 +165,12 @@
       } catch (e) { /* ignore */ }
     }
   }
-  const activeTrack = () => (tracks[currentTrack].ready ? currentTrack : 'main');
+  // Morceau réellement joué : celui demandé s'il est chargé, sinon le thème de base du même type, sinon le principal.
+  const activeTrack = () => {
+    if (tracks[currentTrack].ready) return currentTrack;
+    const base = currentTrack.startsWith('boss') ? 'boss' : 'main';
+    return tracks[base].ready ? base : 'main';
+  };
   function playTrack() {
     if (!audio.ctx) return;
     const want = activeTrack();
@@ -178,11 +189,21 @@
       }
     }
   }
-  function setTrack(name) {
+  // kind = 'main' ou 'boss' ; world = monde en cours (menus : monde 1, thème principal).
+  function setTrack(kind, world = 1) {
+    if (world >= 2) preloadWorldTracks(world);
+    const name = (WORLD_TRACKS[world] && WORLD_TRACKS[world][kind]) || kind;
     if (currentTrack === name) return;
     currentTrack = name;
-    if (name === 'boss' && tracks.boss.el) tracks.boss.el.currentTime = 0; // le thème du boss repart du début
+    const t = tracks[name];
+    if (kind === 'boss' && t.el) t.el.currentTime = 0; // le thème du boss repart du début
+    if ((name === 'main2' || name === 'main3') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 et 3 aussi, à l'arrivée
     playTrack();
+  }
+  // Monde 2 : à l'entrée ; monde 3 : dès le monde 2 (le monde 2 se charge dès qu'on y arrive).
+  function preloadWorldTracks(world) {
+    loadTrack(tracks.main2); loadTrack(tracks.boss2);
+    if (world >= 2) { loadTrack(tracks.main3); loadTrack(tracks.boss3); }
   }
   loadTrack(tracks.main);
   loadTrack(tracks.boss);
@@ -1809,18 +1830,20 @@
       const w1 = sigWarn(rage ? 1.3 : 1.6), p = shipParity();
       const h = addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
       if (e.over) h.eggs = broodCells(h.cells); // surcharge : deux œufs, loin du vaisseau
-      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: sigWarn(1.0) }] : [];
-      // v2.1 : alvéoles un peu moins fréquentes (écart 4,6 → 5,8 s, 3,8 → 4,8 s en rage), trouvées trop rapides en jeu.
-      e.zoneCd = rage ? sigCd(4.8) + w1 + sigWarn(1.0) + HAZARD_FIRE : sigCd(5.8) + w1 + HAZARD_FIRE;
+      // Rage : les autres alvéoles s'allument dès que la première salve tire, annoncées 2 s (1 s avant v2.2.4) : le temps de se replacer.
+      const w2 = sigWarn(2.0);
+      e.queue = rage ? [{ t: w1, parity: 1 - p, warn: w2 }] : [];
+      // Écart entre deux attaques : 4,6 s à l'origine (3,8 s en rage), 5,8 s (4,8 s) en v2.1, 5,2 s (4,4 s) en v2.2.3.
+      e.zoneCd = rage ? sigCd(4.4) + w1 + w2 + HAZARD_FIRE : sigCd(5.2) + w1 + HAZARD_FIRE;
     }
     e.escortCd -= dt;
-    if (e.escortCd <= 0) { // ouvrières : 4 Essaims en V qui piquent vers le bas
-      for (const k of [-2, -1, 1, 2]) {
-        const d = spawnEnemy('drone', clamp(e.x + k * 28, 16, W - 16), e.y + 6 + Math.abs(k) * 14);
-        d.amp = 0; d.baseX = d.x;
-      }
+    if (e.escortCd <= 0) { // ouvrières : sa tarière pond 4 œufs en V, qui éclosent en Essaims dès qu'ils se posent
+      [-2, -1, 1, 2].forEach((k, i) => bossFx.push({ kind: 'ponte', owner: e, t: 0, delay: i * 0.12, dur: 0.4,
+        x: e.x, y: e.y + 52, tx: clamp(e.x + k * 30, 16, W - 16), ty: e.y + 60 + Math.abs(k) * 16 }));
+      e.layT = 0.9; // la tarière se tend
       e.escortCd = rage ? 6.5 : 8.5;
     }
+    if (e.layT > 0) e.layT -= dt;
   }
 
   function updateBoss(e, dt) {
@@ -1919,7 +1942,7 @@
     for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#ff4fa3', 3, 60); } // on efface ses tirs
     floats.push({ x: e.x, y: e.y - 20, text: '+' + e.credits, color: '#ffd166', life: 1.6 });
     showToast(`${e.name || e.def.name} ${e.fem ? 'détruite' : 'détruit'} !`);
-    setTrack('main');
+    setTrack('main', worldOf(wave));
   }
 
   // ---------------------------------------------------------------------------
@@ -2159,6 +2182,17 @@
           for (const b of enemyBullets) if (b.nova === f) b.dead = true;
           blastShip(f.x, f.y, NOVA_CORE, f.color, 'Supernova');
         } else if (!enemyBullets.some((b) => b.nova === f && !b.dead)) f.done = true; // tous ses éclats arrêtés
+      } else if (f.kind === 'ponte') { // œuf de la Reine : vole de la tarière à sa place, puis éclôt
+        if (f.owner.dead) { f.done = true; continue; }
+        if (f.t < f.delay) { f.x = f.owner.x; f.y = f.owner.y + 52; f.x0 = f.x; f.y0 = f.y; continue; }
+        const u = Math.min(1, (f.t - f.delay) / f.dur);
+        f.x = f.x0 + (f.tx - f.x0) * u; f.y = f.y0 + (f.ty - f.y0) * u - Math.sin(u * Math.PI) * 14;
+        if (u >= 1) {
+          f.done = true;
+          const d = spawnEnemy('drone', f.tx, f.ty);
+          d.amp = 0; d.baseX = d.x;
+          explode(f.tx, f.ty, '#ffe9b0', 8, 110);
+        }
       } else if (f.kind === 'egg') {
         const o = f.owner, h = f.hz;
         if (o.dead) { f.done = true; continue; }
@@ -2718,6 +2752,8 @@
     spawnTimer = 0.4;
     const w = worldOf(n);
     if (w !== nebula.world) setWorld(w);
+    if (!isBossWave(n)) setTrack('main', w); // sans effet si la musique du monde joue déjà
+    planFlesh(n);
     if (isBossWave(n)) {
       // Vague de boss : pas d'ennemis ordinaires, écran d'alerte puis arrivée du boss.
       spawnQueue = [];
@@ -2726,7 +2762,7 @@
       bossWarning = BOSS_WARNING;
       sfx('siren');
       vibrate([200, 120, 200, 120, 300]);
-      if (bossKind === 'boss') setTrack('boss'); // les mini-boss gardent la musique du monde
+      if (bossKind === 'boss') setTrack('boss', w); // les mini-boss gardent la musique du monde
     } else {
       spawnQueue = buildWave(n);
       waveBanner = 2.0;
@@ -3948,7 +3984,7 @@
   // et taches recopiées en haut et en bas pour un défilement sans couture.
   function makeNebula(world) {
     if (world === 2) return makeField();
-    if (world === 3) return makeAbyss();
+    if (world === 3) return makeFlesh();
     if (world === 4) return mkCanvas(PW, 4); // monde 4 : le ciel est dessiné avec l'anneau (drawRing4)
     const th = Math.ceil(PH / 4) * 4;
     const c = mkCanvas(PW, th);
@@ -4043,40 +4079,20 @@
     return c;
   }
 
-  // Monde 3 : brume turquoise tramée…
-  function makeAbyss() {
-    const th = Math.ceil(PH / 4) * 4;
-    const c = mkCanvas(PW, th), g = c.getContext('2d');
-    let seed = 4242;
-    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    const blobs = [];
-    for (let i = 0; i < 7; i++) blobs.push({ x: rnd() * PW, y: rnd() * th, r: 35 + rnd() * 65 });
-    const lv = ['#061c19', '#0a2925', '#0f3731'];
-    const img = g.createImageData(PW, th);
-    for (let y = 0; y < th; y++) {
-      for (let x = 0; x < PW; x++) {
-        let v = 0;
-        for (const b of blobs) for (const dy of [-th, 0, th]) { const d = Math.hypot(x - b.x, y - b.y - dy); if (d < b.r) v += 1 - d / b.r; }
-        const t = BAYER[y & 3][x & 3] / 16;
-        const l = v > 1.1 + t * 0.5 ? 2 : v > 0.6 + t * 0.5 ? 1 : (v > 0.25 + t * 0.45 && ((x + y) & 1)) ? 0 : -1;
-        if (l < 0) continue;
-        const col = hexRgb(lv[l]), i = (y * PW + x) * 4;
-        img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
-      }
-    }
-    g.putImageData(img, 0, 0);
-    return c;
-  }
-  // … et la colonne vertébrale du Léviathan sur la gauche, ses côtes qui s'incurvent au fond (couche plus rapide).
-  const BONE_BG = ['#101d1a', '#1b2b27', '#2b3e37', '#40564c'];
+  // Monde 3 : la colonne vertébrale du Léviathan sur la gauche, ses côtes qui s'incurvent au fond (couche plus rapide).
+  // Os sombres et chauds, sur la chair (fond : voir « l'intérieur du Léviathan » plus bas).
+  const BONE_BG = ['#1e0c0b', '#301b17', '#47302a', '#5e463c'];
+  // Côte de fond : x et y (dans sa tuile) à la fraction s de sa longueur ; une côte toutes les 22 lignes.
+  const RIB_SP = 22, RIB_SCROLL = 0.9; // défilement du fond de la colonne : nebula.y × 1,8 / 2
+  const ribX = (s) => 22 + s * (PW - 34), ribY = (s) => 11 + s * s * 46 + Math.sin(s * 3) * 4;
   function makeSpine() {
-    const sp = 22, th = sp * 10;
+    const sp = RIB_SP, th = sp * 10;
     const c = mkCanvas(PW, th), g = c.getContext('2d');
     const put = (x, y, col) => { g.fillStyle = col; for (const dy of [-th, 0, th]) g.fillRect(Math.round(x), Math.round(y + dy), 1, 1); };
     for (let j = 0; j < 10; j++) { // côtes d'abord, sous les vertèbres
       const y0 = j * sp + 11;
       for (let s = 0; s <= 1; s += 0.005) {
-        const x = 22 + s * (PW - 34), y = y0 + s * s * 46 + Math.sin(s * 3) * 4, hw = 2.6 * (1 - s * 0.7);
+        const x = ribX(s), y = y0 - 11 + ribY(s), hw = 2.6 * (1 - s * 0.7);
         for (let k = -hw; k <= hw; k++) put(x, y + k, k < -hw + 1 ? BONE_BG[2] : BONE_BG[1]);
       }
     }
@@ -4088,9 +4104,336 @@
       }
       for (let x = 2; x < 6; x++) { put(x, y + 10, BONE_BG[2]); put(x, y + 11, BONE_BG[1]); }
       for (let x = 25; x < 31; x++) { put(x, y + 10 + (x - 25) * 0.25, BONE_BG[3]); put(x, y + 11 + (x - 25) * 0.25, BONE_BG[1]); }
-      for (let x = 10; x < 21; x++) { put(x, y + 20, '#0a1513'); put(x, y + 21, BONE_BG[0]); }
+      for (let x = 10; x < 21; x++) { put(x, y + 20, '#140506'); put(x, y + 21, BONE_BG[0]); }
     }
     return c;
+  }
+
+  // ----- Monde 3 : l'intérieur du Léviathan -----
+  // Brume de chair rouge très sombre, la colonne vertébrale (couleur os sur chair) et, dans le décor :
+  // des épaves de vaisseaux avalés (deux par vague) et des amas d'œufs, de plus en plus nombreux
+  // et de plus en plus vivants à l'approche de la Reine. Tout reste dans le fond, sans halo.
+  const FLESH = ['#160407', '#21070b', '#2e0b10', '#3e1016'];
+  const VEIN = ['#2a0619', '#3b0b25'];
+  // Battement : « poum-poum » toutes les 1,5 s (deux bosses), de 0 à ~1. Le fond s'éclaire à peine.
+  const heartbeat = (t) => { const p = t % 1.5; return Math.exp(-(((p - 0.05) / 0.07) ** 2)) + 0.6 * Math.exp(-(((p - 0.33) / 0.08) ** 2)); };
+  const seeded = (seed) => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  function makeFlesh() {
+    const th = 260;
+    const c = mkCanvas(PW, th), g = c.getContext('2d');
+    const rnd = seeded(5151);
+    const blobs = [];
+    for (let i = 0; i < 8; i++) blobs.push({ x: rnd() * PW, y: rnd() * th, r: 35 + rnd() * 70 });
+    const img = g.createImageData(PW, th), cols = FLESH.map(hexRgb);
+    const put = (x, y, col) => {
+      x = Math.round(x); y = ((Math.round(y) % th) + th) % th;
+      if (x < 0 || x >= PW) return;
+      const i = (y * PW + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+    };
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < PW; x++) {
+        let v = 0;
+        for (const b of blobs) for (const dy of [-th, 0, th]) { const d = Math.hypot(x - b.x, y - b.y - dy); if (d < b.r) v += 1 - d / b.r; }
+        const t = BAYER[y & 3][x & 3] / 16;
+        const l = v > 1.15 + t * 0.5 ? 3 : v > 0.6 + t * 0.5 ? 2 : v > 0.25 + t * 0.45 ? 1 : ((x + y) & 1) ? 0 : -1;
+        if (l >= 0) put(x, y, cols[l]);
+      }
+    }
+    // Veines : marches aléatoires qui se ramifient, raccordées en haut et en bas.
+    const vc = VEIN.map(hexRgb);
+    for (let k = 0; k < 5; k++) {
+      let x = 30 + rnd() * (PW - 40), y = rnd() * th, dx = (rnd() - 0.5) * 0.6;
+      const len = 60 + rnd() * 120;
+      for (let s = 0; s < len; s++) {
+        put(x, y, vc[s % 9 === 0 ? 1 : 0]);
+        if (s < len * 0.4) put(x + 1, y, vc[0]);
+        y += 1; x += dx + (rnd() - 0.5) * 0.9; dx = clamp(dx + (rnd() - 0.5) * 0.15, -0.6, 0.6);
+        if (rnd() < 0.025) {
+          let bx2 = x, by = y;
+          const bd = rnd() < 0.5 ? -1 : 1;
+          for (let j = 0; j < 10 + rnd() * 16; j++) { bx2 += bd * (0.6 + rnd() * 0.6); by += rnd() < 0.6 ? 1 : 0; put(bx2, by, vc[0]); }
+        }
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // Épaves : 8 modèles × 4 coques, retournées ou non, dessinées une fois à l'apparition.
+  const WRECK_PALS = [
+    { hull: '#3b3436', light: '#5a5052', dark: '#1d191a' }, // acier
+    { hull: '#45362a', light: '#66523c', dark: '#211912' }, // ocre rouillé
+    { hull: '#4a4848', light: '#6e6a66', dark: '#232121' }, // blanc passé
+    { hull: '#2e3442', light: '#4a5466', dark: '#161a22' }, // bleu marine
+  ];
+  const WRECK_RUST = '#5e2a1c', WRECK_GLASS = '#16282c', WRECK_PANEL = '#202a40';
+  const WRECK_KINDS = ['chasseur', 'cargo', 'capsule', 'navette', 'moteur', 'sonde', 'citerne', 'anneau'];
+  function makeWreck(kind, seed, pal) {
+    const rnd = seeded(seed), P = pal;
+    const dims = { chasseur: [34, 32], cargo: [62, 26], capsule: [40, 30], navette: [34, 34], moteur: [30, 34], sonde: [44, 28], citerne: [40, 30], anneau: [46, 30] }[kind];
+    const c = mkCanvas(dims[0], dims[1]), g = c.getContext('2d');
+    const keep = fx; fx = g;
+    const cut = (pts) => { g.globalCompositeOperation = 'destination-out'; pxFillPoly(pts, '#000'); g.globalCompositeOperation = 'source-over'; };
+    const shape = (pts) => { pxFillPoly(pts, P.hull); pxPoly(pts, P.light); };
+    let light;
+    if (kind === 'chasseur') { // chasseur, aile droite arrachée, verrière éteinte
+      shape([[17, 1], [21, 11], [31, 23], [29, 27], [21, 23], [19, 30], [15, 30], [13, 23], [5, 27], [3, 23], [13, 11]]);
+      pxLine(17, 4, 17, 28, P.dark);
+      pxEllipse(17, 11, 2, 3, WRECK_GLASS); P1(16, 10, '#2e4a50'); pxLine(16, 12, 18, 9, '#0c1618');
+      cut([[21, 13], [34, 18], [34, 32], [22, 25]]);
+      for (let y = 13; y < 26; y++) { const x = 21 + Math.round((y - 13) * 0.08 + rnd() * 2); P1(x, y, P.dark); if (rnd() < 0.4) P1(x + 1, y, WRECK_RUST); }
+      pxLine(23, 16, 27, 14, P.light); pxLine(24, 19, 29, 19, P.hull);
+      light = [4, 24];
+    } else if (kind === 'cargo') { // cargo cassé en deux, membrures à nu
+      shape([[3, 7], [8, 3], [56, 3], [60, 8], [60, 18], [56, 22], [8, 22], [3, 18]]);
+      pxFillPoly([[38, 0], [47, 0], [48, 4], [37, 4]], P.light); pxLine(40, 1, 45, 1, WRECK_GLASS);
+      for (let x = 10; x < 54; x += 7) pxLine(x, 5, x, 20, P.dark);
+      for (const [x, w] of [[10, 9], [42, 10]]) { const r = [[x, 8], [x + w, 8], [x + w, 16], [x, 16]]; pxFillPoly(r, WRECK_RUST); pxPoly(r, P.dark); }
+      for (let y = 6; y < 20; y += 4) { P1(1, y, P.dark); P1(2, y, WRECK_RUST); P1(1, y + 1, P.dark); }
+      const gap = [];
+      for (let y = 0; y <= 26; y += 2) gap.push([24 + rnd() * 3, y]);
+      for (let y = 26; y >= 0; y -= 2) gap.push([30 + rnd() * 3, y]);
+      cut(gap);
+      for (let y = 5; y < 21; y += 3) pxLine(25, y, 31, y + 1, P.light);
+      light = [58, 9];
+    } else if (kind === 'capsule') { // module rond, bras de panneau solaire tordu
+      pxEllipse(14, 15, 11, 11, P.hull); pxCircle(14, 15, 11, P.light); pxCircle(14, 15, 7, P.dark);
+      pxEllipse(14, 15, 3, 3, WRECK_GLASS); P1(13, 14, '#2e4a50');
+      pxLine(24, 15, 29, 12, P.light); pxLine(24, 16, 29, 13, P.dark);
+      const pan = [[28, 6], [39, 2], [40, 9], [30, 14]];
+      pxFillPoly(pan, WRECK_PANEL); pxPoly(pan, P.dark);
+      for (let k = 1; k < 4; k++) pxLine(28 + k * 3, 7 - k, 30 + k * 2.6, 14 - k * 1.3, P.dark);
+      pxLine(32, 5, 36, 11, '#3a4a6a');
+      light = [38, 3];
+    } else if (kind === 'navette') { // navette à ailes delta, une tuyère arrachée, hublots éteints
+      shape([[16, 0], [20, 6], [21, 17], [32, 26], [32, 29], [20, 27], [18, 32], [14, 32], [12, 27], [0, 29], [0, 26], [11, 17], [12, 6]]);
+      for (let y = 5; y < 15; y += 3) { P1(14, y, WRECK_GLASS); P1(18, y, WRECK_GLASS); }
+      pxLine(16, 2, 16, 30, P.dark);
+      pxFillPoly([[13, 30], [15, 30], [15, 33], [13, 33]], P.dark); // tuyère restante
+      cut([[17, 29], [22, 27], [24, 34], [17, 34]]);
+      pxLine(2, 27, 10, 21, WRECK_RUST);
+      light = [31, 27];
+    } else if (kind === 'moteur') { // bloc moteur arraché, câbles qui pendent
+      shape([[3, 8], [27, 8], [27, 24], [3, 24]]);
+      for (let x = 6; x < 26; x += 5) pxLine(x, 10, x, 22, P.dark);
+      for (const x of [5, 13, 21]) { const b = [[x, 24], [x + 4, 24], [x + 6, 32], [x - 2, 32]]; pxFillPoly(b, P.dark); pxPoly(b, P.light); }
+      const tear = [];
+      for (let x = 2; x <= 28; x += 2) tear.push([x, 8 + rnd() * 3]);
+      tear.push([28, 0], [2, 0]);
+      cut(tear);
+      for (let k = 0; k < 4; k++) { let x = 6 + k * 6, y = 9; for (let s = 0; s < 8; s++) { P1(x, y, k % 2 ? WRECK_RUST : '#6a6a3a'); x += rnd() - 0.5; y -= 1; } }
+      light = [26, 12];
+    } else if (kind === 'sonde') { // sonde : corps hexagonal, grande antenne parabolique fendue, perche cassée
+      shape([[8, 10], [14, 7], [20, 10], [20, 18], [14, 21], [8, 18]]);
+      for (let a = -1.2; a <= 1.2; a += 0.04) { const x = 30 + Math.cos(a) * 12, y = 14 + Math.sin(a) * 12; P1(x, y, P.light); P1(x - 1, y, P.hull); }
+      pxLine(20, 14, 28, 14, P.light);
+      pxLine(36, 8, 33, 18, P.dark); // fissure de l'antenne
+      pxLine(8, 14, 1, 4, P.light); pxLine(1, 4, 3, 2, P.dark); // perche tordue
+      pxEllipse(14, 14, 2, 2, WRECK_PANEL);
+      light = [14, 8];
+    } else if (kind === 'citerne') { // trois réservoirs liés par une poutre, l'un éventré
+      for (const y of [3, 12, 21]) { const r = [[4, y], [34, y], [36, y + 3], [34, y + 6], [4, y + 6], [2, y + 3]]; shape(r); pxLine(6, y + 1, 32, y + 1, P.light); }
+      for (let x = 8; x < 34; x += 6) { pxLine(x, 2, x, 28, P.dark); }
+      cut([[20, 11], [27, 10], [29, 15], [24, 19], [19, 17]]);
+      for (let i = 0; i < 6; i++) P1(20 + rnd() * 9, 10 + rnd() * 9, WRECK_RUST);
+      light = [35, 24];
+    } else { // anneau : morceau de station circulaire, hublots morts, extrémités déchirées
+      for (let a = Math.PI * 1.08; a <= Math.PI * 1.92; a += 0.01) {
+        for (let r = 30; r <= 37; r++) P1(23 + Math.cos(a) * r, 38 + Math.sin(a) * r, r === 30 || r === 37 ? P.light : P.hull);
+        if (Math.floor(a * 40) % 4 === 0) P1(23 + Math.cos(a) * 33.5, 38 + Math.sin(a) * 33.5, WRECK_GLASS);
+      }
+      for (const a of [Math.PI * 1.08, Math.PI * 1.92]) for (let r = 30; r <= 37; r++) P1(23 + Math.cos(a) * r + (rnd() - 0.5) * 2, 38 + Math.sin(a) * r, P.dark);
+      light = [23, 2];
+    }
+    // Rouille, impacts noirs, et la chair qui commence à les recouvrir.
+    for (let i = 0; i < 26; i++) { const x = rnd() * dims[0], y = rnd() * dims[1]; if (g.getImageData(Math.floor(x), Math.floor(y), 1, 1).data[3]) P1(x, y, rnd() < 0.5 ? WRECK_RUST : P.dark); }
+    for (let k = 0; k < 2; k++) {
+      let x = rnd() * dims[0], y = rnd() < 0.5 ? 0 : dims[1] - 1;
+      const dx = (rnd() - 0.5) * 1.4, dy = y ? -0.8 : 0.8;
+      for (let s = 0; s < 10 + rnd() * 10; s++) { P1(x, y, '#561a20'); P1(x + 1, y, FLESH[3]); x += dx + (rnd() - 0.5) * 0.8; y += dy; }
+    }
+    fx = keep;
+    return { c, light };
+  }
+
+  // Amas d'œufs dans le décor : de 4 à 14 œufs collés sur une membrane. motion de 0 (immobile) à 1 (ça grouille).
+  function makeEggCluster(motion) {
+    const n = 4 + Math.floor(Math.random() * 6 + motion * 5), eggs = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (1.5 + n * 0.4);
+      eggs.push({ dx: Math.cos(a) * d * 1.3, dy: Math.sin(a) * d, rx: 2 + Math.random() * 0.8, ry: 2.6 + Math.random() * 1.1, ph: Math.random() * 7 });
+    }
+    eggs.sort((p, q) => p.dy - q.dy); // grappe serrée, dessinée du fond vers l'avant
+    // Œufs agités : les premiers du tableau ; au moins un dès que l'amas bouge un peu.
+    return { eggs, live: motion > 0 ? Math.max(1, Math.round(n * motion)) : 0, motion, span: 4 + n * 0.6 };
+  }
+  function drawEggCluster(k, now) {
+    const keep = fx; fx = bx; // les primitives pixel dessinent ici dans le fond (pas de halo)
+    const a = 1 - nebula.fade;
+    fx.globalAlpha = a * 0.8;
+    for (const e of k.eggs) pxEllipse(k.x + e.dx, k.y + e.dy + 1, e.rx + 1.5, e.ry + 1, '#2a080c'); // membrane
+    const breathe = k.motion > 0.5 ? Math.round(Math.sin(now * 2.2 + k.seed) * (k.motion - 0.4)) : 0; // tout l'amas se soulève
+    fx.globalAlpha = a;
+    k.eggs.forEach((e, i) => {
+      let ox = 0, oy = breathe;
+      const live = i < k.live && !e.broken;
+      if (live) { // œuf qui gigote : un pixel au début, plus fort et plus souvent quand l'amas s'anime
+        const f = 1.6 + k.motion * 5, amp = 1 + Math.round(k.motion);
+        if (Math.sin(now * f + e.ph) > 0.55 - k.motion * 0.6) ox = Math.round(Math.sin(now * f * 3.1 + e.ph) * amp);
+        if (k.motion > 0.35 && Math.sin(now * f * 0.7 + e.ph * 2) > 0.6) oy += Math.round(Math.cos(now * f * 2.3 + e.ph) * amp);
+      }
+      const ex = k.x + e.dx + ox, ey = k.y + e.dy + oy;
+      if (e.broken) { // coquille ouverte et vide
+        pxEllipse(ex, ey, e.rx, e.ry, '#6e5a38');
+        pxEllipse(ex, ey + 0.5, Math.max(0.6, e.rx - 0.8), Math.max(0.8, e.ry - 0.8), '#1a0406');
+        P1(ex - 1, ey - Math.round(e.ry), '#a8946c'); P1(ex + 1, ey - Math.round(e.ry) - 1, '#a8946c');
+        return;
+      }
+      pxEllipse(ex, ey, e.rx, e.ry, '#6e5a38');
+      pxEllipse(ex, ey, Math.max(0.6, e.rx - 0.8), Math.max(0.8, e.ry - 0.8), '#a8946c');
+      P1(ex - Math.round(e.rx * 0.5), ey - Math.round(e.ry * 0.5), '#d8c8a0'); // reflet
+      // larve, qui se tortille dans les œufs agités
+      P1(ex + (live ? Math.round(Math.sin(now * 4 + e.ph) * 0.8) : 0), ey + 1 + (live ? Math.round(Math.cos(now * 3 + e.ph) * 0.8) : 0), '#3a1a10');
+    });
+    fx.globalAlpha = 1;
+    fx = keep;
+  }
+
+  // Apparitions dans le décor, planifiées à chaque vague du monde 3 (sauf la Reine) :
+  // 2 épaves ; k amas d'œufs à la k-ième vague du monde. Chaque amas bouge un peu plus que le précédent :
+  // vague 21 immobile ; vague 22, le second frémit à peine ; puis un cran de plus à chaque apparition.
+  let wrecks = [], eggClusters = [], fleshPlan = [], fleshClock = 0, wreckBag = [], lastWreck = null, wasps = [];
+  // Éclosion dans le décor : un amas au plein grouillement laisse sortir, au bout de 3 s, une petite guêpe
+  // (silhouette sombre, pas un ennemi) qui fuit l'écran. Direction tirée au hasard, cap qui dérive
+  // (marche aléatoire) et zigzag latéral (bruit brownien rappelé vers zéro : processus d'Ornstein-Uhlenbeck).
+  const WASP_HATCH = 3;
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  const WASP_PIX = [ // vue de dessus, tournée vers la droite ; b corps, s rayure, h tête, w ailes, a antennes
+    ['.....ww....', '....www...a', 'bsbs.bbbh..', 'bsbsbbbbhh.', 'bsbs.bbbh..', '....www...a', '.....ww....'],
+    ['...........', '.....ww...a', 'bsbs.bbbh..', 'bsbsbbbbhh.', 'bsbs.bbbh..', '.....ww...a', '...........'],
+  ];
+  const WASP_COL = { b: '#060102', s: '#2c0c0e', h: '#0c0204', w: '#a0585e', a: '#160405' };
+  let waspSprites = null;
+  function waspSprite(frame) {
+    if (!waspSprites) waspSprites = WASP_PIX.map((rows) => {
+      const c = mkCanvas(rows[0].length, rows.length), g = c.getContext('2d');
+      rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === '.') return;
+        g.globalAlpha = ch === 'w' ? 0.65 : 1; // ailes translucides
+        g.fillStyle = WASP_COL[ch];
+        g.fillRect(x, y, 1, 1);
+      }));
+      return c;
+    });
+    return waspSprites[frame];
+  }
+  function hatchWasp(k) {
+    const e = k.eggs[0]; // un œuf agité (les premiers du tableau le sont)
+    e.broken = true;
+    const h = Math.random() * Math.PI * 2;
+    wasps.push({ x: k.x + e.dx, y: k.y + e.dy, h, sp: 12, lat: 0, t: 0, ph: Math.random() * 6, rot: h });
+  }
+  function updateWasps(dt) {
+    for (const w of wasps) {
+      w.t += dt;
+      w.sp = Math.min(48, w.sp + 22 * dt); // décolle doucement, puis file
+      w.h += gauss() * 0.35 * Math.sqrt(dt); // le cap dérive doucement
+      w.lat += -3 * w.lat * dt + gauss() * 55 * Math.sqrt(dt); // zigzag : bruit brownien rappelé vers zéro
+      const vx = Math.cos(w.h) * w.sp - Math.sin(w.h) * w.lat, vy = Math.sin(w.h) * w.sp + Math.cos(w.h) * w.lat;
+      w.x += vx * dt; w.y += vy * dt;
+      w.rot = Math.atan2(vy, vx);
+    }
+    wasps = wasps.filter((w) => w.t < 15 && w.x > -12 && w.x < PW + 12 && w.y > -12 && w.y < PH + 12);
+  }
+  function drawWasps(now) {
+    for (const w of wasps) {
+      const c = waspSprite(Math.floor(now * 24 + w.ph) % 2); // ailes qui battent vite
+      bx.save();
+      bx.translate(Math.round(w.x), Math.round(w.y));
+      bx.rotate(w.rot);
+      bx.globalAlpha = 1 - nebula.fade;
+      bx.drawImage(c, -6, -3);
+      bx.restore();
+    }
+  }
+  const EGG_MOTION_STEPS = 15; // crans d'agitation jusqu'au plein grouillement (dernier amas de la vague 29)
+  function spawnWreck(kind, y = null, x = null) {
+    if (!kind) { // sac de 2 exemplaires par modèle : un modèle revient au plus 2 fois avant que tous aient été vus 2 fois
+      if (!wreckBag.length) do wreckBag = shuffle([...WRECK_KINDS, ...WRECK_KINDS]); // jamais deux fois de suite le même modèle
+      while (wreckBag.some((k, i) => k === (i === wreckBag.length - 1 ? lastWreck : wreckBag[i + 1])));
+      kind = lastWreck = wreckBag.pop();
+    }
+    const pal = WRECK_PALS[Math.floor(Math.random() * WRECK_PALS.length)];
+    const w = makeWreck(kind, 101 + Math.floor(Math.random() * 9000), pal);
+    wrecks.push({ ...w, kind, t: Math.random() * 5, x: x === null ? rand(PW * 0.3, PW * 0.85) : x, y: y === null ? -Math.max(w.c.width, w.c.height) : y,
+      rot: x === null ? rand(0, Math.PI * 2) : 0, vr: x === null ? rand(-0.12, 0.12) : 0, flip: Math.random() < 0.5 ? -1 : 1, speed: 7.5 });
+  }
+  // Les amas sont accrochés sous une côte : ils défilent avec la colonne et suivent la pente de l'os.
+  const ribScroll = () => Math.floor(nebula.y * RIB_SCROLL);
+  function spawnEggs(motion, y = null, x = null) {
+    const k = makeEggCluster(motion);
+    const s = x === null ? rand(0.14, 2 / 3) : clamp((x - 22) / (PW - 34), 0.14, 0.95); // sur les 2/3 de la côte côté colonne
+    const slope = (92 * s + 12 * Math.cos(s * 3)) / (PW - 34); // pente de la côte à cet endroit
+    for (const e of k.eggs) e.dy += e.dx * slope;
+    k.eggs.sort((p, q) => p.dy - q.dy);
+    const sc = ribScroll(), want = y === null ? -26 : y; // côte la plus proche de la hauteur voulue
+    const ry = Math.round(ribY(s) + 3 + RIB_SP * Math.round((want - sc - ribY(s) - 3) / RIB_SP)); // l'amas pend sous l'os
+    eggClusters.push({ ...k, x: Math.round(ribX(s)), off: ry, y: sc + ry, seed: Math.random() * 9 });
+  }
+  function planFlesh(n) {
+    // Ce qui n'a pas eu le temps d'apparaître (vague finie vite) arrive au début de la suivante.
+    const late = worldOf(n) === 3 ? fleshPlan.map((p, i) => ({ ...p, t: 0.5 + i * 1.5 })) : [];
+    fleshClock = 0; fleshPlan = late;
+    if (worldOf(n) !== 3 || isBossWave(n)) return;
+    const k = n - 20;
+    fleshPlan.push({ t: rand(1, 7), wreck: true }, { t: rand(14, 24), wreck: true });
+    for (let j = 1; j <= k; j++) fleshPlan.push({ t: Math.max(0.5, (j - 0.5) * 22 / k + rand(-0.8, 0.8)), motion: Math.min(1, Math.max(0, j - 1 + Math.max(0, k - 2)) / EGG_MOTION_STEPS) });
+    fleshPlan.sort((p, q) => p.t - q.t);
+  }
+  function updateFlesh(dt) {
+    if (nebula.world !== 3) { wrecks = []; eggClusters = []; wasps = []; return; }
+    fleshClock += dt;
+    while (fleshPlan.length && fleshClock >= fleshPlan[0].t) { const p = fleshPlan.shift(); if (p.wreck) spawnWreck(); else spawnEggs(p.motion); }
+    for (const w of wrecks) { w.y += w.speed * dt; w.rot += w.vr * dt; w.t += dt; }
+    for (const k of eggClusters) {
+      k.y = ribScroll() + k.off; k.age = (k.age || 0) + dt;
+      if (k.motion >= 1 && !k.hatched && k.age >= WASP_HATCH) { k.hatched = true; hatchWasp(k); }
+    }
+    updateWasps(dt);
+    wrecks = wrecks.filter((w) => w.y < PH + Math.max(w.c.width, w.c.height));
+    eggClusters = eggClusters.filter((k) => k.y < PH + 20);
+  }
+  function drawWreck(w) {
+    bx.save();
+    bx.translate(Math.round(w.x), Math.round(w.y));
+    bx.rotate(w.rot);
+    bx.scale(w.flip, 1);
+    bx.globalAlpha = 0.85 * (1 - nebula.fade);
+    bx.drawImage(w.c, -Math.round(w.c.width / 2), -Math.round(w.c.height / 2));
+    if (w.t % 1.7 < 0.16) { // feu de position qui clignote encore
+      bx.globalAlpha = 0.9 * (1 - nebula.fade);
+      bx.fillStyle = '#ff9a1e';
+      bx.fillRect(w.light[0] - Math.round(w.c.width / 2), w.light[1] - Math.round(w.c.height / 2), 2, 1);
+    }
+    bx.restore();
+  }
+  // Dans drawBackground : épaves derrière la colonne ; amas (accrochés aux côtes) et guêpes devant, puis le battement par-dessus tout le fond.
+  function drawFleshBack() {
+    const now = performance.now() / 1000;
+    for (const w of wrecks) drawWreck(w);
+  }
+  function drawFleshFront() { // amas accrochés aux côtes, et les guêpes qui en sortent
+    const now = performance.now() / 1000;
+    for (const k of eggClusters) drawEggCluster(k, now);
+    drawWasps(now);
+  }
+  function drawHeartbeat() {
+    bx.globalCompositeOperation = 'lighter';
+    bx.globalAlpha = (1 - nebula.fade) * heartbeat(performance.now() / 1000) * 0.4;
+    bx.fillStyle = '#1e0306';
+    bx.fillRect(0, 0, PW, PH);
+    bx.globalCompositeOperation = 'source-over';
+    bx.globalAlpha = 1;
   }
 
   // Monde 2 : la planète éventrée d'où vient le champ d'astéroïdes. Croûte noire veinée de lave ;
@@ -4484,13 +4827,14 @@
     nebula.planetT = 0;
     nebula.prevWorld = nebula.world;
     nebula.spine = world === 3 ? makeSpine() : null;
+    if (world !== 3) { wrecks = []; eggClusters = []; wasps = []; }
     nebula.grid = world >= 2 && world <= 4 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
 
-  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#03100f', 4: '#04050a' };
-  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#0f2a28', '#1f4c46', '#7cc9b8'], 4: ['#1a1f2c', '#363f54', '#aab6cc'] };
+  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#120306', 4: '#04050a' };
+  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#2a0a0e', '#4a1418', '#8a4038'], 4: ['#1a1f2c', '#363f54', '#aab6cc'] }; // monde 3 : particules en suspension dans la chair
   function mixHex(a, b, t) {
     if (a === b || t >= 1) return b;
     const x = hexRgb(a), y = hexRgb(b);
@@ -4523,8 +4867,7 @@
     const tile = (c, a, speed = 1) => {
       const th = c.height, oy = Math.floor((nebula.y * speed / 2) % th);
       bx.globalAlpha = a;
-      bx.drawImage(c, 0, oy - th);
-      bx.drawImage(c, 0, oy);
+      for (let y = oy - th; y < PH; y += th) bx.drawImage(c, 0, y); // autant de fois que la hauteur l'exige
     };
     if (nebula.prev && nebula.fade > 0) tile(nebula.prev, nebula.fade);
     tile(nebula.cur, 1 - nebula.fade);
@@ -4542,7 +4885,9 @@
       bx.drawImage(pl.base, 0, planetDrift());
     }
     if (nebula.rocks) tile(nebula.rocks, 1 - nebula.fade, 2.6);
-    if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, 1.8);
+    if (nebula.world === 3) drawFleshBack();
+    if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
+    if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
     if (nebula.world === 4) drawRing4(1 - nebula.fade);
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -4718,7 +5063,7 @@
     else w.jaw = 1;
     if (!w.snap && t >= CLOSE - 0.05) { w.snap = true; shake = 14; sfx('jawSnap'); vibrate([40, 30, 160]); }
     if (t >= GULP) w.black = Math.min(1, (t - GULP) / (DARK - GULP));
-    if (!w.swapped3 && t >= DARK) { w.swapped3 = true; setWorld(3); nebula.fade = 0; w.jaw = 0; sfx('gulp'); }
+    if (!w.swapped3 && t >= DARK) { w.swapped3 = true; setWorld(3); setTrack('main', 3); nebula.fade = 0; w.jaw = 0; sfx('gulp'); }
     if (t >= DARK + 0.35) w.black = Math.max(0, 1 - (t - DARK - 0.35) / 0.8);
   }
 
@@ -5553,6 +5898,7 @@
     for (const e of enemies) moveEnemy(e, superFx.zero > 0 || e.frozen > 0 ? 0 : dt * (1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     updateRibs(dt);
+    updateFlesh(dt);
     if (worldOf(wave) === 4) updateIce4(dt);
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
@@ -6035,75 +6381,72 @@
     }
   }
 
-  // Reine : la mère des Essaims. Même grand œil blanc, couronne d'or, collerette, quatre ailes
-  // roses qui battent ; mandibules d'or qui s'ouvrent pour les dards. En alerte, ailes déployées
-  // et figées, antennes qui clignotent ; en rage, couronne fendue et ailes déchirées.
+  // Reine : guêpe parasite qui pond dans le Léviathan. Corps fin et anguleux, taille de guêpe, long abdomen
+  // rayé recourbé, tarière qui se tend vers le bas pour pondre ses ouvrières ; ailes étroites fumées.
+  // Garde le grand œil blanc des Essaims. En alerte, antennes qui clignotent ; en rage, ailes déchirées.
   function drawReine(e) {
     const s = bossCtx(e), { x, y, t } = s, col = tint(s);
-    const red = NP.r, dark = '#3a0816', gold = NP.y;
-    const spread = s.tele || s.firing;
-    const flap = spread ? 1 : (Math.floor(t * 7) % 2 ? 1 : 0);
-    // Ailes
-    for (const sd of [-1, 1]) for (const [k, up] of [[0, 1], [1, 0]]) {
-      const tipY = up ? (flap ? -16 : -8) : (flap ? -2 : 4), tipX = up ? 23 : 20;
-      const root = [x + sd * 6, y - 4 + k * 3];
-      const tip = [x + sd * (spread ? tipX + 3 : tipX), y + (spread ? tipY - 2 : tipY)];
-      const mid1 = [x + sd * (tipX * 0.6), y + tipY - 4 + k * 2], mid2 = [x + sd * (tipX * 0.7), y + tipY + 5];
-      const poly = [root, mid1, tip, mid2];
-      fx.globalAlpha = 0.85;
-      pxFillPoly(poly, col('#4a1030'));
-      fx.globalAlpha = 1;
+    const red = NP.r, dark = '#3a0816', gold = NP.y, black = '#1a0610';
+    const flap = s.tele ? 1 : (Math.floor(t * 9) % 2 ? 1 : 0);
+    // Ailes étroites (deux paires), fumées, rebord rose
+    for (const sd of [-1, 1]) for (const k of [0, 1]) {
+      const root = [x + sd * 4, y - 3 + k * 2];
+      const tip = [x + sd * (k ? 22 : 26), y + (k ? -6 : -14) + (flap ? -3 : 2)];
+      const poly = [root, [tip[0] - sd * 6, tip[1] - 3], tip, [tip[0] - sd * 4, tip[1] + 3]];
+      fx.globalAlpha = 0.55; pxFillPoly(poly, col('#3a1030')); fx.globalAlpha = 1;
       pxPoly(poly, col(NP.p));
-      pxLine(root[0], root[1], tip[0], tip[1], col(NP.M));
-      if (s.rage) for (let i = 0; i < 4; i++) P1(tip[0] - sd * (2 + i * 2), tip[1] + (i % 2 ? 1 : 3), '#05020c'); // déchirures
+      if (s.rage) P1(tip[0] - sd * 5, tip[1] + 1, '#05020c');
     }
-    // Abdomen rayé (en haut)
-    for (let dy = -7; dy <= 7; dy++) {
-      const hw = Math.floor(7 * Math.sqrt(1 - (dy / 7.5) ** 2));
-      for (let dx = -hw; dx <= hw; dx++) {
-        const band = ((dy + 7) >> 1) % 3;
-        P1(x + dx, y - 11 + dy, col(Math.abs(dx) === hw ? red : band === 0 ? gold : band === 1 ? red : '#8e1438'));
-      }
+    // Pattes fines qui pendent
+    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const kx = x + sd * (5 + k * 2), ky = y + 1 + k * 2, sw = Math.sin(t * 6 + k) > 0 ? 1 : 0;
+      pxLine(x + sd * 2, y + k * 2, kx, ky, col(gold));
+      pxLine(kx, ky, kx + sd * 2, ky + 5 + sw, col(gold));
     }
-    P1(x, y - 19, col('#ffffff')); P1(x, y - 20, col(gold)); // dard
-    // Thorax et collerette
-    pxEllipse(x, y - 1, 9, 5.5, col(red));
-    pxEllipse(x, y - 1, 8, 4.5, col(dark));
-    for (let dx = -8; dx <= 8; dx++) P1(x + dx, y + 3 + (Math.abs(dx) % 3 === 1 ? 1 : 0), col(dx % 2 ? '#ffffff' : NP.p));
-    // Tête
-    pxEllipse(x, y + 9, 8, 6, col(red));
-    pxEllipse(x, y + 9, 7, 5, col(dark));
-    // Grand œil (comme les Essaims), pupille qui suit le vaisseau
-    const [lx, ly] = lookDir(e.x, e.y);
+    // Abdomen long, fin et rayé : monte puis se recourbe sur le côté, comme pour piquer
+    const lay = e.layT > 0 ? 1 : 0;
+    const bez = (p0, p1, p2, u) => [(1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * p1[0] + u * u * p2[0], (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1]];
+    const A = [x, y - 8], C = [x + 1, y - 25], B = [x + 12, y - 18];
+    for (let i = 16; i >= 0; i--) {
+      const u = i / 16, [px, py] = bez(A, C, B, u), r = 3.8 - 2.3 * u, band = Math.floor(u * 8) % 2;
+      pxEllipse(px, py, r, r, col(band ? NP.y : NP.r));
+      if (r > 2) P1(px - 1, py - 1, col(band ? '#ffffff' : '#ff9ab0'));
+    }
+    pxLine(x, y - 7, x, y - 4, col(NP.O)); // taille de guêpe
+    // Tarière : très longue, du bout de l'abdomen jusque sous la tête ; se tend vers le vaisseau pour pondre
+    const [lx] = lookDir(e.x, e.y);
+    const end = lay ? [x + lx * 4, y + 26] : [x + 9, y + 18], mid = [x + 22, y - 6];
+    let [qx, qy] = B;
+    for (let i = 1; i <= 12; i++) {
+      const [nx, ny] = bez(B, mid, end, i / 12);
+      pxLine(qx, qy, nx, ny, col(NP.o)); pxLine(qx + 1, qy, nx + 1, ny, col(NP.O));
+      qx = nx; qy = ny;
+    }
+    P1(end[0], end[1], '#ffffff');
+    if (lay) pxEllipse(end[0], end[1] + 2, 1.5, 2, '#ffe9b0'); // un œuf qui sort
+    // Thorax anguleux
+    pxFillPoly([[x - 5, y - 4], [x + 5, y - 4], [x + 6, y + 1], [x, y + 4], [x - 6, y + 1]], col(red));
+    pxFillPoly([[x - 4, y - 3], [x + 4, y - 3], [x + 4, y + 1], [x, y + 3], [x - 4, y + 1]], col(dark));
+    P1(x - 2, y - 2, col(gold)); P1(x + 2, y - 2, col(gold));
+    // Tête triangulaire, grand œil blanc qui suit le vaisseau
+    pxFillPoly([[x - 7, y + 4], [x + 7, y + 4], [x + 3, y + 12], [x - 3, y + 12]], col(red));
+    pxFillPoly([[x - 6, y + 5], [x + 6, y + 5], [x + 2, y + 11], [x - 2, y + 11]], col(dark));
+    const [ex, ey] = lookDir(e.x, e.y);
     fx.fillStyle = col(s.rage ? '#ffd0d8' : '#ffffff');
-    fx.fillRect(Math.round(x - 4), Math.round(y + 7), 9, 4); fx.fillRect(Math.round(x - 3), Math.round(y + 6), 7, 6);
-    if (s.rage) [[-4, 8], [-3, 9], [4, 10], [3, 9]].forEach(([a, b]) => P1(x + a, y + b, '#ff2a4a'));
-    if (s.firing) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x - 3), Math.round(y + 6), 7, 6); }
-    else {
-      fx.fillStyle = s.tele ? NP.r : NP.k;
-      fx.fillRect(Math.round(x + lx * 2), Math.round(y + 8 + Math.max(0, ly)), s.tele ? 1 : 2, s.tele ? 1 : 2);
-    }
-    // Couronne d'or (fendue et de travers en rage)
-    const tilt = s.rage ? 1 : 0;
-    for (let dx = -6; dx <= 6; dx++) P1(x + dx, y + 4 + (tilt && dx > 0 ? 1 : 0), col(gold));
-    [-6, -3, 0, 3, 6].forEach((px, i) => {
-      if (s.rage && i === 3) return; // pointe cassée
-      const yy = y + 3 + (tilt && px > 0 ? 1 : 0);
-      P1(x + px, yy, col(gold)); P1(x + px, yy - 1, col(i === 2 ? '#ffffff' : gold));
-      if (i === 2) P1(x + px, yy - 2, col(spread ? '#ffffff' : NP.r)); // joyau
-    });
-    // Antennes
+    fx.fillRect(Math.round(x - 4), Math.round(y + 5), 9, 3); fx.fillRect(Math.round(x - 3), Math.round(y + 8), 7, 2);
+    fx.fillStyle = s.tele ? NP.r : NP.k;
+    fx.fillRect(Math.round(x + ex * 2), Math.round(y + 6 + Math.max(0, ey)), 2, 2);
+    // Antennes très longues, coudées
     for (const sd of [-1, 1]) {
-      pxLine(x + sd * 5, y + 5, x + sd * 11, y + 9, col(gold));
-      pxLine(x + sd * 11, y + 9, x + sd * 13, y + 7, col(gold));
       const on = s.tele ? Math.floor(t * 16) % 2 : 0;
-      pxEllipse(x + sd * 13, y + 6, 1, 1, on ? '#ffffff' : col(NP.o));
+      pxLine(x + sd * 3, y + 6, x + sd * 9, y + 13, col(gold));
+      pxLine(x + sd * 9, y + 13, x + sd * 17, y + 11 + Math.round(Math.sin(t * 3 + sd)), col(gold));
+      P1(x + sd * 17, y + 11 + Math.round(Math.sin(t * 3 + sd)), on ? '#ffffff' : col(NP.o));
     }
-    // Mandibules : s'ouvrent pour les dards
+    // Mandibules
     const cd = s.rage ? 1.3 : 1.7, open = e.shotCd > cd - 0.25 || e.shotCd < 0.15 ? 1 : 0;
-    for (const sd of [-1, 1]) { P1(x + sd * (2 + open), y + 14, col(gold)); P1(x + sd * (1 + open * 2), y + 15, col(gold)); P1(x + sd * (open * 2), y + 16, col(open ? '#ffffff' : gold)); }
+    for (const sd of [-1, 1]) { P1(x + sd * (1 + open), y + 13, col(gold)); P1(x + sd * open, y + 14, col(open ? '#ffffff' : gold)); }
   }
-
   // Zones des prototypes : fil tendu (Tisseuse), écran inversé (Éclipse), alvéoles (Reine).
   function drawThreadFire(h) {
     const L = rayLen(h), c = Math.cos(h.a), sn = Math.sin(h.a), hw = h.w / 2;
@@ -6297,6 +6640,12 @@
   // petites méduses, cocons de la Tisseuse, supernovae, œufs dans les alvéoles de la Reine.
   function drawBossFx() {
     const now = performance.now() / 1000;
+    for (const f of bossFx) { // œufs de la Reine en vol
+      if (f.kind !== 'ponte' || f.t < f.delay) continue;
+      pxEllipse(f.x / 2, f.y / 2, 2, 2.5, '#c9a24a');
+      pxEllipse(f.x / 2, f.y / 2, 1.5, 2, '#ffe9b0');
+      P1(f.x / 2, f.y / 2 + (Math.floor(now * 8) % 2), '#5a2a10');
+    }
     for (const p of enemies) {
       if (p.type !== 'pince' || p.dead || !p.owner || p.owner.dead) continue;
       const o = p.owner;
@@ -8241,7 +8590,7 @@
         const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
         return { desc: v.desc, lines: richWrap(v.desc, tw, 13).length, max: Math.floor((r.h - 6 - (v.sub ? 56 : 44) + 8) / CARD_LH) };
       },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
@@ -8262,9 +8611,16 @@
       // Niveau de difficulté (1 à 3), appliqué tout de suite ; surcharge forcée du boss en cours ; fin de partie de test.
       diff(n) { if (n) { save.diff = n; writeSave(); runDiff = DIFFS[n]; } return { diff: save.diff, run: runDiff.n, ...save.dstats, offer: diffOffer }; },
       surcharge() { if (activeBoss && !activeBoss.over) startSurcharge(activeBoss); return activeBoss && { over: !!activeBoss.over, regen: activeBoss.regen }; },
+      // Monde 3 : épave immédiate (kind parmi WRECK_KINDS, sinon au hasard), amas d'œufs d'agitation motion (0 à 1),
+      // et état du décor (épaves, amas avec leur agitation, apparitions encore prévues dans la vague).
+      wreck: (kind, y = 60, x = null) => { spawnWreck(kind, y, x); return wrecks.length; },
+      eggs: (motion = 0, y = 80, x = null) => { spawnEggs(motion, y, x); return eggClusters.length; },
+      fleshStep(dt = 1 / 30) { nebula.y += 10 * dt; updateFlesh(dt); }, // fait avancer le seul décor du monde 3 (avec hold() : écran figé)
+      flesh: () => ({ wrecks: wrecks.map((w) => w.kind), wasps: wasps.map((w) => [Math.round(w.x * 2), Math.round(w.y * 2)]), eggs: eggClusters.map((k) => Math.round(k.motion * 100) / 100), plan: fleshPlan.map((p) => (p.wreck ? 'épave' : 'œufs ' + Math.round(p.motion * 100) / 100)) }),
       bossFx: () => ({ fx: bossFx.map((f) => f.kind), pos: bossFx.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.t * 10) / 10]), pinces: enemies.filter((e) => e.type === 'pince' && !e.dead).length, remoras: enemies.filter((e) => e.type === 'remora' && !e.dead).length, guarded: !!(activeBoss && activeBoss.guarded), eggs: hazards.filter((h) => h.eggs).length, nova: enemyBullets.filter((b) => b.nova && !b.dead).length }),
       end(beta = false) { if (player && state === 'playing') endRun(beta ? BETA_CAUSE : 'Test'); },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
+      hazards: () => hazards.map((h) => ({ kind: h.kind, warn: Math.round(h.warn * 100) / 100 })), // zones annoncées en cours
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
       bossTest(pattern) {
