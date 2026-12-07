@@ -670,7 +670,7 @@
   const DIFFS = [
     null,
     { n: 1, name: 'Pilote de poussette', color: '#7dff9b', hp: 0.6, shot: 0.5, sig: 2, warn: 1.4,
-      desc: 'Un niveau qui convient aux enfants ou aux gens qui ont des gros doigts.' },
+      desc: 'Un niveau qui convient aux enfants… ou à ceux qui pilotent avec des moufles.' },
     { n: 2, name: 'Chauffeur du dimanche', color: '#4de8ff', hp: 1, shot: 1, sig: 1, warn: 1,
       desc: 'Pour ceux qui sauvent la galaxie depuis leur canapé le soir quand les enfants sont couchés.' },
     { n: 3, name: 'Geek galactique', color: '#ff9d3a', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true,
