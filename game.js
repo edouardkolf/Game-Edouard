@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.5 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.4';
+  const VERSION = 'v2.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -1178,6 +1178,28 @@
     charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
     alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
   };
+  // Ligne sous le nom, à l'écran d'alerte (validées avec le joueur : du sous-entendu, pas d'explication).
+  const BOSS_LINES = {
+    laser:    'Elle somnole. Pas assez profondément.',
+    barrage:  'Une mâchoire de fer et des canons partout.',
+    toile:    'Elle tisse. Vous êtes la mouche.',
+    eclipse:  'Elle éteint l\'espace. Sauf deux refuges.',
+    charge:   'Il ne tire pas\u00a0: le projectile, c\'est lui.',
+    alveoles: 'Guêpe parasite. Ses œufs ont faim.',
+    broyeuse: 'Elle pêche la glace de l\'anneau. Pour vous la lancer.',
+    torchere: 'Station minière. Trois modules, un cœur, zéro pitié.',
+  };
+  // Boss attendu à la vague n (pour l'annoncer avant son arrivée) : nom, ligne, couleur.
+  function bossIntro(kind, n) {
+    const index = kind === 'boss' ? n / 10 : (n + 5) / 10;
+    const pattern = testPattern || BOSS_PATTERNS[kind][index] || 'legacy';
+    const named = BOSS_NAMES[pattern];
+    return { name: named ? named.name : ENEMY[kind].name, line: BOSS_LINES[pattern] || '',
+      color: (named && named.color) || ENEMY[kind].color };
+  }
+  // « Méduse vaincue » : affiché à la mort du boss ; l'échange attend la fin du bandeau.
+  const DEFEAT_BANNER = 1.5;
+  let defeatBanner = null, bossCard = null;
 
   function spawnBoss(kind) {
     const e = spawnEnemy(kind, W / 2, -60);
@@ -1737,6 +1759,7 @@
 
   function bossKilled(e) {
     activeBoss = null;
+    defeatBanner = { name: e.name, fem: e.fem, color: e.def.color, t: DEFEAT_BANNER };
     hazards = []; bossFx = [];
     for (const x of enemies) if ((x.type === 'escort' || x.type === 'pince' || x.type === 'remora') && !x.dead) killEnemy(x);
     if (bossFight) {
@@ -1751,7 +1774,7 @@
     rings.push({ x: e.x, y: e.y, r: 10, max: 140, life: 0.3, color: e.def.color });
     for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#ff4fa3', 3, 60); } // on efface ses tirs
     floats.push({ x: e.x, y: e.y - 20, text: '+' + e.credits, color: '#ffd166', life: 1.6 });
-    showToast(`${e.name || e.def.name} ${e.fem ? 'détruite' : 'détruit'} !`);
+    // (le bandeau « vaincu(e) » remplace l'ancien toast « détruit(e) ! »)
     setTrack('main', worldOf(wave));
   }
 
@@ -2547,13 +2570,14 @@
       spawnQueue = [];
       waveBanner = 0;
       bossKind = bossKindOf(n);
+      bossCard = bossIntro(bossKind, n);
       bossWarning = BOSS_WARNING;
       sfx('siren');
       vibrate([200, 120, 200, 120, 300]);
       if (bossKind === 'boss') setTrack('boss', w); // les mini-boss gardent la musique du monde
     } else {
       spawnQueue = buildWave(n);
-      waveBanner = 2.0;
+      waveBanner = (n - 1) % 10 === 0 ? 3.2 : 2.0; // début de monde : nom et ligne à lire
       sfx((n - 1) % 10 === 0 ? 'world' : 'wave');
     }
   }
@@ -2616,6 +2640,7 @@
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
+    defeatBanner = null; bossCard = null;
     runDiff = DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage
     rockTimer = 0; rockWarnings = []; ribs = []; schools = []; warp = null;
     setTrack('main');
@@ -3432,7 +3457,14 @@
   // ---------------------------------------------------------------------------
   const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
   const WORLD_HUES = [215, 275, 168, 25, 325, 350];
-  const WORLD_TITLES = { 2: 'CHAMP D\'ASTÉROÏDES', 3: 'LE LÉVIATHAN' };
+  const WORLD_TITLES = { 1: 'LA LISIÈRE', 2: 'LES DÉCOMBRES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU' };
+  // Une ligne sous le nom du monde : elle sous-entend, elle n'annonce pas (le trou noir du 4 se découvre).
+  const WORLD_LINES = {
+    1: 'Ici, rien ne vous arrivera. Plus loin, si.',
+    2: 'Ce qui reste d\'un monde. Pas grand-chose.',
+    3: 'Il a déjà mangé. Ses locataires aussi.',
+    4: 'Les mineurs sont partis en hâte. Les machines, non.',
+  };
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
   // ---------------------------------------------------------------------------
@@ -5341,6 +5373,7 @@
 
     // Apparitions
     waveBanner = Math.max(0, waveBanner - dt);
+    if (defeatBanner && (defeatBanner.t -= dt) <= 0) defeatBanner = null;
     if (bossWarning > 0) {
       bossWarning -= dt;
       if (bossWarning <= 0) spawnBoss(bossKind);
@@ -5358,7 +5391,7 @@
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
     } else if (enemies.length === 0 && bossWarning <= 0) {
-      if (nextWaveTimer <= 0) nextWaveTimer = 1.2;
+      if (nextWaveTimer <= 0) nextWaveTimer = Math.max(1.2, defeatBanner ? defeatBanner.t : 0);
       nextWaveTimer -= dt;
       if (nextWaveTimer <= 0) {
         score += wave * 20;
@@ -6962,10 +6995,39 @@
     hazardBand(cy + 70, t, -1);
     const blink = Math.floor(t * 4) % 2 === 0;
     const isBoss = bossKind === 'boss';
-    text('ALERTE', W / 2, cy - 40, 14, blink ? '#ff5a6e' : 'rgba(255,90,110,0.45)', 'center', '800');
-    text(isBoss ? 'BOSS' : 'MINI-BOSS', W / 2, cy - 4, 42, '#ffffff', 'center', '800');
-    text(isBoss ? 'IMMINENT' : 'EN APPROCHE', W / 2, cy + 32, 20, '#ff5a6e', 'center', '800');
+    const card = bossCard;
+    if (card && card.line) {
+      // Boss conçu : son nom à sa couleur et sa ligne, entre les deux bandeaux.
+      text('ALERTE  ·  ' + (isBoss ? 'BOSS' : 'MINI-BOSS'), W / 2, cy - 44, 14, blink ? '#ff5a6e' : 'rgba(255,90,110,0.45)', 'center', '800');
+      text(card.name.toUpperCase(), W / 2, cy - 10, 36, card.color, 'center', '800');
+      const sub = bannerLines(card.line, 14);
+      sub.forEach((l, i) => text(l, W / 2, cy + 24 + i * 17 - (sub.length - 1) * 4, 14, 'rgba(255,255,255,0.85)', 'center', '600'));
+    } else {
+      text('ALERTE', W / 2, cy - 40, 14, blink ? '#ff5a6e' : 'rgba(255,90,110,0.45)', 'center', '800');
+      text(isBoss ? 'BOSS' : 'MINI-BOSS', W / 2, cy - 4, 42, '#ffffff', 'center', '800');
+      text(isBoss ? 'IMMINENT' : 'EN APPROCHE', W / 2, cy + 32, 20, '#ff5a6e', 'center', '800');
+    }
     ctx.globalAlpha = 1;
+  }
+
+  // « Méduse vaincue » : nom à la couleur du boss, accordé au féminin si besoin.
+  function drawDefeatBanner() {
+    const b = defeatBanner;
+    ctx.globalAlpha = Math.max(0, Math.min(1, (DEFEAT_BANNER - b.t) * 6, b.t * 5));
+    const cy = H * 0.38;
+    text(b.name.toUpperCase(), W / 2, cy, 34, b.color, 'center', '800');
+    text(b.fem ? 'VAINCUE' : 'VAINCU', W / 2, cy + 34, 20, '#ffffff', 'center', '800');
+    ctx.globalAlpha = 1;
+  }
+
+  // Ligne d'un bandeau : une seule si elle tient, sinon coupée à la fin de la première phrase.
+  function bannerLines(str, size, maxW = W - 32) {
+    if (!str) return [];
+    setFont(size, '600', str);
+    if (ctx.measureText(str).width <= maxW) return [str];
+    const cut = str.indexOf('. ');
+    if (cut > 0) return [str.slice(0, cut + 1), str.slice(cut + 2)];
+    return wrap(str, maxW, size, '600');
   }
 
   // Nom du boss (la barre elle-même est dessinée en pixels dans drawHUDPixels).
@@ -7884,14 +7946,18 @@
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
           text('MONDE ' + worldOf(wave), W / 2, H * 0.38, 36, `hsl(${hue},90%,72%)`, 'center', '800');
           const title = WORLD_TITLES[worldOf(wave)];
-          if (title) text(title, W / 2, H * 0.38 + 36, 13, `hsl(${hue},70%,80%)`, 'center', '800');
-          text('VAGUE ' + wave, W / 2, H * 0.38 + (title ? 64 : 38), 16, 'rgba(255,255,255,0.8)', 'center', '800');
+          const sub = bannerLines(WORLD_LINES[worldOf(wave)] || '', 14);
+          let y = H * 0.38 + 36;
+          if (title) { text(title, W / 2, y, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 24; }
+          for (const l of sub) { text(l, W / 2, y, 14, 'rgba(255,255,255,0.72)', 'center', '600'); y += 17; }
+          text('VAGUE ' + wave, W / 2, y + (title || sub.length ? 14 : 2), 16, 'rgba(255,255,255,0.8)', 'center', '800');
         } else {
           text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
         }
         ctx.globalAlpha = 1;
       }
       if (state === 'playing' && bossWarning > 0) drawBossWarning();
+      if (state === 'playing' && defeatBanner) drawDefeatBanner();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
       if (state === 'gameover' && lastRun && debriefWait <= 0) {
@@ -7993,7 +8059,13 @@
         const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
         return { desc: v.desc, lines: richWrap(v.desc, tw, 13).length, max: Math.floor((r.h - 6 - (v.sub ? 56 : 44) + 8) / CARD_LH) };
       },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      // Bandeaux de monde et de boss, lignes telles qu'affichées (pour vérifier que tout tient).
+      banners: () => ({
+        worlds: Object.keys(WORLD_TITLES).map((w) => ({ w: +w, title: WORLD_TITLES[w], lines: bannerLines(WORLD_LINES[w] || '', 14) })),
+        bosses: Object.keys(BOSS_LINES).map((p) => ({ p, name: (BOSS_NAMES[p] || ENEMY.boss).name, lines: bannerLines(BOSS_LINES[p], 14) })),
+        defeat: defeatBanner && { ...defeatBanner },
+      }),
+      wave(n) { if (player) { defeatBanner = null; enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
