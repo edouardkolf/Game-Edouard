@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.3.1';
+  const VERSION = 'v2.3.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -327,6 +327,10 @@
     },
     gulp: () => allow('gulp', 0.5) && tone({ freq: 160, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.4, attack: 0.08 }),
     charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
+    ombre: () => { // le Squale passe au-dessus : souffle grave qui s'éloigne
+      noise({ from: 260, to: 1400, dur: 0.9, vol: 0.14, filter: 'bandpass' });
+      tone({ freq: 70, freqEnd: 34, dur: 1.0, type: 'sine', vol: 0.16, attack: 0.15 });
+    },
     bossShot: () => allow('bshot', 0.12) && noise({ from: 1800, to: 400, dur: 0.15, vol: 0.12, filter: 'bandpass' }),
     bossDeath: () => {
       if (!allow('bdeath', 1)) return;
@@ -1464,6 +1468,7 @@
   // Squale (mini-boss du monde 3) : c'est lui le projectile. Couloir annoncé de sa position
   // à travers le vaisseau, puis il fonce jusqu'au bord et revient par le haut. En rage, il rebondit
   // sur le mur (couloir en deux segments, annoncés ensemble) et sème un sillage de tirs lents.
+  const SHADE_SPEED = 620, SHADE_SIZE = 110; // ombre du Squale : vitesse, demi-longueur à l'écran
   function updateCharge(e, dt, rage) {
     if (e.heading == null) e.heading = Math.PI / 2;
     const w = e.r * 2 + 8, warnT = sigWarn(rage ? 0.9 : 1.1);
@@ -1512,9 +1517,24 @@
       if (d <= step) {
         e.x = tgt.x; e.y = tgt.y; e.path.shift();
         if (e.path.length) { shake = Math.max(shake, 8); sfx('bossShot'); } // rebond
-        else { e.phase = 'return'; e.x = rand(70, W - 70); e.y = -70; e.heading = Math.PI / 2; e.glow = 0; }
+        else {
+          // Sorti en bas ou sur un côté : son ombre file de là jusqu'en haut de l'écran, comme s'il
+          // repassait au-dessus du vaisseau, puis il redescend. Sorti par le haut : il revient tout de suite.
+          const x1 = rand(70, W - 70);
+          if (e.y > 0) {
+            const y1 = -SHADE_SIZE, dist = Math.hypot(x1 - e.x, y1 - e.y);
+            e.shade = { x0: e.x, y0: e.y, x1, y1, t: 0, dur: Math.max(0.7, dist / SHADE_SPEED), a: Math.atan2(y1 - e.y, x1 - e.x) };
+            sfx('ombre');
+          }
+          e.phase = 'return'; e.x = x1; e.y = -70; e.heading = Math.PI / 2; e.glow = 0;
+        }
       } else { e.x += dx / d * step; e.y += dy / d * step; }
     } else if (e.phase === 'return') {
+      if (e.shade) { // il attend que son ombre soit sortie par le haut
+        e.shade.t += dt;
+        if (e.shade.t < e.shade.dur) return;
+        e.shade = null;
+      }
       e.y = approach(e.y, e.targetY, 220 * dt);
       if (Math.abs(e.y - e.targetY) < 1) {
         e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 2.2 : 3.0);
@@ -4379,6 +4399,7 @@
     if (nebula.world === 3) drawFleshBack();
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
     if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
+    drawSqualeShade();
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
       bx.globalAlpha = nebula.grid ? 1 : nebula.fade;
@@ -5733,6 +5754,32 @@
   // image puis tourné dans le sens de la charge (au pas de 1/16 de tour, pour garder des pixels nets).
   const sqC = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   if (sqC) { sqC.width = 40; sqC.height = 46; }
+  // Ombre du Squale quand il repasse au-dessus du vaisseau : sa silhouette agrandie et floue,
+  // posée sur le fond (sous les tirs, qui restent lisibles).
+  const sqShade = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (sqShade) { sqShade.width = 40; sqShade.height = 46; }
+  function drawSqualeShade() {
+    for (const e of enemies) {
+      const sh = e.shade;
+      if (!sh || sh.t >= sh.dur) continue;
+      const g = sqShade.getContext('2d');
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, 40, 46);
+      g.drawImage(sqC, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#000000'; g.fillRect(0, 0, 40, 46);
+      const k = sh.t / sh.dur, x = (sh.x0 + (sh.x1 - sh.x0) * k) / 2, y = (sh.y0 + (sh.y1 - sh.y0) * k) / 2;
+      const sc = SHADE_SIZE / 2 / 23 * (1 + 0.08 * Math.sin(k * Math.PI)); // plus grande au plus près
+      const fade = Math.min(1, sh.t / 0.12);
+      bx.save();
+      bx.imageSmoothingEnabled = true;
+      bx.translate(x, y); bx.rotate(sh.a - Math.PI / 2 + Math.sin(sh.t * 9) * 0.05); bx.scale(sc, sc);
+      for (const [ox, oy, a] of [[0, 0, 0.42], [-1, 0, 0.12], [1, 0, 0.12], [0, -1, 0.12], [0, 1, 0.12]]) {
+        bx.globalAlpha = a * fade; bx.drawImage(sqShade, -20 + ox * 0.8, -22 + oy * 0.8);
+      }
+      bx.restore();
+    }
+  }
   function drawSquale(e) {
     const s = bossCtx(e), { x, y, t } = s, col = tint(s);
     const g = sqC.getContext('2d');
