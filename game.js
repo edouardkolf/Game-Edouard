@@ -7897,9 +7897,9 @@
       }
 
       if (Math.hypot(player.x - cx, player.y - cy) < 74) { p4Hit(); p4Move(0, 30); }
-      if (!er) for (const tf of [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
+      for (const tf of er ? [0.8, 1.4, 2.0] : [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) { // salves visées pendant l'aspiration : 3 tirs, 5 en rage
         s['f' + tf] = 1; const a = Math.atan2(py - cy, px - cx);
-        for (const o of [-0.15, 0, 0.15]) p4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 3, 'cyan');
+        for (const o of er ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.15, 0, 0.15]) p4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 3, er ? 'rouge' : 'cyan');
         sfx('zap');
       }
       if (er) {
@@ -8037,7 +8037,7 @@
     if (P.flare > 0) { const r = 2 + (0.15 - P.flare) * 30; pxEllipse(W / 4 + 30, 44, r * 0.7, r * 0.7, '#eaffc8'); pxCircle(W / 4 + 30, 44, Math.round(r) + 1, '#9be08a'); } // la torchère crache
     for (const b of P.shots) {
       const x = b.x / 2, y = b.y / 2, a = Math.atan2(b.vy, b.vx), ux = Math.cos(a), uy = Math.sin(a);
-      if (b.kind === 'cyan') shot4(x, y, NP.c);
+      if (b.kind === 'cyan' || b.kind === 'rouge') shot4(x, y, b.kind === 'cyan' ? NP.c : NP.r);
       else if (b.kind === 'brandon') { for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); } pxEllipse(x, y, 3, 3, '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1); }
       else if (b.kind === 'eclat') { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
       else if (b.kind === 'trait') { pxLine(x - ux * 5, y - uy * 5, x, y, '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
