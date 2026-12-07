@@ -4750,7 +4750,7 @@
   // Variante B retenue : juste au-dessus du croissant (A, en haut à gauche, reste pour comparer).
   // Rendu : pour chaque pixel, on calcule une fois par étape d'où vient sa lumière (lentille
   // gravitationnelle) ; à chaque image, il ne reste qu'à décaler la texture de chaque bande.
-  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024, bhD: 1.32 }; // bhD : distance du trou noir (variante B), en rayons de la géante
+  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024, bhD: 1.32, rDmin: 30 }; // bhD : distance du trou noir (variante B), en rayons de la géante
   const BH4 = { // rayon de l'horizon et rayon d'Einstein (déviation) par étape, en pixels basse résolution
     r: [0, 0, 1, 1.6, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10],
     E: [0, 5, 6, 7, 8.5, 10, 12, 14.5, 17, 20, 23],
@@ -4902,8 +4902,8 @@
     gg.putImageData(gimg, 0, 0);
     // Points de départ de la matière arrachée : le bord visible (donc déjà dévié) de la géante et de l'anneau,
     // trouvés en partant du trou noir vers eux.
-    const march = (ang, hitTest) => {
-      for (let d = hr + 1; d < 90; d += 0.5) {
+    const march = (ang, hitTest, dMin = 0) => {
+      for (let d = Math.max(hr + 1, dMin); d < 90; d += 0.5) {
         const x = Math.floor(hx + Math.cos(ang) * d), y = Math.floor(hy + Math.sin(ang) * d);
         if (x < 0 || y < 0 || x >= PW || y >= PH) return null;
         if (hitTest(y * PW + x)) return [x + 0.5, y + 0.5];
@@ -4911,13 +4911,12 @@
       return null;
     };
     const aP = Math.atan2(py - hy, cx - hx), aR = variant === 'B' ? aP + Math.PI : aP, pStarts = [], rStarts = [];
-    const tipR = rimR(1), tip = [cx + ux * tipR, py + uy * tipR];
     for (let j = -7; j <= 7; j++) {
-      const sp = tid ? [tip[0] - uy * j * 0.12 * (1 + 2 * tid), tip[1] + ux * j * 0.12 * (1 + 2 * tid)] : march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp);
-      const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
+      const sp = march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp); // la pointe de la goutte, poreuse
+      const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45, RING4.rDmin); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
     }
     const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
-    Object.assign(ring4, { pStarts, rStarts, tip, tid,
+    Object.assign(ring4, { pStarts, rStarts, tid,
       ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
       off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
     });
@@ -4955,7 +4954,6 @@
     hot4.length = 0;
     if (R.st >= 5) drawStreams4(R.st);
     if (R.st >= 9) drawDisk4(R.st >= 10);
-    if (R.tid) drawTide4(R.st); // par-dessus le disque, qu'il nourrit
     bx.globalAlpha = 1;
   }
 
@@ -4972,7 +4970,6 @@
     const { hx, hy, hr } = ring4, t = nebula.y / 10, rEnd = Math.max(hr * 2.1, 2.5);
     for (const [kind, starts, seed] of [['planet', ring4.pStarts, 1], ['ring', ring4.rStarts, 2]]) {
       const S = STREAM4[kind], N = S.n[st];
-      if (kind === 'planet' && ring4.tid) continue; // la marée a son propre flot (drawTide4)
       if (!N || !starts.length) continue;
       for (let k = 0; k < N; k++) {
         const s0 = starts[Math.floor(hash2(k, seed * 17) * starts.length)];
@@ -4989,47 +4986,25 @@
           let c = S.col[m >= 2 ? 2 : m === 1 || u > 0.4 ? 1 : 0];
           if (hu > 0.08) c = hu < 0.22 ? '#8a8a2a' : heat4(0.45 + hu * 0.6);
           bx.fillStyle = c;
-          bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
-          if (hu > 0.45) hot4.push(Math.floor(x), Math.floor(y), c);
+          lensDot(x, y, hu > 0.45 ? c : null);
         }
       }
     }
   }
 
-  // Marée (vagues 35 à 40) : un flot continu part de la pointe de la géante (point L1) et s'enroule
-  // jusqu'au trou noir. Mince filet à la vague 35, flot épais qui nourrit le disque à la vague 40.
-  // Des grumeaux le parcourent : on voit la matière couler.
-  function drawTide4(st) {
-    const { hx, hy, hr, tip, tid } = ring4, t = nebula.y / 10, flat = st >= 9, rEnd = flat ? hr * 1.8 : Math.max(hr * 2.1, 2.5);
-    const d0 = Math.hypot(tip[0] - hx, tip[1] - hy), a0 = Math.atan2(tip[1] - hy, tip[0] - hx);
-    const W0 = 0.6 + 4 * tid;
-    // il passe large sous l'horizon puis, aux vagues 39-40, se couche dans le plan du disque (aplati comme lui)
-    const at = (u) => {
-      const rho = flat ? rEnd + (d0 - rEnd) * (1 - u) ** 2 + hr * 0.5 * Math.sin(u * Math.PI) : d0 + (rEnd - d0) * u ** 0.8;
-      const ang = a0 + u * (flat ? 2.6 : 2.4);
-      return [hx + Math.cos(ang) * rho, hy + Math.sin(ang) * rho * (flat ? 1 - 0.84 * u ** 3 : 1)];
-    };
-    const len = d0 * 2.4 + 20, steps = Math.ceil(len * 2), seen = new Set();
-    for (let k = 0; k <= steps; k++) {
-      const u = k / steps, [x, y] = at(u), [x2, y2] = at(Math.min(1, u + 0.01));
-      let nx = -(y2 - y), ny = x2 - x; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-      const w = W0 * (1 - 0.55 * u) * (u < 0.06 ? 0.6 + u / 0.15 : 1); // évasé à la sortie de la pointe
-      for (let o = -w / 2; o <= w / 2 + 0.01; o += 0.5) {
-        const px = Math.floor(x + nx * o), py = Math.floor(y + ny * o), key = px * 4096 + py;
-        if (seen.has(key)) continue;
-        if ((px + 0.5 - hx) ** 2 + (py + 0.5 - hy) ** 2 < hr * hr) continue;
-        // grumeaux qui coulent : plus dense au cœur du flot, trame sur les bords
-        const clump = 0.55 + 0.45 * Math.sin(u * 38 - t * 1.6 + hash2(Math.round(o * 2), 3) * 2);
-        const edge = 1 - Math.abs(o) / (w / 2 + 0.5);
-        if (edge < 0.5 && clump * edge * 1.6 < BAYER[py & 3][px & 3] / 16) continue; // cœur plein, bords en trame
-        seen.add(key);
-        const hu = (u - 0.5) / 0.5 * (0.55 + 0.09 * (st - 5));
-        let c = clump > 0.75 ? '#c6f2a4' : clump > 0.35 ? '#78c066' : '#3e7034'; // grumeaux clairs qui coulent
-        if (hu > 0.08) c = hu < 0.22 ? '#8a8a2a' : heat4(0.45 + hu * 0.6);
-        bx.fillStyle = c;
-        bx.fillRect(px, py, 1, 1);
-        if (hu > 0.45) hot4.push(px, py, c);
-      }
+  // Un grain de matière arrachée, à sa place, plus son image secondaire : la lentille renvoie sa lumière
+  // de l'autre côté du trou noir, en arc collé à l'horizon (la géante, loin devant, n'est pas déviée).
+  function lensDot(x, y, hot) {
+    const { hx, hy, hr, E } = ring4, ex = x - hx, ey = y - hy, b = Math.hypot(ex, ey) || 0.01;
+    const px = Math.floor(x), py = Math.floor(y);
+    bx.fillRect(px, py, 1, 1);
+    if (hot) hot4.push(px, py, hot);
+    const dm = (Math.sqrt(b * b + 4 * E * E) - b) / 2, a0 = Math.atan2(ey, ex) + Math.PI;
+    if (dm < hr + 0.8) return;
+    const len = Math.min(4, 1 + Math.round(dm / b * 3)); // un peu étirée le long de l'horizon
+    for (let j = 0; j < len; j++) {
+      const a = a0 + (j - (len - 1) / 2) / dm;
+      bx.fillRect(Math.floor(hx + Math.cos(a) * dm), Math.floor(hy + Math.sin(a) * dm), 1, 1);
     }
   }
 
