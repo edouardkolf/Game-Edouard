@@ -7944,13 +7944,15 @@
         ctx.globalAlpha = Math.min(1, waveBanner);
         if ((wave - 1) % 10 === 0) {
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
-          text('MONDE ' + worldOf(wave), W / 2, H * 0.38, 36, `hsl(${hue},90%,72%)`, 'center', '800');
-          const title = WORLD_TITLES[worldOf(wave)];
-          const sub = bannerLines(WORLD_LINES[worldOf(wave)] || '', 14);
-          let y = H * 0.38 + 36;
-          if (title) { text(title, W / 2, y, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 24; }
-          for (const l of sub) { text(l, W / 2, y, 14, 'rgba(255,255,255,0.72)', 'center', '600'); y += 17; }
-          text('VAGUE ' + wave, W / 2, y + (title || sub.length ? 14 : 2), 16, 'rgba(255,255,255,0.8)', 'center', '800');
+          // Le nom du monde en grand (le HUD dit déjà « MONDE N »), sa ligne au format du sous-titre.
+          const title = WORLD_TITLES[worldOf(wave)] || 'MONDE ' + worldOf(wave);
+          const big = Math.min(36, Math.floor((W - 24) / (title.length * 0.62)));
+          text(title, W / 2, H * 0.38, big, `hsl(${hue},90%,72%)`, 'center', '800');
+          let y = H * 0.38 + 34;
+          for (const l of bannerLines(WORLD_LINES[worldOf(wave)] || '', 13)) {
+            text(l, W / 2, y, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 17;
+          }
+          text('VAGUE ' + wave, W / 2, y + 12, 16, 'rgba(255,255,255,0.8)', 'center', '800');
         } else {
           text('VAGUE ' + wave, W / 2, H * 0.4, 30, '#ffffff', 'center', '800');
         }
@@ -8061,7 +8063,7 @@
       },
       // Bandeaux de monde et de boss, lignes telles qu'affichées (pour vérifier que tout tient).
       banners: () => ({
-        worlds: Object.keys(WORLD_TITLES).map((w) => ({ w: +w, title: WORLD_TITLES[w], lines: bannerLines(WORLD_LINES[w] || '', 14) })),
+        worlds: Object.keys(WORLD_TITLES).map((w) => ({ w: +w, title: WORLD_TITLES[w], lines: bannerLines(WORLD_LINES[w] || '', 13) })),
         bosses: Object.keys(BOSS_LINES).map((p) => ({ p, name: (BOSS_NAMES[p] || ENEMY.boss).name, lines: bannerLines(BOSS_LINES[p], 14) })),
         defeat: defeatBanner && { ...defeatBanner },
       }),
