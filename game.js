@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.3.2';
+  const VERSION = 'v2.4';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -618,8 +618,8 @@
       desc: (n) => `Relancer les cartes proposées, ${n} fois par partie` },
     { id: 'banish', tab: 'tactic', name: 'Bannissement', color: '#ff5a6e', costs: [250, 1500],
       desc: (n) => `Bannir une famille ou un module, ${n} fois par partie` },
-    { id: 'fourth', tab: 'tactic', name: 'Quatrième carte', color: '#b46bff', costs: [2000],
-      desc: () => '4 cartes proposées au lieu de 3' },
+    { id: 'fourth', tab: 'tactic', name: 'Troisième carte', color: '#b46bff', costs: [2000],
+      desc: () => '3 cartes proposées au lieu de 2' },
     { id: 'broker', tab: 'tactic', name: 'Courtier', color: '#ffe14d', costs: [1500],
       desc: () => 'Change l\'échange proposé, 1 fois par partie' },
     { id: 'arsenal', tab: 'tactic', name: 'Arsenal de départ', color: '#ff9d3a', costs: [600, 3000],
@@ -2663,8 +2663,11 @@
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
 
+  // Cartes proposées à chaque niveau : 2, et 3 avec le bonus du hangar (id « fourth » gardé pour les sauvegardes).
+  const CARDS_BASE = 2;
+
   function rollChoices() {
-    const n = 3 + metaLvl('fourth');
+    const n = CARDS_BASE + metaLvl('fourth');
     choices = [];
     const pool = candidates();
     while (choices.length < n && pool.length) choices.push(drawCandidate(pool));
@@ -2753,7 +2756,7 @@
     // Toutes les cartes de la famille (ou du module) bannie sont remplacées.
     choices = choices.filter((x) => banKey(x) !== key);
     const pool = candidates();
-    const n = 3 + metaLvl('fourth');
+    const n = CARDS_BASE + metaLvl('fourth');
     while (choices.length < n && pool.length) choices.push(drawCandidate(pool));
     for (const f of FILLERS) if (choices.length < n && !choices.some((x) => x.id === f.id)) choices.push({ kind: 'filler', id: f.id });
     levelupDelay = 0.25;
@@ -8566,6 +8569,27 @@
       }
       ctx.globalAlpha = 1;
     });
+    // Troisième emplacement verrouillé tant que le bonus du hangar n'est pas acheté (aucune zone cliquable)
+    if (!exchangeMode && !banishMode && choices.length < 3 && !metaLvl('fourth')) {
+      const r = cardRect(2);
+      ctx.globalAlpha = 0.55;
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      roundRect(r.x, r.y, r.w, r.h, 12);
+      ctx.strokeStyle = 'rgba(180,107,255,0.45)'; ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+      // Cadenas en pixels (grille 10×11, pixel de 2 unités) : anse puis corps plein avec trou de serrure
+      const px = 2, lx = Math.round(W / 2 - 5 * px), ly = Math.round(r.y + r.h / 2 - 34);
+      const LOCK = ['..XXXXXX..', '.XX....XX.', '.XX....XX.', '.XX....XX.', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXX..XXXX', 'XXXX..XXXX', 'XXXXXXXXXX', 'XXXXXXXXXX'];
+      ctx.fillStyle = '#b46bff';
+      ctx.shadowColor = '#b46bff'; ctx.shadowBlur = 6 * scale;
+      LOCK.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === 'X') ctx.fillRect(lx + rx * px, ly + ry * px, px, px); });
+      ctx.shadowBlur = 0;
+      text('TROISIÈME CARTE', W / 2, r.y + r.h / 2 + 12, 12, '#b46bff', 'center', '800');
+      text('à débloquer au hangar', W / 2, r.y + r.h / 2 + 30, 10, 'rgba(200,210,255,0.6)', 'center', '500');
+      ctx.globalAlpha = 1;
+    }
     // Boutons Relancer / Bannir (débloqués au hangar)
     const b = levelupButtons();
     if (metaLvl('reroll') && !exchangeMode) {
