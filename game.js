@@ -1883,10 +1883,11 @@
   // Surcharge : deux blocs, un par bord, qui se croisent sur le vaisseau.
   const BROY_HOLD = 36;     // le bloc tenu dans les pinces, sous le tambour
   const BROY_SPEED = 340;   // vitesse du bloc lancé
-  function ringPoint(x0, yMin, yMax, avoid) {
+  const BROY_DIVE = 0.9, BROY_HOIST = 1.6; // le câble descend dans l'anneau, puis remonte le bloc
+  function ringPoint(x0, yMin, yMax, avoid, spread = 90) {
     const R = ring4.ridx;
     for (let k = 0; k < 60; k++) {
-      const x = clamp(x0 + rand(-90, 90), 30, W - 30), y = rand(yMin, Math.max(yMin + 1, yMax));
+      const x = clamp(x0 + rand(-spread, spread), 30, W - 30), y = rand(yMin, Math.max(yMin + 1, yMax));
       if (avoid && Math.hypot(x - player.x, y - player.y) < 110) continue;
       if (!R || k > 40 || R[Math.floor(y / 2) * PW + Math.floor(x / 2)] >= 0) return [x, y];
     }
@@ -1937,24 +1938,24 @@
       }
       e.zoneCd -= dt;
       if (e.zoneCd <= 0 && e.burst <= 0) {
-        const [gx, gy] = ringPoint(e.x, e.y + 130, Math.min(e.y + 260, player.y - 90), false);
-        e.grab = { x: gx, y: gy, tipX: e.x, tipY: e.y + 30 };
+        // Le câble plonge « dans » l'anneau, pas vers le bas de l'écran : son bout reste près des pinces.
+        const [gx, gy] = ringPoint(e.x, e.y + 95, e.y + 120, false, 22);
+        e.grab = { x: gx, y: gy, tipX: e.x, tipY: e.y + 30, depth: 0, k: 0 };
         e.phase = 'dive'; e.phaseT = 0;
         sfx('bossShot');
       }
-    } else if (e.phase === 'dive') { // le câble plonge vers l'anneau
-      const g = e.grab, d = Math.hypot(g.x - g.tipX, g.y - g.tipY), step = 900 * dt;
-      if (d <= step) { g.tipX = g.x; g.tipY = g.y; e.phase = 'hoist'; e.phaseT = 0; explode(g.x, g.y, '#d8f2ff', 8, 90); }
-      else { g.tipX += (g.x - g.tipX) / d * step; g.tipY += (g.y - g.tipY) / d * step; }
-    } else if (e.phase === 'hoist') { // le bloc sort de l'anneau en grandissant, puis remonte au bout du câble
+    } else if (e.phase === 'dive') { // le câble se déroule en s'enfonçant : il ralentit en profondeur
       e.phaseT += dt;
-      const g = e.grab, T1 = 0.45, T2 = 0.6;
-      g.k = Math.min(1, e.phaseT / T1);
-      if (e.phaseT > T1) {
-        const u = Math.min(1, (e.phaseT - T1) / T2), s = u * u * (3 - 2 * u);
-        g.tipX = g.x + (e.x - g.x) * s; g.tipY = g.y + (e.y + BROY_HOLD - g.y) * s;
-      }
-      if (e.phaseT >= T1 + T2) {
+      const g = e.grab, u = Math.min(1, e.phaseT / BROY_DIVE), s = 1 - (1 - u) * (1 - u);
+      g.depth = s;
+      g.tipX = e.x + (g.x - e.x) * s; g.tipY = e.y + 30 + (g.y - e.y - 30) * s;
+      if (u >= 1) { e.phase = 'hoist'; e.phaseT = 0; for (let k = 0; k < 6; k++) particles.push({ x: g.x + rand(-6, 6), y: g.y + rand(-3, 3), vx: rand(-25, 25), vy: rand(-25, 5), life: 0.4, max: 0.4, color: '#4a5468', size: 1 }); }
+    } else if (e.phase === 'hoist') { // le bloc remonte des profondeurs : il grossit très lentement, puis de plus en plus vite
+      e.phaseT += dt;
+      const g = e.grab, u = Math.min(1, e.phaseT / BROY_HOIST), s = (Math.exp(4 * u) - 1) / (Math.exp(4) - 1);
+      g.k = s; g.depth = 1 - s;
+      g.tipX = g.x + (e.x - g.x) * s; g.tipY = g.y + (e.y + BROY_HOLD - g.y) * s;
+      if (u >= 1) {
         e.phase = 'aim'; e.phaseT = sigWarn(rage ? 0.95 : 1.15); e.aimMax = e.phaseT; e.chipT = 0;
         e.paths = broyPaths(e);
       }
@@ -1971,7 +1972,7 @@
       if (e.phaseT <= 0) {
         for (const p of e.paths) enemyBullets.push({ kind: 'bloc', solid: true, sz: 'big', x: e.x, y: e.y + BROY_HOLD, vx: 0, vy: 0, r: 15, sp: BROY_SPEED, path: p.P.slice(1), split: p.split ? p.branch : null, source: src });
         e.paths = null; e.grab = null; e.glow = 0;
-        e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 2.2 : 2.8);
+        e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 1.6 : 2); // la remontée dure plus longtemps : patrouille plus courte
         shake = Math.max(shake, 5); sfx('blast');
       }
     }
@@ -7250,14 +7251,32 @@
       viseur(p.P[2][0], p.P[2][1], '#d8f2ff');
     }
     const g = e.grab;
-    if (g) { // câble : maillons qui partent des pinces jusqu'au grappin
-      const x0 = e.x, y0 = e.y + 28, L = Math.hypot(g.tipX - x0, g.tipY - y0);
-      for (let s = 0; s < L; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round((x0 + (g.tipX - x0) * s / L) / 2), Math.round((y0 + (g.tipY - y0) * s / L) / 2), 1, 1); }
-      if (e.phase === 'dive' || (g.k || 0) < 1) pxLine(g.tipX / 2 - 2, g.tipY / 2 - 1, g.tipX / 2 + 2, g.tipY / 2 - 1, '#ffb02e'); // grappin
-      if (e.phase === 'hoist' || e.phase === 'aim') {
-        const k = 1.4 * (g.k ?? 1), shake = e.phase === 'aim' ? (blink ? 1 : -1) : 0;
-        blit(iceFrame('big', 1, Math.floor(t * (e.phase === 'aim' ? 24 : 8)) % 16, false, false), g.tipX + shake, g.tipY, k);
+    if (g && e.phase !== 'aim') { // câble en perspective : maillons de plus en plus serrés et sombres vers le fond de l'anneau
+      const x0 = e.x, y0 = e.y + 28, CAB = ['#b8c4d8', '#8d9ab2', '#4a5468', '#2a3044', '#1c2232'], n = 18, d = g.depth;
+      const ey = g.tipY - (e.phase === 'hoist' ? 26 * g.k : 0); // le câble s'arrête au sommet du bloc (glace translucide)
+      for (let i = 0; i <= n; i++) {
+        const q = i / n, f = Math.sin(q * Math.PI / 2); // raccourci : les maillons se tassent en s'éloignant
+        const c = Math.min(4, Math.floor(q * d * 3.99) + (i % 2)), cy = y0 + (ey - y0) * f;
+        if (cy > y0 - 1) { fx.fillStyle = CAB[c]; fx.fillRect(Math.round((x0 + (g.tipX - x0) * f) / 2), Math.round(cy / 2), 1, 1); }
       }
+      if (e.phase === 'dive' || g.k < 0.15) { // grappin : rétrécit et s'éteint en profondeur
+        const w = d > 0.85 ? 0 : d > 0.45 ? 1 : 2;
+        fx.fillStyle = d > 0.7 ? '#7a3a08' : '#ffb02e';
+        fx.fillRect(Math.round(g.tipX / 2) - w, Math.round(g.tipY / 2) - 1, w * 2 + 1, 1);
+      }
+      if (e.phase === 'hoist') {
+        if (g.k < 0.04) { if (blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(g.tipX / 2), Math.round(g.tipY / 2) + 1, 1, 1); } } // reflet du bloc au fond
+        else {
+          fx.globalAlpha = 0.25 + 0.75 * g.k; // il sort de l'ombre de l'anneau
+          blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
+          fx.globalAlpha = 1;
+        }
+      }
+    }
+    if (g && e.phase === 'aim') { // le bloc dans les pinces, secoué par la couronne
+      const x0 = e.x, y0 = e.y + 28;
+      for (let s = 0; s < g.tipY - 26 - y0; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(x0 / 2), Math.round((y0 + s) / 2), 1, 1); }
+      blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
     }
     drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
   }
