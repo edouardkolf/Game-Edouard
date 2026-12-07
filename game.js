@@ -675,7 +675,7 @@
       desc: 'Ni tout à fait débutant, ni vraiment doué.' },
     { n: 3, name: 'Geek galactique', color: '#ff9d3a', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true,
       desc: 'La difficulté commence ici, ne vous lancez que si vous avez de l\'entraînement… ou si vous êtes en arrêt maladie !' },
-    { n: 4, name: 'Le pourfendeur d\'étoiles à neutrons', color: '#ff3d6e', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true, soon: true,
+    { n: 4, name: 'Pourfendeur de pulsars', color: '#ff3d6e', hp: 1.25, shot: 1, sig: 1, warn: 1, over: true, soon: true,
       desc: 'Personne n\'en est jamais revenu pour en parler.' },
   ];
   const W1_LOSS_OFFER = 10; // plus de 10 défaites de suite dans le monde 1 : proposer le niveau du dessous
@@ -3204,7 +3204,8 @@
   let diffReturn = 'title'; // 'create' (nouveau pilote : on file au titre) ou 'hangar'
   let diffOffer = null;     // { to, why: 'losses' | 'ends', n } : proposé sur l'écran de fin de partie
   function openDifficulty(from) { diffReturn = from; state = 'difficulty'; }
-  const lockText = (n) => (n === 3 ? 'Allez au bout du jeu au niveau 2 pour le débloquer' : 'Indisponible pour le moment');
+  // Jamais de numéro de niveau à l'écran : seulement les noms.
+  const lockText = (n) => (n === 3 ? 'Finissez le jeu en Capitaine de canapé' : 'Indisponible pour le moment');
   function setDifficulty(n) { save.diff = n; writeSave(); }
 
   function difficultyLayout() {
@@ -3248,8 +3249,7 @@
       ctx.stroke();
       ctx.restore();
       const dim = open ? d.color : 'rgba(255,255,255,0.35)';
-      text(String(c.n), r.x + 24, r.y + 24, 22, dim, 'center', '800');
-      const tx = r.x + 48, tw = r.w - 60;
+      const tx = r.x + 16, tw = r.w - 28;
       text(fit(d.name, cur ? tw - 60 : tw, 15, '800'), tx, r.y + 20, 15, dim, 'left', '800');
       if (cur) text('ACTUEL', r.x + r.w - 12, r.y + 20, 10, d.color, 'right', '800');
       const lock = open ? null : lockText(c.n);
@@ -3271,18 +3271,25 @@
     if (beta) {
       ds.w1 = 0;
       ds.ends[d] = (ds.ends[d] || 0) + 1;
-      if (d >= 2 && !ds.geek) { ds.geek = true; showToast('Niveau 3 « Geek galactique » débloqué !'); }
-      if (d < 3 && save.diff === d && ds.ends[d] % END_OFFER === 0) diffOffer = { to: d + 1, why: 'ends', n: ds.ends[d] };
+      if (d >= 2 && !ds.geek) { ds.geek = true; showToast('« Geek galactique » débloqué !'); }
+      if (d < 3 && save.diff === d && ds.ends[d] % END_OFFER === 0) diffOffer = { from: d, to: d + 1, why: 'ends', n: ds.ends[d] };
     } else if (worldOf(wave) > 1) ds.w1 = 0;
     else if (cause !== 'Abandon') {
       ds.w1 += 1;
-      if (ds.w1 > W1_LOSS_OFFER && d > 1 && save.diff === d) { diffOffer = { to: d - 1, why: 'losses', n: ds.w1 }; ds.w1 = 0; }
+      if (ds.w1 > W1_LOSS_OFFER && d > 1 && save.diff === d) { diffOffer = { from: d, to: d - 1, why: 'losses', n: ds.w1 }; ds.w1 = 0; }
     }
     writeSave();
   }
 
+  // Phrase de suggestion selon le changement proposé (niveau de départ > niveau proposé).
+  const OFFER_PITCH = {
+    '2>1': 'Les enfants s\'en sortent très bien avec celui-ci :',
+    '3>2': 'Aucune honte à retrouver son canapé :',
+    '1>2': 'Vous pouvez enlever les moufles :',
+    '2>3': 'Les boss ont une revanche à prendre :',
+  };
   function offerLayout() {
-    const w = Math.min(W - 40, 330), h = 330;
+    const w = Math.min(W - 40, 330), h = 360;
     const panel = { x: (W - w) / 2, y: Math.max(20, (H - h) / 2), w, h };
     return {
       panel,
@@ -3296,7 +3303,7 @@
     if (inRect(p, D.yes)) {
       setDifficulty(o.to);
       sfx('buy');
-      showToast(`Niveau ${o.to} : ${DIFFS[o.to].name}`);
+      showToast(`Niveau : ${DIFFS[o.to].name}`);
       diffOffer = null;
     } else if (inRect(p, D.no)) { sfx('click'); diffOffer = null; }
   }
@@ -3315,10 +3322,13 @@
     ctx.restore();
     const down = o.why === 'losses';
     text(down ? 'UN COUP DE POUCE ?' : 'TROP FACILE ?', cx, P.y + 30, 15, d.color, 'center', '800');
-    const intro = down ? `Le monde 1 vous a battu ${o.n} fois de suite. On passe au niveau ${o.to} ?`
-      : `Vous avez atteint ${o.n} fois le bout du jeu. On passe au niveau ${o.to} ?`;
+    // Pourquoi (trop dur, trop facile), puis la suggestion, propre au niveau d'arrivée.
+    const why = down ? `Le monde 1 vous a battu ${o.n} fois de suite.` : `Vous avez atteint ${o.n} fois le bout du jeu.`;
+    const pitch = OFFER_PITCH[o.from + '>' + o.to] || 'Essayez plutôt :';
     let y = P.y + 62;
-    for (const l of wrap(intro, P.w - 40, 13, '600')) { text(l, cx, y, 13, '#ffffff', 'center', '600'); y += 18; }
+    for (const l of wrap(why, P.w - 40, 13, '600')) { text(l, cx, y, 13, '#ffffff', 'center', '600'); y += 18; }
+    y += 4;
+    for (const l of wrap(pitch, P.w - 40, 13, '600')) { text(l, cx, y, 13, 'rgba(255,255,255,0.75)', 'center', '600'); y += 18; }
     y += 8;
     for (const l of wrap(d.name, P.w - 40, 16, '800')) { text(l, cx, y, 16, d.color, 'center', '800'); y += 20; }
     y += 2;
@@ -7174,7 +7184,7 @@
     text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
     text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
     if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 62, 13, 'rgba(255,255,255,0.7)', 'center', '600');
-    if (pilot) { const d = DIFFS[save.diff]; text(`Niveau ${d.n} · ${d.name}`, W / 2, H * 0.24 + (best > 0 ? 82 : 62), 12, d.color, 'center', '700'); }
+    if (pilot) { const d = DIFFS[save.diff]; text(`Niveau : ${d.name}`, W / 2, H * 0.24 + (best > 0 ? 82 : 62), 12, d.color, 'center', '700'); }
     const b = titleButtons();
     button(b.play, 'JOUER', 20, '#4de8ff', '#05060f');
     button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
@@ -7238,8 +7248,8 @@
     ctx.fill();
     ctx.strokeStyle = dv.color + '88'; ctx.lineWidth = 1;
     ctx.stroke();
-    text('NIV ' + dv.n, dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
-    text(fit(dv.name, dr.w - 150, 14, '800'), dr.x + 62, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
+    text('NIVEAU', dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
+    text(fit(dv.name, dr.w - 160, 14, '800'), dr.x + 74, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
     text('CHANGER', dr.x + dr.w - 12, dr.y + dr.h / 2, 11, dv.color, 'right', '700');
     for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
       const active = hangarTab === tab;
