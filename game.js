@@ -7345,21 +7345,24 @@
       pxLine(jx, jy + 2, jx, jy + 6, '#6a7690');
       blit(iceFrame('small', 1, Math.floor(t * 4) % 16, false, false), jx * 2, (jy + 11) * 2, 1.3);
       const box = [[x - 6, y - 6], [x + 6, y - 6], [x + 6, y + 5], [x - 6, y + 5]];
-      pxFillPoly(box, '#2a3044'); pxPoly(box, '#8d9ab2');
+      pxFillPoly(box.map(([a, b]) => [a + 1, b + 2]), '#0a0c14'); pxFillPoly(box, '#2a3044'); pxPoly(box, '#4a5468'); pxLine(x - 6, y - 6, x + 6, y - 6, '#b8c4d8'); pxLine(x - 6, y - 6, x - 6, y + 5, '#8d9ab2');
+      for (let k = -4; k <= 4; k += 4) { fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(x + k), Math.round(y - 3), 1, 7); }
       for (let k = -5; k <= 5; k++) { fx.fillStyle = Math.floor((k + 6) / 2) % 2 ? col : '#1c2232'; fx.fillRect(Math.round(x + k), Math.round(y - 5), 1, 2); }
       pxEllipse(x - side * 3, y + 2, 1.5, 1.5, '#3a4258'); // treuil
     } else if (kind === 'decoupe') { // tourelle à ailettes, canon à lentille qui vise
       const [dx, dy] = lookDir(x * 2, y * 2), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       for (const s of [-1, 1]) pxFillPoly([[x + s * 4, y - 5], [x + s * 9, y - 2], [x + s * 9, y + 3], [x + s * 4, y + 5]], '#3a4258');
       for (const s of [-1, 1]) { fx.fillStyle = blink ? col : dark; fx.fillRect(Math.round(x + s * 8) - (s < 0 ? 0 : 0), Math.round(y), 1, 1); }
-      pxEllipse(x, y, 6, 6, '#2a3044'); pxCircle(x, y, 6, '#8d9ab2'); pxCircle(x, y, 4, '#4a5468');
+      pxEllipse(x + 1, y + 2, 6, 6, '#0a0c14'); pxEllipse(x, y, 6, 6, '#2a3044'); pxEllipse(x - 1, y - 1, 4, 4, '#3a4258');
+      for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 6), 1, 1); }
       for (let k = -1; k <= 1; k++) pxLine(x + ux * 3 - uy * k, y + uy * 3 + ux * k, x + ux * 9 - uy * k, y + uy * 9 + ux * k, k ? '#6a7690' : '#b8c4d8');
       pxEllipse(x + ux * 10, y + uy * 10, 1.5, 1.5, blink ? col : dark);
       fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + ux * 10), Math.round(y + uy * 10), 1, 1);
       pxEllipse(x, y, 2, 2, '#14061c'); fx.fillStyle = col; fx.fillRect(Math.round(x + ux), Math.round(y + uy), 1, 1); // œil de visée
     } else { // cuve de gaz : hublot vert où bouillonne le gaz, tuyaux, évent
       for (const s of [-1, 1]) { pxLine(x + s * 6, y + 2, x + s * 9, y + 2, '#4a5468'); pxLine(x + s * 9, y + 2, x + s * 9, y - 3, '#4a5468'); fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(x + s * 9) - 1, Math.round(y - 4), 3, 1); }
-      pxEllipse(x, y, 7, 6, '#3a4258'); pxEllipse(x - 1, y - 1, 5, 4, '#4a5468'); fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x - 4), Math.round(y - 4), 2, 1);
+      pxEllipse(x + 1, y + 2, 7, 6, '#0a0c14'); pxEllipse(x, y, 7, 6, '#2a3044'); pxEllipse(x - 1, y - 1, 6, 5, '#3a4258'); pxEllipse(x - 2, y - 2, 3, 2, '#4a5468'); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - 4), Math.round(y - 4), 2, 1);
+      for (let k = -6; k <= 6; k++) { fx.fillStyle = k % 2 ? '#ffb02e' : '#5a3c08'; fx.fillRect(Math.round(x + k), Math.round(y - 3), 1, 1); }
       pxEllipse(x, y + 1, 4, 2, '#3e7034');
       for (let k = 0; k < 3; k++) { fx.fillStyle = k ? col : '#eaffc8'; fx.fillRect(Math.round(x - 3 + (Math.floor(t * (3 + k)) + k * 2) % 7), Math.round(y + (k % 2)), 1, 1); }
       const q = (t * 1.5) % 1; fx.fillStyle = q < 0.5 ? col : dark; fx.fillRect(Math.round(x + side * 3), Math.round(y - 7 - q * 5), 1, 1); // évent
@@ -7399,9 +7402,41 @@
     fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 1.5 - 1), Math.round(y + dy * 1.5 - 1), 1, 1);
     if (rage && Math.floor(t * 10) % 2) pxCircle(x, y, 8, NP.r);
   }
+  // Pont de la Torchère (statique, en cache) : épaisseur visible, bord rayé de chantier en diagonale, tôles rivetées, caillebotis autour du puits.
+  const torchCache = {};
+  function torchDeck(rage) {
+    if (torchCache[rage]) return torchCache[rage];
+    const Wd = 66, Hd = 64, c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
+    const g = c.getContext('2d'), ox = 33, oy = 30, R = 30, V = [];
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3; V.push([ox + Math.cos(a) * R, oy + Math.sin(a) * R * 0.9]); }
+    const E = V.map((a, k) => { const b = V[(k + 1) % 6], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = dy / l, ny = -dx / l; return { a, nx, ny }; }); // normale extérieure
+    const dist = (x, y) => { let d = 1e9, e0 = null; for (const e of E) { const v = -((x - e.a[0]) * e.nx + (y - e.a[1]) * e.ny); if (v < d) { d = v; e0 = e; } } return [d, e0]; };
+    const hz = rage ? ['#ff3d6e', '#8e1438'] : ['#ffb02e', '#a86a10'];
+    const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
+      const [d, e] = dist(x + 0.5, y + 0.5);
+      if (d < 0) { // flanc : le pont a de l'épaisseur, on voit sa tranche en dessous
+        for (let k = 1; k <= 4; k++) { const [d2] = dist(x + 0.5, y + 0.5 - k); if (d2 >= 0) { px(x, y, k === 4 ? '#0a0c14' : x % 4 === 0 ? '#1c2232' : '#121624'); break; } }
+        continue;
+      }
+      const lit = -(e.nx + e.ny) * 0.7071; // bords tournés vers le haut à gauche : éclairés
+      if (d < 1) { px(x, y, lit > 0.2 ? '#8d9ab2' : lit > -0.2 ? '#4a5468' : '#2a3044'); continue; }
+      if (d < 4.2) { px(x, y, d > 3.4 ? '#14182a' : (Math.floor((x + y) / 2) % 2 ? (lit > -0.2 ? hz[0] : hz[1]) : '#1c2232')); continue; }
+      const r = Math.hypot(x + 0.5 - ox, (y + 0.5 - oy)), row = Math.floor((y - 2) / 6), col = Math.floor((x + (row % 2) * 4) / 8);
+      if (r > 12.5 && r < 16) { px(x, y, (x + y) % 2 ? '#2a3044' : '#181c2a'); continue; } // caillebotis
+      const hsh = (col * 7 + row * 13) % 5, base = ['#232a3c', '#262d40', '#252c3e', '#29304a', '#242b3d'][hsh];
+      const seamX = (x + (row % 2) * 4) % 8 === 0, seamY = (y - 2) % 6 === 0;
+      if (seamX || seamY) px(x, y, '#171b28');
+      else if ((x + (row % 2) * 4) % 8 === 1 && (y - 2) % 6 === 1) px(x, y, '#4a5468'); // rivet
+      else px(x, y, base);
+    }
+    // repères de pont : chevrons jaunes vers les trois amarrages
+    for (const k of [0, 2, 4]) { const [vx, vy] = V[k], x = Math.round(ox + (vx - ox) * 0.7), y = Math.round(oy + (vy - oy) * 0.7); px(x, y, hz[0]); px(x - 1, y - 1, hz[1]); px(x + 1, y - 1, hz[1]); }
+    return (torchCache[rage] = c);
+  }
   function drawMockD() {
     const t = performance.now() / 1000, m = mockD, sc = m.scene, rage = sc === 'rage', blink = Math.floor(t * 3) % 2;
-    const cx = W / 4, cy = m.look === 2 ? 72 : 64;
+    const cx = W / 4, cy = m.look === 2 ? 84 : 64;
     const coreCol = rage ? NP.r : m.look === 1 ? NP.m : NP.c;
     const acc = rage ? NP.r : m.look === 1 ? '#c07bff' : '#ffb02e', accD = rage ? '#8e1438' : m.look === 1 ? '#5a2aa0' : '#1c2232';
     // docks : [module, x, y, angle vers l'extérieur, côté]
@@ -7433,25 +7468,42 @@
       for (const [x, y] of deck) if (Math.floor(t * 2 + x) % 3 === 0) blinkLight(x, y, 1, rage ? NP.r : '#ffffff');
     } else {
       const R = 30, V = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3; V.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.9]); }
-      cable4(V[1][0], V[1][1], V[1][0] - 14, V[1][1] + 26); cable4(V[5][0], V[5][1], V[5][0] + 14, V[5][1] + 26);
-      // torchère : flèche en treillis vers le haut, flamme de gaz de la géante (vert pâle ; rouge en rage)
-      const fx0 = V[3][0], fy0 = V[3][1], tx = cx + 34, ty = cy - 40;
-      pxLine(fx0 - 1, fy0, tx - 1, ty, '#4a5468'); pxLine(fx0 + 2, fy0, tx + 1, ty, '#4a5468');
-      for (let k = 1; k < 8; k++) { const q = k / 8; fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(fx0 + (tx - fx0) * q + (k % 2 ? -1 : 1)), Math.round(fy0 + (ty - fy0) * q), 1, 1); }
-      const FL = rage ? ['#ffffff', '#ffd0e6', NP.r, NP.R] : ['#ffffff', '#eaffc8', '#78c066', '#3e7034'], fh = (rage ? 13 : 9) + Math.floor(t * 9) % 3;
-      for (let k = 0; k < fh; k++) { const w = Math.max(0, Math.round((1 - k / fh) * 3.5)), wob = Math.round(Math.sin(t * 13 + k) * (k / fh) * 1.5); fx.fillStyle = FL[Math.min(3, Math.floor(k / fh * 4))]; fx.fillRect(Math.round(tx - w + wob), Math.round(ty - 1 - k), w * 2 + 1, 1); }
-      pxFillPoly(V, '#1c2232');
-      for (let k = 0; k < 6; k++) { // bord rayé de chantier, en retrait
-        const a = V[k], b = V[(k + 1) % 6], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let s = 2; s < L - 2; s++) { const q = s / L, ix = a[0] + (b[0] - a[0]) * q + (cx - a[0] - (b[0] - a[0]) * q) * 0.08, iy = a[1] + (b[1] - a[1]) * q + (cy - a[1] - (b[1] - a[1]) * q) * 0.08; fx.fillStyle = Math.floor(s / 2) % 2 ? acc : accD; fx.fillRect(Math.round(ix), Math.round(iy), 1, 1); }
+      for (const k of [1, 5]) cable4(V[k][0], V[k][1] + 2, V[k][0] + (k === 1 ? -16 : 16), V[k][1] + 28);
+      // torchère : flèche en treillis (deux membrures et un zigzag), brûleur, flamme de gaz de la géante
+      const fx0 = cx + 4, fy0 = cy - 20, tx = cx + 30, ty = cy - 42, L = Math.hypot(tx - fx0, ty - fy0), ux = (tx - fx0) / L, uy = (ty - fy0) / L, nx = -uy, ny = ux;
+      for (const s of [-1, 1]) pxLine(fx0 + nx * s * 2, fy0 + ny * s * 2, tx + nx * s * 1, ty + ny * s * 1, s < 0 ? '#8d9ab2' : '#3a4258');
+      for (let k = 0; k < 9; k++) { const q0 = k / 9, q1 = (k + 1) / 9, s0 = k % 2 ? 1 : -1, w0 = 2 - q0, w1 = 2 - q1; pxLine(fx0 + (tx - fx0) * q0 + nx * s0 * w0, fy0 + (ty - fy0) * q0 + ny * s0 * w0, fx0 + (tx - fx0) * q1 - nx * s0 * w1, fy0 + (ty - fy0) * q1 - ny * s0 * w1, '#4a5468'); }
+      fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(tx) - 2, Math.round(ty), 4, 1); fx.fillStyle = '#4a5468'; fx.fillRect(Math.round(tx) - 1, Math.round(ty) + 1, 3, 1);
+      const FL = rage ? ['#ffd0e6', '#ff7a9a', NP.r, NP.R, '#3a1020'] : ['#eaffc8', '#9be08a', '#5aa04a', '#2e5a2a', '#1e3424'], fh = (rage ? 15 : 11) + Math.floor(t * 9) % 3;
+      for (let k = 0; k < 6; k++) { const q = (t * 0.5 + k / 6) % 1; fx.fillStyle = FL[4]; fx.fillRect(Math.round(tx + 2 + q * 10 + Math.sin(t * 2 + k) * 2), Math.round(ty - fh - q * 12), q < 0.5 ? 2 : 1, 1); } // fumée tirée par le vent de l'anneau
+      for (let k = 0; k < fh; k++) {
+        const q = k / fh, w = Math.max(0, Math.round(Math.sin(Math.min(1, q * 2.2 + 0.25) * Math.PI) * (rage ? 4 : 3) * (1 - q * 0.5))), wob = Math.round(Math.sin(t * 13 + k * 0.8) * q * 2 + q * q * 3);
+        fx.fillStyle = FL[Math.min(3, Math.floor(q * 4))]; fx.fillRect(Math.round(tx - w + wob), Math.round(ty - 1 - k), w * 2 + 1, 1);
+        if (q < 0.3 && w > 1) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(tx + wob), Math.round(ty - 1 - k), 1, 1); }
       }
-      pxPoly(V, '#4a5468');
-      for (const k of [1, 5]) { const [x, y] = V[k]; pxEllipse(x + (cx - x) * 0.35, y + (cy - y) * 0.35, 4, 4, '#3a4258'); pxEllipse(x + (cx - x) * 0.35 - 1, y + (cy - y) * 0.35 - 1, 2, 2, '#4a5468'); } // cuves
-      // tête de puits : brides concentriques et boulons
-      pxEllipse(cx, cy, 12, 12, '#2a3044'); pxCircle(cx, cy, 12, '#8d9ab2'); pxCircle(cx, cy, 9, '#4a5468');
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(cx + Math.cos(a) * 10.5), Math.round(cy + Math.sin(a) * 10.5), 1, 1); }
-      for (const s of [-1, 1]) { pxCircle(cx + s * 15, cy - 4, 2, '#8d9ab2'); fx.fillStyle = acc; fx.fillRect(Math.round(cx + s * 15), Math.round(cy - 4), 1, 1); } // volants de vanne
-      V.forEach(([x, y], k) => blinkLight(x, y, (blink + k) % 2, rage ? NP.r : '#ffffff'));
+      blit(torchDeck(rage), cx * 2, (cy + 1.5) * 2);
+      // tuyauteries : des cuves à la tête de puits, et vers la torchère
+      const pipe = (pts) => { for (let i = 0; i + 1 < pts.length; i++) { pxLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#4a5468'); pxLine(pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, '#8d9ab2'); } for (const [x, y] of pts) { fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); } };
+      pipe([[cx - 17, cy + 9], [cx - 12, cy + 9], [cx - 9, cy + 6]]); pipe([[cx + 17, cy + 9], [cx + 12, cy + 9], [cx + 9, cy + 6]]);
+      pipe([[cx + 6, cy - 9], [cx + 6, cy - 16], [cx + 4, cy - 19]]);
+      for (const s of [-1, 1]) { // cuves sphériques ombrées, cerclage jaune
+        const x = cx + s * 19, y = cy + 11;
+        pxEllipse(x + 1, y + 1, 5, 5, '#0a0c14'); pxEllipse(x, y, 5, 5, '#3a4258'); pxEllipse(x - 1, y - 1, 4, 4, '#4a5468'); pxEllipse(x - 2, y - 2, 2, 2, '#6a7690');
+        fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - 3), Math.round(y - 3), 1, 1);
+        for (let k = -4; k <= 4; k++) { fx.fillStyle = k % 2 ? acc : '#5a3c08'; fx.fillRect(Math.round(x + k), Math.round(y), 1, 1); }
+      }
+      // tête de puits : brides empilées vues d'en haut (la plus haute est la plus claire), boulons, volants de vanne
+      pxEllipse(cx + 1, cy + 2, 12, 12, '#0e1120'); pxEllipse(cx, cy, 12, 12, '#2a3044');
+      for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#8d9ab2' : lit > -0.4 ? '#4a5468' : '#1c2232'; fx.fillRect(Math.round(cx + Math.cos(a) * 12), Math.round(cy + Math.sin(a) * 12), 1, 1); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.26; fx.fillStyle = '#0e1120'; fx.fillRect(Math.round(cx + Math.cos(a) * 10.5) + 1, Math.round(cy + Math.sin(a) * 10.5) + 1, 1, 1); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(cx + Math.cos(a) * 10.5), Math.round(cy + Math.sin(a) * 10.5), 1, 1); }
+      pxEllipse(cx, cy, 8.5, 8.5, '#3a4258');
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#2a3044'; fx.fillRect(Math.round(cx + Math.cos(a) * 8.5), Math.round(cy + Math.sin(a) * 8.5), 1, 1); }
+      for (const s of [-1, 1]) { // volants de vanne : roue à rayons
+        const x = cx + s * 13, y = cy - 8;
+        pxEllipse(x + 1, y + 1, 2.5, 2.5, '#0e1120'); pxCircle(x, y, 2, '#b8c4d8'); pxLine(x - 1, y, x + 1, y, '#6a7690'); pxLine(x, y - 1, x, y + 1, '#6a7690');
+        fx.fillStyle = acc; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      V.forEach(([x, y], k) => { if (k !== 0 && k !== 2 && k !== 4) blinkLight(x, y + 1, (blink + k) % 2, rage ? NP.r : '#ffffff'); });
     }
     D.forEach(([kind, x, y, a, side], k) => {
       const st = state(k); socket4(x, y, a, st, t, acc);
