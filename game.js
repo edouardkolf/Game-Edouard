@@ -787,6 +787,9 @@
     berger:   { name: 'Berger',     world: 4, r: 14, hp: 12, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
     bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7.5, speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
     frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 15, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
+    // Prototypes v2.6.1 (debug.threat) : menaces venues des côtés et de derrière
+    bille:    { name: 'Bille',      world: 4, r: 12, hp: 9,  speed: 0, score: 40, xp: 4, credits: 3, color: '#9fe8ff' },
+    satellite: { name: 'Satellite', world: 4, r: 12, hp: 15, speed: 0, score: 70, xp: 6, credits: 5, color: '#ffb02e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
@@ -1315,6 +1318,8 @@
     if (e.type === 'sonde') { updateSonde(e, dt); return; }
     if (e.type === 'module4') { updateModule4(e, dt); return; }
     if (e.type === 'remora') { updateRemora(e, dt); return; }
+    if (e.type === 'bille') { updateBille(e, dt); return; }
+    if (e.type === 'satellite') { updateSatellite(e, dt); return; }
     if (e.type === 'drone') {
       e.y += e.speed * dt;
       e.baseX = clamp(e.baseX, e.r + e.amp, W - e.r - e.amp);
@@ -6589,6 +6594,7 @@
     updateRibs(dt);
     updateFlesh(dt);
     if (worldOf(wave) === 4) updateIce4(dt);
+    if (threats.length || tShots.length || threatAuto) { updateThreats(dt); if (state !== 'playing') return; }
     if (bench) {
       bench.t += dt; bench.invT -= dt;
       for (const b of enemyBullets) if (!b.bc) { b.bc = 1; bench.shots++; }
@@ -6642,7 +6648,7 @@
     }
     // Ennemis → joueur
     for (const e of enemies) {
-      if (e.dead || !hit(e, player)) continue;
+      if (e.dead || e.tproto || !hit(e, player)) continue; // prototypes : contact géré par leur propre mise à jour
       if (player.inv > 0) continue;
       if (e.type === 'mine') { e.dead = true; explode(e.x, e.y, '#ffe14d', 8, 120); } // percutée : pas de souffle
       else if (e.type !== 'gunner' && e.type !== 'asteroid' && e.type !== 'glacon' && e.type !== 'berger' && !e.boss) killEnemy(e);
@@ -7742,6 +7748,201 @@
     }
     drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
   }
+  // ----- Prototypes v2.6.1 : menaces du monde 4 venues d'ailleurs que de devant, annonce courte (debug.threat) -----
+  // 'collision' : deux gros blocs entrent par les côtés et se percutent sur le vaisseau (point d'impact marqué), éclats
+  // 'rasant'    : éclats de l'anneau qui traversent l'écran à l'horizontale, très vite, en rafale de 3 (reflet au bord 0,35 s)
+  // 'breche'    : l'anneau se fend sous le vaisseau et la glace jaillit, trois fois de suite, là où il est
+  // 'comete'    : deux comètes par derrière (lueur au bas de l'écran 0,4 s), à travers la position du vaisseau
+  // 'bille'     : bloc dense qui entre par un côté et rebondit sur les bords en accélérant (tuable)
+  // 'satellite' : petite lune qui monte par un coin, tourne autour du vaisseau en tirant, puis fonce à travers lui (tuable)
+  let threats = [], tShots = [], threatAuto = null, threatHits = 0, threatHitCd = 0;
+  const THREAT_P = { collision: 3.4, rasant: 2.6, breche: 3.8, comete: 2.8, bille: 4.2, satellite: 5.5 }; // écart en boucle
+  const THREAT_SRC = { collision: 'Carambolage', rasant: 'Éclat orbital', breche: 'Brèche', comete: 'Comète', bille: 'Bille', satellite: 'Satellite' };
+  const THREAT_IDS = Object.keys(THREAT_P);
+  function tShot(x, y, vx, vy, r, kind, source, life = 6) { tShots.push({ x, y, vx, vy, r, kind, source, life }); }
+  function threatHit(src) { // coup reçu (compté même invincible, une fois par 0,6 s)
+    if (threatHitCd > 0 || player.inv > 0) return;
+    threatHits++; threatHitCd = 0.6; damagePlayer(src);
+  }
+  function startThreat(id) {
+    const px = player.x, py = player.y, side = Math.random() < 0.5 ? -1 : 1;
+    if (id === 'collision') {
+      const C = [clamp(px, 50, W - 50), clamp(py, 140, H - 50)];
+      threats.push({ id, t: 0, T: sigWarn(0.9), C, A: [-34, C[1] - rand(70, 170)], B: [W + 34, C[1] - rand(70, 170)] });
+      sfx('whoosh');
+    } else if (id === 'rasant') {
+      const rows = [0, -46, 46].map((dy, i) => ({ y: clamp(py + dy, 90, H - 30), t0: i * 0.26, fired: false }));
+      threats.push({ id, t: 0, side, rows, warn: sigWarn(0.35) });
+    } else if (id === 'breche') threats.push({ id, t: 0, n: 0 });
+    else if (id === 'comete') threats.push({ id, t: 0, n: 0 });
+    else if (id === 'bille') {
+      if (enemies.filter((e) => e.type === 'bille' && !e.dead).length >= 2) return;
+      threats.push({ id: 'billeIn', t: 0, side, y: rand(H * 0.42, H * 0.78), warn: 0.3 });
+    } else if (id === 'satellite') {
+      if (enemies.filter((e) => e.type === 'satellite' && !e.dead).length >= 2) return;
+      const e = spawnEnemy('satellite', side < 0 ? 6 : W - 6, H + 16);
+      e.tproto = true; e.phase = 'in'; e.side = side; e.ang = Math.atan2(e.y - py, e.x - px); e.fireCd = 0.6; e.orbitT = 0; e.tell = 0;
+    }
+  }
+  function updateThreats(dt) {
+    threatHitCd = Math.max(0, threatHitCd - dt);
+    if (threatAuto) { threatAuto.cd -= dt; if (threatAuto.cd <= 0) { threatAuto.cd = THREAT_P[threatAuto.id]; startThreat(threatAuto.id); } }
+    const shotK = runDiff.shot;
+    for (const h of threats) {
+      h.t += dt;
+      if (h.id === 'collision') {
+        const u = Math.min(1, h.t / h.T);
+        for (const P of [h.A, h.B]) { const x = P[0] + (h.C[0] - P[0]) * u, y = P[1] + (h.C[1] - P[1]) * u; if ((x - player.x) ** 2 + (y - player.y) ** 2 < (15 + player.r) ** 2) threatHit(THREAT_SRC.collision); }
+        if (u >= 1) {
+          h.done = true;
+          const [cx, cy] = h.C;
+          if ((cx - player.x) ** 2 + (cy - player.y) ** 2 < (34 + player.r) ** 2) threatHit(THREAT_SRC.collision);
+          const n = 12, a0 = rand(0, 6.28);
+          for (let k = 0; k < n; k++) { const a = a0 + k * 6.2832 / n + rand(-0.12, 0.12), sp = rand(190, 250); tShot(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp, 4, 'debris', THREAT_SRC.collision, 1.6); }
+          explode(cx, cy, '#d8f2ff', 26, 220); rings.push({ x: cx, y: cy, r: 8, max: 52, life: 0.35, color: '#d8f2ff' });
+          shake = Math.max(shake, 9); sfx('blast'); vibrate(60);
+        }
+      } else if (h.id === 'rasant') {
+        for (const r of h.rows) if (!r.fired && h.t >= r.t0 + h.warn) {
+          r.fired = true; tShot(h.side < 0 ? -12 : W + 12, r.y, -h.side * 720, 0, 5, 'rasant', THREAT_SRC.rasant, 1.2); sfx('whoosh');
+        }
+        if (h.rows.every((r) => r.fired)) h.done = true;
+      } else if (h.id === 'breche') { // trois brèches, chacune sous la position du moment
+        if (h.n < 3 && h.t >= h.n * 0.5) { threats.push({ id: 'eruption', t: 0, x: player.x, y: player.y, warn: sigWarn(0.6) }); h.n++; sfx('thump'); }
+        if (h.n >= 3) h.done = true;
+      } else if (h.id === 'eruption') {
+        if (!h.hit && h.t >= h.warn) {
+          h.hit = true;
+          if ((h.x - player.x) ** 2 + (h.y - player.y) ** 2 < (26 + player.r) ** 2) threatHit(THREAT_SRC.breche);
+          for (let k = 0; k < 6; k++) { const a = k * 1.047 + rand(-0.2, 0.2), sp = rand(110, 150); tShot(h.x, h.y, Math.cos(a) * sp, Math.sin(a) * sp, 3, 'debris', THREAT_SRC.breche, 0.55); }
+          explode(h.x, h.y, '#d8f2ff', 14, 160); shake = Math.max(shake, 4); sfx('blast');
+        }
+        if (h.t >= h.warn + 0.35) h.done = true;
+      } else if (h.id === 'comete') {
+        if (h.n < 2 && h.t >= h.n * 0.55) {
+          const ex = clamp(player.x - rand(20, 80), 12, W - 12);
+          threats.push({ id: 'cometeIn', t: 0, x: ex, tx: player.x, ty: player.y, warn: sigWarn(0.4) }); h.n++;
+        }
+        if (h.n >= 2) h.done = true;
+      } else if (h.id === 'cometeIn') {
+        if (h.t >= h.warn) {
+          const dx = h.tx - h.x, dy = h.ty - (H + 16), L = Math.hypot(dx, dy) || 1;
+          tShot(h.x, H + 16, dx / L * 820, dy / L * 820, 8, 'comete', THREAT_SRC.comete, 2); sfx('whoosh'); h.done = true;
+        }
+      } else if (h.id === 'billeIn') {
+        if (h.t >= h.warn) {
+          const e = spawnEnemy('bille', h.side < 0 ? -8 : W + 8, h.y), a = rand(-0.7, 0.7) + (h.side < 0 ? 0 : Math.PI);
+          e.tproto = true; e.vx = Math.cos(a) * 250; e.vy = Math.sin(a) * 250; e.bounces = 0; e.inside = false; e.life = 0;
+          h.done = true; sfx('hit');
+        }
+      }
+    }
+    threats = threats.filter((h) => !h.done);
+    for (const b of tShots) {
+      b.x += b.vx * dt * shotK; b.y += b.vy * dt * shotK; b.life -= dt;
+      if (hit(b, player)) { threatHit(b.source); if (b.kind === 'debris') b.life = 0; }
+    }
+    tShots = tShots.filter((b) => b.life > 0 && b.x > -60 && b.x < W + 60 && b.y > -60 && b.y < H + 60);
+  }
+  function updateBille(e, dt) { // rebondit sur les bords (et le bas), un peu plus vite à chaque rebond, puis repart par le haut
+    e.life += dt;
+    e.x += e.vx * dt; e.y += e.vy * dt; e.spin = (e.spin || 0) + dt * 6;
+    if (!e.inside && e.x > e.r && e.x < W - e.r) e.inside = true;
+    const out = e.bounces >= 5 || e.life > 10, bump = () => { e.bounces++; const k = Math.min(1.08, 420 / Math.hypot(e.vx, e.vy)); e.vx *= k; e.vy *= k; sfx('hit'); explode(e.x, e.y, '#bfe4ff', 4, 80); };
+    if (e.inside && e.x < e.r && e.vx < 0) { e.vx *= -1; bump(); }
+    if (e.inside && e.x > W - e.r && e.vx > 0) { e.vx *= -1; bump(); }
+    if (e.y > H - e.r && e.vy > 0) { e.vy *= -1; bump(); }
+    if (!out && e.y < 70 && e.vy < 0) { e.vy *= -1; bump(); }
+    if (e.y < -30 || e.x < -40 || e.x > W + 40) e.dead = true;
+    if (hit(e, player)) threatHit(THREAT_SRC.bille);
+  }
+  function updateSatellite(e, dt) { // monte par un coin, tourne autour du vaisseau en tirant, puis fonce à travers lui
+    const R = 95;
+    if (e.phase === 'in') {
+      const tx = player.x + Math.cos(e.ang) * R, ty = player.y + Math.sin(e.ang) * R, d = Math.hypot(tx - e.x, ty - e.y);
+      const st = 340 * dt; if (d <= st) { e.x = tx; e.y = ty; e.phase = 'orbit'; } else { e.x += (tx - e.x) / d * st; e.y += (ty - e.y) / d * st; }
+    } else if (e.phase === 'orbit') {
+      e.orbitT += dt; e.ang += e.side * 2.3 * dt;
+      e.x = approach(e.x, player.x + Math.cos(e.ang) * R, 420 * dt); e.y = approach(e.y, player.y + Math.sin(e.ang) * R, 420 * dt);
+      e.fireCd -= dt;
+      if (e.fireCd <= 0) {
+        e.tell += dt;
+        if (e.tell >= sigWarn(0.25)) { const a = Math.atan2(player.y - e.y, player.x - e.x); tShot(e.x, e.y, Math.cos(a) * 250, Math.sin(a) * 250, 4, 'bolt', THREAT_SRC.satellite, 2); sfx('bossShot'); e.tell = 0; e.fireCd = 0.8; }
+      }
+      if (e.orbitT >= 2.6) { e.phase = 'aim'; e.aimT = 0; e.tx = player.x; e.ty = player.y; }
+    } else if (e.phase === 'aim') { // annonce de la charge : la ligne passe par le vaisseau
+      e.aimT += dt;
+      if (e.aimT >= sigWarn(0.35)) { const L = Math.hypot(e.tx - e.x, e.ty - e.y) || 1; e.vx = (e.tx - e.x) / L * 560; e.vy = (e.ty - e.y) / L * 560; e.phase = 'dash'; sfx('whoosh'); }
+    } else {
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.y < -30 || e.y > H + 30 || e.x < -30 || e.x > W + 30) e.dead = true;
+    }
+    if (hit(e, player) && player.inv <= 0) { threatHit(THREAT_SRC.satellite); killEnemy(e); }
+  }
+  function drawThreats() {
+    const t = performance.now() / 1000, blink = Math.floor(t * 10) % 2;
+    for (const h of threats) {
+      if (h.id === 'collision') {
+        const u = Math.min(1, h.t / h.T), [cx, cy] = h.C, r = (40 - 18 * u) / 2;
+        pxCircle(cx / 2, cy / 2, r, blink ? '#ffffff' : '#ff3d6e'); pxCircle(cx / 2, cy / 2, r + 2, '#8e1438');
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pxLine(cx / 2 + a * (r - 3), cy / 2 + b * (r - 3), cx / 2 + a * (r + 4), cy / 2 + b * (r + 4), '#ff3d6e');
+        for (const P of [h.A, h.B]) {
+          const x = P[0] + (cx - P[0]) * u, y = P[1] + (cy - P[1]) * u, L = Math.hypot(cx - P[0], cy - P[1]);
+          msBlock(x, y, 'big', (cx - P[0]) / L, (cy - P[1]) / L, Math.floor(t * 10));
+        }
+      } else if (h.id === 'rasant') {
+        for (const r of h.rows) if (!r.fired && h.t >= r.t0) { // reflet au bord : il arrive
+          const ex = h.side < 0 ? 0 : PW - 1, k = (h.t - r.t0) / h.warn;
+          fx.fillStyle = blink ? '#ffffff' : '#9fe8ff'; fx.fillRect(ex - (h.side < 0 ? 0 : 1), Math.round(r.y / 2) - 3, 2, 7);
+          for (let j = 1; j < 4 + k * 8; j++) { fx.fillStyle = j < 3 ? '#9fe8ff' : '#2a4a70'; fx.fillRect(ex - h.side * j * 2, Math.round(r.y / 2), 1, 1); }
+        }
+      } else if (h.id === 'eruption') {
+        const X = h.x / 2, Y = h.y / 2;
+        if (h.t < h.warn) { // la glace se fend : fissures qui s'étendent, puis tout blanchit juste avant
+          const k = h.t / h.warn, rr = 4 + 9 * k, col = k > 0.75 && blink ? '#ffffff' : '#76b8e4';
+          for (let j = 0; j < 7; j++) { const a = j * 0.9 + 0.3; pxLine(X + Math.cos(a) * 2, Y + Math.sin(a) * 2, X + Math.cos(a) * rr, Y + Math.sin(a) * rr * 0.7, col); }
+          pxEllipse(X, Y, 2 + 2 * k, 1 + k, '#d8f2ff');
+          pxCircle(X, Y, 13, k > 0.75 && blink ? '#ffffff' : k > 0.4 ? '#76b8e4' : '#2a4a70'); // zone touchée par le jaillissement
+        } else { // jaillissement : une aiguille de glace qui sort de l'anneau
+          const k = Math.min(1, (h.t - h.warn) / 0.12), f = 1 - Math.max(0, (h.t - h.warn - 0.12) / 0.23);
+          fx.globalAlpha = Math.max(0, f);
+          pxFillPoly([[X - 6, Y + 2], [X + 6, Y + 2], [X + 1, Y - 18 * k], [X - 1, Y - 18 * k]], '#bfe4ff');
+          pxLine(X, Y + 1, X, Y - 18 * k, '#ffffff'); pxEllipse(X, Y + 1, 9, 3, '#76b8e4');
+          fx.globalAlpha = 1;
+        }
+      } else if (h.id === 'cometeIn') { // lueur au bas de l'écran, à l'endroit où elle va sortir
+        const X = Math.round(h.x / 2), k = h.t / h.warn;
+        fx.fillStyle = blink ? '#ffb43a' : '#ff6a1a';
+        for (let j = -6; j <= 6; j++) { const hh = Math.round((1 - Math.abs(j) / 7) * (2 + 4 * k)); fx.fillRect(X + j, Math.round(H / 2) - hh, 1, hh); }
+        msChevrons(h.x, H - 26, (h.tx - h.x) / Math.hypot(h.tx - h.x, h.ty - H), (h.ty - H) / Math.hypot(h.tx - h.x, h.ty - H), 2, '#ffffff');
+      } else if (h.id === 'billeIn') {
+        const ex = h.side < 0 ? 0 : PW - 1; fx.fillStyle = blink ? '#ffffff' : '#bfe4ff'; fx.fillRect(ex - (h.side < 0 ? 0 : 2), Math.round(h.y / 2) - 5, 3, 11);
+      }
+    }
+    for (const e of enemies) if (e.type === 'satellite' && e.phase === 'aim') dotted([[e.x, e.y], [e.tx, e.ty], [e.tx + (e.tx - e.x), e.ty + (e.ty - e.y)]], blink ? '#ffffff' : '#ffb02e', t, 5);
+    for (const b of tShots) {
+      const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      if (b.kind === 'rasant') { for (let k = 0; k < 14; k++) { fx.fillStyle = k < 2 ? '#ffffff' : k < 6 ? '#9fe8ff' : '#2a4a70'; fx.fillRect(X - Math.round(ux * k * 2), Y, 2, k < 3 ? 2 : 1); } }
+      else if (b.kind === 'comete') msMeteor(b.x, b.y, ux, uy);
+      else if (b.kind === 'bolt') { fx.fillStyle = '#ff6a1a'; fx.fillRect(Math.round(X - ux * 2), Math.round(Y - uy * 2), 1, 1); pxEllipse(X, Y, 1.5, 1.5, '#ffb02e'); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 1); }
+      else { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(X - ux * 2), Math.round(Y - uy * 2), 1, 1); fx.fillStyle = '#d8f2ff'; fx.fillRect(X - 1, Y - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 1); }
+    }
+  }
+  function drawBille(e, variant) {
+    const X = e.x / 2, Y = e.y / 2;
+    const sp = Math.hypot(e.vx, e.vy) || 1;
+    for (let k = 1; k <= 5; k++) { fx.fillStyle = k < 3 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(X - e.vx / sp * k * 3), Math.round(Y - e.vy / sp * k * 3), 2, 2); }
+    pxEllipse(X, Y, 6, 6, variant === 'flash' ? '#ffffff' : '#3e7eb0'); pxEllipse(X - 1, Y - 1, 4.5, 4.5, '#9fe8ff'); pxEllipse(X - 2, Y - 2, 2, 2, '#e6f7ff');
+    for (let k = 0; k < 4; k++) { const a = e.spin + k * 1.57; fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X + Math.cos(a) * 4), Math.round(Y + Math.sin(a) * 4), 1, 1); } // facettes qui tournent
+  }
+  function drawSatellite(e, variant) {
+    const X = e.x / 2, Y = e.y / 2, t = e.t;
+    for (let k = 0; k < 10; k++) { const a = t * 3 + k * 0.628; fx.fillStyle = k % 2 ? '#ffb02e' : '#7a3a08'; fx.fillRect(Math.round(X + Math.cos(a) * 9), Math.round(Y + Math.sin(a) * 3), 1, 1); } // anneau
+    sphere4(X, Y, 6, variant === 'flash' ? '#ffffff' : '#8d9ab2');
+    const tell = e.phase === 'aim' || e.tell > 0;
+    const [dx, dy] = lookDir(e.x, e.y);
+    fx.fillStyle = tell && Math.floor(t * 12) % 2 ? '#ffffff' : NP.o; fx.fillRect(Math.round(X - 1 + dx), Math.round(Y - 1 + dy), 2, 2);
+  }
   // ----- Maquettes v2.6.1 : menaces par les côtés et par derrière (monde 4), dessin seul : debug.mockS(id, f, x, y) -----
   // Vagues : 'convoi' (train de glace sur une bande de l'anneau), 'patineur' (glisse le long d'un bord, tire en travers),
   // 'meteore' (bloc chauffé qui double le vaisseau par derrière), 'flanc' (Berger qui entre par le côté, files horizontales).
@@ -8516,6 +8717,8 @@
     else if (e.type === 'berger') drawBerger(e, variant);
     else if (e.type === 'bulle') drawBulle(e, variant);
     else if (e.type === 'frondeur') drawFrondeur(e, variant);
+    else if (e.type === 'bille') drawBille(e, variant);
+    else if (e.type === 'satellite') drawSatellite(e, variant);
     drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
@@ -8921,6 +9124,7 @@
     for (const e of enemies) drawEnemy(e);
     if (mockD) drawMockD();
     if (mockS) drawMockS();
+    if (threats.length || tShots.length) drawThreats();
     for (const b of enemyBullets) {
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -10246,7 +10450,7 @@
         bosses: Object.keys(BOSS_LINES).map((p) => ({ p, name: (BOSS_NAMES[p] || ENEMY.boss).name, lines: bannerLines(BOSS_LINES[p], 14) })),
         defeat: defeatBanner && { ...defeatBanner },
       }),
-      wave(n) { if (player) { defeatBanner = null; enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      wave(n) { if (player) { defeatBanner = null; threats = []; tShots = []; enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
@@ -10324,6 +10528,11 @@
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
+      // Prototypes v2.6.1 : menaces du monde 4 venues d'ailleurs que de devant. threat(id) une fois, threat(id, true) en boucle,
+      // threat() arrête tout ; threatHits(true) remet le compteur de coups à zéro. Ids : 'collision', 'rasant', 'breche', 'comete', 'bille', 'satellite'
+      threat(id, loop = false) { if (!id) { threats = []; tShots = []; threatAuto = null; return true; } if (!THREAT_P[id]) return false; threatAuto = loop ? { id, cd: THREAT_P[id] } : threatAuto; startThreat(id); return true; },
+      threatHits(reset) { const n = threatHits; if (reset) threatHits = 0; return n; },
+      threatIds: () => THREAT_IDS.slice(),
       mockS(id, f = 0.3, o = {}) { if (o.x != null) { player.x = o.x; player.y = o.y; } mockS = id ? { id, f, ...o } : null; setupMockS(); return !!mockS; },
       mockD(look, scene = 'idle') { mockD = look ? { look, scene, t0: performance.now() } : null; return mockD; }, // attaques animées : 'banquise', 'coupe', 'degazage', 'pompage', 'eruption', 'surcharge'
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
