@@ -7803,7 +7803,7 @@
     }
     const M = p4Mods(), px = player.x, py = player.y;
     if (!P.iceInit) { P.iceInit = 1; for (let k = 0; k < 40 && P.ice.length < 7; k++) { const x = rand(20, W - 20), y = rand(240, H - 90); if (Math.hypot(x - px, y - py) > 100) p4Ice(x, y); } } // la glace dérive en permanence
-    if (P.ice.length < 8 && Math.random() < dt * 1.2) p4Ice(rand(20, W - 20), -24); // elle entre par le haut, jamais d'apparition sur place
+    if (P.ice.length < 9 && Math.random() < dt * (P.ice.length < 6 ? 4 : 1.2)) { p4Ice(rand(20, W - 20), -24); P.ice[P.ice.length - 1].vy = 55; } // réalimentation par le haut, plus vite quand l'écran se vide ; jamais d'apparition sur place
     let done = false;
     const mod = P4_MOD[P.atk] != null ? P4_KINDS[P4_MOD[P.atk]] : null;
     if (mod && T >= 0) { // tirs simples du module de devant, pendant toute son attaque
@@ -7901,7 +7901,7 @@
         const dx = cx - c.x, dy = cy - c.y, d = Math.hypot(dx, dy) || 1, a = P.pull * 2.2 * (P.atk === 'eruption' ? 1.15 : 1) * clamp(220 / d, 0.5, 3) / c.m;
         const tw = 0.35 * clamp((d - 50) / 120, 0, 1); c.vx += (dx - dy * tw) / d * a * dt; c.vy += (dy + dx * tw) / d * a * dt; // la spirale se resserre près du puits c.vx *= 1 - dt * 0.8; c.vy *= 1 - dt * 0.8; c.spin += Math.sign(c.spin) * dt * 6;
         const v = Math.hypot(c.vx, c.vy); if (v > 420) { c.vx *= 420 / v; c.vy *= 420 / v; }
-      } else if (!c.hot) { c.vx += -c.vx * dt * 0.6; c.vy += (12 - c.vy) * dt * 0.6; c.spin += (Math.sign(c.spin) * 2 - c.spin) * dt * 0.5; }
+      } else if (!c.hot) { c.vx += -c.vx * dt * 0.6; c.vy += ((c.y < 200 ? 55 : 12) - c.vy) * dt * 0.6; /* ils descendent vite jusqu'à la zone de jeu, puis flottent */ c.spin += (Math.sign(c.spin) * 2 - c.spin) * dt * 0.5; }
       c.x += c.vx * dt; c.y += c.vy * dt; c.fr += c.spin * dt; c.fl = Math.max(0, c.fl - dt);
       if (!c.hot && Math.hypot(c.x - cx, c.y - cy) < 40) { c.dead = 1; P.gulp = 0.25; sfx('gulp'); continue; } // avalé
       for (const u of bullets) if (Math.hypot(u.x - c.x, u.y - c.y) < c.r + (u.r || 3)) { u.y = -999; c.hp -= 1; c.fl = 0.08; }
