@@ -330,15 +330,9 @@
       tone({ freq: 90, freqEnd: 28, dur: 0.7, type: 'sine', vol: 0.5 });
     },
     gulp: () => allow('gulp', 0.5) && tone({ freq: 160, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.4, attack: 0.08 }),
-    // Sortie du Léviathan : battement de cœur, chair qui se déchire, explosion de la carcasse
+    // Sortie du Léviathan : battement de cœur, chair qui se déchire
     thump: () => allow('thump', 0.12) && tone({ freq: 75, freqEnd: 32, dur: 0.28, type: 'sine', vol: 0.5, attack: 0.01 }),
     tear: () => allow('tear', 0.2) && noise({ from: 700, to: 90, dur: 0.35, vol: 0.14 }),
-    fleshBurst: () => {
-      if (!allow('fburst', 0.5)) return;
-      noise({ from: 1400, to: 50, dur: 1.4, vol: 0.5 });
-      tone({ freq: 70, freqEnd: 18, dur: 1.2, type: 'sine', vol: 0.55 });
-      noise({ from: 300, to: 4000, dur: 1.0, vol: 0.12, filter: 'bandpass' });
-    },
     charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
     ombre: () => { // le Squale passe au-dessus : souffle grave qui s'éloigne
       noise({ from: 260, to: 1400, dur: 0.9, vol: 0.14, filter: 'bandpass' });
@@ -5339,10 +5333,12 @@
   const planetDrift = () => Math.round(Math.min(nebula.planetT * 0.12, 45));
   // Cœur et lave dans le premier plan, pour qu'ils reçoivent le halo ; la lueur respire.
   function drawPlanetGlow() {
-    if (nebula.world === 4 && ring4.glow) { // croissant de la géante du monde 4
-      fx.globalAlpha = (1 - nebula.fade) * 0.35;
+    // sortie du Léviathan : la lueur de la géante reste cachée sous la chair jusqu'à ce qu'on ait plongé
+    const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : 1;
+    if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
+      fx.globalAlpha = (1 - nebula.fade) * 0.35 * veil;
       fx.drawImage(ring4.glow, 0, 0);
-      fx.globalAlpha = (1 - nebula.fade) * 0.3; // matière chauffée autour du trou noir
+      fx.globalAlpha = (1 - nebula.fade) * 0.3 * veil; // matière chauffée autour du trou noir
       for (let k = 0; k < hot4.length; k += 3) { fx.fillStyle = hot4[k + 2]; fx.fillRect(hot4[k], hot4[k + 1], 1, 1); }
       fx.globalAlpha = 1;
     }
@@ -5451,7 +5447,7 @@
   // Tronc commun : le vaisseau se place, charge, saute en hyperespace (les étoiles s'étirent).
   // Puis une arrivée propre au monde : vers le monde 2, on sort du saut au milieu des rochers
   // arrachés à la planète ; vers le monde 3, les mâchoires du Léviathan se referment sur le vaisseau.
-  // Vers le monde 4, pas de saut : la Reine morte, le Léviathan explose et laisse voir la géante gazeuse.
+  // Vers le monde 4, pas de saut : la Reine morte, une plaie s'ouvre sous le vaisseau, qui y plonge et ressort face à la géante gazeuse.
   // ---------------------------------------------------------------------------
   const WARP_CHARGE = 0.7, WARP_JUMP = 1.5;
   const WARP_ARRIVAL = { 2: 1.6, 3: 3.1 };
@@ -5570,131 +5566,112 @@
     if (t >= DARK + 0.35) w.black = Math.max(0, 1 - (t - DARK - 0.35) / 0.8);
   }
 
-  // Monde 4 : la Reine morte, le Léviathan agonise. Son cœur s'emballe, la chair se fend de lumière
-  // depuis le milieu de l'écran (fentes en toile d'araignée), puis la carcasse éclate : les lambeaux,
-  // découpés le long des fentes, s'écartent en tournant et filent vers nous ; derrière, la géante gazeuse.
-  const LEV_QUAKE = 2.6, LEV_REVEAL = 2.6, LEV_R = [0, 22, 62, 128, 320]; // rayons des anneaux de fentes (px du calque)
+  // Monde 4 : la Reine morte, le Léviathan agonise. Son cœur s'emballe et, sous le vaisseau, la chair
+  // se déchire : une plaie s'ouvre le long de sa route, par à-coups au rythme des battements (les fibres
+  // tendues entre les lèvres cèdent une à une), et l'on voit l'espace au fond. Le vaisseau y plonge :
+  // la chair grossit et passe de part et d'autre, puis on ressort face à la géante gazeuse.
+  const LEV_QUAKE = 2.8, LEV_OPEN = 0.5, LEV_DIVE = 1.6, LEV_REVEAL = 2.5, LEV_N = 22;
   function startQuake4(w) {
-    const C = { x: PW / 2, y: Math.round(PH * 0.42) }, N = 11, K = LEV_R.length - 1;
-    const ang = [], P = [];
-    for (let i = 0; i < N; i++) ang.push((i + rand(-0.3, 0.3)) / N * Math.PI * 2);
-    for (let i = 0; i < N; i++) {
-      P.push([]);
-      for (let k = 1; k <= K; k++) {
-        const a = ang[i] + (k < K ? rand(-0.12, 0.12) : 0), r = LEV_R[k] * (k < K ? rand(0.85, 1.15) : 1);
-        P[i][k] = [C.x + Math.cos(a) * r, C.y + Math.sin(a) * r];
-      }
+    const C = { x: PW / 2, y: Math.round(player.y / 2) - 4 }, jit = [[], []], strands = [];
+    for (let k = 0; k < 2; k++) for (let i = 0; i <= LEV_N; i++) jit[k].push(rand(-1, 1));
+    for (let k = 0; k < 6; k++) strands.push({ u: 0.18 + k / 6 * 0.64 + rand(-0.04, 0.04), brk: rand(5, 20), sag: rand(1, 3) });
+    // La chair est figée telle qu'à l'écran ; derrière elle, le vrai décor du monde 4, qu'on voit par la plaie
+    const snap = mkCanvas(PW, PH); snap.getContext('2d').drawImage(layer.bg, 0, 0);
+    setWorld(4); nebula.fade = 0;
+    w.lev = { C, jit, strands, nextBeat: 0, pulse: 0, open: 0, z: 1, tt: 0, snap };
+  }
+  const woundLen = (L) => 8 + 62 * L.open, woundWid = (L) => 22 * L.open ** 1.3;
+  // Contour de la plaie (px du calque), lèvres élargies de grow, agrandi de L.z autour du vaisseau :
+  // lèvre gauche de haut en bas, puis lèvre droite de bas en haut.
+  function woundPts(L, grow = 0) {
+    const { C, jit } = L, Lh = woundLen(L) + grow, Wm = woundWid(L), pts = [];
+    for (const side of [0, 1]) for (let k = 0; k <= LEV_N; k++) {
+      const i = side ? LEV_N - k : k, u = i / LEV_N, sn = Math.sin(Math.PI * u);
+      const hw = Math.max(0, Wm * sn ** 0.7 + grow * sn ** 0.3 + jit[side][i] * (0.6 + 1.2 * L.open) + Math.sin(L.tt * 6 + i * 1.7) * 0.4 * L.open);
+      const x = C.x + (side ? hw : -hw), y = C.y - Lh + 2 * Lh * u;
+      pts.push([C.x + (x - C.x) * L.z, C.y + (y - C.y) * L.z]);
     }
-    const jag = (A, B, n, amp) => { // fente déchiquetée : points intermédiaires décalés de côté
-      const pts = [A], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1;
-      for (let j = 1; j < n; j++) { const q = j / n, o = rand(-amp, amp); pts.push([A[0] + dx * q - dy / L * o, A[1] + dy * q + dx / L * o]); }
-      pts.push(B);
-      return pts;
-    };
-    const ray = [], ring = [];
-    for (let i = 0; i < N; i++) {
-      ray.push([]); ring.push([]);
-      for (let k = 1; k <= K; k++) {
-        if (k < K) ray[i][k] = jag(P[i][k], P[i][k + 1], k + 1, 3 + k);
-        ring[i][k] = k < K ? jag(P[i][k], P[(i + 1) % N][k], 3, 2.5) : [P[i][k], P[(i + 1) % N][k]];
-      }
-    }
-    // Les fentes s'ouvrent du centre vers les bords (instant d'apparition en part de LEV_QUAKE)
-    const cracks = [];
-    for (let i = 0; i < N; i++) {
-      cracks.push({ pts: ring[i][1], at: rand(0, 0.12) });
-      for (let k = 1; k < K; k++) cracks.push({ pts: ray[i][k], at: 0.1 + k * 0.22 + rand(-0.06, 0.06) });
-      for (let k = 2; k < K; k++) if (Math.random() < 0.8) cracks.push({ pts: ring[i][k], at: 0.25 + k * 0.2 + rand(0, 0.1) });
-    }
-    // Lambeaux : cases entre deux fentes rayonnantes et deux anneaux (le disque du centre part en miettes)
-    const rev = (a) => a.slice().reverse(), cells = [];
-    for (let i = 0; i < N; i++) for (let k = 1; k < K; k++) {
-      const j = (i + 1) % N;
-      const poly = [...ring[i][k], ...ray[j][k].slice(1), ...rev(ring[i][k + 1]).slice(1), ...rev(ray[i][k]).slice(1)];
-      let x0 = 0, y0 = 0;
-      for (const [x, y] of poly) { x0 += x; y0 += y; }
-      x0 /= poly.length; y0 /= poly.length;
-      const dx = x0 - C.x, dy = y0 - C.y, d = Math.hypot(dx, dy) || 1, v = (40 + d * 1.1) * rand(0.8, 1.2);
-      cells.push({ poly, x0, y0, x: x0, y: y0, vx: dx / d * v, vy: dy / d * v, rot: 0, vr: rand(-1.6, 1.6) * Math.max(0.3, 1 - d / 250), s: 1 });
-    }
-    w.lev = { C, cracks, cells, nextBeat: 0, pulse: 0, wave: 0, snap: null };
+    return pts;
   }
   function updateQuake4(w, dt, homeX, homeY) {
     const L = w.lev, q = Math.min(1, w.t / LEV_QUAKE);
-    player.x = homeX + rand(-1, 1) * q * 2; player.y = homeY;
+    L.tt += dt;
+    player.x = homeX + rand(-1, 1) * q * 1.5; player.y = homeY;
     L.pulse = Math.max(0, L.pulse - dt * 4);
     if (w.t >= L.nextBeat) { // le cœur s'emballe : battements de plus en plus rapprochés
-      L.pulse = 1; shake = Math.max(shake, 3 + q * 9); sfx('thump'); vibrate(Math.round(25 + q * 50));
-      if (q > 0.3) sfx('tear');
-      L.nextBeat = w.t + 0.85 - 0.65 * q;
+      L.pulse = 1; shake = Math.max(shake, 2 + q * 6); sfx('thump'); vibrate(Math.round(25 + q * 45));
+      L.nextBeat = w.t + 0.85 - 0.6 * q;
     }
-    for (const c of L.cracks) if (c.on == null && q >= c.at) c.on = w.t;
-    if (q > 0.4) for (let n = 0; n < 2; n++) { // la lumière fuit par les fentes
-      const c = L.cracks[Math.floor(Math.random() * L.cracks.length)];
-      if (c.on == null) continue;
-      const p = c.pts[Math.floor(Math.random() * c.pts.length)];
-      particles.push({ x: p[0] * 2, y: p[1] * 2, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.4, max: 0.4, color: Math.random() < 0.5 ? NP.y : '#fff0b0', size: rand(1, 2) });
+    const target = clamp((w.t - LEV_OPEN) / (LEV_QUAKE - LEV_OPEN), 0, 1);
+    L.open = easeInOut(target) * (1 + 0.08 * L.pulse); // la plaie bâille à chaque battement
+    if (target > 0 && !L.tore) { L.tore = true; sfx('tear'); }
+    for (const st of L.strands) if (st.gone == null && 2 * woundWid(L) * Math.sin(Math.PI * st.u) ** 0.7 > st.brk) {
+      st.gone = w.t; sfx('tear'); vibrate(20);
+      const y = (L.C.y - woundLen(L) + 2 * woundLen(L) * st.u) * 2;
+      for (let n = 0; n < 6; n++) particles.push({ x: L.C.x * 2 + rand(-6, 6), y: y + rand(-3, 3), vx: rand(-40, 40), vy: rand(-30, 30), life: 0.5, max: 0.5, color: Math.random() < 0.5 ? '#6a0c14' : '#a0202c', size: rand(1.2, 2.2) });
     }
-    if (w.t >= LEV_QUAKE) burst4(w);
+    if (w.t >= LEV_QUAKE) dive4(w);
   }
-  function burst4(w) {
-    const L = w.lev;
-    L.snap = mkCanvas(PW, PH); L.snap.getContext('2d').drawImage(layer.bg, 0, 0); // la chair telle qu'à l'écran, découpée en lambeaux
-    setWorld(4); nebula.fade = 0; setTrack('main', 4);
-    w.phase = 'reveal'; w.t = 0; w.flash = 1; shake = 18;
-    sfx('fleshBurst'); vibrate([90, 40, 320]);
-    const cx = L.C.x * 2, cy = L.C.y * 2, cols = ['#5a0f16', '#8a1e22', '#e8dcc0', NP.o, '#fff0b0'];
-    for (let i = 0; i < 70; i++) {
-      const a = rand(0, Math.PI * 2), v = rand(60, 420);
-      particles.push({ x: cx + rand(-20, 20), y: cy + rand(-20, 20), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.6, 1.4), max: 1.4, color: cols[Math.floor(Math.random() * cols.length)], size: rand(1.5, 4) });
-    }
+  function dive4(w) { // le vaisseau plonge dans la plaie
+    setTrack('main', 4);
+    w.phase = 'reveal'; w.t = 0;
+    sfx('gulp'); sfx('whoosh'); vibrate([40, 30, 140]);
   }
   function updateReveal4(w, dt, homeX, homeY) {
-    const L = w.lev;
-    for (const c of L.cells) { // les lambeaux accélèrent et grossissent : ils filent vers nous
-      c.vx *= 1 + dt * 0.6; c.vy *= 1 + dt * 0.6;
-      c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.s += dt * 0.5;
-    }
-    L.wave += dt;
-    player.x = homeX; player.y = homeY + 18 * Math.exp(-w.t * 2.5) * Math.min(1, w.t * 8); // le souffle repousse le vaisseau
+    const L = w.lev, u = Math.min(1, w.t / LEV_DIVE);
+    L.tt += dt;
+    L.z = Math.exp(u * u * 2.8); // on plonge : la plaie grandit jusqu'à couvrir l'écran
+    player.x = homeX; player.y = homeY;
+    if (w.t > LEV_DIVE && !L.out) { L.out = true; sfx('warpExit'); }
   }
+  function drawWound4(L) { // lèvres de la plaie, en anneaux autour du creux (le décor du monde 4 se voit au fond)
+    const hole = woundPts(L), path = (pts) => pts.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y)));
+    for (const [grow, col] of [[4, '#3a0710'], [2, '#8a1a26']]) { // chair meurtrie, puis lèvre
+      fx.fillStyle = col; fx.beginPath(); path(woundPts(L, grow)); fx.closePath(); path(hole); fx.closePath(); fx.fill('evenodd');
+    }
+    if (L.z < 1.5) pxPoly(hole, '#e04a5a'); // bord humide
+    else { fx.strokeStyle = '#c83a4a'; fx.lineWidth = L.z * 0.8; fx.beginPath(); path(hole); fx.closePath(); fx.stroke(); }
+    return hole;
+  }
+  // Dessiné dans le calque du fond (comme la chair du monde 3, sans halo) : on y bascule le temps du dessin.
   function drawLev4(w) {
-    const L = w.lev;
-    if (w.phase === 'quake') {
-      const q = Math.min(1, w.t / LEV_QUAKE);
-      fx.globalCompositeOperation = 'lighter'; // chaque battement rougit la chair
-      fx.globalAlpha = L.pulse * (0.06 + 0.12 * q); fx.fillStyle = '#ff2a3a'; fx.fillRect(0, 0, PW, PH);
-      fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
-      for (const c of L.cracks) {
-        if (c.on == null) continue;
-        const age = w.t - c.on, m = Math.min(1, age / 0.25) * (c.pts.length - 1);
-        const col = age < 0.12 ? '#ffffff' : q > 0.75 ? '#fff0b0' : NP.y;
-        for (let j = 0; j < Math.ceil(m); j++) {
-          const A = c.pts[j], B = c.pts[j + 1], f = Math.min(1, m - j), x1 = A[0] + (B[0] - A[0]) * f, y1 = A[1] + (B[1] - A[1]) * f;
-          pxLine(A[0], A[1], x1, y1, col);
-          if (q > 0.6) pxLine(A[0] + 1, A[1], x1 + 1, y1, NP.o); // les fentes s'élargissent
+    const L = w.lev, keep = fx;
+    if (!L.snap || L.z > 40) return;
+    fx = bx;
+    try {
+      // la chair, agrandie autour du vaisseau quand il plonge, percée par la plaie
+      const hole = woundPts(L);
+      fx.save();
+      fx.beginPath(); fx.rect(0, 0, PW, PH);
+      hole.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.closePath();
+      fx.clip('evenodd');
+      fx.imageSmoothingEnabled = false;
+      fx.translate(L.C.x, L.C.y); fx.scale(L.z, L.z); fx.translate(-L.C.x, -L.C.y);
+      fx.drawImage(L.snap, 0, 0);
+      fx.restore();
+      if (w.phase === 'quake') { // chaque battement rougit la chair
+        const q = Math.min(1, w.t / LEV_QUAKE);
+        fx.save(); fx.beginPath(); fx.rect(0, 0, PW, PH); hole.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.closePath(); fx.clip('evenodd');
+        fx.globalCompositeOperation = 'lighter';
+        fx.globalAlpha = L.pulse * (0.1 + 0.12 * q); fx.fillStyle = '#5a0610'; fx.fillRect(0, 0, PW, PH);
+        fx.restore();
+      }
+      if (L.open < 0.01) return;
+      drawWound4(L);
+      if (w.phase !== 'quake') return;
+      for (const st of L.strands) { // fibres tendues d'une lèvre à l'autre, qui cèdent en se rétractant
+        const i = Math.round(st.u * LEV_N), a = hole[i], b = hole[LEV_N + 1 + LEV_N - i];
+        if (st.gone == null) {
+          const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + st.sag;
+          pxLine(a[0], a[1], mx, my, '#b0303e'); pxLine(mx, my, b[0], b[1], '#b0303e');
+        } else {
+          const k = 1 - (w.t - st.gone) / 0.25;
+          if (k <= 0) continue;
+          const h = (b[0] - a[0]) / 2 * k * 0.6;
+          pxLine(a[0], a[1], a[0] + h, a[1] + st.sag * k, '#b0303e'); pxLine(b[0], b[1], b[0] - h, b[1] + st.sag * k, '#b0303e');
         }
       }
-      return;
-    }
-    if (!L.snap) return;
-    const a = Math.max(0, 1 - Math.max(0, w.t - LEV_REVEAL * 0.6) / (LEV_REVEAL * 0.4));
-    fx.imageSmoothingEnabled = false;
-    for (const c of L.cells) {
-      fx.save();
-      fx.translate(c.x, c.y); fx.rotate(c.rot); fx.scale(c.s, c.s); fx.translate(-c.x0, -c.y0);
-      fx.beginPath(); c.poly.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.closePath();
-      fx.globalAlpha = a;
-      fx.save(); fx.clip(); fx.drawImage(L.snap, 0, 0); fx.restore();
-      fx.globalAlpha = a * Math.max(0.25, 1 - w.t * 0.8); fx.strokeStyle = NP.o; fx.lineWidth = 1.2; fx.stroke(); // bords encore brûlants
-      fx.restore();
-    }
-    const R = L.wave * 260; // onde de choc
-    if (L.wave < 0.85) {
-      fx.globalAlpha = 1 - L.wave / 0.85; fx.strokeStyle = '#fff0b0'; fx.lineWidth = 2;
-      fx.beginPath(); fx.arc(L.C.x, L.C.y, R, 0, Math.PI * 2); fx.stroke();
-    }
-    fx.globalAlpha = 1;
+    } finally { fx = keep; }
   }
 
   function endWarp() {

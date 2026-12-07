@@ -45,7 +45,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 2918 | Mondes | définition des mondes (10 vagues chacun ; le monde 4, « l'anneau », est derrière la fin de la bêta) |
 | 2926 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
 | 3625 | Particules | effets |
-| 3643 | Passage entre mondes | `startWarp(to)`, animations hyperespace ; vers le monde 4, explosion du Léviathan (`startQuake4`, `burst4`, `drawLev4`) |
+| 3643 | Passage entre mondes | `startWarp(to)`, animations hyperespace ; vers le monde 4, plaie dans le Léviathan où le vaisseau plonge (`startQuake4`, `dive4`, `drawLev4`) |
 | 3850 | Mise à jour | `damagePlayer`, super-pouvoirs (`superAdd`, `triggerSuper`, `updateDuosSupers`), armes (`updateCanon`…), **`update(dt)`** |
 | 4655 | Rendu | fonctions `draw*` : `drawEnemy`, `drawBoss`, HUD (`drawSuperGauge`), cartes (`cardView`, `richWrap`, `drawRich`), écrans, `render()` |
 | 6896 | Boucle principale | `frame`, init, `window.nebuleuse` (API console + `debug`) |
