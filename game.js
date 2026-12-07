@@ -3978,7 +3978,7 @@
   // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
   // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
   // des étoiles ; il grossit de vague en vague (étapes 1 à 10, vagues 31 à 40).
-  // Variante A : en haut à gauche, en face de la géante ; B : juste au-dessus de son croissant.
+  // Variante B retenue : juste au-dessus du croissant (A, en haut à gauche, reste pour comparer).
   // Rendu : pour chaque pixel, on calcule une fois par étape d'où vient sa lumière (lentille
   // gravitationnelle) ; à chaque image, il ne reste qu'à décaler la texture de chaque bande.
   const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024 };
@@ -3992,7 +3992,8 @@
     ['#1c1912', '#29241a', '#383022', '#4a402c', '#b8a478', '#120f0a'], // au soleil
   ];
   const DISK4 = ['#2a1005', '#341407', '#3e1808', '#4a1d0a']; // disque naissant : orange très sombre
-  const ring4 = { key: '', variant: 'A', stage: null, tex: null };
+  const ring4 = { key: '', variant: 'B', stage: null, tex: null };
+  const GIANT4 = [['#0a1d15', '#0f281c', '#153424'], ['#1a2010', '#222a14', '#2c3319']]; // vert bouteille, vert-marron
   const rgba32 = (h) => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; };
   const hash2 = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -4083,14 +4084,20 @@
         const f = 1 - E2 / Math.max(d2, 0.25), sx = hx + ex * f, sy = hy + ey * f;
         const qx = sx - cx, qy = sy - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
         const t = BAYER[y & 3][x & 3] / 16;
-        if (r < Rp) { // la géante, de nuit : bandes à peine visibles, croissant en contre-jour sur le bord gauche
+        if (r < Rp) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant en contre-jour sur le bord gauche
           const e = Rp - r, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
           let c;
           if (e < w * 0.35) { c = '#f4e2a8'; g32[i] = col('#c4a364'); }
-          else if (e < w * 0.7) { c = '#c4a364'; g32[i] = col('#5a4628'); }
-          else if (e < w) c = '#7a6038';
-          else if (e < w + 2.5 && t < 0.5) c = '#2a2018';
-          else { const s = Math.sin(r * 0.23) + Math.sin(r * 0.61 + 1.3) * 0.6 + (t - 0.5) * 0.5; c = s > 0.7 ? '#110e16' : s > -0.2 ? '#0c0a10' : '#08070b'; }
+          else if (e < w * 0.7) { c = '#c4a364'; g32[i] = col('#4a4a24'); }
+          else if (e < w) c = '#6e6a38';
+          else if (e < w + 2.5 && t < 0.5) c = '#2e3a1c';
+          else {
+            // bandes concentriques (on voit la géante par le pôle), de largeurs inégales ; plus sombres loin du bord
+            const k = Math.floor((r + 2.2 * Math.sin(r * 0.17)) / 4.3), h = hash2(k, 5);
+            const tone = Math.max(0, Math.min(2, Math.floor(hash2(k, 11) * 3) - (e > 14 + t * 10 ? 1 : 0) - (e > 30 + t * 12 ? 1 : 0)));
+            c = GIANT4[h < 0.55 ? 0 : 1][tone];
+            if (hash2(k, 23) < 0.18 && (r + 2.2 * Math.sin(r * 0.17)) % 4.3 < 0.9) c = '#08140e'; // fine ligne sombre entre deux bandes
+          }
           base[i] = col(c);
           continue;
         }
@@ -7837,7 +7844,7 @@
       // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
       // Vide l'écran (ennemis, tirs, effets) : captures du décor seul, avec hold().
       clear() { enemies = []; enemyBullets = []; bullets = []; particles = []; gems = []; missiles = []; rings = []; pops = []; waveBanner = 0; },
-      ring4(variant = 'A', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
+      ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
