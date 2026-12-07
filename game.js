@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.2';
+  const VERSION = 'v2.2.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -4028,13 +4028,19 @@
     fx.globalAlpha = a;
     k.eggs.forEach((e, i) => {
       let ox = 0, oy = breathe;
-      const live = i < k.live;
+      const live = i < k.live && !e.broken;
       if (live) { // œuf qui gigote : un pixel au début, plus fort et plus souvent quand l'amas s'anime
         const f = 1.6 + k.motion * 5, amp = 1 + Math.round(k.motion);
         if (Math.sin(now * f + e.ph) > 0.55 - k.motion * 0.6) ox = Math.round(Math.sin(now * f * 3.1 + e.ph) * amp);
         if (k.motion > 0.35 && Math.sin(now * f * 0.7 + e.ph * 2) > 0.6) oy += Math.round(Math.cos(now * f * 2.3 + e.ph) * amp);
       }
       const ex = k.x + e.dx + ox, ey = k.y + e.dy + oy;
+      if (e.broken) { // coquille ouverte et vide
+        pxEllipse(ex, ey, e.rx, e.ry, '#6e5a38');
+        pxEllipse(ex, ey + 0.5, Math.max(0.6, e.rx - 0.8), Math.max(0.8, e.ry - 0.8), '#1a0406');
+        P1(ex - 1, ey - Math.round(e.ry), '#a8946c'); P1(ex + 1, ey - Math.round(e.ry) - 1, '#a8946c');
+        return;
+      }
       pxEllipse(ex, ey, e.rx, e.ry, '#6e5a38');
       pxEllipse(ex, ey, Math.max(0.6, e.rx - 0.8), Math.max(0.8, e.ry - 0.8), '#a8946c');
       P1(ex - Math.round(e.rx * 0.5), ey - Math.round(e.ry * 0.5), '#d8c8a0'); // reflet
@@ -4048,13 +4054,70 @@
   // Apparitions dans le décor, planifiées à chaque vague du monde 3 (sauf la Reine) :
   // 2 épaves ; k amas d'œufs à la k-ième vague du monde. Chaque amas bouge un peu plus que le précédent :
   // vague 21 immobile ; vague 22, le second frémit à peine ; puis un cran de plus à chaque apparition.
-  let wrecks = [], eggClusters = [], fleshPlan = [], fleshClock = 0, wreckBag = [];
+  let wrecks = [], eggClusters = [], fleshPlan = [], fleshClock = 0, wreckBag = [], lastWreck = null, wasps = [];
+  // Éclosion dans le décor : un amas au plein grouillement laisse sortir, au bout de 3 s, une petite guêpe
+  // (silhouette sombre, pas un ennemi) qui fuit l'écran. Direction tirée au hasard, cap qui dérive
+  // (marche aléatoire) et zigzag latéral (bruit brownien rappelé vers zéro : processus d'Ornstein-Uhlenbeck).
+  const WASP_HATCH = 3;
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  const WASP_PIX = [ // vue de dessus, tournée vers la droite ; b corps, s rayure, h tête, w ailes, a antennes
+    ['.....ww....', '....www...a', 'bsbs.bbbh..', 'bsbsbbbbhh.', 'bsbs.bbbh..', '....www...a', '.....ww....'],
+    ['...........', '.....ww...a', 'bsbs.bbbh..', 'bsbsbbbbhh.', 'bsbs.bbbh..', '.....ww...a', '...........'],
+  ];
+  const WASP_COL = { b: '#060102', s: '#2c0c0e', h: '#0c0204', w: '#a0585e', a: '#160405' };
+  let waspSprites = null;
+  function waspSprite(frame) {
+    if (!waspSprites) waspSprites = WASP_PIX.map((rows) => {
+      const c = mkCanvas(rows[0].length, rows.length), g = c.getContext('2d');
+      rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === '.') return;
+        g.globalAlpha = ch === 'w' ? 0.65 : 1; // ailes translucides
+        g.fillStyle = WASP_COL[ch];
+        g.fillRect(x, y, 1, 1);
+      }));
+      return c;
+    });
+    return waspSprites[frame];
+  }
+  function hatchWasp(k) {
+    const e = k.eggs[0]; // un œuf agité (les premiers du tableau le sont)
+    e.broken = true;
+    const h = Math.random() * Math.PI * 2;
+    wasps.push({ x: k.x + e.dx, y: k.y + e.dy, h, sp: 12, lat: 0, t: 0, ph: Math.random() * 6, rot: h });
+  }
+  function updateWasps(dt) {
+    for (const w of wasps) {
+      w.t += dt;
+      w.sp = Math.min(48, w.sp + 22 * dt); // décolle doucement, puis file
+      w.h += gauss() * 0.35 * Math.sqrt(dt); // le cap dérive doucement
+      w.lat += -3 * w.lat * dt + gauss() * 55 * Math.sqrt(dt); // zigzag : bruit brownien rappelé vers zéro
+      const vx = Math.cos(w.h) * w.sp - Math.sin(w.h) * w.lat, vy = Math.sin(w.h) * w.sp + Math.cos(w.h) * w.lat;
+      w.x += vx * dt; w.y += vy * dt;
+      w.rot = Math.atan2(vy, vx);
+    }
+    wasps = wasps.filter((w) => w.t < 15 && w.x > -12 && w.x < PW + 12 && w.y > -12 && w.y < PH + 12);
+  }
+  function drawWasps(now) {
+    for (const w of wasps) {
+      const c = waspSprite(Math.floor(now * 24 + w.ph) % 2); // ailes qui battent vite
+      bx.save();
+      bx.translate(Math.round(w.x), Math.round(w.y));
+      bx.rotate(w.rot);
+      bx.globalAlpha = 1 - nebula.fade;
+      bx.drawImage(c, -6, -3);
+      bx.restore();
+    }
+  }
   const EGG_MOTION_STEPS = 15; // crans d'agitation jusqu'au plein grouillement (dernier amas de la vague 29)
   function spawnWreck(kind, y = null, x = null) {
-    if (!kind) { if (!wreckBag.length) wreckBag = shuffle([...WRECK_KINDS]); kind = wreckBag.pop(); }
+    if (!kind) { // sac de 2 exemplaires par modèle : un modèle revient au plus 2 fois avant que tous aient été vus 2 fois
+      if (!wreckBag.length) do wreckBag = shuffle([...WRECK_KINDS, ...WRECK_KINDS]); // jamais deux fois de suite le même modèle
+      while (wreckBag.some((k, i) => k === (i === wreckBag.length - 1 ? lastWreck : wreckBag[i + 1])));
+      kind = lastWreck = wreckBag.pop();
+    }
     const pal = WRECK_PALS[Math.floor(Math.random() * WRECK_PALS.length)];
     const w = makeWreck(kind, 101 + Math.floor(Math.random() * 9000), pal);
-    wrecks.push({ ...w, t: Math.random() * 5, x: x === null ? rand(PW * 0.3, PW * 0.85) : x, y: y === null ? -Math.max(w.c.width, w.c.height) : y,
+    wrecks.push({ ...w, kind, t: Math.random() * 5, x: x === null ? rand(PW * 0.3, PW * 0.85) : x, y: y === null ? -Math.max(w.c.width, w.c.height) : y,
       rot: x === null ? rand(0, Math.PI * 2) : 0, vr: x === null ? rand(-0.12, 0.12) : 0, flip: Math.random() < 0.5 ? -1 : 1, speed: 7.5 });
   }
   function spawnEggs(motion, y = null, x = null) {
@@ -4071,11 +4134,15 @@
     fleshPlan.sort((p, q) => p.t - q.t);
   }
   function updateFlesh(dt) {
-    if (nebula.world !== 3) { wrecks = []; eggClusters = []; return; }
+    if (nebula.world !== 3) { wrecks = []; eggClusters = []; wasps = []; return; }
     fleshClock += dt;
     while (fleshPlan.length && fleshClock >= fleshPlan[0].t) { const p = fleshPlan.shift(); if (p.wreck) spawnWreck(); else spawnEggs(p.motion); }
     for (const w of wrecks) { w.y += w.speed * dt; w.rot += w.vr * dt; w.t += dt; }
-    for (const k of eggClusters) k.y += k.speed * dt;
+    for (const k of eggClusters) {
+      k.y += k.speed * dt; k.age = (k.age || 0) + dt;
+      if (k.motion >= 1 && !k.hatched && k.age >= WASP_HATCH) { k.hatched = true; hatchWasp(k); }
+    }
+    updateWasps(dt);
     wrecks = wrecks.filter((w) => w.y < PH + Math.max(w.c.width, w.c.height));
     eggClusters = eggClusters.filter((k) => k.y < PH + 20);
   }
@@ -4098,6 +4165,7 @@
     const now = performance.now() / 1000;
     for (const k of eggClusters) drawEggCluster(k, now);
     for (const w of wrecks) drawWreck(w);
+    drawWasps(now);
   }
   function drawHeartbeat() {
     bx.globalCompositeOperation = 'lighter';
@@ -4235,7 +4303,7 @@
     nebula.planetT = 0;
     nebula.prevWorld = nebula.world;
     nebula.spine = world === 3 ? makeSpine() : null;
-    if (world !== 3) { wrecks = []; eggClusters = []; }
+    if (world !== 3) { wrecks = []; eggClusters = []; wasps = []; }
     nebula.grid = world === 2 || world === 3 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
@@ -7830,7 +7898,7 @@
         const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
         return { desc: v.desc, lines: richWrap(v.desc, tw, 13).length, max: Math.floor((r.h - 6 - (v.sub ? 56 : 44) + 8) / CARD_LH) };
       },
-      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      wave(n) { if (player) { enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
@@ -7855,7 +7923,8 @@
       // et état du décor (épaves, amas avec leur agitation, apparitions encore prévues dans la vague).
       wreck: (kind, y = 60, x = null) => { spawnWreck(kind, y, x); return wrecks.length; },
       eggs: (motion = 0, y = 80, x = null) => { spawnEggs(motion, y, x); return eggClusters.length; },
-      flesh: () => ({ wrecks: wrecks.length, eggs: eggClusters.map((k) => Math.round(k.motion * 100) / 100), plan: fleshPlan.map((p) => (p.wreck ? 'épave' : 'œufs ' + Math.round(p.motion * 100) / 100)) }),
+      fleshStep(dt = 1 / 30) { updateFlesh(dt); }, // fait avancer le seul décor du monde 3 (avec hold() : écran figé)
+      flesh: () => ({ wrecks: wrecks.map((w) => w.kind), wasps: wasps.map((w) => [Math.round(w.x * 2), Math.round(w.y * 2)]), eggs: eggClusters.map((k) => Math.round(k.motion * 100) / 100), plan: fleshPlan.map((p) => (p.wreck ? 'épave' : 'œufs ' + Math.round(p.motion * 100) / 100)) }),
       bossFx: () => ({ fx: bossFx.map((f) => f.kind), pos: bossFx.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.t * 10) / 10]), pinces: enemies.filter((e) => e.type === 'pince' && !e.dead).length, remoras: enemies.filter((e) => e.type === 'remora' && !e.dead).length, guarded: !!(activeBoss && activeBoss.guarded), eggs: hazards.filter((h) => h.eggs).length, nova: enemyBullets.filter((b) => b.nova && !b.dead).length }),
       end(beta = false) { if (player && state === 'playing') endRun(beta ? BETA_CAUSE : 'Test'); },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },

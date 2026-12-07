@@ -79,7 +79,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Outils de test dans le navigateur
 
-`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `wreck(kind, y, x)`, `eggs(motion, y, x)`, `flesh()` (décor du monde 3 : épaves, amas d'œufs, apparitions prévues), `end(beta)`. Tout nouvel outil de test se range là.
+`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `wreck(kind, y, x)`, `eggs(motion, y, x)`, `flesh()`, `fleshStep(dt)` (décor du monde 3 : épaves, amas d'œufs, apparitions prévues), `end(beta)`. Tout nouvel outil de test se range là.
 
 ## Tests
 
