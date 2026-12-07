@@ -7770,6 +7770,14 @@
     proto4.hits++; proto4.hitBy[proto4.atk] = (proto4.hitBy[proto4.atk] || 0) + 1;
     player.inv = 1.0; shake = 7; damageFlash = 0.3; explode(player.x, player.y, '#4de8ff', 12, 160); sfx('playerHit'); vibrate(80);
   }
+  function p4Ice(x, y) { // morceau de glace en suspension : dérive lentement, aspiré par le Pompage, se brise au tir
+    const big = Math.random() < 0.3;
+    proto4.ice.push({ x, y, vx: rand(-12, 12), vy: rand(6, 16), big, r: big ? 18 : 10, hp: big ? 4 : 2, m: big ? 2.2 : 1, sh: Math.floor(rand(0, 3)), fr: rand(0, 16), spin: rand(-4, 4) || 1, fl: 0, born: proto4.clock });
+  }
+  function p4Buzz(k) { // vibration par impulsions, plus serrées près du puits ; retient si le navigateur l'a refusée
+    if (!settings.vibration || !navigator.vibrate) { proto4.vib = false; return; }
+    try { proto4.vib = !!navigator.vibrate(Math.round(22 + 38 * k)); } catch (e) { proto4.vib = false; }
+  }
   function p4Shot(x, y, a, v, r, kind) { proto4.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, kind }); }
   function p4Start(atk) {
     const P = proto4; P.atk = atk; P.s = {}; P.fire = 0.6;
@@ -7779,7 +7787,7 @@
   }
   function updateProto4(dt) {
     const P = proto4; if (!player) return;
-    P.T += dt; P.clock += dt;
+    P.T += dt; P.clock += dt; P.pullOn = false; P.gulp = Math.max(0, (P.gulp || 0) - dt);
     const T = P.T, s = P.s, [cx, cy] = p4Core();
     if (T < 0) { // le carrousel tourne et l'avant suit le vaisseau ; figé pendant l'attaque
       P.rot = P.rotFrom + (P.rotTo - P.rotFrom) * ease4((T + 1.1) / 1.0);
@@ -7850,7 +7858,11 @@
       if (T > p0 && T < p1) { // aspiration : dérive vers le puits, plus forte de près
         const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy) || 1, f = P.pull * (er ? 1.15 : 1) * (0.7 + 0.3 * clamp(260 / d, 0, 1.6));
         p4Move(dx / d * f * dt, dy / d * f * dt);
+        P.pullOn = true; P.vt = (P.vt || 0) - dt;
+        if (P.vt <= 0) { const k = clamp((480 - d) / 400, 0, 1) * Math.min(1, s.k * 1.2); P.vt = 0.42 - 0.3 * k; p4Buzz(k); }
       }
+      if (!s.ice0) { s.ice0 = 1; while (P.ice.length < 8) { const x = rand(20, W - 20), y = rand(240, H - 90); if (Math.hypot(x - px, y - py) > 100) p4Ice(x, y); } }
+      if (T < p1 - 0.6 && P.ice.length < 10 && Math.random() < dt * 1.5) p4Ice(rand(20, W - 20), -20);
       if (Math.hypot(player.x - cx, player.y - cy) < 74) { p4Hit(); p4Move(0, 30); }
       if (!er) for (const tf of [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
         s['f' + tf] = 1; const a = Math.atan2(py - cy, px - cx);
@@ -7861,11 +7873,25 @@
         if (T > 2.6 && !s.lanes) { const a = Math.atan2(py - cy, px - cx) + (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.25); s.lanes = [a, a + 2.1, a - 2.1]; }
         if (T > 3.3 && !s.burst) {
           s.burst = 1; shake = 6;
+          for (const c of P.ice) { const a = Math.atan2(c.y - cy, c.x - cx); c.vx = Math.cos(a) * 230; c.vy = Math.sin(a) * 230; c.hot = 1; }
           for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; if (s.lanes.some((l) => Math.abs(angDiff(a, l)) < 0.12)) continue; p4Shot(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32, a, 240 + (i % 2) * 14, 3, 'shard'); }
         }
       }
       done = T > (er ? 5.6 : 5.2);
     }
+    for (const c of P.ice) {
+      if (P.pullOn) { // spirale vers le puits : attraction + composante tournante, les gros blocs traînent
+        const dx = cx - c.x, dy = cy - c.y, d = Math.hypot(dx, dy) || 1, a = P.pull * 2.2 * (P.atk === 'eruption' ? 1.15 : 1) * clamp(220 / d, 0.5, 3) / c.m;
+        const tw = 0.35 * clamp((d - 50) / 120, 0, 1); c.vx += (dx - dy * tw) / d * a * dt; c.vy += (dy + dx * tw) / d * a * dt; // la spirale se resserre près du puits c.vx *= 1 - dt * 0.8; c.vy *= 1 - dt * 0.8; c.spin += Math.sign(c.spin) * dt * 6;
+        const v = Math.hypot(c.vx, c.vy); if (v > 420) { c.vx *= 420 / v; c.vy *= 420 / v; }
+      } else if (!c.hot) { c.vx += -c.vx * dt * 0.6; c.vy += (12 - c.vy) * dt * 0.6; c.spin += (Math.sign(c.spin) * 2 - c.spin) * dt * 0.5; }
+      c.x += c.vx * dt; c.y += c.vy * dt; c.fr += c.spin * dt; c.fl = Math.max(0, c.fl - dt);
+      if (!c.hot && Math.hypot(c.x - cx, c.y - cy) < 40) { c.dead = 1; P.gulp = 0.25; sfx('gulp'); continue; } // avalé
+      for (const u of bullets) if (Math.hypot(u.x - c.x, u.y - c.y) < c.r + (u.r || 3)) { u.y = -999; c.hp -= 1; c.fl = 0.08; }
+      if (c.hp <= 0) { c.dead = 1; explode(c.x, c.y, '#b8e4ff', c.big ? 10 : 6, 120); sfx('hit'); }
+      else if (Math.hypot(player.x - c.x, player.y - c.y) < c.r + 6) { c.dead = 1; explode(c.x, c.y, '#b8e4ff', 8, 140); p4Hit(); }
+    }
+    P.ice = P.ice.filter((c) => !c.dead && c.y < H + 40 && c.y > -60 && c.x > -40 && c.x < W + 40);
     for (const b of P.shots) { b.x += b.vx * dt; b.y += b.vy * dt; if (!b.dead && Math.hypot(player.x - b.x, player.y - b.y) < b.r + 5) { b.dead = true; p4Hit(); } }
     P.shots = P.shots.filter((b) => !b.dead && b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
     if (done) { const i = P4_ORDER.indexOf(P.atk); p4Start(P.loop === 'tout' ? P4_ORDER[(i + 1) % P4_ORDER.length] : P.atk); }
@@ -7935,6 +7961,13 @@
         for (const a of s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
       }
     }
+    for (const c of P.ice) {
+      if (P.clock - c.born < 0.4 && blink) continue; // apparition en clignotant
+      const v = Math.hypot(c.vx, c.vy);
+      if (v > 90) { const q = Math.min(0.09, 18 / v); pxLine((c.x - c.vx * q) / 2, (c.y - c.vy * q) / 2, c.x / 2, c.y / 2, c.hot ? '#ff7a9a' : '#9fd8ff'); }
+      blit(iceFrame(c.big ? 'big' : 'small', c.sh, ((Math.floor(c.fr) % 16) + 16) % 16, c.fl > 0 || (c.hot && blink), false), c.x, c.y, 1);
+    }
+    if (P.gulp > 0) pxCircle(cx, cy, 8 + (0.25 - P.gulp) * 40, '#ffffff');
     for (const b of P.shots) {
       const x = b.x / 2, y = b.y / 2, a = Math.atan2(b.vy, b.vx), ux = Math.cos(a), uy = Math.sin(a);
       if (b.kind === 'cyan') shot4(x, y, NP.c);
@@ -9752,11 +9785,11 @@
       // Prototype jouable des attaques du boss du monde 4 : proto4('banquise'|'coupe'|'degazage'|'pompage'|'eruption'|'tout', { pull }) ; proto4() éteint ; proto4State() : coups reçus
       proto4(atk, opts = {}) {
         if (!atk) { proto4 = null; mockD = null; return null; }
-        proto4 = { hits: 0, hitBy: {}, shots: [], clock: 0, pull: 110, rot: 0, fa: Math.PI / 2, ...(proto4 ? { hits: proto4.hits, hitBy: proto4.hitBy, pull: proto4.pull } : {}), ...opts, loop: atk };
+        proto4 = { hits: 0, hitBy: {}, shots: [], ice: [], clock: 0, pull: 110, rot: 0, fa: Math.PI / 2, ...(proto4 ? { hits: proto4.hits, hitBy: proto4.hitBy, pull: proto4.pull } : {}), ...opts, loop: atk };
         p4Start(atk === 'tout' ? P4_ORDER[0] : atk); return true;
       },
       proto4Set(opts) { if (proto4) Object.assign(proto4, opts); },
-      proto4State() { return proto4 && { atk: proto4.atk, hits: proto4.hits, hitBy: proto4.hitBy, pull: proto4.pull, loop: proto4.loop }; },
+      proto4State() { return proto4 && { atk: proto4.atk, hits: proto4.hits, hitBy: proto4.hitBy, pull: proto4.pull, loop: proto4.loop, vib: proto4.vib, ice: proto4.ice.length }; },
       proto4Reset() { if (proto4) { proto4.hits = 0; proto4.hitBy = {}; } },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       mockD(look, scene = 'idle') { mockD = look ? { look, scene, t0: performance.now() } : null; return mockD; }, // attaques animées : 'banquise', 'coupe', 'degazage', 'pompage', 'eruption', 'surcharge'
