@@ -1385,6 +1385,7 @@
     eclipse:  { name: 'Éclipse',  fem: true,  color: '#c07bff' },
     charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
     alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
+    broyeuse: { name: 'Broyeuse', fem: true,  color: '#ffb02e' },
   };
 
   function spawnBoss(kind) {
@@ -1434,7 +1435,7 @@
   const ESCORT_HP = 45;
   const BOSS_PATTERNS = {
     // I : Méduse (rayon vertical, puis rayons en V) ; II : Tisseuse (fils tendus) ; III : Squale (charge)
-    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge' },
+    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge', 4: 'broyeuse' },
     // I : Cuirassé (barrage horizontal) ; II : Éclipse (refuges) ; III : Reine (alvéoles)
     boss: { 1: 'barrage', 2: 'eclipse', 3: 'alveoles' },
   };
@@ -1870,8 +1871,130 @@
     else if (e.pattern === 'charge') updateCharge(e, dt, rage);
     else if (e.pattern === 'eclipse') updateEclipse(e, dt, rage);
     else if (e.pattern === 'alveoles') updateAlveoles(e, dt, rage);
+    else if (e.pattern === 'broyeuse') updateBroyeuse(e, dt, rage);
     else updateLegacy(e, dt, rage);
     if (e.over && state === 'playing') updateSurcharge(e, dt);
+  }
+
+  // Broyeuse (mini-boss du monde 4) : elle plonge son câble dans l'anneau, hisse un bloc de glace, le déchiquette
+  // (copeaux) pendant l'annonce, puis le lance en Carambole (un rebond sur un bord, à travers le vaisseau).
+  // Rage : Débâcle (le bloc se fend au rebond, seconde branche annoncée en orange) et bombardement de l'anneau
+  // entre deux lancers (les charges décrochent des blocs qui suivent ensuite les règles des blocs du monde 4).
+  // Surcharge : deux blocs, un par bord, qui se croisent sur le vaisseau.
+  const BROY_HOLD = 36;     // le bloc tenu dans les pinces, sous le tambour
+  const BROY_SPEED = 340;   // vitesse du bloc lancé
+  function ringPoint(x0, yMin, yMax, avoid) {
+    const R = ring4.ridx;
+    for (let k = 0; k < 60; k++) {
+      const x = clamp(x0 + rand(-90, 90), 30, W - 30), y = rand(yMin, Math.max(yMin + 1, yMax));
+      if (avoid && Math.hypot(x - player.x, y - player.y) < 110) continue;
+      if (!R || k > 40 || R[Math.floor(y / 2) * PW + Math.floor(x / 2)] >= 0) return [x, y];
+    }
+    return [clamp(x0, 30, W - 30), (yMin + yMax) / 2];
+  }
+  function broyPaths(e) { // trajectoires figées au début de l'annonce : elles passent par le vaisseau
+    const bx = e.x, by = e.y + BROY_HOLD, px = player.x, py = player.y;
+    const sides = e.over ? [-1, 1] : [px > W / 2 ? -1 : 1];
+    return sides.map((side) => {
+      const P = caramboleLine(bx, by, px, py, side), [wx, hy] = P[1];
+      const a = Math.atan2(py - hy, px - wx) + side * 0.42; // branche de la Débâcle
+      return { side, P, split: raging(e) && !e.over, branch: [[wx, hy], [wx + Math.cos(a) * 900, hy + Math.sin(a) * 900]] };
+    });
+  }
+  function updateBroyeuse(e, dt, rage) {
+    e.charges = e.charges || [];
+    const src = 'Carambole de la ' + e.name;
+    // Charges du bombardement : chute, explosion dans l'anneau, puis un bloc remonte (fantôme qui grandit).
+    for (const c of e.charges) {
+      c.t += dt;
+      if (c.stage === 'fall' && c.t >= c.T) {
+        c.stage = 'rise'; c.t = 0;
+        rings.push({ x: c.tx, y: c.ty, r: 4, max: 34, life: 0.3, color: '#ffb02e' });
+        explode(c.tx, c.ty, '#ffb02e', 8, 120); explode(c.tx, c.ty, '#d8f2ff', 6, 90);
+        sfx('blast');
+      } else if (c.stage === 'rise' && c.t >= 0.6) {
+        c.done = true;
+        if (freeIce() < ICE_MAX) spawnIce(c.size, c.tx, c.ty, rand(-12, 12), colFall(c.tx) * 0.8);
+      }
+    }
+    e.charges = e.charges.filter((c) => !c.done);
+    if (e.phase === 'patrol') {
+      e.patrolT += dt;
+      e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.7) * (W / 2 - 64), 120 * dt);
+      e.shotCd -= dt;
+      if (e.shotCd <= 0) { e.shotCd = rage ? 2 : 2.4; e.burst = 3; e.burstT = 0; }
+      if (rage) {
+        e.bombCd = (e.bombCd ?? 1.2) - dt;
+        if (e.bombCd <= 0) {
+          e.bombCd = sigCd(3.6);
+          const n = e.over ? 3 : 2;
+          for (let k = 0; k < n; k++) {
+            const [tx, ty] = ringPoint(W * (k + 0.5) / n, e.y + 120, player.y - 130, true);
+            e.charges.push({ stage: 'fall', t: -k * 0.15, T: 0.55, x0: e.x, y0: e.y + 20, tx, ty, size: Math.random() < 0.5 ? 'big' : 'mid' });
+          }
+          sfx('bossShot');
+        }
+      }
+      e.zoneCd -= dt;
+      if (e.zoneCd <= 0 && e.burst <= 0) {
+        const [gx, gy] = ringPoint(e.x, e.y + 130, Math.min(e.y + 260, player.y - 90), false);
+        e.grab = { x: gx, y: gy, tipX: e.x, tipY: e.y + 30 };
+        e.phase = 'dive'; e.phaseT = 0;
+        sfx('bossShot');
+      }
+    } else if (e.phase === 'dive') { // le câble plonge vers l'anneau
+      const g = e.grab, d = Math.hypot(g.x - g.tipX, g.y - g.tipY), step = 900 * dt;
+      if (d <= step) { g.tipX = g.x; g.tipY = g.y; e.phase = 'hoist'; e.phaseT = 0; explode(g.x, g.y, '#d8f2ff', 8, 90); }
+      else { g.tipX += (g.x - g.tipX) / d * step; g.tipY += (g.y - g.tipY) / d * step; }
+    } else if (e.phase === 'hoist') { // le bloc sort de l'anneau en grandissant, puis remonte au bout du câble
+      e.phaseT += dt;
+      const g = e.grab, T1 = 0.45, T2 = 0.6;
+      g.k = Math.min(1, e.phaseT / T1);
+      if (e.phaseT > T1) {
+        const u = Math.min(1, (e.phaseT - T1) / T2), s = u * u * (3 - 2 * u);
+        g.tipX = g.x + (e.x - g.x) * s; g.tipY = g.y + (e.y + BROY_HOLD - g.y) * s;
+      }
+      if (e.phaseT >= T1 + T2) {
+        e.phase = 'aim'; e.phaseT = sigWarn(rage ? 0.95 : 1.15); e.aimMax = e.phaseT; e.chipT = 0;
+        e.paths = broyPaths(e);
+      }
+    } else if (e.phase === 'aim') { // annonce : la couronne déchiquette le bloc, les copeaux partent en éventail
+      e.phaseT -= dt;
+      e.glow = 1 - e.phaseT / e.aimMax;
+      e.chipT -= dt;
+      if (e.chipT <= 0) {
+        e.chipT = 0.13;
+        const a = Math.atan2(player.y - e.y - BROY_HOLD, player.x - e.x) + rand(-0.75, 0.75), sp = rand(105, 135) * (1 + 0.01 * wave);
+        enemyBullets.push({ kind: 'copeau', x: e.x + Math.cos(a) * 14, y: e.y + BROY_HOLD + Math.sin(a) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3, source: 'Copeau de la ' + e.name });
+        particles.push({ x: e.x + rand(-10, 10), y: e.y + BROY_HOLD - 8, vx: rand(-60, 60), vy: rand(-80, -20), life: 0.25, max: 0.25, color: '#d8f2ff', size: 1 });
+      }
+      if (e.phaseT <= 0) {
+        for (const p of e.paths) enemyBullets.push({ kind: 'bloc', solid: true, sz: 'big', x: e.x, y: e.y + BROY_HOLD, vx: 0, vy: 0, r: 15, sp: BROY_SPEED, path: p.P.slice(1), split: p.split ? p.branch : null, source: src });
+        e.paths = null; e.grab = null; e.glow = 0;
+        e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 2.2 : 2.8);
+        shake = Math.max(shake, 5); sfx('blast');
+      }
+    }
+  }
+  // Bloc lancé : suit sa ligne brisée à vitesse constante (le robot du banc d'essai lit vx/vy).
+  function moveBloc(b, dt) {
+    let step = b.sp * (1 + 0.01 * wave) * dt;
+    while (step > 0 && b.path.length) {
+      const [tx, ty] = b.path[0], dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
+      if (d > 0.01) { b.vx = dx / d * b.sp; b.vy = dy / d * b.sp; }
+      if (d <= step) {
+        b.x = tx; b.y = ty; step -= d; b.path.shift();
+        if (b.split) { // Débâcle : il se fend au rebond
+          const [, [ex, ey]] = b.split;
+          b.sz = 'mid'; b.r = 11;
+          enemyBullets.push({ kind: 'bloc', solid: true, sz: 'mid', x: tx, y: ty, vx: 0, vy: 0, r: 11, sp: b.sp, path: [[ex, ey]], source: b.source });
+          explode(tx, ty, '#ffb43a', 8, 110); explode(tx, ty, '#d8f2ff', 8, 110);
+          b.split = null;
+        } else { explode(tx, ty, '#d8f2ff', 5, 80); }
+        if (b.path.length === 2 || b.path.length === 1) shake = Math.max(shake, 3);
+      } else { b.x += dx / d * step; b.y += dy / d * step; step = 0; }
+    }
+    if (step > 0) { const s = Math.hypot(b.vx, b.vy) || 1; b.x += b.vx / s * step; b.y += b.vy / s * step; }
   }
 
   // Pattern provisoire des mini-boss et boss pas encore conçus.
@@ -1965,6 +2088,7 @@
     eclipse:  { hue: 125, color: '#ffa04d' },
     charge:   { hue: 150, color: '#ff4f4f' },
     alveoles: { hue: 120, color: '#a6ff3d' },
+    broyeuse: { hue: 180, color: '#4dd8ff' },
     legacy:   { hue: 160, color: '#4dffd8' },
   };
   const overOf = (e) => OVERCHARGE[e.pattern] || OVERCHARGE.legacy;
@@ -1983,6 +2107,7 @@
     if (e.pattern === 'laser') { e.phase = 'patrol'; e.glow = 0; }
     if (e.pattern === 'charge' && e.phase !== 'patrol') { e.phase = 'return'; e.path = null; e.glow = 0; }
     if (e.pattern === 'alveoles') e.queue = [];
+    if (e.pattern === 'broyeuse') { e.phase = 'patrol'; e.grab = null; e.paths = null; e.charges = []; e.glow = 0; }
     if (bossFight) bossFight.surcharge = Math.round(runTime - bossFight.start);
     sfx('siren');
     vibrate([80, 40, 80, 40, 160]);
@@ -5920,6 +6045,7 @@
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
       if (b.nova) moveNovaBullet(b, dt * b.slowed * shotK);
+      else if (b.path) moveBloc(b, dt * b.slowed * shotK);
       else if (b.grav) { // Frondeur : courbé par le trou noir (même pas de temps que l'annonce, à l'échelle près)
         const [gx, gy] = bh4World(), G = gravK(), lim = BH4.r[stage4()] * 2 + 4;
         b.acc = (b.acc || 0) + dt * b.slowed * shotK; // pas fixe de 1/60 s : le tir suit exactement la courbe annoncée
@@ -6003,7 +6129,7 @@
     for (const b of enemyBullets) {
       if (b.dead || !hit(b, player)) continue;
       if (player.inv > 0) continue;
-      b.dead = true;
+      if (!b.solid) b.dead = true; // le bloc de la Broyeuse est indestructible : il continue sa course
       damagePlayer(b.source);
       if (state !== 'playing') return;
     }
@@ -6577,6 +6703,7 @@
     if (e.pattern === 'charge') { drawSquale(e); return; }
     if (e.pattern === 'eclipse') { drawEclipse(e); return; }
     if (e.pattern === 'alveoles') { drawReine(e); return; }
+    if (e.pattern === 'broyeuse') { drawBroyeuse(e); return; }
     const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
     const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
     const rage = raging(e);
@@ -7101,12 +7228,54 @@
       drawTache(bx / 2, by / 2, t, rage);
     }
   }
+  // Broyeuse : câble, bloc hissé, annonces (Carambole bleue, Débâcle orange), charges du bombardement.
+  function drawBroyeuse(e) {
+    const t = e.t, rage = raging(e), x = e.x / 2, y = e.y / 2, blink = Math.floor(t * 6) % 2;
+    for (const c of e.charges || []) {
+      if (c.stage === 'fall') {
+        const u = clamp(c.t / c.T, 0, 1), cx = c.x0 + (c.tx - c.x0) * u, cy = c.y0 + (c.ty - c.y0) * u - Math.sin(u * Math.PI) * 30;
+        if (c.t < 0) continue;
+        viseur(c.tx, c.ty, blink ? '#ffb02e' : '#7a3a08');
+        pxEllipse(cx / 2, cy / 2, 1.5, 1.5, blink ? '#ffffff' : '#ffb02e');
+      } else { // le bloc décroché remonte : fantôme qui grandit et clignote
+        const k = clamp(c.t / 0.6, 0.1, 1);
+        if (blink || k > 0.8) blit(iceFrame(c.size, 1, Math.floor(t * 8) % 16, false, false), c.tx, c.ty, k);
+      }
+    }
+    if (e.paths) for (const p of e.paths) { // annonce figée au début : elle passe par la position du vaisseau
+      dotted(p.P.slice(0, 3), blink ? '#d8f2ff' : '#76b8e4', t, 6);
+      const [wx, hy] = p.P[1];
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(wx / 2) - (p.side < 0 ? 0 : 1), Math.round(hy / 2) - 3, 2, 7);
+      if (p.split) dotted(p.branch, blink ? '#ffb43a' : '#a84a08', t, 6);
+      viseur(p.P[2][0], p.P[2][1], '#d8f2ff');
+    }
+    const g = e.grab;
+    if (g) { // câble : maillons qui partent des pinces jusqu'au grappin
+      const x0 = e.x, y0 = e.y + 28, L = Math.hypot(g.tipX - x0, g.tipY - y0);
+      for (let s = 0; s < L; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round((x0 + (g.tipX - x0) * s / L) / 2), Math.round((y0 + (g.tipY - y0) * s / L) / 2), 1, 1); }
+      if (e.phase === 'dive' || (g.k || 0) < 1) pxLine(g.tipX / 2 - 2, g.tipY / 2 - 1, g.tipX / 2 + 2, g.tipY / 2 - 1, '#ffb02e'); // grappin
+      if (e.phase === 'hoist' || e.phase === 'aim') {
+        const k = 1.4 * (g.k ?? 1), shake = e.phase === 'aim' ? (blink ? 1 : -1) : 0;
+        blit(iceFrame('big', 1, Math.floor(t * (e.phase === 'aim' ? 24 : 8)) % 16, false, false), g.tipX + shake, g.tipY, k);
+      }
+    }
+    drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
+  }
   function drawBullet4(b) {
     const x = Math.round(b.x / 2), y = Math.round(b.y / 2);
     if (b.kind === 'gaz') { // bulle de gaz lente : anneau vert, cœur clair
       pxCircle(x, y, 2, b.slowed < 1 ? NP.b : '#78c066');
       fx.fillStyle = '#eaffc8'; fx.fillRect(x - 1, y - 1, 1, 1);
       fx.fillStyle = '#3e7034'; fx.fillRect(x, y, 1, 1);
+    } else if (b.kind === 'bloc') { // bloc de la Broyeuse : traînée de givre, il tourne vite
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(x - ux * k * 3), Math.round(y - uy * k * 3), 2, 2); }
+      blit(iceFrame(b.sz, 1, Math.floor(performance.now() / 50) % 16, false, false), b.x, b.y, b.sz === 'big' ? 1.4 : 1.3);
+    } else if (b.kind === 'copeau') { // copeau de glace : éclat clair, petite traînée
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1);
+      fx.fillStyle = b.slowed < 1 ? NP.b : '#d8f2ff'; fx.fillRect(x - 1, y - 1, 2, 2);
+      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
     } else { // pierre de fronde : orange chauffé, avec sa traînée courbe
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 3 ? '#ff6a1a' : '#7a1e10'; fx.fillRect(Math.round(x - ux * k * 1.3), Math.round(y - uy * k * 1.3), 1, 1); }
@@ -7547,7 +7716,7 @@
         const [ox, oy] = blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
-      } else if (b.kind === 'gaz' || b.kind === 'fronde') drawBullet4(b);
+      } else if (b.kind === 'gaz' || b.kind === 'fronde' || b.kind === 'bloc' || b.kind === 'copeau') drawBullet4(b);
       else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
     // Éclairs (Foudre) et traits (Laser)
