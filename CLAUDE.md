@@ -31,9 +31,9 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 379 | Pouvoirs | `CATS` × `FAMS`, `RARITIES`, constantes d'équilibre (`FLAME_DPS`, `ZAP_DMG`, `BEAM_DPS`, `SAME_TARGET`…), `BOONS` (textes de cartes), `TALENTS`, `DUOS`, `SUPERS`, `MODULES` |
 | 575 | Hangar | `META` : améliorations permanentes achetées avec les crédits |
 | 610 | Profils | jusqu'à 5 pilotes ; `saveFrom`/`loadSave`/`writeSave` (`save`, dont `diff` et `dstats`), `pstore` ; `DIFFS` (niveaux de difficulté), `runDiff`, `sigCd`/`sigWarn` ; `famCount`, `famPower` (super-pouvoirs) |
-| 698 | Ennemis | `ENEMY` (table), `spawnEnemy`, `moveEnemy`, comportements par monde (Grappe, Mineur, Gardien ; Lamproie, Banc, Nautile ; rochers ; côtes d'os) |
+| 698 | Ennemis | `ENEMY` (table), `spawnEnemy`, `moveEnemy`, comportements par monde (Grappe, Mineur, Gardien ; Lamproie, Banc, Nautile ; rochers ; côtes d'os ; monde 4 : blocs de glace `spawnIce`/`updateIce4`, Berger, Bulle, Frondeur et sa gravité `gravStep`) |
 | 1105 | Boss (monde 1) | `BOSS_PATTERNS`, `BOSS_HP`, `spawnBoss`, `updateBoss`, rayon/barrage, zones annoncées (`hazards`) |
-| 1361 | Boss des mondes 2 et 3 | Tisseuse, Éclipse, Squale, Reine (`updateToile/Eclipse/Charge/Alveoles`) |
+| 1361 | Boss des mondes 2 à 4 | Tisseuse, Éclipse, Squale, Reine (`updateToile/Eclipse/Charge/Alveoles`) ; Broyeuse (`updateBroyeuse`, sondes `updateSonde`, bloc lancé `moveBloc`) |
 | 1714 | Surcharge (niveau 3) | `OVERCHARGE`, `startSurcharge`, `updateRegen`, attaque en plus de chaque boss (`overMeduse`, `overCuirasse` + `updatePince`, `layEgg`, `overEclipse` + `moveNovaBullet`, `spawnRemoras`, `broodCells`), `bossFx`, `updateBossFx` |
 | 1970 | Dégâts et effets d'état | `damageEnemy`, `applyFrost`, `zap`, `killEnemy`, Fissure ; effets des duos (`prismSplit`, `ruptureTarget`…) |
 | 1821 | Expérience, montée de niveau, cartes | cristaux, `rollChoices` (tirage de 3 cartes, cartes roses duo/super), `pickChoice`, `pendingLevelUps` |
@@ -42,7 +42,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 2301 | Le Général | briefing/retour, répliques (`GENERAL_LINES`), machine à écrire |
 | 2516 | Entrées | tactile (déplacement relatif) + clavier ; double tap (`tapEnd`) et Espace → `triggerSuper` ; boutons des écrans |
 | 2768 | « Qui joue ? » | écran de choix de pilote ; écran « Niveau de difficulté » (`openDifficulty`, `drawDifficulty`), `trackDifficulty` et proposition de fin de partie (`diffOffer`, `drawOffer`) |
-| 2918 | Mondes | définition des 3 mondes (10 vagues chacun) |
+| 2918 | Mondes | définition des mondes (10 vagues chacun ; le monde 4, « l'anneau », est derrière la fin de la bêta) |
 | 2926 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
 | 3625 | Particules | effets |
 | 3643 | Passage entre mondes | `startWarp(to)`, animations hyperespace |
@@ -79,7 +79,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Outils de test dans le navigateur
 
-`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `hazards()`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `wreck(kind, y, x)`, `eggs(motion, y, x)`, `flesh()`, `fleshStep(dt)` (décor du monde 3 : épaves, amas d'œufs, apparitions prévues), `end(beta)`. Tout nouvel outil de test se range là.
+`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'broyeuse'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `hazards()`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`, `diff(n)` (niveau, compteurs, proposition), `surcharge()`, `bossFx()`, `wreck(kind, y, x)`, `eggs(motion, y, x)`, `flesh()`, `fleshStep(dt)` (décor du monde 3 : épaves, amas d'œufs, apparitions prévues), `end(beta)` ; monde 4 : `ring4(variante, étape)`, `clear()`, `calm()`, `spawn4(type, x, y)`, `kill4(type, taille)`, `w4()`, `ice4()`, `gaz4()`, `fronde()`, `sondes()` ; banc d'essai : `bench(reset, mode)` (pilote automatique `true`/`'dodge'` qui esquive, `'aim'` qui n'esquive pas ; coups reçus, tirs, tués, cristaux), `benchOff()`, `turbo(k)` (k mises à jour par image). Tout nouvel outil de test se range là.
 
 ## Tests
 
