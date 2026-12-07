@@ -42,7 +42,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 2301 | Le Général | briefing/retour, répliques (`GENERAL_LINES`), machine à écrire |
 | 2516 | Entrées | tactile (déplacement relatif) + clavier ; double tap (`tapEnd`) et Espace → `triggerSuper` ; boutons des écrans |
 | 2768 | « Qui joue ? » | écran de choix de pilote ; écran « Niveau de difficulté » (`openDifficulty`, `drawDifficulty`), `trackDifficulty` et proposition de fin de partie (`diffOffer`, `drawOffer`) |
-| 2918 | Mondes | définition des mondes (10 vagues chacun ; le monde 4, « l'anneau », est derrière la fin de la bêta) |
+| 2918 | Mondes | définition des mondes (10 vagues chacun ; la bêta s'arrête après le boss du monde 4, `BETA_LAST_WAVE` = 40) |
 | 2926 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
 | 3625 | Particules | effets |
 | 3643 | Passage entre mondes | `startWarp(to)`, animations hyperespace ; vers le monde 4, plaie dans le Léviathan où le vaisseau plonge (`startQuake4`, `dive4`, `drawLev4`) |

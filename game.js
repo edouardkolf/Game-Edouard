@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.4';
+  const VERSION = 'v2.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -782,7 +782,7 @@
     module4:  { name: 'Module',     r: 17, hp: 1,  speed: 0,  score: 200, xp: 8, credits: 10, color: '#ffe14d' }, // modules de la Torchère (PV fixés à l'apparition)
     sonde:    { name: 'Sonde',      r: 12, hp: 1,  speed: 0,  score: 60, xp: 6, credits: 4, color: '#ffb02e' }, // xp 6 : deux gros cristaux
     remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
-    // Monde 4 (vagues 31 à 40, prototype)
+    // Monde 4 (vagues 31 à 40)
     glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
     berger:   { name: 'Berger',     world: 4, r: 14, hp: 8, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
     bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 5,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
@@ -792,7 +792,7 @@
   // La bêta s'arrête après le boss de la vague 30.
   const ROCK_FIRST_WAVE = 16;
   const RIB_FIRST_WAVE = 26;
-  const BETA_LAST_WAVE = 30;
+  const BETA_LAST_WAVE = 40;
   const BETA_CAUSE = 'Fin de la bêta';
 
   // Robustesse des ennemis selon la vague (la même courbe pour tous, boss compris).
@@ -1101,7 +1101,7 @@
   }
   const ribBlocks = (x, y) => ribs.some((rb) => { const s = ribAt(rb, x); return s && Math.abs(y - s.cy) < s.hh + 2; });
 
-  // ----- Monde 4 (prototype) : l'anneau -----
+  // ----- Monde 4 : l'anneau -----
   // Plus d'Essaims (la Reine est morte). Moins d'ennemis, de plus gros dangers.
   // Fourrage : des blocs de glace qui tombent à la vitesse de leur colonne (plus vite à droite, près de la géante),
   // se cognent et rebondissent. Un tir coupe un gros bloc en deux plus petits (trois tailles après le mini-boss).
@@ -2062,7 +2062,7 @@
   // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05; // PV d'un module : part des PV de la bête (700 au niveau 2) ; le cœur a le reste moins 6 modules
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (700 au niveau 2), une ouverture du cœur (1 200)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
@@ -2150,7 +2150,7 @@
     if (!e.tst) {
       // Deux formes de 3 modules ; chaque module détruit ouvre le cœur pour un sixième de sa vie. La bête (barre de vie)
       // compte les modules : la première forme en vaut la moitié.
-      e.beast = e.maxHp; e.modHp = Math.round(e.beast * TORCH_MOD_HP); e.maxHp = e.hp = e.beast - 6 * e.modHp; e.form = 1;
+      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 6 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
       e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
     }
     e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
@@ -3186,7 +3186,7 @@
     return queue;
   }
 
-  // Monde 4 (prototype) : moins d'ennemis, de plus gros dangers. Pas d'Essaims : des blocs de glace,
+  // Monde 4 : moins d'ennemis, de plus gros dangers. Pas d'Essaims : des blocs de glace,
   // et les trois ennemis du monde présentés un par un (Berger 31, Bulle 32, Frondeur 33).
   function buildWave4(n) {
     const k = n - 31, queue = [];
@@ -4106,7 +4106,7 @@
   // ---------------------------------------------------------------------------
   const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
   const WORLD_HUES = [215, 275, 168, 25, 325, 350];
-  const WORLD_TITLES = { 2: 'CHAMP D\'ASTÉROÏDES', 3: 'LE LÉVIATHAN' };
+  const WORLD_TITLES = { 2: 'CHAMP D\'ASTÉROÏDES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU' };
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
   // ---------------------------------------------------------------------------
@@ -5014,7 +5014,7 @@
     return { base, glow };
   }
 
-  // Monde 4 (maquette) : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
+  // Monde 4 : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
   // est vue de nuit : un mince croissant vert en contre-jour. Son ombre couvre l'anneau là où vole
   // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
   // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
@@ -6507,7 +6507,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave === BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; } // au-delà : vagues du monde 4 lancées en essai (debug.wave)
+        if (wave === BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
