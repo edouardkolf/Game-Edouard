@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.5 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.5';
+  const VERSION = 'v2.6';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -92,7 +92,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Audio : effets synthétisés ; musique = audio/music.mp3 (monde 2 : music2.mp3, boss2.mp3 ; monde 3 : music3.mp3, boss3.mp3 ; musique synthétisée en secours)
+  // Audio : effets synthétisés ; musique = audio/music.mp3 (monde 2 : music2.mp3, boss2.mp3 ; monde 3 : music3.mp3, boss3.mp3 ; monde 4 : music4.mp3, boss4.mp3 ; musique synthétisée en secours)
   // ---------------------------------------------------------------------------
   const audio = { ctx: null, sfx: null, music: null, noise: null, last: {} };
 
@@ -133,8 +133,11 @@
     boss2: { url: 'audio/boss2.mp3', el: null, gain: null, loading: false, ready: false },
     main3: { url: 'audio/music3.mp3', el: null, gain: null, loading: false, ready: false },
     boss3: { url: 'audio/boss3.mp3', el: null, gain: null, loading: false, ready: false },
+    // Monde 4 : Orbit Collapse ; boss (la Torchère) : Core Meltdown Protocol.
+    main4: { url: 'audio/music4.mp3', el: null, gain: null, loading: false, ready: false },
+    boss4: { url: 'audio/boss4.mp3', el: null, gain: null, loading: false, ready: false },
   };
-  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' } }; // le monde 1 garde les thèmes de base
+  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' }, 4: { main: 'main4', boss: 'boss4' } }; // le monde 1 garde les thèmes de base
   let currentTrack = 'main';
   function loadTrack(t) {
     if (t.loading) return;
@@ -197,13 +200,14 @@
     currentTrack = name;
     const t = tracks[name];
     if (kind === 'boss' && t.el) t.el.currentTime = 0; // le thème du boss repart du début
-    if ((name === 'main2' || name === 'main3') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 et 3 aussi, à l'arrivée
+    if ((name === 'main2' || name === 'main3' || name === 'main4') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 à 4 aussi, à l'arrivée
     playTrack();
   }
-  // Monde 2 : à l'entrée ; monde 3 : dès le monde 2 (le monde 2 se charge dès qu'on y arrive).
+  // Monde 2 : à l'entrée ; monde 3 : dès le monde 2 ; monde 4 : dès le monde 3 (le monde 2 se charge dès qu'on y arrive).
   function preloadWorldTracks(world) {
     loadTrack(tracks.main2); loadTrack(tracks.boss2);
     if (world >= 2) { loadTrack(tracks.main3); loadTrack(tracks.boss3); }
+    if (world >= 3) { loadTrack(tracks.main4); loadTrack(tracks.boss4); }
   }
   loadTrack(tracks.main);
   loadTrack(tracks.boss);
@@ -326,6 +330,9 @@
       tone({ freq: 90, freqEnd: 28, dur: 0.7, type: 'sine', vol: 0.5 });
     },
     gulp: () => allow('gulp', 0.5) && tone({ freq: 160, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.4, attack: 0.08 }),
+    // Sortie du Léviathan : battement de cœur, chair qui se déchire
+    thump: () => allow('thump', 0.12) && tone({ freq: 75, freqEnd: 32, dur: 0.28, type: 'sine', vol: 0.5, attack: 0.01 }),
+    tear: () => allow('tear', 0.2) && noise({ from: 700, to: 90, dur: 0.35, vol: 0.14 }),
     charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
     ombre: () => { // le Squale passe au-dessus : souffle grave qui s'éloigne
       noise({ from: 260, to: 1400, dur: 0.9, vol: 0.14, filter: 'bandpass' });
@@ -772,13 +779,20 @@
     nautile:  { name: 'Nautile',    r: 18, hp: 14, speed: 50, score: 70, xp: 6, credits: 5, color: '#ff9a1e' },
     // Renforts de la surcharge (niveau 3) : PV fixés à l'apparition, couleur du boss.
     pince:    { name: 'Pince',      r: 12, hp: 1,  speed: 0,  score: 60, xp: 3, credits: 4, color: '#5d9dff' },
+    module4:  { name: 'Module',     r: 17, hp: 1,  speed: 0,  score: 200, xp: 8, credits: 10, color: '#ffe14d' }, // modules de la Torchère (PV fixés à l'apparition)
+    sonde:    { name: 'Sonde',      r: 12, hp: 1,  speed: 0,  score: 60, xp: 6, credits: 4, color: '#ffb02e' }, // xp 6 : deux gros cristaux
     remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
+    // Monde 4 (vagues 31 à 40)
+    glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
+    berger:   { name: 'Berger',     world: 4, r: 14, hp: 8, speed: 40, score: 80, xp: 10, credits: 6, color: '#d8d2c4' },
+    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 5,  speed: 36, score: 50, xp: 6, credits: 4, color: '#78c066' },
+    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 7, credits: 5, color: '#ff9a1e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
   const ROCK_FIRST_WAVE = 16;
   const RIB_FIRST_WAVE = 26;
-  const BETA_LAST_WAVE = 30;
+  const BETA_LAST_WAVE = 40;
   const BETA_CAUSE = 'Fin de la bêta';
 
   // Robustesse des ennemis selon la vague (la même courbe pour tous, boss compris).
@@ -835,6 +849,13 @@
       e.open = 0;
       e.fired = true;
       e.reflCd = 0;
+    }
+    if (ENEMY[type].world === 4) e.speed = def.speed * (1 + 0.01 * Math.max(0, wave - 31)); // pas d'emballement de vitesse
+    if (type === 'bulle') {
+      e.baseX = e.x; e.swell = -1; e.hits = 0; e.hitT = -9;
+    } else if (type === 'frondeur') {
+      e.targetY = rand(Math.max(70, H * 0.1), Math.max(90, H * 0.2));
+      e.hold = 11; e.shootCd = 1.2; e.aim = 0; e.burst = 0; e.path = null; e.armA = 0;
     }
     // Mondes 2 et 3 : les Essaims sont deux fois plus robustes, violets puis ambrés (les ouvrières de la Reine).
     if (type === 'drone' && worldOf(wave) >= 2) { e.armored = worldOf(wave) === 3 ? 'ambre' : 'violet'; e.hp *= 2; e.maxHp = e.hp; }
@@ -1080,6 +1101,210 @@
   }
   const ribBlocks = (x, y) => ribs.some((rb) => { const s = ribAt(rb, x); return s && Math.abs(y - s.cy) < s.hh + 2; });
 
+  // ----- Monde 4 : l'anneau -----
+  // Plus d'Essaims (la Reine est morte). Moins d'ennemis, de plus gros dangers.
+  // Fourrage : des blocs de glace qui tombent à la vitesse de leur colonne (plus vite à droite, près de la géante),
+  // se cognent et rebondissent. Un tir coupe un gros bloc en deux plus petits (trois tailles après le mini-boss).
+  // Seuls les petits blocs détruits donnent un cristal. Règles des rebonds : les morceaux d'une découpe partent
+  // sur les côtés, jamais plus vite vers le bas que le bloc coupé ; un rebond n'accélère jamais un bloc ;
+  // au plus ICE_MAX blocs libres à l'écran (au-delà, une découpe ne donne qu'un morceau).
+  const ICE_SIZES = { big: { r: 20, hp: 4 }, mid: { r: 14, hp: 2.2 }, small: { r: 9, hp: 1.2 } };
+  const ICE_MAX = 14, ICE_MID_WAVE = 36;
+  const stage4 = () => ring4.stage || clamp(wave - 30, 1, 10);
+  const colFall = (x) => (55 + 70 * clamp(x / W, 0, 1)) * (1 + 0.01 * Math.max(0, wave - 31));
+  const freeIce = () => enemies.filter((o) => o.type === 'glacon' && !o.dead && !o.herd).length;
+
+  function spawnIce(size, x, y, vx, vy) {
+    const d = ICE_SIZES[size], e = spawnEnemy('glacon', x, y);
+    e.r = d.r; e.size = size;
+    e.hp = e.maxHp = d.hp * waveHpMult(wave) * runDiff.hp;
+    e.xp = size === 'small' ? 2 : 0; // équilibrage : 2 cristaux par petit bloc (le monde 4 a moins d'ennemis)
+    e.score = size === 'small' ? 8 : 4;
+    e.vx = vx ?? rand(-10, 10); e.vy = vy ?? colFall(e.x);
+    e.shape = Math.floor(Math.random() * 3);
+    e.spin = rand(0, 4); e.spinRate = rand(0.6, 2) * (Math.random() < 0.5 ? -1 : 1);
+    return e;
+  }
+  // Un gros bloc, parfois accompagné d'un petit.
+  function spawnIceGroup() {
+    const x = rand(34, W - 34);
+    spawnIce('big', x, -24);
+    if (Math.random() < 0.4) spawnIce('small', clamp(x + rand(-40, 40), 14, W - 14), -64);
+  }
+  function iceSplit(e) {
+    const into = e.size === 'big' ? (wave >= ICE_MID_WAVE ? 'mid' : 'small') : e.size === 'mid' ? 'small' : null;
+    if (!into) return;
+    const k = freeIce() >= ICE_MAX ? 1 : 2;
+    const vy = Math.min(e.vy, colFall(e.x)) * 0.8; // jamais plus vite vers le bas que le bloc coupé
+    for (let s = 0; s < k; s++) {
+      const side = k === 1 ? (Math.random() < 0.5 ? -1 : 1) : (s ? 1 : -1);
+      const p = spawnIce(into, clamp(e.x + side * e.r * 0.5, 10, W - 10), e.y, side * rand(45, 75), vy);
+      p.split = 0.4; // ne rebondit pas tout de suite sur son jumeau
+      if (e.float) { p.float = true; p.vy = Math.min(p.vy, 20); }
+    }
+    explode(e.x, e.y, '#bfe4ff', 8, 120);
+  }
+  function updateGlacon(e, dt) {
+    e.spin += e.spinRate * dt;
+    if (e.split > 0) e.split -= dt;
+    if (e.float) { // en suspension autour de la Torchère : descend vite jusqu'à la zone de jeu, puis flotte (le Pompage l'aspire)
+      if (e.pulled > 0) e.pulled -= dt;
+      else { e.vx -= e.vx * 0.6 * dt; e.vy += ((e.y < 200 ? 55 : 12) - e.vy) * 0.6 * dt; e.spinRate += (Math.sign(e.spinRate || 1) * 1.2 - e.spinRate) * dt * 0.5; }
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.y > H + 40 || e.x < -40 || e.x > W + 40) e.dead = true;
+      return;
+    }
+    const h = e.herd;
+    if (h && !h.dead) { // tenu dans une file par un Berger
+      e.x = h.x + e.side * (h.gap + (e.size === 'big' ? 9 : 0)) + Math.sin(e.t * 1.7 + e.oy) * 1.5;
+      e.y = h.y + e.oy;
+      return;
+    }
+    if (h) { e.herd = null; e.vx = e.side * rand(12, 28); e.vy = colFall(e.x) * 0.7; } // le Berger est tombé : la file se disperse
+    e.vx *= 1 - 0.5 * dt;
+    e.vy += (colFall(e.x) - e.vy) * 0.4 * dt; // reprend doucement la vitesse de sa colonne
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.x < -e.r - 20 || e.x > W + e.r + 20) e.dead = true;
+  }
+  // Chocs entre blocs : échange des vitesses le long de la normale (masse ∝ r²), sans jamais rien accélérer.
+  function updateIce4(dt) {
+    const ice = enemies.filter((o) => o.type === 'glacon' && !o.dead && o.y > -o.r);
+    for (let i = 0; i < ice.length; i++) {
+      for (let j = i + 1; j < ice.length; j++) {
+        const a = ice[i], b = ice[j];
+        if (a.herd && b.herd) continue;
+        if ((a.split > 0 || b.split > 0) && Math.abs(a.y - b.y) < 2) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 < 0.01) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, over = rr - d;
+        const sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
+        if (a.herd || b.herd) { // une file tenue ne bouge pas : le bloc libre rebondit dessus
+          const f = a.herd ? b : a, sg = a.herd ? 1 : -1, vn = f.vx * nx + f.vy * ny;
+          f.x += sg * nx * over; f.y += sg * ny * over;
+          if (vn * sg < 0) { f.vx -= 2 * vn * nx; f.vy -= 2 * vn * ny; }
+        } else {
+          const ma = a.r * a.r, mb = b.r * b.r, tot = ma + mb;
+          a.x -= nx * over * mb / tot; a.y -= ny * over * mb / tot;
+          b.x += nx * over * ma / tot; b.y += ny * over * ma / tot;
+          const va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+          if (va - vb > 0) {
+            const na = (va * (ma - mb) + 2 * mb * vb) / tot, nb = (vb * (mb - ma) + 2 * ma * va) / tot;
+            a.vx += (na - va) * nx; a.vy += (na - va) * ny;
+            b.vx += (nb - vb) * nx; b.vy += (nb - vb) * ny;
+          }
+          for (const [o, s0] of [[a, sa], [b, sb]]) { // règle 2 : un rebond n'accélère jamais
+            const s1 = Math.hypot(o.vx, o.vy);
+            if (s1 > s0 && s1 > 0) { o.vx *= s0 / s1; o.vy *= s0 / s1; }
+          }
+          if (Math.random() < 0.5) particles.push({ x: a.x + nx * a.r, y: a.y + ny * a.r, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.3, max: 0.3, color: '#d8f2ff', size: 2 });
+        }
+      }
+    }
+  }
+
+  // Berger : une lune bergère qui tient la glace en deux files, devant elle, de part et d'autre de sa course.
+  // Elle se poste en glissant vers le vaisseau, puis descend tout l'écran. Les files arrêtent les tirs :
+  // de dehors, on ne touche que la glace (qui se casse et tombe) ; dans le couloir, on la touche, mais elle arrive.
+  // Morte, ses files se dispersent en blocs libres.
+  function spawnBerger() {
+    const e = spawnEnemy('berger', clamp(player.x + rand(-60, 60), W * 0.25, W * 0.75), -30);
+    e.targetY = Math.max(110, H * 0.2); e.hold = 5; e.gap = 34;
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 8; j++) {
+        const b = spawnIce(j === 3 ? 'big' : 'small', e.x + side * e.gap, e.y + j * 28);
+        b.herd = e; b.side = side; b.oy = j * 28;
+      }
+    }
+    return e;
+  }
+  function updateBerger(e, dt) {
+    e.gap = 34 + Math.sin(e.t * 1.3) * 3;
+    if (e.y < e.targetY && e.hold > 0) e.y += e.speed * dt;
+    else if (e.hold > 0) { e.hold -= dt; e.x = clamp(e.x + clamp(player.x - e.x, -22 * dt, 22 * dt), 48, W - 48); }
+    else e.y += e.speed * 1.5 * dt;
+  }
+
+  // Bulle : une poche de gaz vert arrachée à la géante. Touchée, elle gonfle et éclate au bout de BULLE_T
+  // en un anneau de tirs lents, d'autant plus dense qu'on l'a touchée souvent. Tuée avant : elle crève sans danger.
+  const BULLE_T = 2.6;
+  function updateBulle(e, dt) {
+    e.y += e.speed * dt;
+    e.baseX += clamp(player.x - e.baseX, -16 * dt, 16 * dt); // elle dérive vers la colonne du vaisseau : la tuer vite, ou s'écarter
+    e.x = clamp(e.baseX + Math.sin(e.t * 0.9) * 26, 20, W - 20);
+    if (e.swell < 0) return;
+    e.swell += dt;
+    e.r = e.def.r * (1 + 0.9 * Math.min(1, e.swell / BULLE_T));
+    if (e.swell >= BULLE_T) {
+      e.dead = true;
+      const n = clamp(8 + Math.floor(e.hits / 2), 8, 18), a0 = Math.atan2(player.y - e.y, player.x - e.x), sp = 82 * (1 + 0.01 * (wave - 31)); // un tir de l'anneau part toujours vers le vaisseau
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i * Math.PI * 2 / n;
+        enemyBullets.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, kind: 'gaz', source: 'Bulle' });
+      }
+      rings.push({ x: e.x, y: e.y, r: e.r * 0.5, max: e.r * 1.6, life: 0.3, color: '#78c066' });
+      explode(e.x, e.y, '#78c066', 12, 120);
+      sfx('blast');
+    }
+  }
+  function bulleHit(e) {
+    if (e.swell < 0) e.swell = 0;
+    if (e.t - e.hitT > 0.1) { e.hits += 1; e.hitT = e.t; }
+  }
+
+  // Frondeur : il tire à côté du vaisseau ; la gravité du trou noir courbe ses tirs et les ramène sur lui.
+  // La trajectoire est annoncée en pointillé (elle passe par le vaisseau au début de l'annonce), puis suivie à l'identique.
+  const FR_G = 1.3e6, FR_WARN = 0.85;
+  const bh4World = () => { const [x, y] = bh4Pos(ring4.variant); return [x * 2, y * 2]; };
+  const gravK = () => FR_G * (0.6 + 0.08 * stage4());
+  function gravStep(b, h, gx, gy, G) {
+    const dx = gx - b.x, dy = gy - b.y, d2 = Math.max(dx * dx + dy * dy, 2500), d = Math.sqrt(d2), a = G / d2;
+    b.vx += dx / d * a * h; b.vy += dy / d * a * h;
+    b.x += b.vx * h; b.y += b.vy * h;
+    return d;
+  }
+  function frondePlan(e) {
+    const [gx, gy] = bh4World(), G = gravK(), sp = 150 * (1 + 0.01 * (wave - 31)), tx = player.x, ty = player.y;
+    const sim = (ang, keep) => {
+      const b = { x: e.x, y: e.y + 6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp }, pts = [];
+      let best = Infinity, bi = 0;
+      for (let i = 0; i < 360; i++) {
+        const d = gravStep(b, 1 / 60, gx, gy, G);
+        if (keep && i % 4 === 0) pts.push(b.x, b.y);
+        const q = (b.x - tx) ** 2 + (b.y - ty) ** 2;
+        if (q < best) { best = q; bi = pts.length; }
+        if (b.y > H + 20 || b.x < -30 || b.x > W + 30 || b.y < -40 || d < BH4.r[stage4()] * 2 + 4) break;
+      }
+      return { best, pts: keep ? pts.slice(0, bi + 12) : null };
+    };
+    let bestA = Math.PI / 2, bestQ = Infinity;
+    for (let k = 0; k <= 48; k++) { const a = 0.08 * Math.PI + k / 48 * 0.84 * Math.PI, q = sim(a).best; if (q < bestQ) { bestQ = q; bestA = a; } }
+    for (const step of [0.006, 0.001]) { // affinage : ±0,03 rad au pas de 0,006, puis ±0,005 au pas de 0,001
+      const a0 = bestA;
+      for (let k = -5; k <= 5; k++) { const a = a0 + k * step, q = sim(a).best; if (q < bestQ) { bestQ = q; bestA = a; } }
+    }
+    e.aimA = bestA; e.aimSp = sp; e.path = sim(bestA, true).pts; e.target = [tx, ty];
+  }
+  function updateFrondeur(e, dt) {
+    e.armA = (e.armA ?? 0) + (2 + (e.aim > 0 ? 1 - e.aim / FR_WARN : 0) * 14) * dt; // la fronde tourne, plus vite à l'annonce
+    if (e.y < e.targetY && e.hold > 0) { e.y += e.speed * dt; return; }
+    if (e.hold <= 0 && e.aim <= 0 && !e.burst) { e.y += e.speed * 1.3 * dt; e.path = null; return; }
+    e.hold -= dt;
+    e.x = clamp(e.x + Math.sin(e.t * 0.7) * 14 * dt, 24, W - 24);
+    if (e.burst > 0) { // tirs suivants de la salve, sur la même trajectoire
+      if ((e.burstT -= dt) <= 0) { frondeShot(e); e.burst -= 1; e.burstT = 0.2; }
+      return;
+    }
+    if (e.aim > 0) {
+      e.aim -= dt;
+      if (e.aim <= 0) { frondeShot(e); e.burst = wave >= ICE_MID_WAVE ? 2 : 1; e.burstT = 0.2; e.shootCd = 2.1; }
+    } else if ((e.shootCd -= dt) <= 0 && e.hold > FR_WARN) { frondePlan(e); e.aim = FR_WARN; e.ox = e.x; }
+  }
+  function frondeShot(e) {
+    enemyBullets.push({ x: e.ox, y: e.y + 6, vx: Math.cos(e.aimA) * e.aimSp, vy: Math.sin(e.aimA) * e.aimSp, r: 5, kind: 'fronde', grav: true, source: 'Frondeur' });
+    if (!e.burst) e.path = null;
+    sfx('hit');
+  }
+
   function moveEnemy(e, dt) {
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
@@ -1087,6 +1312,8 @@
     if (e.boss) { updateBoss(e, dt); return; }
     if (e.type === 'escort') { updateEscort(e, dt); return; }
     if (e.type === 'pince') { updatePince(e, dt); return; }
+    if (e.type === 'sonde') { updateSonde(e, dt); return; }
+    if (e.type === 'module4') { updateModule4(e, dt); return; }
     if (e.type === 'remora') { updateRemora(e, dt); return; }
     if (e.type === 'drone') {
       e.y += e.speed * dt;
@@ -1149,6 +1376,10 @@
     } else if (e.type === 'lamproie') updateLamproie(e, dt);
     else if (e.type === 'sardine') updateSardine(e, dt);
     else if (e.type === 'nautile') updateNautile(e, dt);
+    else if (e.type === 'glacon') updateGlacon(e, dt);
+    else if (e.type === 'berger') updateBerger(e, dt);
+    else if (e.type === 'bulle') updateBulle(e, dt);
+    else if (e.type === 'frondeur') updateFrondeur(e, dt);
     if (e.y > H + e.r + 20) e.dead = true;
   }
 
@@ -1177,6 +1408,8 @@
     eclipse:  { name: 'Éclipse',  fem: true,  color: '#c07bff' },
     charge:   { name: 'Squale',   fem: false, color: '#6f8fff' },
     alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
+    broyeuse: { name: 'Broyeuse', fem: true,  color: '#ffb02e' },
+    torchere: { name: 'Torchère', fem: true,  color: '#ffe14d' },
   };
   // Ligne sous le nom, à l'écran d'alerte (validées avec le joueur : du sous-entendu, pas d'explication).
   const BOSS_LINES = {
@@ -1224,6 +1457,7 @@
     if (named && named.color) e.def = { ...e.def, color: named.color };
     e.name = named ? named.name : e.def.name;
     e.fem = !!(named && named.fem);
+    if (e.pattern === 'torchere') { e.targetY = TORCH_Y; e.r = 46; } // la station se pose plus bas : ses modules tournent autour d'elle
     e.phase = 'patrol'; e.phaseT = 0; e.glow = 0; e.patrolT = 0;
     e.zoneCd = 1.5; e.shotCd = 2; e.escortCd = 0;
     activeBoss = e;
@@ -1242,15 +1476,17 @@
   // environ 80 s et 100 s de combat ; plus court avec de bons pouvoirs ou des Canons.
   const BOSS_HP = {
     // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
-    miniboss: { 1: 530, 2: 2900, 3: 6450 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
-    boss: { 1: 2400, 2: 6450, 3: 12650 },
+    miniboss: { 1: 530, 2: 2900, 3: 6450, 4: 6500 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
+    // Broyeuse (4) : PV du Squale ; ses sondes (2 × 2 segments, au fond la moitié du temps) et leurs blocs font l'escalade.
+    // Torchère (4) : PV du cœur ; ses trois modules en ajoutent chacun 15 % (courbe de robustesse : ~20 900 au total).
+    boss: { 1: 2400, 2: 6450, 3: 12650, 4: 14000 },
   };
   const ESCORT_HP = 45;
   const BOSS_PATTERNS = {
     // I : Méduse (rayon vertical, puis rayons en V) ; II : Tisseuse (fils tendus) ; III : Squale (charge)
-    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge' },
-    // I : Cuirassé (barrage horizontal) ; II : Éclipse (refuges) ; III : Reine (alvéoles)
-    boss: { 1: 'barrage', 2: 'eclipse', 3: 'alveoles' },
+    miniboss: { 1: 'laser', 2: 'toile', 3: 'charge', 4: 'broyeuse' },
+    // I : Cuirassé (barrage horizontal) ; II : Éclipse (refuges) ; III : Reine (alvéoles) ; IV : Torchère (station et modules)
+    boss: { 1: 'barrage', 2: 'eclipse', 3: 'alveoles', 4: 'torchere' },
   };
 
   // Zones de tir annoncées : visibles en pointillés pendant `warn` secondes, puis tir pendant `fire`.
@@ -1701,8 +1937,408 @@
     else if (e.pattern === 'charge') updateCharge(e, dt, rage);
     else if (e.pattern === 'eclipse') updateEclipse(e, dt, rage);
     else if (e.pattern === 'alveoles') updateAlveoles(e, dt, rage);
+    else if (e.pattern === 'broyeuse') updateBroyeuse(e, dt, rage);
+    else if (e.pattern === 'torchere') updateTorchere(e, dt, rage);
     else updateLegacy(e, dt, rage);
     if (e.over && state === 'playing') updateSurcharge(e, dt);
+  }
+
+  // Broyeuse (mini-boss du monde 4) : elle plonge son câble dans l'anneau, hisse un bloc de glace, le déchiquette
+  // (copeaux) pendant l'annonce, puis le lance en Carambole (un rebond sur un bord, à travers le vaisseau).
+  // Rage : Débâcle (le bloc se fend au rebond, seconde branche annoncée en orange) et deux sondes qui vont
+  // chercher de petits blocs dans l'anneau (voir spawnSondes).
+  // Surcharge : deux blocs, un par bord, qui se croisent sur le vaisseau.
+  const BROY_HOLD = 36;     // le bloc tenu dans les pinces, sous le tambour
+  const BROY_SPEED = 340;   // vitesse du bloc lancé
+  const BROY_DIVE = 0.9, BROY_HOIST = 1.6; // le câble descend dans l'anneau, puis remonte le bloc
+  function ringPoint(x0, yMin, yMax, avoid, spread = 90) {
+    const R = ring4.ridx;
+    for (let k = 0; k < 60; k++) {
+      const x = clamp(x0 + rand(-spread, spread), 30, W - 30), y = rand(yMin, Math.max(yMin + 1, yMax));
+      if (avoid && Math.hypot(x - player.x, y - player.y) < 110) continue;
+      if (!R || k > 40 || R[Math.floor(y / 2) * PW + Math.floor(x / 2)] >= 0) return [x, y];
+    }
+    return [clamp(x0, 30, W - 30), (yMin + yMax) / 2];
+  }
+  function broyPaths(e) { // trajectoires figées au début de l'annonce : elles passent par le vaisseau
+    const bx = e.x, by = e.y + BROY_HOLD, px = player.x, py = player.y;
+    const sides = e.over ? [-1, 1] : [px > W / 2 ? -1 : 1];
+    return sides.map((side) => {
+      const P = caramboleLine(bx, by, px, py, side), [wx, hy] = P[1];
+      const a = Math.atan2(py - hy, px - wx) + side * 0.42; // branche de la Débâcle
+      return { side, P, split: raging(e) && !e.over, branch: [[wx, hy], [wx + Math.cos(a) * 900, hy + Math.sin(a) * 900]] };
+    });
+  }
+  function updateBroyeuse(e, dt, rage) {
+    const src = 'Carambole de la ' + e.name;
+    if (rage && !e.sondesOut) { e.sondesOut = true; spawnSondes(e); } // phase 2 : les deux sondes sortent
+    if (e.phase === 'patrol') {
+      e.patrolT += dt;
+      e.x = approach(e.x, W / 2 + Math.sin(e.patrolT * 0.7) * (W / 2 - 64), 120 * dt);
+      e.shotCd -= dt;
+      if (e.shotCd <= 0) { e.shotCd = rage ? 2 : 2.4; e.burst = 3; e.burstT = 0; }
+      e.zoneCd -= dt;
+      if (e.zoneCd <= 0 && e.burst <= 0) {
+        // Le câble plonge « dans » l'anneau, pas vers le bas de l'écran : son bout reste près des pinces.
+        const [gx, gy] = ringPoint(e.x, e.y + 95, e.y + 120, false, 22);
+        e.grab = { x: gx, y: gy, tipX: e.x, tipY: e.y + 30, depth: 0, k: 0 };
+        e.phase = 'dive'; e.phaseT = 0;
+        sfx('bossShot');
+      }
+    } else if (e.phase === 'dive') { // le câble se déroule en s'enfonçant : il ralentit en profondeur
+      e.phaseT += dt;
+      const g = e.grab, u = Math.min(1, e.phaseT / BROY_DIVE), s = 1 - (1 - u) * (1 - u);
+      g.depth = s;
+      g.tipX = e.x + (g.x - e.x) * s; g.tipY = e.y + 30 + (g.y - e.y - 30) * s;
+      if (u >= 1) { e.phase = 'hoist'; e.phaseT = 0; for (let k = 0; k < 6; k++) particles.push({ x: g.x + rand(-6, 6), y: g.y + rand(-3, 3), vx: rand(-25, 25), vy: rand(-25, 5), life: 0.4, max: 0.4, color: '#4a5468', size: 1 }); }
+    } else if (e.phase === 'hoist') { // le bloc remonte des profondeurs : il grossit très lentement, puis de plus en plus vite
+      e.phaseT += dt;
+      const g = e.grab, u = Math.min(1, e.phaseT / BROY_HOIST), s = (Math.exp(4 * u) - 1) / (Math.exp(4) - 1);
+      g.k = s; g.depth = 1 - s;
+      g.tipX = g.x + (e.x - g.x) * s; g.tipY = g.y + (e.y + BROY_HOLD - g.y) * s;
+      if (u >= 1) {
+        e.phase = 'aim'; e.phaseT = sigWarn(rage ? 0.95 : 1.15); e.aimMax = e.phaseT; e.chipT = 0;
+        e.paths = broyPaths(e);
+      }
+    } else if (e.phase === 'aim') { // annonce : la couronne déchiquette le bloc, les copeaux partent en éventail
+      e.phaseT -= dt;
+      e.glow = 1 - e.phaseT / e.aimMax;
+      e.chipT -= dt;
+      if (e.chipT <= 0) {
+        e.chipT = 0.13;
+        const a = Math.atan2(player.y - e.y - BROY_HOLD, player.x - e.x) + rand(-0.75, 0.75), sp = rand(105, 135) * (1 + 0.01 * wave);
+        enemyBullets.push({ kind: 'copeau', x: e.x + Math.cos(a) * 14, y: e.y + BROY_HOLD + Math.sin(a) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3, source: 'Copeau de la ' + e.name });
+        particles.push({ x: e.x + rand(-10, 10), y: e.y + BROY_HOLD - 8, vx: rand(-60, 60), vy: rand(-80, -20), life: 0.25, max: 0.25, color: '#d8f2ff', size: 1 });
+      }
+      if (e.phaseT <= 0) {
+        for (const p of e.paths) enemyBullets.push({ kind: 'bloc', solid: true, sz: 'big', x: e.x, y: e.y + BROY_HOLD, vx: 0, vy: 0, r: 15, sp: BROY_SPEED, path: p.P.slice(1), split: p.split ? p.branch : null, source: src });
+        e.paths = null; e.grab = null; e.glow = 0;
+        e.phase = 'patrol'; e.zoneCd = sigCd(rage ? 1.6 : 2); // la remontée dure plus longtemps : patrouille plus courte
+        shake = Math.max(shake, 5); sfx('blast');
+      }
+    }
+  }
+  // Sondes de la Broyeuse (phase 2) : deux mini-broyeuses sortent d'elle, plongent dans l'anneau (invulnérables
+  // quand elles sont au fond) et remontent chacune un petit bloc qu'elles lâchent, puis il suit les règles des blocs.
+  // En détruire une coupe sa part des blocs (deux gros cristaux). PV : des segments de la barre de vie du boss.
+  const SONDE_SEGS = [2, 1, 2, 3, 3]; // par niveau de difficulté
+  const SONDE_HOVER = 2.8, SONDE_DIVE = 0.8, SONDE_DEEP = 0.3, SONDE_RISE = 1.4, SONDE_SINK = 22;
+  function sondeStation(s, o) {
+    s.sx = clamp(W / 2 + s.side * rand(55, 135), 34, W - 34);
+    s.sy = (o ? o.y : 118) + rand(85, 145);
+    s.hoverT = SONDE_HOVER * rand(0.85, 1.2); // les deux sondes se désynchronisent
+  }
+  function spawnSondes(e) {
+    const seg = 10 / (PW - 14); // un segment de la barre de vie (HUD)
+    for (const side of [-1, 1]) {
+      const s = spawnEnemy('sonde', e.x, e.y + 12);
+      s.owner = e; s.side = side;
+      s.hp = s.maxHp = Math.round(e.maxHp * seg * (SONDE_SEGS[runDiff.n] ?? 2));
+      s.def = { ...s.def, color: e.def.color };
+      s.phase = 'out'; s.phaseT = 0; s.depth = 0; s.blockK = 0; s.x0 = e.x; s.y0 = e.y + 12;
+      sondeStation(s, e);
+    }
+    rings.push({ x: e.x, y: e.y + 12, r: 8, max: 46, life: 0.3, color: '#ffb02e' });
+    sfx('charge');
+  }
+  function updateSonde(s, dt) {
+    const o = s.owner;
+    s.phaseT += dt;
+    if (s.phase === 'out') { // jaillit de la Broyeuse vers sa place
+      const u = Math.min(1, s.phaseT / 0.7), k = 1 - (1 - u) ** 3;
+      s.x = s.x0 + (s.sx - s.x0) * k; s.y = s.y0 + (s.sy - s.y0) * k;
+      if (u >= 1) { s.phase = 'hover'; s.phaseT = 0; }
+    } else if (s.phase === 'hover') { // à découvert : la fenêtre pour la détruire
+      s.x = approach(s.x, s.sx + Math.sin(s.t * 1.4 + s.side) * 14, 70 * dt);
+      s.y = approach(s.y, s.sy, 70 * dt);
+      // jamais de bloc qui remonte sur le vaisseau
+      if (s.phaseT >= s.hoverT && Math.hypot(s.x - player.x, s.y - player.y) > 140 && s.y < player.y - 150) { s.phase = 'dive'; s.phaseT = 0; s.dy0 = s.y; }
+    } else if (s.phase === 'dive') { // s'enfonce dans l'anneau : rapetisse, s'assombrit, devient intouchable
+      const u = Math.min(1, s.phaseT / SONDE_DIVE);
+      s.depth = 1 - (1 - u) ** 2; s.y = s.dy0 + SONDE_SINK * s.depth; s.hidden = s.depth > 0.3;
+      if (u >= 1) {
+        s.phase = 'deep'; s.phaseT = 0;
+        for (let k = 0; k < 5; k++) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-2, 2), vx: rand(-20, 20), vy: rand(-20, 5), life: 0.4, max: 0.4, color: '#4a5468', size: 1 });
+      }
+    } else if (s.phase === 'deep') {
+      if (s.phaseT >= SONDE_DEEP) { s.phase = 'rise'; s.phaseT = 0; }
+    } else if (s.phase === 'rise') { // remonte avec son bloc : il grossit très lentement, puis de plus en plus vite
+      const u = Math.min(1, s.phaseT / SONDE_RISE), k = (Math.exp(4 * u) - 1) / (Math.exp(4) - 1);
+      s.depth = 1 - k; s.blockK = k; s.y = s.dy0 + SONDE_SINK * s.depth; s.hidden = s.depth > 0.3;
+      if (u >= 1 && Math.hypot(s.x - player.x, s.y + 14 - player.y) > 90) {
+        s.hidden = false; s.blockK = 0; s.depth = 0;
+        if (freeIce() < ICE_MAX) spawnIce('small', s.x, s.y + 14, rand(-14, 14), colFall(s.x) * 0.8);
+        s.phase = 'hover'; s.phaseT = 0;
+        sondeStation(s, o);
+      }
+    }
+  }
+
+  // Torchère (boss du monde 4, vague 40) : une station de forage plantée dans l'anneau, tenue par trois modules
+  // mobiles (grue, découpe, raffinerie) sur des bras d'acier. Les modules tournent autour d'elle comme un carrousel :
+  // celui qui attaque passe devant, côté vaisseau, et lance sa signature (Banquise, Coupe, Dégazage) ; dans les creux
+  // (rotation, annonces, pauses), la torchère crache des boules de gaz en ligne droite.
+  // Phase modules : le cœur est fermé, invulnérable. Un module détruit : les autres plongent dans l'anneau, le cœur
+  // s'ouvre (Pompage : il aspire le vaisseau et la glace en suspension, avec des salves visées) jusqu'à un tiers de
+  // sa vie, puis se referme et les modules restants remontent. Au dernier module détruit : rage (rouge), Éruption
+  // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
+  // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
+  // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (700 au niveau 2), une ouverture du cœur (1 200)
+  const MOD4 = ['grue', 'decoupe', 'raffinerie'];
+  const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
+  const MOD4_NAMES = { grue: 'Grue', decoupe: 'Découpe', raffinerie: 'Raffinerie' };
+  const T4_BQ = { TA: 0.5, TH: 0.3, TB: 2.2, TC: 0.5 }; // Banquise : plongée du câble, pause au fond, fin de la remontée (animations, vitesse fixe), annonce du vide (× sigWarn)
+  const T4_GAS_R = 50, T4_PULL = 110, T4_ICE = 8;
+  const t4Src = (what) => what + ' de la Torchère';
+  function t4Shot(x, y, a, v, r, kind, src) { enemyBullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, kind, source: src }); }
+  function t4Move(dx, dy) { // déplacement imposé : l'ancre du doigt suit, sinon le pilotage relatif l'annule aussitôt
+    const x0 = player.x, y0 = player.y;
+    player.x = clamp(player.x + dx, player.r, W - player.r); player.y = clamp(player.y + dy, player.r + 50, H - player.r - 10);
+    if (drag) { drag.px += player.x - x0; drag.py += player.y - y0; }
+  }
+  const mods4 = (e) => enemies.filter((m) => m.type === 'module4' && !m.dead && m.owner === e);
+  const front4 = (e) => mods4(e).filter((m) => !m.away && !m.over4).sort((a, b) => a.slot - b.slot);
+  function spawnModules4(e, over = false) {
+    for (const kind of MOD4) {
+      const slot = MOD4.indexOf(kind), m = spawnEnemy('module4', e.x, e.y);
+      m.owner = e; m.kind = kind; m.slot = slot; m.over4 = over; m.name = MOD4_NAMES[kind]; m.fem = true;
+      m.hp = m.maxHp = Math.round(e.modHp * (over ? 0.5 : 1));
+      m.def = { ...m.def, name: MOD4_NAMES[kind], color: over ? overOf(e).color : MODC[kind] };
+      m.depth = 0; m.out = 0; m.fire = rand(0.6, 1.4); m.rafale = 0; m.rt = 0;
+      m.dock = [e.x + [-52, 52, 0][slot], e.y + [-30, -30, 60][slot]]; m.x = m.dock[0]; m.y = m.dock[1];
+    }
+  }
+  function modPos4(e, m) { // place sur le carrousel ; les modules enragés de la surcharge tournent en continu
+    const list = m.over4 ? mods4(e).filter((o) => o.over4).sort((a, b) => a.slot - b.slot) : front4(e);
+    const n = Math.max(1, list.length), i = Math.max(0, list.indexOf(m)), a = e.fa + (i - (m.over4 ? 0 : e.rot)) * Math.PI * 2 / n;
+    return [e.x + Math.cos(a) * TORCH_RX, e.y + TORCH_DY + Math.sin(a) * TORCH_RY + Math.sin(e.t * 1.3 + m.slot) * 3]; // ellipse décalée vers le bas : le module du fond reste sous la barre de vie
+  }
+  function updateModule4(m, dt) {
+    const e = m.owner;
+    if (!e || e.dead) { m.dead = true; return; }
+    const [tx, ty] = modPos4(e, m);
+    if (m.out < 1) { m.out = Math.min(1, m.out + dt / 0.9); const k = ease4(m.out); m.x = m.dock[0] + (tx - m.dock[0]) * k; m.y = m.dock[1] + (ty - m.dock[1]) * k; }
+    else { m.x = tx; m.y = ty; }
+    if (m.leaving) { m.depth = Math.min(1, m.depth + dt); if (m.depth >= 1) { m.leaving = false; m.away = true; } }
+    if (m.rising) { m.depth = Math.max(0, m.depth - dt); if (m.depth <= 0) m.rising = false; }
+    m.hidden = m.away || m.depth > 0.3;
+    if (m.hidden || m.out < 1) return;
+    // tirs simples : le module de devant pendant sa signature ; les modules reconstruits de la surcharge en continu
+    const atk = e.atk, mine = atk && atk.m === m && atk.T >= 0;
+    if (!(mine || m.over4) || e.regen > 0) return;
+    const a = Math.atan2(player.y - m.y, player.x - m.x);
+    if ((m.fire -= dt) <= 0) {
+      if (m.kind === 'grue') { m.fire = m.over4 ? 2.2 : 1.4; for (const o of [-0.22, 0, 0.22]) t4Shot(m.x, m.y + 10, a + o, 200, 4, 'eclat4', t4Src('Éclat')); }
+      else if (m.kind === 'decoupe') { m.fire = m.over4 ? 2 : 1.3; m.rafale = 3; m.rt = 0; }
+      else if (m.over4) { m.fire = 2.4; t4Shot(m.x, m.y, a, 120, 6, 'gaz', t4Src('Bulle')); }
+      else m.fire = 9; // la raffinerie ne tire pas en plus de ses bulles
+    }
+    if (m.rafale > 0 && (m.rt -= dt) <= 0) rafale4(m);
+  }
+  function rafale4(m) { // tourelle d'appoint de la découpe : 3 coups, canons alternés, visée reprise à chaque coup
+    m.rt = 0.11; m.rafale--;
+    const ox = m.x + 14, oy = m.y - 12, a = Math.atan2(player.y - oy, player.x - ox), k = m.rafale % 2 ? 2 : -2;
+    t4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 3, 'trait4', t4Src('Rafale')); sfx('zap');
+  }
+  // Part de vie de la bête : cœur + modules en vie + ceux de la deuxième forme (hors surcharge : le cœur seul)
+  function torchBeast(e) {
+    if (e.pattern !== 'torchere' || e.over || !e.beast) return Math.max(0, e.hp) / e.maxHp;
+    let left = Math.max(0, e.hp) + (e.form === 1 ? 3 * e.modHp : 0);
+    for (const m of mods4(e)) if (!m.over4) left += Math.max(0, m.hp);
+    return left / e.beast;
+  }
+  function torchModDead(e, m) { // un module détruit : les autres plongent dans l'anneau, le cœur va s'ouvrir
+    if (m.over4 || e.dead) return;
+    e.kills4 = (e.kills4 || 0) + 1; (e.broken = e.broken || {})[m.kind] = true;
+    if (e.atk) { e.atk = null; e.beam = null; }
+    for (const o of front4(e)) if (o !== m) o.leaving = true;
+    e.tst = 'leave'; e.tT = 0;
+    shake = Math.max(shake, 8); sfx('bigExplode'); vibrate([60, 40, 90]);
+    rings.push({ x: m.x, y: m.y, r: 8, max: 70, life: 0.35, color: MODC[m.kind] });
+  }
+  function startSig4(e) {
+    const list = front4(e); if (!list.length) return;
+    const last = e.lastSlot ?? -1, m = list.find((o) => o.slot > last) || list[0], n = list.length, i = list.indexOf(m);
+    let r = i; while (r < e.rot - 0.01) r += n;
+    e.lastSlot = m.slot; e.rotFrom = e.rot; e.rotTo = r;
+    const w = sigWarn(1);
+    e.atk = { kind: MOD4_SIG[m.kind], m, T: -1.1 * w, T0: -1.1 * w, s: {}, dbl: e.form === 2 }; // rotation du carrousel ; deuxième forme : signature doublée
+  }
+  function updateTorchere(e, dt, rage) {
+    e.x = W / 2;
+    e.clock = (e.clock || 0) + dt;
+    if (!e.tst) {
+      // Deux formes de 3 modules ; chaque module détruit ouvre le cœur pour un sixième de sa vie. La bête (barre de vie)
+      // compte les modules : la première forme en vaut la moitié.
+      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 6 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
+      e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
+    }
+    e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
+    if (e.over && !e.overMods && e.regen <= 0) { e.overMods = true; spawnModules4(e, true); } // surcharge : les modules reconstruits
+    if (e.over) e.fa += dt * 0.7;
+    torchIce(e, dt);
+    const w = sigWarn(1), px = player.x, py = player.y, a = e.atk;
+    let quiet = false;
+    if (e.tst === 'deploy') { if (e.tT > 1.0) { e.tst = 'mods'; e.gapT = 0.4; } }
+    else if (e.tst === 'mods') {
+      if (!a) { quiet = true; if ((e.gapT -= dt) <= 0) startSig4(e); }
+      else {
+        a.T += dt;
+        if (a.T < 0) { // le carrousel tourne ; l'avant suit le vaisseau, puis se fige pendant l'attaque
+          e.rot = e.rotFrom + (e.rotTo - e.rotFrom) * ease4((a.T - a.T0) / (-a.T0 * 0.85));
+          const tgt = clamp(Math.atan2(py - e.y, px - e.x), 0.45, Math.PI - 0.45); e.fa += angDiff(tgt, e.fa) * Math.min(1, dt * 3);
+          quiet = true;
+        } else {
+          e.rot = e.rotTo;
+          quiet = sig4(e, a, dt, w);
+          if (a.done) { e.atk = null; e.beam = null; e.gapT = sigCd(0.4 + 0.2 * (front4(e).length - 1)); }
+        }
+      }
+    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.maxHp * (6 - e.kills4) / 6; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
+    else if (e.tst === 'core') {
+      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // un sixième de sa vie : le cœur se referme, les modules remontent
+        e.hp = e.floor; e.pump = null; e.tst = 'close'; e.tT = 0; sfx('charge');
+        rings.push({ x: e.x, y: e.y, r: 40, max: 10, life: 0.4, color: '#ffffff' });
+      } else if (!e.pump) { quiet = true; if ((e.pumpCd -= dt) <= 0) e.pump = { T: 0, s: {}, er: rage }; }
+      else { pump4(e, e.pump, dt, w); if (e.pump.done) { e.pump = null; e.pumpCd = sigCd(rage ? 1.0 : 1.3); } }
+    } else if (e.tst === 'close') {
+      if (e.tT > 0.7 && e.form === 1 && e.kills4 >= 3) { // la moitié de la bête : deuxième forme, rouge, avec trois modules neufs
+        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.lastSlot = -1; spawnModules4(e);
+        shake = Math.max(shake, 12); sfx('siren'); vibrate([80, 40, 80, 40, 160]); e.flash = 0.4;
+        rings.push({ x: e.x, y: e.y, r: 20, max: 140, life: 0.5, color: '#ff2a4a' });
+      } else if (e.tT > 0.7) { e.tst = 'return'; e.tT = 0; e.rot = 0; e.lastSlot = -1; for (const m of mods4(e)) if (!m.over4) { m.away = false; m.rising = true; m.depth = 1; } }
+    } else if (e.tst === 'return') { if (e.tT > 1.1) { e.tst = 'mods'; e.gapT = 0.5; } }
+    // la torchère crache dans les creux : éventail de 3 boules de gaz visées, en ligne droite
+    if (quiet && e.regen <= 0) {
+      if ((e.flareCd -= dt) <= 0) {
+        e.flareCd = 0.8; e.flare = 0.15;
+        const ox = e.x + 60, oy = e.y - 80, aa = Math.atan2(py - oy, px - ox);
+        for (const o of [-0.14, 0, 0.14]) t4Shot(ox, oy, aa + o, 200, 5, 'brandon', t4Src('Boule de gaz'));
+        sfx('zap');
+      }
+    } else e.flareCd = Math.max(e.flareCd, 0.35);
+    // bulles du Dégazage : vol, gonflement annoncé, explosion (elles survivent à leur module)
+    for (const b of e.bubs) {
+      const u = e.clock - b.t0 - b.fl - b.sw;
+      if (u > 0 && !b.boom) { b.boom = 1; sfx('blast'); shake = Math.max(shake, 3); explode(b.x, b.y, '#9be08a', 10, 160); }
+      if (u > 0 && u < 0.45 && Math.hypot(player.x - b.x, player.y - b.y) < T4_GAS_R) damagePlayer(t4Src('Dégazage'));
+      if (state !== 'playing') return;
+    }
+    e.bubs = e.bubs.filter((b) => e.clock - b.t0 - b.fl - b.sw < 1.6);
+  }
+  // Glace en suspension : réalimentée par le haut (vite quand l'écran se vide), aspirée en spirale par le Pompage.
+  function torchIce(e, dt) {
+    const ice = enemies.filter((o) => o.type === 'glacon' && !o.dead && o.float);
+    if (ice.length < T4_ICE && Math.random() < dt * (ice.length < 5 ? 4 : 1.2)) {
+      const c = spawnIce(Math.random() < 0.3 ? 'big' : 'small', rand(20, W - 20), -24, rand(-12, 12), 55);
+      c.float = true;
+    }
+    const pull = e.pump && e.pump.on;
+    for (const c of ice) {
+      if (pull) {
+        const dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy) || 1, m = c.size === 'big' ? 2.2 : 1;
+        const acc = T4_PULL * 2.2 * (e.pump.er ? 1.15 : 1) * clamp(220 / d, 0.5, 3) / m, tw = 0.35 * clamp((d - 50) / 120, 0, 1); // la spirale se resserre près du puits
+        c.vx += (dx - dy * tw) / d * acc * dt; c.vy += (dy + dx * tw) / d * acc * dt; c.vx *= 1 - dt * 0.8; c.vy *= 1 - dt * 0.8;
+        const v = Math.hypot(c.vx, c.vy); if (v > 420) { c.vx *= 420 / v; c.vy *= 420 / v; }
+        c.pulled = 0.1; c.spinRate += Math.sign(c.spinRate || 1) * dt * 3;
+        if (d < 40) { c.dead = true; e.gulp = 0.25; sfx('gulp'); }
+      }
+    }
+  }
+  // Signatures des modules ; renvoie vrai pendant les creux (la torchère tire).
+  function sig4(e, a, dt, w) {
+    const s = a.s, T = a.T, m = a.m, px = player.x, py = player.y;
+    if (a.kind === 'banquise') { // la grue plonge son câble, remonte un énorme glaçon, le fait éclater en arc (un seul vide) ; deux de suite si doublée
+      s.sd = m.x < e.x ? -1 : 1; s.hx = m.x + s.sd * 34; s.hy = m.y + 16; s.by = s.hy + 64;
+      if (!s.loads) s.loads = [{ t0: 0 }];
+      const L = s.loads[s.loads.length - 1], u = T - L.t0, tc = T4_BQ.TB + T4_BQ.TC * w;
+      if (u > T4_BQ.TB && L.aim == null) { L.aim = Math.atan2(py - s.by, px - s.hx); L.sg = s.loads.length > 1 ? -s.loads[0].sg : (Math.random() < 0.5 ? 1 : -1); L.gap = L.aim + L.sg * rand(0.3, 0.5); }
+      if (u > tc && !L.burst) {
+        L.burst = 1; shake = Math.max(shake, 7); sfx('blast'); vibrate(60); explode(s.hx, s.by, '#d8f2ff', 24, 220);
+        for (let k = -1.25; k <= 1.2501; k += 0.075) {
+          const g = L.aim + k; if (Math.abs(angDiff(g, L.gap)) < 0.17) continue;
+          enemyBullets.push({ kind: 'banq', x: s.hx + Math.cos(g) * 40, y: s.by + Math.sin(g) * 40, vx: Math.cos(g) * 200, vy: Math.sin(g) * 200, r: 12, sh: Math.floor(rand(0, 3)), fr: rand(0, 16), spin: rand(-6, 6), source: t4Src('Banquise') });
+        }
+        if (s.loads.length < (a.dbl ? 2 : 1)) s.loads.push({ t0: T }); // doublée : le treuil replonge aussitôt, le second glaçon remonte pendant que l'arc arrive
+        else s.end = T;
+      }
+      if (s.end != null && T > s.end + 1.2) a.done = true;
+      return s.loads.length === 1 && u < T4_BQ.TB;
+    }
+    if (a.kind === 'coupe') { // annonce, aller (et retour si doublée) ; une rafale de la tourelle d'appoint à chaque passage
+      const w0 = s.w0 = 0.55 * w;
+      if (s.c == null) { s.c = Math.atan2(py - m.y, px - m.x); s.sg = Math.random() < 0.5 ? 1 : -1; s.a0 = s.c + s.sg * 0.42; s.a1 = s.c - s.sg * 0.42; sfx('charge'); }
+      const sw = T > w0 && T < w0 + 0.75 ? [s.a0, s.a1, (T - w0) / 0.75, 1] : a.dbl && T > w0 + 0.9 && T < w0 + 1.65 ? [s.a1, s.a0, (T - w0 - 0.9) / 0.75, 2] : null;
+      if (sw) {
+        if (s.pass !== sw[3]) { m.rafale = 3; m.rt = 0.15; m.fire = 1.3; sfx('blast'); }
+        const ang = sw[0] + (sw[1] - sw[0]) * ease4(sw[2]), prev = s.pass === sw[3] ? s.prev : sw[0], as = Math.atan2(py - m.y, px - m.x), dist = Math.hypot(px - m.x, py - m.y);
+        const lo = Math.min(angDiff(prev, as), angDiff(ang, as)), hi = Math.max(angDiff(prev, as), angDiff(ang, as)), tol = 7 / dist;
+        if (lo - tol <= 0 && hi + tol >= 0) damagePlayer(t4Src('Coupe')); // le faisceau est passé sur le vaisseau depuis l'image précédente
+        s.prev = ang; s.a = ang; s.pass = sw[3];
+      } else s.a = null;
+      if (T > w0 + (a.dbl ? 2.1 : 1.35)) a.done = true;
+      return T < w0;
+    }
+    // Dégazage : une salve de bulles réparties sur l'écran, la première sur le vaisseau (doublée : une seconde salve)
+    for (const [t0, n] of a.dbl ? [[0, 5], [1.7, 4]] : [[0, 5]]) if (T >= t0 && !s['s' + t0]) {
+      s['s' + t0] = 1; const pts = [[px, py]];
+      for (let k = 0; pts.length < n && k < 300; k++) { const x = rand(40, W - 40), y = rand(260, H - 70); if (pts.every(([u, v]) => Math.hypot(u - x, v - y) > 120)) pts.push([x, y]); }
+      pts.forEach(([x, y], i) => e.bubs.push({ x, y, t0: e.clock + i * 0.15, sx: m.x, sy: m.y, fl: 0.7, sw: 0.75 * w }));
+      sfx('whoosh');
+    }
+    if (T > (a.dbl ? 1.7 : 0) + 0.45 + 0.7 + 0.75 * w + 1.2) a.done = true;
+    return true; // la torchère tire pendant tout le Dégazage
+  }
+  // Pompage (Éruption en rage) : aspiration du vaisseau et de la glace, salves visées (3 tirs, 5 en rage), puis en rage
+  // un anneau d'éclats à trois couloirs.
+  function pump4(e, p, dt, w) {
+    p.T += dt;
+    const T = p.T, s = p.s, er = p.er, cx = e.x, cy = e.y, p0 = er ? 0.3 : 0.8, p1 = er ? 2.6 : 3.8;
+    p.k = ease4((T - (er ? 0 : 0.3)) / 0.7) * (1 - ease4((T - p1) / 0.3));
+    p.on = T > p0 && T < p1;
+    if (p.on) {
+      const dx = cx - player.x, dy = cy - player.y, d = Math.hypot(dx, dy) || 1, f = T4_PULL * (er ? 1.15 : 1) * (0.7 + 0.3 * clamp(260 / d, 0, 1.6));
+      t4Move(dx / d * f * dt, dy / d * f * dt);
+      if ((p.vt = (p.vt || 0) - dt) <= 0) { const k = clamp((480 - d) / 400, 0, 1) * Math.min(1, p.k * 1.2); p.vt = 0.42 - 0.3 * k; vibrate(Math.round(22 + 38 * k)); } // plus serré près du puits
+    }
+    if (Math.hypot(player.x - cx, player.y - cy) < 74) { damagePlayer(t4Src('Aspiration')); t4Move(0, 30); }
+    for (const tf of er ? [0.8, 1.4, 2.0] : [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
+      s['f' + tf] = 1; const a = Math.atan2(player.y - cy, player.x - cx);
+      for (const o of er ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.15, 0, 0.15]) t4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 4, er ? 'rouge4' : 'cyan4', t4Src(er ? 'Éruption' : 'Pompage'));
+      sfx('zap');
+    }
+    if (er) {
+      if (T > 2.6 && !s.lanes) { const a = Math.atan2(player.y - cy, player.x - cx) + (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.25); s.lanes = [a, a + 2.1, a - 2.1]; sfx('charge'); }
+      if (T > 2.6 + 0.5 * w && !s.burst) {
+        s.burst = 1; shake = Math.max(shake, 6); sfx('blast');
+        for (const c of enemies) if (c.type === 'glacon' && !c.dead && c.float) { const a = Math.atan2(c.y - cy, c.x - cx); c.float = false; c.vx = Math.cos(a) * 230; c.vy = Math.sin(a) * 230; } // la glace restante est projetée
+        for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; if (s.lanes.some((l) => Math.abs(angDiff(a, l)) < 0.12)) continue; t4Shot(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32, a, 240 + (i % 2) * 14, 4, 'eru4', t4Src('Éruption')); }
+      }
+    }
+    if (T > (er ? 5.6 : 5.2)) p.done = true;
+  }
+
+  // Bloc lancé : suit sa ligne brisée à vitesse constante (le robot du banc d'essai lit vx/vy).
+  function moveBloc(b, dt) {
+    let step = b.sp * (1 + 0.01 * wave) * dt;
+    while (step > 0 && b.path.length) {
+      const [tx, ty] = b.path[0], dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
+      if (d > 0.01) { b.vx = dx / d * b.sp; b.vy = dy / d * b.sp; }
+      if (d <= step) {
+        b.x = tx; b.y = ty; step -= d; b.path.shift();
+        if (b.split) { // Débâcle : il se fend au rebond
+          const [, [ex, ey]] = b.split;
+          b.sz = 'mid'; b.r = 11;
+          enemyBullets.push({ kind: 'bloc', solid: true, sz: 'mid', x: tx, y: ty, vx: 0, vy: 0, r: 11, sp: b.sp, path: [[ex, ey]], source: b.source });
+          explode(tx, ty, '#ffb43a', 8, 110); explode(tx, ty, '#d8f2ff', 8, 110);
+          b.split = null;
+        } else { explode(tx, ty, '#d8f2ff', 5, 80); }
+        if (b.path.length === 2 || b.path.length === 1) shake = Math.max(shake, 3);
+      } else { b.x += dx / d * step; b.y += dy / d * step; step = 0; }
+    }
+    if (step > 0) { const s = Math.hypot(b.vx, b.vy) || 1; b.x += b.vx / s * step; b.y += b.vy / s * step; }
   }
 
   // Pattern provisoire des mini-boss et boss pas encore conçus.
@@ -1761,7 +2397,8 @@
     activeBoss = null;
     defeatBanner = { name: e.name, fem: e.fem, color: e.def.color, t: DEFEAT_BANNER };
     hazards = []; bossFx = [];
-    for (const x of enemies) if ((x.type === 'escort' || x.type === 'pince' || x.type === 'remora') && !x.dead) killEnemy(x);
+    for (const x of enemies) if ((x.type === 'escort' || x.type === 'pince' || x.type === 'remora' || x.type === 'sonde' || x.type === 'module4') && !x.dead) killEnemy(x);
+    for (const x of enemies) if (x.float) x.float = false; // la glace en suspension retombe
     if (bossFight) {
       bossFights.push({ ...bossFight, start: Math.round(bossFight.start), duration: Math.round(runTime - bossFight.start), killed: true });
       bossFight = null;
@@ -1797,10 +2434,12 @@
     eclipse:  { hue: 125, color: '#ffa04d' },
     charge:   { hue: 150, color: '#ff4f4f' },
     alveoles: { hue: 120, color: '#a6ff3d' },
+    broyeuse: { hue: 180, color: '#4dd8ff' },
+    torchere: { hue: 210, color: '#7b8cff' },
     legacy:   { hue: 160, color: '#4dffd8' },
   };
   const overOf = (e) => OVERCHARGE[e.pattern] || OVERCHARGE.legacy;
-  const raging = (e) => !!e.over || e.hp < e.maxHp / 2;
+  const raging = (e) => !!e.over || (e.pattern === 'torchere' ? e.form === 2 : e.hp < e.maxHp / 2); // Torchère : sa deuxième forme
   let bossFx = []; // petites méduses, cocons, supernovae
 
   function startSurcharge(e) {
@@ -1815,6 +2454,11 @@
     if (e.pattern === 'laser') { e.phase = 'patrol'; e.glow = 0; }
     if (e.pattern === 'charge' && e.phase !== 'patrol') { e.phase = 'return'; e.path = null; e.glow = 0; }
     if (e.pattern === 'alveoles') e.queue = [];
+    if (e.pattern === 'broyeuse') { // elle se relève avec ses sondes si on les avait détruites
+      e.phase = 'patrol'; e.grab = null; e.paths = null; e.glow = 0;
+      if (!enemies.some((x) => x.type === 'sonde' && x.owner === e && !x.dead)) e.sondesOut = false;
+    }
+    if (e.pattern === 'torchere') { e.pump = null; e.atk = null; e.bubs = []; e.pumpCd = 1.2; } // ses modules reviennent après la régénération
     if (bossFight) bossFight.surcharge = Math.round(runTime - bossFight.start);
     sfx('siren');
     vibrate([80, 40, 80, 40, 160]);
@@ -2059,6 +2703,7 @@
       return;
     }
     if (e.type === 'gardien') e.alertT = e.t;
+    if (e.type === 'bulle') bulleHit(e);
     e.hp -= dmg * takenMult(e);
     e.flash = 0.08;
     if (e.hp > 0) sfx('hit');
@@ -2148,6 +2793,8 @@
 
   function killEnemy(e) {
     if (e.dead) return;
+    if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : un tiers de sa vie, le cœur se referme
+    e.killed = true; // banc d'essai : tué (et non sorti de l'écran)
     if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
     if (e.boss && runDiff.over && !e.over) { startSurcharge(e); return; } // niveau 3 : il se relève une fois
     e.dead = true;
@@ -2160,6 +2807,7 @@
       hazards = hazards.filter((h) => h.owner !== e);
       if (e.school && e.school.hz && e.school.phase === 'aim') e.school.hz.flashT = 0.2;
     }
+    if (e.type === 'module4') torchModDead(e.owner, e);
     if (e.type === 'gunner') floats.push({ x: e.x, y: e.y, text: '+' + e.def.credits, color: '#ffd166', life: 0.9 });
     explode(e.x, e.y, e.def.color, e.type === 'gunner' ? 26 : 14, e.type === 'gunner' ? 220 : 160);
     shake = Math.max(shake, e.type === 'gunner' ? 5 : 2);
@@ -2167,6 +2815,7 @@
     if (e.type === 'grappe') grappeSplit(e);
     else if (e.type === 'mine') blast(e.x, e.y, 46, 5 * waveHpMult(wave)); // son souffle détruit les Essaims voisins
     else if (e.type === 'asteroid') explode(e.x, e.y, '#c4bde6', e.r, 140);
+    else if (e.type === 'glacon') iceSplit(e);
     if (e.burn > 0 && has('combustion')) blast(e.x, e.y, 55, 2 * player.dmgMult, '#ff8c42', 0.8 * player.dmgMult);
     if (e.burn > 0) superAdd('plasma', 1); // Supernova : chaque ennemi tué en brûlant charge la jauge
     // Rideau de vapeur (Plasma + Glace) : un nuage qui arrête les tirs ennemis
@@ -2205,7 +2854,8 @@
   // Expérience : les ennemis lâchent des cristaux qu'il faut aller ramasser
   // ---------------------------------------------------------------------------
   function dropXp(e) {
-    let remaining = e.def.xp;
+    let remaining = e.xp ?? e.def.xp; // blocs de glace : seuls les petits donnent un cristal
+    if (bench) bench.xpDrop += remaining;
     while (remaining > 0) {
       const v = remaining >= 3 ? 3 : 1;
       remaining -= v;
@@ -2241,6 +2891,7 @@
   }
 
   function gainXp(v) {
+    if (bench) bench.xpGot += v;
     player.xp += v * player.xpMult;
     while (player.xp >= player.xpNext) {
       player.xp -= player.xpNext;
@@ -2471,6 +3122,7 @@
   function buildWave(n) {
     if (worldOf(n) === 2) return buildWave2(n);
     if (worldOf(n) === 3) return buildWave3(n);
+    if (worldOf(n) === 4) return buildWave4(n);
     const queue = [];
     const count = 7 + Math.round(n * 3.5);
     const interval = Math.max(0.22, 1.0 - n * 0.07);
@@ -2553,6 +3205,28 @@
       else if (pick === 'lamproie') { queue.push({ type: 'lamproie', delay: delay + 0.6 }); i += 4; }
       else if (pick === 'V') { queue.push({ formation: 'V', delay: delay + 0.6 }); i += 5; }
       else { queue.push({ type: 'drone', delay }); i += 1; }
+    }
+    return queue;
+  }
+
+  // Monde 4 : moins d'ennemis, de plus gros dangers. Pas d'Essaims : des blocs de glace,
+  // et les trois ennemis du monde présentés un par un (Berger 31, Bulle 32, Frondeur 33).
+  function buildWave4(n) {
+    const k = n - 31, queue = [];
+    const budget = 30 + k * 3;
+    const intro = { 31: 'berger', 32: 'bulle', 33: 'frondeur' }[n];
+    let i = 0;
+    while (i < budget) {
+      let pick;
+      if (intro && queue.length === 2) pick = intro;
+      else {
+        const roll = Math.random();
+        const pF = n >= 33 ? 0.13 + 0.012 * k : 0, pBu = n >= 32 ? 0.12 + 0.01 * k : 0, pBe = 0.07 + 0.008 * k;
+        pick = roll < pF ? 'frondeur' : roll < pF + pBu ? 'bulle' : roll < pF + pBu + pBe ? 'berger' : 'ice';
+      }
+      const cost = { ice: 3, bulle: 5, frondeur: 7, berger: 10 }[pick];
+      queue.push({ type: pick, delay: (pick === 'ice' ? 1.15 : 2) * rand(0.7, 1.3) + (pick === 'berger' ? 2 : 0) });
+      i += cost;
     }
     return queue;
   }
@@ -3805,6 +4479,7 @@
   function makeNebula(world) {
     if (world === 2) return makeField();
     if (world === 3) return makeFlesh();
+    if (world === 4) return mkCanvas(PW, 4); // monde 4 : le ciel est dessiné avec l'anneau (drawRing4)
     const th = Math.ceil(PH / 4) * 4;
     const c = mkCanvas(PW, th);
     const g = c.getContext('2d');
@@ -4371,6 +5046,313 @@
     return { base, glow };
   }
 
+  // Monde 4 : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
+  // est vue de nuit : un mince croissant vert en contre-jour. Son ombre couvre l'anneau là où vole
+  // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
+  // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
+  // des étoiles ; il grossit de vague en vague (étapes 1 à 10, vagues 31 à 40).
+  // Variante B retenue : juste au-dessus du croissant (A, en haut à gauche, reste pour comparer).
+  // Rendu : pour chaque pixel, on calcule une fois par étape d'où vient sa lumière (lentille
+  // gravitationnelle) ; à chaque image, il ne reste qu'à décaler la texture de chaque bande.
+  const RING4 = { Rp: 110, dx: 70, cy: 0.58, rin: 1.22, rout: 2.25, L: 1024, bhD: 1.32, rDmin: 30 }; // bhD : distance du trou noir (variante B), en rayons de la géante
+  const BH4 = { // rayon de l'horizon et rayon d'Einstein (déviation) par étape, en pixels basse résolution
+    r: [0, 0, 1, 1.6, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10],
+    E: [0, 5, 6, 7, 8.5, 10, 12, 14.5, 17, 20, 23],
+  };
+  const RING4_PAL = [ // niveaux 1 à 4 de densité, puis reflet et ombre d'un bloc de glace
+    ['#0a0f17', '#101824', '#172233', '#1f2d42', '#4a6282', '#06090e'], // dans l'ombre de la géante
+    ['#15131a', '#211d24', '#2e2830', '#3d3540', '#8a7a8a', '#0b0a0e'], // pénombre
+    ['#1c1912', '#29241a', '#383022', '#4a402c', '#b8a478', '#120f0a'], // au soleil
+  ];
+  const DISK4 = ['#2a1005', '#341407', '#3e1808', '#4a1d0a']; // disque naissant : orange très sombre
+  // La matière chauffe en tombant : du rouge sombre à la lave du monde 2 (LAVA), jusqu'au jaune orangé.
+  const HEAT4 = ['#2a1005', '#4a120c', '#7a1e10', '#b8401a', '#ff6a1a', '#ffb43a'];
+  const heat4 = (h) => HEAT4[Math.max(0, Math.min(5, Math.round(h * 5)))];
+  const hot4 = []; // pixels assez chauds pour briller (halo néon), redessinés dans le premier plan
+  const ring4 = { key: '', variant: 'B', stage: null, tex: null };
+  // Force de marée sur la géante, par étape (0 à 1) ; tip : allongement de la pointe (part du rayon)
+  const TIDE4 = Object.assign([0, 0, 0, 0, 0, 0.3, 0.45, 0.6, 0.75, 0.88, 1], { tip: 0.14 });
+  const GIANT4 = [['#0a1d15', '#0f281c', '#153424'], ['#1a2010', '#222a14', '#2c3319']]; // vert bouteille, vert-marron
+  const rgba32 = (h) => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; };
+  const hash2 = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  // Bandes de l'anneau (une seule fois) : densité, vitesse, et texture le long de l'arc pour chaque rayon entier.
+  function makeRingTex() {
+    const { Rp, rin, rout, L } = RING4;
+    const r0 = Math.floor(rin * Rp), r1 = Math.ceil(rout * Rp);
+    const bandOf = new Uint8Array(r1 - r0 + 1), bands = [];
+    let seed = 2025;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    // Régions (en rayons de la géante) : anneau intérieur pâle, anneau dense, division, anneau extérieur et sa fine lacune.
+    const regions = [[rin, 1.48, 0.18, 0.36], [1.48, 1.84, 0.68, 1], [1.84, 1.89, 0, 0.04], [1.89, 2.13, 0.45, 0.7], [2.13, 2.145, 0, 0], [2.145, rout + 1, 0.4, 0.6]];
+    for (let r = r0; r <= r1;) {
+      const reg = regions.find((g) => r / Rp < g[1]);
+      const w = Math.max(1, Math.min(Math.round(3 + rnd() * 9), Math.ceil(reg[1] * Rp) - r));
+      const d = reg[2] + rnd() * (reg[3] - reg[2]);
+      bands.push({ d, k: (1.85 / ((r + w / 2) / Rp)) ** 1.5, phase: rnd() * 6.28, k1: 1 + Math.floor(rnd() * 5), k2: 5 + Math.floor(rnd() * 9), r0: r, r1: r + w });
+      for (let j = r; j < r + w && j <= r1; j++) bandOf[j - r0] = bands.length - 1;
+      r += w;
+    }
+    const tex = new Uint8Array((r1 - r0 + 1) * L);
+    for (let r = r0; r <= r1; r++) {
+      const b = bands[bandOf[r - r0]], ripple = (hash2(r, 7) - 0.5) * 0.3;
+      if (b.d <= 0.01) continue;
+      for (let v = 0; v < L; v++) {
+        const clump = 0.5 + 0.5 * Math.sin(6.2832 * v * b.k1 / L + b.phase) * Math.sin(6.2832 * v * b.k2 / L + b.phase * 2);
+        const t = BAYER[r & 3][v & 3] / 16;
+        let val = b.d * (0.7 + 0.45 * clump) + ripple * b.d + (t - 0.5) * 0.3;
+        if (hash2(r * 31 + 1, v) < 0.025) val += 0.25;
+        tex[(r - r0) * L + v] = val < 0.14 ? 0 : val < 0.36 ? 1 : val < 0.56 ? 2 : val < 0.78 ? 3 : 4;
+      }
+    }
+    // Blocs de glace : quelques taches nettes dans les bandes denses (reflet d'un côté, ombre de l'autre).
+    for (const b of bands) {
+      if (b.d < 0.4 || b.r1 - b.r0 < 3) continue;
+      const n = Math.round(L / 70 * b.d);
+      for (let i = 0; i < n; i++) {
+        const s = 0.8 + rnd() * 1.4, rc = b.r0 + s + rnd() * Math.max(0, b.r1 - b.r0 - 2 * s), vc = Math.round(rnd() * L);
+        for (let r = Math.floor(rc - s); r <= Math.ceil(rc + s); r++) {
+          if (r < b.r0 || r >= b.r1 || r > r1) continue;
+          for (let dv = -Math.ceil(s); dv <= Math.ceil(s); dv++) {
+            const dr = r - rc;
+            if (dr * dr + dv * dv > s * s + 0.5) continue;
+            tex[(r - r0) * L + ((vc + dv + L) % L)] = dv > 0 || (dv === 0 && dr > 0) ? 5 : 6;
+          }
+        }
+      }
+    }
+    return { r0, r1, bands, bandOf, tex };
+  }
+
+  function bh4Pos(variant) {
+    const { Rp, dx, cy } = RING4, cx = PW + dx, py = PH * cy;
+    if (variant === 'B') { const a = Math.PI * 1.2; return [cx + Math.cos(a) * Rp * RING4.bhD, py + Math.sin(a) * Rp * RING4.bhD]; }
+    // A : juste au-delà du bord de l'anneau, sous le HUD, quelle que soit la hauteur de l'écran.
+    const D = RING4.rout * Rp + 16, y = Math.max(PH * 0.19, 46), ddy = py - y;
+    return [cx - Math.sqrt(Math.max(0, D * D - ddy * ddy)), y];
+  }
+
+  // Ciel fixe derrière l'anneau : petites étoiles lointaines et une galaxie juste derrière le trou noir
+  // (la lentille l'étire en arc, puis en anneau).
+  const SKY4 = ['#232838', '#454d64', '#9aa6c0'], GAL4 = ['#141620', '#1c1f2d', '#282c40', '#383d58'];
+  function sky4(sx, sy, gx, gy) {
+    const ci = Math.floor(sx / 4), cj = Math.floor(sy / 4), h = hash2(ci + 1000, cj + 1000);
+    if (h < 0.33) {
+      const ox = ci * 4 + hash2(ci + 99, cj) * 4, oy = cj * 4 + hash2(ci, cj + 77) * 4;
+      if ((sx - ox) ** 2 + (sy - oy) ** 2 < 0.45) return SKY4[h < 0.03 ? 2 : h < 0.12 ? 1 : 0];
+    }
+    const ux = sx - gx, uy = sy - gy, a = (ux * 0.8 + uy * 0.6) ** 2 / 70 + (-ux * 0.6 + uy * 0.8) ** 2 / 12;
+    const val = Math.exp(-a) + (BAYER[Math.floor(sy) & 3][Math.floor(sx) & 3] / 16 - 0.5) * 0.3;
+    return val > 0.8 ? GAL4[3] : val > 0.5 ? GAL4[2] : val > 0.28 ? GAL4[1] : val > 0.12 ? GAL4[0] : null;
+  }
+
+  function buildRing4(variant, stage) {
+    if (!ring4.tex) ring4.tex = makeRingTex();
+    const T = ring4.tex, { Rp, dx, cy, L } = RING4, cx = PW + dx, py = PH * cy, n = PW * PH;
+    const near = new Uint8Array(n), ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n), pmask = new Uint8Array(n);
+    const glow = mkCanvas(PW, PH), gg = glow.getContext('2d'), gimg = gg.createImageData(PW, PH), g32 = new Uint32Array(gimg.data.buffer);
+    const [hx, hy] = bh4Pos(variant), hr = BH4.r[stage], E = BH4.E[stage], E2 = E * E;
+    const gx = hx + 8, gy = hy - 4;
+    const C = {}; const col = (h) => C[h] || (C[h] = rgba32(h));
+    // Marée : la géante s'allonge vers le trou noir et prend une forme de goutte (pointe au point L1).
+    // Le trou noir est derrière elle : la lentille ne dévie que le ciel du fond, jamais la géante ni l'anneau.
+    const tid = TIDE4[stage], dhx = hx - cx, dhy = hy - py, dh = Math.hypot(dhx, dhy), ux = dhx / dh, uy = dhy / dh;
+    const rimR = (c) => Rp * (1 + tid * (0.02 * c * c + TIDE4.tip * Math.max(0, c) ** 6));
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const i = y * PW + x, ex = x + 0.5 - hx, ey = y + 0.5 - hy, d2 = ex * ex + ey * ey;
+        const t = BAYER[y & 3][x & 3] / 16;
+        const qx = x + 0.5 - cx, qy = y + 0.5 - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
+        const c = (qx * ux + qy * uy) / r, Rb = rimR(c);
+        // près de la pointe, le gaz s'effiloche : le bord devient une trame qui s'éclaircit
+        const fray = tid * Math.max(0, (c - 0.9) / 0.1) * 5;
+        if (r < Rb && !(r > Rb - fray && t > (Rb - r) / fray)) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant vert en contre-jour sur le bord gauche
+          const e = Rb - r, rr = r * Rp / Rb, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
+          let col0;
+          // bord vert (jamais doré ni gris-bleu : il ne doit pas se confondre avec le bord du trou noir)
+          if (e < w * 0.35 + fray * 0.3) { col0 = '#c6f2a4'; g32[i] = col('#6cb85a'); }
+          else if (e < w * 0.7 + fray * 0.5) { col0 = '#78c066'; g32[i] = col('#2a4e22'); }
+          else if (e < w + fray * 0.6) col0 = '#3e7034';
+          else if (e < w + 2.5 && t < 0.5) col0 = '#1e3a1c';
+          else {
+            // bandes concentriques (on voit la géante par le pôle), de largeurs inégales, étirées par la marée ; plus sombres loin du bord
+            const k = Math.floor((rr + 2.2 * Math.sin(rr * 0.17)) / 4.3), h = hash2(k, 5);
+            const tone = Math.max(0, Math.min(2, Math.floor(hash2(k, 11) * 3) - (e > 14 + t * 10 ? 1 : 0) - (e > 30 + t * 12 ? 1 : 0)));
+            col0 = GIANT4[h < 0.55 ? 0 : 1][tone];
+            if (hash2(k, 23) < 0.18 && (rr + 2.2 * Math.sin(rr * 0.17)) % 4.3 < 0.9) col0 = '#08140e'; // fine ligne sombre entre deux bandes
+          }
+          base[i] = col(col0);
+          pmask[i] = 1;
+          continue;
+        }
+        if (d2 < hr * hr) base[i] = col('#000000');
+        // anneau de photons : un fil de lumière déviée qui dessine le bord de l'horizon
+        else if (hr >= 1 && d2 < (hr + 1.3) ** 2 && (x + y) % 3) base[i] = col(d2 < (hr + 0.6) ** 2 ? '#3a4460' : '#242b3e');
+        else {
+          const f = 1 - E2 / Math.max(d2, 0.25), s = sky4(hx + ex * f, hy + ey * f, gx, gy);
+          if (s) base[i] = col(s);
+        }
+        // l'anneau, devant le trou noir, sans déviation. Autour de lui, on voit à travers : la poussière
+        // fine (niveau 1, et un grain sur deux du niveau 2) laisse passer sa lumière, les grains denses passent devant.
+        const nr = E * 1.5 + 8;
+        if (d2 < (nr * (0.75 + 0.5 * t)) ** 2) near[i] = (x + y) & 1 ? 2 : 1;
+        if (r >= T.r0 && r < T.r1 + 1) {
+          const ri = Math.min(T.r1, Math.floor(r));
+          let v = Math.round(r * th) % L; if (v < 0) v += L;
+          ridx[i] = (ri - T.r0) * L; vv[i] = v; band[i] = T.bandOf[ri - T.r0];
+          const ay = Math.abs(qy);
+          shade[i] = ay < Rp - 2 ? 0 : ay < Rp + 3 ? (ay < Rp + t * 4 ? 1 : 2) : 2;
+        }
+      }
+    }
+    gg.putImageData(gimg, 0, 0);
+    // Points de départ de la matière arrachée : le bord visible (donc déjà dévié) de la géante et de l'anneau,
+    // trouvés en partant du trou noir vers eux.
+    const march = (ang, hitTest, dMin = 0) => {
+      for (let d = Math.max(hr + 1, dMin); d < 90; d += 0.5) {
+        const x = Math.floor(hx + Math.cos(ang) * d), y = Math.floor(hy + Math.sin(ang) * d);
+        if (x < 0 || y < 0 || x >= PW || y >= PH) return null;
+        if (hitTest(y * PW + x)) return [x + 0.5, y + 0.5];
+      }
+      return null;
+    };
+    const aP = Math.atan2(py - hy, cx - hx), aR = variant === 'B' ? aP + Math.PI : aP, pStarts = [], rStarts = [];
+    for (let j = -7; j <= 7; j++) {
+      const sp = march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp); // la pointe de la goutte, poreuse
+      const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45, RING4.rDmin); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
+    }
+    const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
+    // Premier plan autour du trou noir : la géante et les grains de l'anneau, redessinés par-dessus
+    // le disque et la matière arrachée (le trou noir est derrière eux).
+    const front = mkCanvas(PW, PH), fg = front.getContext('2d'), fimg = fg.createImageData(PW, PH), fb = 52;
+    const box = [Math.max(0, Math.floor(hx - fb)), Math.max(0, Math.floor(hy - fb)), Math.min(PW, Math.ceil(hx + fb)), Math.min(PH, Math.ceil(hy + fb))];
+    Object.assign(ring4, { pStarts, rStarts, tid, pmask, near, front, fg, fimg, f32: new Uint32Array(fimg.data.buffer), box, fr: new Uint8Array(n),
+      ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
+      off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
+    });
+  }
+
+  // Étoiles qui défilent, déviées par le trou noir : l'image principale s'étire en arc près de lui.
+  function lensStar(x, y, big) {
+    const { hx, hy, hr, E } = ring4, ex = x - hx, ey = y - hy, b = Math.hypot(ex, ey) || 0.01;
+    const q = Math.sqrt(b * b + 4 * E * E), dp = (b + q) / 2, a0 = Math.atan2(ey, ex);
+    const len = Math.min(18, Math.round(dp / b));
+    for (let j = 0; j < len; j++) {
+      const a = a0 + (j - (len - 1) / 2) / dp;
+      bx.fillRect(Math.floor(hx + Math.cos(a) * dp), Math.floor(hy + Math.sin(a) * dp), 1, big ? 2 : 1);
+    }
+    const dm = (q - b) / 2; // seconde image, de l'autre côté, plus petite
+    if (dm > hr + 0.8 && dm < E) bx.fillRect(Math.floor(hx - Math.cos(a0) * dm), Math.floor(hy - Math.sin(a0) * dm), 1, 1);
+  }
+
+  function drawRing4(alpha) {
+    const st = ring4.stage || clamp(wave - 30, 1, 10), key = ring4.variant + st + 'x' + PH;
+    if (ring4.key !== key) { buildRing4(ring4.variant, st); ring4.key = key; }
+    const R = ring4, T = R.tex, L = RING4.L, out = R.out;
+    for (let b = 0; b < T.bands.length; b++) R.off[b] = Math.floor(nebula.y * 1.6 * T.bands[b].k);
+    for (let i = 0; i < out.length; i++) {
+      const ri = R.ridx[i];
+      if (ri >= 0) {
+        const lv = T.tex[ri + ((R.vv[i] + R.off[R.band[i]]) & (L - 1))];
+        if (lv && !(R.near[i] && (lv === 1 || (lv === 2 && R.near[i] === 1)))) { out[i] = R.pal[R.shade[i] * 6 + lv - 1]; R.fr[i] = 1; continue; }
+      }
+      R.fr[i] = R.pmask[i];
+      out[i] = R.base[i];
+    }
+    R.g.putImageData(R.img, 0, 0);
+    bx.globalAlpha = alpha;
+    bx.drawImage(R.canvas, 0, 0);
+    hot4.length = 0;
+    if (R.st >= 5) drawStreams4(R.st);
+    if (R.st >= 9) drawDisk4(R.st >= 10);
+    if (R.st >= 5) { // la géante et l'anneau repassent devant ce qui tombe dans le trou noir
+      const [x0, y0, x1, y1] = R.box, f = R.f32;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * PW + x; f[i] = R.fr[i] ? out[i] : 0; }
+      R.fg.putImageData(R.fimg, 0, 0);
+      bx.drawImage(R.front, 0, 0);
+      let k = 0; // pas de halo pour la matière cachée derrière
+      for (let j = 0; j < hot4.length; j += 3) if (!R.fr[hot4[j + 1] * PW + hot4[j]]) { hot4[k++] = hot4[j]; hot4[k++] = hot4[j + 1]; hot4[k++] = hot4[j + 2]; }
+      hot4.length = k;
+    }
+    bx.globalAlpha = 1;
+  }
+
+  // Vagues 39-40 : un filet de glace arraché à l'anneau s'enroule autour du trou noir,
+  // et le disque du monde 5 commence à se former (orange très sombre, à peine plus clair selon les zones).
+  // Matière arrachée (le commentaire de l'utilisateur) : gaz vert de la géante dès la vague 35,
+  // glace de l'anneau dès la vague 36, de plus en plus jusqu'à la vague 40. Elle s'enroule vers le trou noir ;
+  // aux vagues 39-40, la fin de la spirale prend la couleur du disque.
+  const STREAM4 = {
+    planet: { n: [0, 0, 0, 0, 0, 8, 16, 28, 42, 60, 84], col: ['#5a9a4c', '#3e7034', '#2a4e22'], trail: 2 },
+    ring: { n: [0, 0, 0, 0, 0, 0, 6, 12, 20, 30, 42], col: ['#c4d4ec', '#7a8cac', '#3c4860'], trail: 4 }, // glace : des grains plus clairs, en traits
+  };
+  function drawStreams4(st) {
+    const { hx, hy, hr } = ring4, t = nebula.y / 10, rEnd = Math.max(hr * 2.1, 2.5);
+    for (const [kind, starts, seed] of [['planet', ring4.pStarts, 1], ['ring', ring4.rStarts, 2]]) {
+      const S = STREAM4[kind], N = S.n[st];
+      if (!N || !starts.length) continue;
+      for (let k = 0; k < N; k++) {
+        const s0 = starts[Math.floor(hash2(k, seed * 17) * starts.length)];
+        const d0 = Math.hypot(s0[0] - hx, s0[1] - hy), a0 = Math.atan2(s0[1] - hy, s0[0] - hx);
+        const sp = 0.04 + hash2(k, seed * 29) * 0.03;
+        for (let m = 0; m < S.trail; m++) { // un grain et sa petite traînée
+          const lag = m * 0.012, u = (hash2(k, seed * 5) + t * sp - lag + 2) % 1;
+          const rho = d0 + (rEnd - d0) * u ** 0.8, ang = a0 + u * 2.2;
+          const j = (hash2(k, seed * 3) - 0.5) * 2.5 * (1 - u);
+          const x = hx + Math.cos(ang) * (rho + j), y = hy + Math.sin(ang) * (rho + j) * (st >= 9 ? 1 - 0.65 * u ** 2 : 1);
+          if ((x - hx) ** 2 + (y - hy) ** 2 < hr * hr) continue;
+          // vert (ou glace) au départ ; en s'approchant du trou noir, elle vire au jaune orangé (plus chaud avec les vagues)
+          const hu = (u - 0.5) / 0.5 * (0.55 + 0.09 * (st - 5)) - m * 0.12;
+          let c = S.col[m >= 2 ? 2 : m === 1 || u > 0.4 ? 1 : 0];
+          if (hu > 0.08) c = hu < 0.22 ? '#8a8a2a' : heat4(0.45 + hu * 0.6);
+          bx.fillStyle = c;
+          lensDot(x, y, hu > 0.45 ? c : null);
+        }
+      }
+    }
+  }
+
+  // Un grain de matière arrachée, à sa place, plus son image secondaire : la lentille renvoie sa lumière
+  // de l'autre côté du trou noir, en arc collé à l'horizon (la géante, loin devant, n'est pas déviée).
+  function lensDot(x, y, hot) {
+    const { hx, hy, hr, E } = ring4, ex = x - hx, ey = y - hy, b = Math.hypot(ex, ey) || 0.01;
+    const px = Math.floor(x), py = Math.floor(y);
+    bx.fillRect(px, py, 1, 1);
+    if (hot) hot4.push(px, py, hot);
+    const dm = (Math.sqrt(b * b + 4 * E * E) - b) / 2, a0 = Math.atan2(ey, ex) + Math.PI;
+    if (dm < hr + 0.8) return;
+    const len = Math.min(4, 1 + Math.round(dm / b * 3)); // un peu étirée le long de l'horizon
+    for (let j = 0; j < len; j++) {
+      const a = a0 + (j - (len - 1) / 2) / dm;
+      bx.fillRect(Math.floor(hx + Math.cos(a) * dm), Math.floor(hy + Math.sin(a) * dm), 1, 1);
+    }
+  }
+
+  function drawDisk4(full) {
+    const { hx, hy, hr } = ring4, t = nebula.y / 10, base = full ? 0.52 : 0.3; // vague 39 : il rougeoit ; vague 40 : lave
+    const put = (x, y, h) => { const c = heat4(h); bx.fillStyle = c; bx.fillRect(x, y, 1, 1); if (h > 0.76) hot4.push(x, y, c); };
+    const rIn = full ? hr * 1.55 : hr * 2, rOut = hr * 2.7, span = full ? Math.PI * 2 : Math.PI * 1.3;
+    for (let rx = rIn; rx <= rOut; rx += 0.8) {
+      const steps = Math.ceil(rx * 7);
+      for (let s = 0; s < steps; s++) {
+        const ph = s / steps * span + (full ? 0 : 2.2), x = hx + Math.cos(ph) * rx, y = hy + Math.sin(ph) * rx * 0.16;
+        if (Math.sin(ph) < 0 && (x - hx) ** 2 + (y - hy) ** 2 < (hr + 0.5) ** 2) continue; // moitié arrière, cachée par l'horizon
+        const zone = Math.floor(ph * 3 - t * 0.6 + rx * 0.4), inner = 1 - (rx - rIn) / Math.max(1, rOut - rIn);
+        put(Math.floor(x), Math.floor(y), base + inner * 0.3 + ((zone % 3 + 3) % 3 - 1) * 0.08); // plus chaud au bord intérieur
+      }
+    }
+    if (full) { // l'arrière du disque, dévié par-dessus l'horizon (et un reflet plus fin par-dessous)
+      for (const [from, to, rr, n] of [[1.02, 1.98, hr + 1.6, 80], [0.12, 0.88, hr + 0.9, 50]]) {
+        for (let s = 0; s < n; s++) {
+          const ph = Math.PI * (from + (to - from) * s / (n - 1));
+          const h = base + 0.15 + (((Math.floor(s / 6 + t * 0.3) % 3) + 3) % 3 - 1) * 0.08;
+          put(Math.floor(hx + Math.cos(ph) * rr), Math.floor(hy + Math.sin(ph) * rr), h);
+          if (n === 80 && Math.abs(Math.cos(ph)) < 0.85) put(Math.floor(hx + Math.cos(ph) * (rr + 1)), Math.floor(hy + Math.sin(ph) * (rr + 1)), h - 0.15);
+        }
+      }
+    }
+  }
+
   function setWorld(world) {
     if (nebula.world === world && nebula.cur) return;
     nebula.prev = nebula.cur;
@@ -4383,13 +5365,13 @@
     nebula.prevWorld = nebula.world;
     nebula.spine = world === 3 ? makeSpine() : null;
     if (world !== 3) { wrecks = []; eggClusters = []; wasps = []; }
-    nebula.grid = world === 2 || world === 3 ? null : makeGrid(world);
+    nebula.grid = world >= 2 && world <= 4 ? null : makeGrid(world);
     nebula.world = world;
     nebula.fade = nebula.prev ? 1 : 0;
   }
 
-  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#120306' };
-  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#2a0a0e', '#4a1418', '#8a4038'] }; // monde 3 : particules en suspension dans la chair
+  const WORLD_BASE = { 1: '#06041a', 2: '#0c0609', 3: '#120306', 4: '#04050a' };
+  const WORLD_STARS = { 2: ['#2e2024', '#5c403c', '#caa48e'], 3: ['#2a0a0e', '#4a1418', '#8a4038'], 4: ['#1a1f2c', '#363f54', '#aab6cc'] }; // monde 3 : particules en suspension dans la chair
   function mixHex(a, b, t) {
     if (a === b || t >= 1) return b;
     const x = hexRgb(a), y = hexRgb(b);
@@ -4399,6 +5381,15 @@
   const planetDrift = () => Math.round(Math.min(nebula.planetT * 0.12, 45));
   // Cœur et lave dans le premier plan, pour qu'ils reçoivent le halo ; la lueur respire.
   function drawPlanetGlow() {
+    // sortie du Léviathan : la lueur de la géante reste cachée sous la chair jusqu'à ce qu'on ait plongé
+    const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : 1;
+    if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
+      fx.globalAlpha = (1 - nebula.fade) * 0.35 * veil;
+      fx.drawImage(ring4.glow, 0, 0);
+      fx.globalAlpha = (1 - nebula.fade) * 0.3 * veil; // matière chauffée autour du trou noir
+      for (let k = 0; k < hot4.length; k += 3) { fx.fillStyle = hot4[k + 2]; fx.fillRect(hot4[k], hot4[k + 1], 1, 1); }
+      fx.globalAlpha = 1;
+    }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
     if (!pl) return;
     const vis = nebula.planet ? 1 - nebula.fade : nebula.fade;
@@ -4421,8 +5412,10 @@
     tile(nebula.cur, 1 - nebula.fade);
     bx.globalAlpha = 1;
     const starPal = [0, 1, 2].map((k) => mixHex((WORLD_STARS[pw] || STAR_COLORS)[k], (WORLD_STARS[nebula.world] || STAR_COLORS)[k], mixT));
+    const lens = nebula.world === 4 && ring4.key && nebula.fade < 1;
     for (const s of stars) { // les étoiles, au plus loin, passent derrière la planète
       bx.fillStyle = starPal[s.layer];
+      if (lens) { lensStar(s.x * PW, s.y * PH, s.layer === 2); continue; }
       bx.fillRect(Math.floor(s.x * PW), Math.floor(s.y * PH), 1, s.layer === 2 ? 2 : 1);
     }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
@@ -4434,6 +5427,7 @@
     if (nebula.world === 3) drawFleshBack();
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
     if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
+    if (nebula.world === 4) drawRing4(1 - nebula.fade);
     drawSqualeShade();
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -4501,6 +5495,7 @@
   // Tronc commun : le vaisseau se place, charge, saute en hyperespace (les étoiles s'étirent).
   // Puis une arrivée propre au monde : vers le monde 2, on sort du saut au milieu des rochers
   // arrachés à la planète ; vers le monde 3, les mâchoires du Léviathan se referment sur le vaisseau.
+  // Vers le monde 4, pas de saut : la Reine morte, une plaie s'ouvre sous le vaisseau, qui y plonge et ressort face à la géante gazeuse.
   // ---------------------------------------------------------------------------
   const WARP_CHARGE = 0.7, WARP_JUMP = 1.5;
   const WARP_ARRIVAL = { 2: 1.6, 3: 3.1 };
@@ -4515,6 +5510,7 @@
     enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = []; bossFx = [];
     flames = []; sparks = []; frostWaves = []; vapors = []; fireCols = [];
     for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
+    if (to === 4) nebula.fade = 0;
   }
 
   function updateWarp(dt) {
@@ -4535,7 +5531,12 @@
       const u = easeInOut(Math.min(1, w.t / 0.9));
       player.x = w.sx + (homeX - w.sx) * u;
       player.y = w.sy + (homeY - w.sy) * u;
-      if (w.t >= 0.9 && gems.length === 0) { w.phase = 'charge'; w.t = 0; sfx('warpCharge'); }
+      if (w.t >= 0.9 && gems.length === 0) { w.t = 0; if (w.to === 4) { w.phase = 'quake'; startQuake4(w); } else { w.phase = 'charge'; sfx('warpCharge'); } }
+    } else if (w.phase === 'quake') {
+      updateQuake4(w, dt, homeX, homeY);
+    } else if (w.phase === 'reveal') {
+      updateReveal4(w, dt, homeX, homeY);
+      if (w.t >= LEV_REVEAL) { endWarp(); return; }
     } else if (w.phase === 'charge') {
       // L'énergie converge vers le réacteur, le vaisseau tremble.
       player.x = homeX + rand(-1, 1) * w.t * 2;
@@ -4613,6 +5614,114 @@
     if (t >= DARK + 0.35) w.black = Math.max(0, 1 - (t - DARK - 0.35) / 0.8);
   }
 
+  // Monde 4 : la Reine morte, le Léviathan agonise. Son cœur s'emballe et, sous le vaisseau, la chair
+  // se déchire : une plaie s'ouvre le long de sa route, par à-coups au rythme des battements (les fibres
+  // tendues entre les lèvres cèdent une à une), et l'on voit l'espace au fond. Le vaisseau y plonge :
+  // la chair grossit et passe de part et d'autre, puis on ressort face à la géante gazeuse.
+  const LEV_QUAKE = 2.8, LEV_OPEN = 0.5, LEV_DIVE = 1.6, LEV_REVEAL = 2.5, LEV_N = 22;
+  function startQuake4(w) {
+    const C = { x: PW / 2, y: Math.round(player.y / 2) - 4 }, jit = [[], []], strands = [];
+    for (let k = 0; k < 2; k++) for (let i = 0; i <= LEV_N; i++) jit[k].push(rand(-1, 1));
+    for (let k = 0; k < 6; k++) strands.push({ u: 0.18 + k / 6 * 0.64 + rand(-0.04, 0.04), brk: rand(5, 20), sag: rand(1, 3) });
+    // La chair est figée telle qu'à l'écran ; derrière elle, le vrai décor du monde 4, qu'on voit par la plaie
+    const snap = mkCanvas(PW, PH); snap.getContext('2d').drawImage(layer.bg, 0, 0);
+    setWorld(4); nebula.fade = 0;
+    w.lev = { C, jit, strands, nextBeat: 0, pulse: 0, open: 0, z: 1, tt: 0, snap };
+  }
+  const woundLen = (L) => 8 + 62 * L.open, woundWid = (L) => 22 * L.open ** 1.3;
+  // Contour de la plaie (px du calque), lèvres élargies de grow, agrandi de L.z autour du vaisseau :
+  // lèvre gauche de haut en bas, puis lèvre droite de bas en haut.
+  function woundPts(L, grow = 0) {
+    const { C, jit } = L, Lh = woundLen(L) + grow, Wm = woundWid(L), pts = [];
+    for (const side of [0, 1]) for (let k = 0; k <= LEV_N; k++) {
+      const i = side ? LEV_N - k : k, u = i / LEV_N, sn = Math.sin(Math.PI * u);
+      const hw = Math.max(0, Wm * sn ** 0.7 + grow * sn ** 0.3 + jit[side][i] * (0.6 + 1.2 * L.open) + Math.sin(L.tt * 6 + i * 1.7) * 0.4 * L.open);
+      const x = C.x + (side ? hw : -hw), y = C.y - Lh + 2 * Lh * u;
+      pts.push([C.x + (x - C.x) * L.z, C.y + (y - C.y) * L.z]);
+    }
+    return pts;
+  }
+  function updateQuake4(w, dt, homeX, homeY) {
+    const L = w.lev, q = Math.min(1, w.t / LEV_QUAKE);
+    L.tt += dt;
+    player.x = homeX + rand(-1, 1) * q * 1.5; player.y = homeY;
+    L.pulse = Math.max(0, L.pulse - dt * 4);
+    if (w.t >= L.nextBeat) { // le cœur s'emballe : battements de plus en plus rapprochés
+      L.pulse = 1; shake = Math.max(shake, 2 + q * 6); sfx('thump'); vibrate(Math.round(25 + q * 45));
+      L.nextBeat = w.t + 0.85 - 0.6 * q;
+    }
+    const target = clamp((w.t - LEV_OPEN) / (LEV_QUAKE - LEV_OPEN), 0, 1);
+    L.open = easeInOut(target) * (1 + 0.08 * L.pulse); // la plaie bâille à chaque battement
+    if (target > 0 && !L.tore) { L.tore = true; sfx('tear'); }
+    for (const st of L.strands) if (st.gone == null && 2 * woundWid(L) * Math.sin(Math.PI * st.u) ** 0.7 > st.brk) {
+      st.gone = w.t; sfx('tear'); vibrate(20);
+      const y = (L.C.y - woundLen(L) + 2 * woundLen(L) * st.u) * 2;
+      for (let n = 0; n < 6; n++) particles.push({ x: L.C.x * 2 + rand(-6, 6), y: y + rand(-3, 3), vx: rand(-40, 40), vy: rand(-30, 30), life: 0.5, max: 0.5, color: Math.random() < 0.5 ? '#6a0c14' : '#a0202c', size: rand(1.2, 2.2) });
+    }
+    if (w.t >= LEV_QUAKE) dive4(w);
+  }
+  function dive4(w) { // le vaisseau plonge dans la plaie
+    setTrack('main', 4);
+    w.phase = 'reveal'; w.t = 0;
+    sfx('gulp'); sfx('whoosh'); vibrate([40, 30, 140]);
+  }
+  function updateReveal4(w, dt, homeX, homeY) {
+    const L = w.lev, u = Math.min(1, w.t / LEV_DIVE);
+    L.tt += dt;
+    L.z = Math.exp(u * u * 2.8); // on plonge : la plaie grandit jusqu'à couvrir l'écran
+    player.x = homeX; player.y = homeY;
+    if (w.t > LEV_DIVE && !L.out) { L.out = true; sfx('warpExit'); }
+  }
+  function drawWound4(L) { // lèvres de la plaie, en anneaux autour du creux (le décor du monde 4 se voit au fond)
+    const hole = woundPts(L), path = (pts) => pts.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y)));
+    for (const [grow, col] of [[4, '#3a0710'], [2, '#8a1a26']]) { // chair meurtrie, puis lèvre
+      fx.fillStyle = col; fx.beginPath(); path(woundPts(L, grow)); fx.closePath(); path(hole); fx.closePath(); fx.fill('evenodd');
+    }
+    if (L.z < 1.5) pxPoly(hole, '#e04a5a'); // bord humide
+    else { fx.strokeStyle = '#c83a4a'; fx.lineWidth = L.z * 0.8; fx.beginPath(); path(hole); fx.closePath(); fx.stroke(); }
+    return hole;
+  }
+  // Dessiné dans le calque du fond (comme la chair du monde 3, sans halo) : on y bascule le temps du dessin.
+  function drawLev4(w) {
+    const L = w.lev, keep = fx;
+    if (!L.snap || L.z > 40) return;
+    fx = bx;
+    try {
+      // la chair, agrandie autour du vaisseau quand il plonge, percée par la plaie
+      const hole = woundPts(L);
+      fx.save();
+      fx.beginPath(); fx.rect(0, 0, PW, PH);
+      hole.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.closePath();
+      fx.clip('evenodd');
+      fx.imageSmoothingEnabled = false;
+      fx.translate(L.C.x, L.C.y); fx.scale(L.z, L.z); fx.translate(-L.C.x, -L.C.y);
+      fx.drawImage(L.snap, 0, 0);
+      fx.restore();
+      if (w.phase === 'quake') { // chaque battement rougit la chair
+        const q = Math.min(1, w.t / LEV_QUAKE);
+        fx.save(); fx.beginPath(); fx.rect(0, 0, PW, PH); hole.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.closePath(); fx.clip('evenodd');
+        fx.globalCompositeOperation = 'lighter';
+        fx.globalAlpha = L.pulse * (0.1 + 0.12 * q); fx.fillStyle = '#5a0610'; fx.fillRect(0, 0, PW, PH);
+        fx.restore();
+      }
+      if (L.open < 0.01) return;
+      drawWound4(L);
+      if (w.phase !== 'quake') return;
+      for (const st of L.strands) { // fibres tendues d'une lèvre à l'autre, qui cèdent en se rétractant
+        const i = Math.round(st.u * LEV_N), a = hole[i], b = hole[LEV_N + 1 + LEV_N - i];
+        if (st.gone == null) {
+          const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + st.sag;
+          pxLine(a[0], a[1], mx, my, '#b0303e'); pxLine(mx, my, b[0], b[1], '#b0303e');
+        } else {
+          const k = 1 - (w.t - st.gone) / 0.25;
+          if (k <= 0) continue;
+          const h = (b[0] - a[0]) / 2 * k * 0.6;
+          pxLine(a[0], a[1], a[0] + h, a[1] + st.sag * k, '#b0303e'); pxLine(b[0], b[1], b[0] - h, b[1] + st.sag * k, '#b0303e');
+        }
+      }
+    } finally { fx = keep; }
+  }
+
   function endWarp() {
     const to = warp.to;
     warp = null;
@@ -4624,6 +5733,7 @@
   function drawWarpBack() {
     const w = warp;
     if (!w) return;
+    if (w.to === 4) { if (w.lev) drawLev4(w); return; } // sortie du Léviathan : ni étoiles filantes ni flamme
     const pal = WARP_TINT[w.swapped ? w.to : w.from] || WARP_TINT[1];
     const len = 2 + w.speed * 60;
     for (const s of w.streaks) {
@@ -4707,8 +5817,40 @@
   // Mise à jour
   // ---------------------------------------------------------------------------
   let godMode = false; // debug uniquement
+  // Banc d'équilibrage (debug) : compteurs d'une vague, pilote automatique, temps accéléré.
+  let bench = null, turbo = 1;
+  const newBench = (auto) => ({ auto, t: 0, invT: 0, hits: {}, shots: 0, kills: 0, escaped: 0, hpKilled: 0, hpEscaped: 0, esc: {}, kil: {}, xpDrop: 0, xpGot: 0, spawned: {} });
+  // Pilote automatique, le même pour tous les mondes : il esquive en extrapolant tirs et ennemis sur 0,9 s
+  // (vitesse latérale plafonnée à 420 px/s), sinon il se place sous l'ennemi le plus proche.
+  // bench(true, 'aim') : il vise sans jamais esquiver (mesure la pression brute d'une vague).
+  function botStep(dt) {
+    const th = [];
+    for (const b of enemyBullets) if (!b.dead) th.push([b.x, b.y, b.vx || 0, b.vy || 0, b.r || 5]);
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const vx = e.bpx != null ? (e.x - e.bpx) / Math.max(dt, 1e-3) : 0, vy = e.bpy != null ? (e.y - e.bpy) / Math.max(dt, 1e-3) : 0;
+      e.bpx = e.x; e.bpy = e.y;
+      th.push([e.x, e.y, clamp(vx, -400, 400), clamp(vy, -400, 400), e.r]);
+    }
+    let tgt = null, td = Infinity;
+    for (const e of enemies) if (!e.dead && e.y > 0 && e.y < player.y - 40) { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < td) { td = d; tgt = e; } }
+    const tX = tgt ? tgt.x : W / 2, py = player.y, S = 420;
+    let best = player.x, bs = Infinity;
+    for (let k = 0; k <= 16; k++) {
+      const cx = 16 + k * (W - 32) / 16;
+      let danger = 0;
+      for (let t = 0.05; t <= 0.9; t += 0.05) {
+        const px = player.x + clamp(cx - player.x, -S * t, S * t);
+        for (const [x, y, vx, vy, r] of th) { const dx = px - x - vx * t, dy = py - y - vy * t, rr = r + player.r + 6; if (dx * dx + dy * dy < rr * rr) danger += 1 - t * 0.8; }
+      }
+      const sc = (bench.auto === 'aim' ? 0 : danger * 1000) + Math.abs(cx - tX) * 0.3 + Math.abs(cx - player.x) * 0.05;
+      if (sc < bs) { bs = sc; best = cx; }
+    }
+    player.x = clamp(player.x + clamp(best - player.x, -S * dt, S * dt), player.r, W - player.r);
+  }
   let debugHold = false; // debug : simulation figée, rendu actif
   function damagePlayer(cause) {
+    if (bench && bench.invT <= 0 && player.inv <= 0) { bench.hits[cause] = (bench.hits[cause] || 0) + 1; bench.invT = 1.2; } // banc d'essai
     if (player.inv > 0 || godMode) return;
     if (player.shieldCharges > 0) {
       player.shieldCharges -= 1;
@@ -5387,6 +6529,8 @@
         else if (next.type === 'mineur') spawnMineur();
         else if (next.type === 'lamproie') spawnLamproie();
         else if (next.type === 'banc') spawnBanc();
+        else if (next.type === 'ice') spawnIceGroup();
+        else if (next.type === 'berger') { if (enemies.some((o) => o.type === 'berger' && !o.dead)) spawnIceGroup(); else spawnBerger(); } // un seul Berger à la fois
         else spawnEnemy(next.type);
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
@@ -5396,7 +6540,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave >= BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; }
+        if (wave === BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
@@ -5429,7 +6573,12 @@
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
       if (b.nova) moveNovaBullet(b, dt * b.slowed * shotK);
-      else { b.x += b.vx * dt * b.slowed * shotK; b.y += b.vy * dt * b.slowed * shotK; }
+      else if (b.path) moveBloc(b, dt * b.slowed * shotK);
+      else if (b.grav) { // Frondeur : courbé par le trou noir (même pas de temps que l'annonce, à l'échelle près)
+        const [gx, gy] = bh4World(), G = gravK(), lim = BH4.r[stage4()] * 2 + 4;
+        b.acc = (b.acc || 0) + dt * b.slowed * shotK; // pas fixe de 1/60 s : le tir suit exactement la courbe annoncée
+        while (b.acc >= 1 / 60 && !b.dead) { b.acc -= 1 / 60; if (gravStep(b, 1 / 60, gx, gy, G) < lim) b.dead = true; }
+      } else { b.x += b.vx * dt * b.slowed * shotK; b.y += b.vy * dt * b.slowed * shotK; }
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
       if (vapors.length && vapors.some((v) => (b.x - v.x) ** 2 + (b.y - v.y) ** 2 < v.r * v.r)) { b.dead = true; explode(b.x, b.y, '#e8f0ff', 3, 50); }
     }
@@ -5440,10 +6589,17 @@
     updateRocks(dt);
     updateRibs(dt);
     updateFlesh(dt);
+    if (worldOf(wave) === 4) updateIce4(dt);
+    if (bench) {
+      bench.t += dt; bench.invT -= dt;
+      for (const b of enemyBullets) if (!b.bc) { b.bc = 1; bench.shots++; }
+      if (bench.auto && player) botStep(dt);
+    }
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
     for (const p of enemies) if (p.type === 'pince' && !p.dead && p.owner) p.owner.guarded = true; // Cuirassé en surcharge
+    for (const b of enemies) if (b.pattern === 'torchere' && !b.dead && b.tst !== 'core') b.guarded = true; // Torchère : cœur fermé
 
     // Minuteurs des effets d'état
     for (const e of enemies) {
@@ -5490,7 +6646,7 @@
       if (e.dead || !hit(e, player)) continue;
       if (player.inv > 0) continue;
       if (e.type === 'mine') { e.dead = true; explode(e.x, e.y, '#ffe14d', 8, 120); } // percutée : pas de souffle
-      else if (e.type !== 'gunner' && e.type !== 'asteroid' && !e.boss) killEnemy(e);
+      else if (e.type !== 'gunner' && e.type !== 'asteroid' && e.type !== 'glacon' && e.type !== 'berger' && !e.boss) killEnemy(e);
       damagePlayer(e.name || e.def.name);
       if (state !== 'playing') return;
     }
@@ -5502,7 +6658,7 @@
     for (const b of enemyBullets) {
       if (b.dead || !hit(b, player)) continue;
       if (player.inv > 0) continue;
-      b.dead = true;
+      if (!b.solid) b.dead = true; // le bloc de la Broyeuse est indestructible : il continue sa course
       damagePlayer(b.source);
       if (state !== 'playing') return;
     }
@@ -5512,6 +6668,11 @@
     const inside = (b) => !b.dead && b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20;
     bullets = bullets.filter(inside);
     enemyBullets = enemyBullets.filter(inside);
+    if (bench) for (const e of enemies) if (e.dead && !e.bc && !e.boss) {
+      e.bc = 1;
+      if (e.killed) { bench.kills++; bench.hpKilled += e.maxHp; bench.kil[e.type] = (bench.kil[e.type] || 0) + 1; }
+      else { bench.escaped++; bench.hpEscaped += e.maxHp; bench.esc[e.type] = (bench.esc[e.type] || 0) + 1; }
+    }
     enemies = enemies.filter((e) => !e.dead);
   }
 
@@ -6097,6 +7258,8 @@
     if (e.pattern === 'charge') { drawSquale(e); return; }
     if (e.pattern === 'eclipse') { drawEclipse(e); return; }
     if (e.pattern === 'alveoles') { drawReine(e); return; }
+    if (e.pattern === 'broyeuse') { drawBroyeuse(e); return; }
+    if (e.pattern === 'torchere') { drawTorchere(e); return; }
     const c = e.flash > 0.05 ? mixWhite(e.def.color, 0.45) : e.def.color; // touché : la coque s'éclaircit un instant
     const glow = e.charge > 0 ? 1 - e.charge / 0.55 : (e.glow || 0);
     const rage = raging(e);
@@ -6325,6 +7488,842 @@
     }
   }
 
+  // ----- Monde 4 (prototype) -----
+  // Bloc de glace : polygone à facettes, intérieur translucide tramé (le fond passe au travers),
+  // arêtes claires côté lumière (en haut à gauche), une étincelle. Seize angles en cache par forme.
+  const ICE_PAL = ['#16324e', '#24527a', '#3e7eb0', '#76b8e4'];
+  const iceCache = new Map();
+  function iceFrame(size, shape, fr, flash, cold) {
+    const key = size + shape + fr + (flash ? 'f' : '') + (cold ? 'c' : '');
+    let c = iceCache.get(key);
+    if (c) return c;
+    const R = ICE_SIZES[size].r / 2;
+    let sd = 4242 + shape * 977 + Math.round(R * 13);
+    const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const n = R > 6 ? 7 : R > 4 ? 6 : 5, rot = fr / 16 * Math.PI * 2;
+    const vs = Array.from({ length: n }, (_, i) => { const a = (i + rnd() * 0.5) / n * Math.PI * 2 + rot, rr = R * (0.8 + rnd() * 0.22); return [a, rr]; });
+    const size2 = Math.ceil(R * 2) + 3, cc = size2 / 2;
+    const P = vs.map(([a, rr]) => [cc + Math.cos(a) * rr, cc + Math.sin(a) * rr]);
+    const core = [cc - R * 0.18, cc - R * 0.2];
+    const inside = (x, y) => { let k = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) k = !k; } return k; };
+    const facet = (x, y) => { // facette = secteur entre deux sommets vu du cœur ; éclairage selon sa normale
+      const a = Math.atan2(y - core[1], x - core[0]);
+      let best = 0, bd = 9;
+      for (let i = 0; i < n; i++) { const m = Math.atan2((P[i][1] + P[(i + 1) % n][1]) / 2 - core[1], (P[i][0] + P[(i + 1) % n][0]) / 2 - core[0]); const d = Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))); if (d < bd) { bd = d; best = i; } }
+      const [ax, ay] = P[best], [bx, by] = P[(best + 1) % n];
+      let nx = by - ay, ny = -(bx - ax); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      return -0.6 * nx - 0.8 * ny; // lumière venant d'en haut à gauche
+    };
+    const nearSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy) < 0.55; };
+    c = mkCanvas(size2, size2);
+    const g = c.getContext('2d');
+    const put = (i, j, col, al) => { g.globalAlpha = flash ? 1 : al; g.fillStyle = flash ? '#ffffff' : col; g.fillRect(i, j, 1, 1); };
+    for (let j = 0; j < size2; j++) for (let i = 0; i < size2; i++) {
+      const x = i + 0.5, y = j + 0.5;
+      if (!inside(x, y)) continue;
+      const lit = facet(x, y);
+      if (!inside(x - 1, y) || !inside(x, y - 1) || !inside(x + 1, y) || !inside(x, y + 1)) {
+        const top = !inside(x - 1, y) || !inside(x, y - 1);
+        put(i, j, top ? (cold ? '#ffffff' : '#d8f2ff') : '#5a96c8', top ? 1 : 0.9);
+        continue;
+      }
+      if (R > 4 && P.some((p, k) => k % 2 === 0 && nearSeg(x, y, core, p))) { put(i, j, '#a8dcfa', 0.7); continue; }
+      const lv = clamp(Math.round(1.5 + lit * 1.6), 0, 3);
+      put(i, j, ICE_PAL[lv], (i + j) % 2 ? 0.75 : 0.35); // trame : la moitié des pixels presque transparents
+    }
+    if (!flash) { const gx = Math.round(core[0] - R * 0.3), gy = Math.round(core[1] - R * 0.25); if (inside(gx + 0.5, gy + 0.5)) put(gx, gy, '#ffffff', 1); }
+    iceCache.set(key, c);
+    return c;
+  }
+  function drawGlacon(e, variant) {
+    const fr = ((Math.floor(e.spin / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    const [ox, oy] = blit(iceFrame(e.size, e.shape, fr, variant === 'flash', variant === 'ice'), e.x, e.y);
+    if (e.size === 'big' && Math.floor(e.t * 3 + e.shape) % 5 === 0 && variant !== 'flash') { // éclat qui court sur une arête
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(e.x / 2 - 3 + ((e.t * 9) % 6)), Math.round(e.y / 2 - ICE_SIZES.big.r / 2 * 0.7), 1, 1);
+    }
+    if (e.size === 'big' && !e.herd) hpBar(ox + 3, oy + 1, 10, e, '#bfe4ff');
+  }
+
+  // Berger : lune « raviolo » aplatie, à bourrelet équatorial (comme les vraies lunes bergères), un œil dans le bourrelet,
+  // et un sillage de petites vagues dans l'anneau.
+  function drawBerger(e, variant) {
+    const flash = variant === 'flash', ice = variant === 'ice';
+    const cx = e.x / 2, cy = e.y / 2;
+    const rx = 9, ry = 5.5;
+    pxEllipse(cx, cy, rx, ry, flash ? '#ffffff' : '#8c7d62');
+    if (!flash) {
+      pxEllipse(cx - 1, cy - 1.5, rx - 2, ry - 2.5, '#b8ab8e');
+      fx.fillStyle = '#e6dcc2'; fx.fillRect(Math.round(cx - 5), Math.round(cy - 4), 5, 1);
+      fx.fillStyle = '#d8d2c4'; fx.fillRect(Math.round(cx - rx - 2), Math.round(cy), Math.round(rx * 2 + 5), 1); // bourrelet équatorial
+      fx.fillStyle = '#5e5440'; fx.fillRect(Math.round(cx - rx - 1), Math.round(cy + 1), Math.round(rx * 2 + 3), 1);
+      const [dx] = lookDir(e.x, e.y), blink = (e.t % 3.4) < 0.12;
+      fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 2 + dx), Math.round(cy - 1), 5, 3);
+      if (!blink) { fx.fillStyle = ice ? NP.b : NP.y; fx.fillRect(Math.round(cx + dx), Math.round(cy), 1, 1); }
+      // sillage : petites vagues dans l'anneau de part et d'autre
+      for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const wx = cx + side * (12 + k * 2), wy = cy + 3 + k * 2 + Math.sin(e.t * 5 + k) * 0.6;
+        fx.fillStyle = k ? '#3c4860' : '#7a8cac'; fx.fillRect(Math.round(wx), Math.round(wy), 1, 1);
+      }
+    }
+    e.barAt = null; hpBar(Math.round(cx - 7), Math.round(cy - ry - 1), 15, e, NP.n);
+  }
+  // Bulle : cellule molle de gaz vert, au contour qui ondule, des noyaux clairs dedans. Touchée, seule la membrane flashe.
+  // Gonflée, elle pâlit vers le jaune-vert, clignote de plus en plus vite et des fissures de lumière gagnent la membrane.
+  function drawBulle(e, variant) {
+    const hitFx = variant === 'flash', cx = e.x / 2, cy = e.y / 2, R = e.r / 2;
+    const sw = e.swell >= 0 ? Math.min(1, e.swell / BULLE_T) : 0;
+    const blinkOn = sw > 0 && Math.floor(e.swell * (3 + sw * 12)) % 2 === 0;
+    const edge = hitFx ? '#ffffff' : blinkOn ? '#eaffc8' : sw > 0.5 ? '#c6f2a4' : '#78c066';
+    const N = Math.max(18, Math.round(R * 6)), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2, rr = R * (1 + 0.1 * Math.sin(a * 3 + e.t * 3) + 0.06 * Math.sin(a * 5 - e.t * 4.4));
+      pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+    }
+    pxFillPoly(pts, sw > 0.6 ? 'rgba(90,138,42,0.55)' : 'rgba(30,58,28,0.6)');
+    for (let k = 0; k < 3; k++) {
+      const a = e.t * (0.8 + k * 0.3) + k * 2.1, d = R * 0.45;
+      fx.fillStyle = k ? '#6cb85a' : '#c6f2a4'; fx.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8), 2, 2);
+    }
+    pxPoly(pts, edge);
+    if (sw > 0.3) { // fissures de lumière qui gagnent la membrane
+      const nC = Math.floor(sw * 6);
+      fx.fillStyle = '#ffffff';
+      for (let k = 0; k < nC; k++) { const p = pts[(k * 7 + 3) % N]; fx.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); }
+    }
+    e.barAt = [Math.round(cx - 5), Math.round(cy - R - 3), 11];
+  }
+
+  // Frondeur : un noyau qui fait tourner une pierre au bout d'un bras, de plus en plus vite pendant l'annonce.
+  // L'annonce : la trajectoire courbe en pointillé orange, qui défile vers le vaisseau.
+  function drawFrondeur(e, variant) {
+    const flash = variant === 'flash', ice = variant === 'ice', cx = e.x / 2, cy = e.y / 2;
+    const body = flash ? '#ffffff' : ice ? NP.b : NP.o, dark = flash ? '#ffffff' : ice ? NP.B : NP.O;
+    const charge = e.aim > 0 ? 1 - e.aim / FR_WARN : 0;
+    if (e.path && e.aim > 0 && !flash) {
+      const pts = e.path, ph = Math.floor(e.t * 24), blink = e.aim < 0.3 && Math.floor(e.t * 16) % 2;
+      for (let i = 0; i + 1 < pts.length; i += 2) {
+        const k = (i >> 1) - ph;
+        if (((k % 3) + 3) % 3) continue;
+        fx.fillStyle = blink ? '#ffe14d' : '#ff9a1e';
+        fx.fillRect(Math.round(pts[i] / 2) - 1, Math.round(pts[i + 1] / 2) - 1, 2, 2);
+      }
+      const [tx, ty] = e.target; // le point visé : petit viseur
+      fx.fillStyle = '#ffb43a';
+      for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fx.fillRect(Math.round(tx / 2 + ax * 4), Math.round(ty / 2 + ay * 4), 1, 1);
+    }
+    pxEllipse(cx, cy, 4.5, 4.5, dark);
+    pxEllipse(cx - 0.5, cy - 0.5, 3, 3, body);
+    if (!flash) { fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 1), Math.round(cy - 1), 2, 2); fx.fillStyle = NP.y; fx.fillRect(Math.round(cx), Math.round(cy - 1), 1, 1); }
+    const L = 8, ax = cx + Math.cos(e.armA) * L, ay = cy + Math.sin(e.armA) * L * 0.7;
+    if (!flash) pxLine(cx, cy, ax, ay, '#8a6a10', 1, 0);
+    if (!flash && charge > 0.3) for (let k = 1; k <= 3; k++) { fx.fillStyle = '#a84a08'; fx.fillRect(Math.round(cx + Math.cos(e.armA - k * 0.35) * L), Math.round(cy + Math.sin(e.armA - k * 0.35) * L * 0.7), 1, 1); }
+    pxEllipse(ax, ay, 1.5, 1.5, flash ? '#ffffff' : charge > 0 ? '#ffe14d' : '#ffb43a');
+    e.barAt = null; hpBar(Math.round(cx - 6), Math.round(cy - 8), 12, e, NP.o);
+  }
+  // ----- Broyeuse, mini-boss du monde 4 (vague 35) -----
+  // Broyeuse : une machine de mineurs ronde, couronne de dents qui tourne (plus vite en rage),
+  // un hublot orange pour œil, deux pinces qui tiennent le bloc de glace sous elle.
+  function drawForeuse(cx, cy, t, rage) {
+    const R = 12, spin = t * (rage ? 5 : 2.4);
+    for (const s of [-1, 1]) { // pinces : bras articulés épais, griffes orange autour du bloc
+      for (let w = 0; w < 3; w++) pxLine(cx + s * (6 + w), cy + 7, cx + s * (11 + w), cy + 14, w === 1 ? '#8d9ab2' : '#3a4258');
+      pxLine(cx + s * 12, cy + 14, cx + s * 8, cy + 20, '#b8c4d8'); pxLine(cx + s * 13, cy + 14, cx + s * 9, cy + 20, '#6a7690');
+      fx.fillStyle = '#ff9a1e'; fx.fillRect(Math.round(cx + s * 8) - (s > 0 ? 1 : 0), Math.round(cy + 19), 2, 2);
+    }
+    for (let k = 0; k < 10; k++) { // dents triangulaires de la couronne
+      const a = spin + k / 10 * Math.PI * 2, b = 0.22;
+      pxFillPoly([[cx + Math.cos(a - b) * (R - 1), cy + Math.sin(a - b) * (R - 1)], [cx + Math.cos(a + b) * (R - 1), cy + Math.sin(a + b) * (R - 1)], [cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4)]], '#b8c4d8');
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + Math.cos(a) * (R + 3)), Math.round(cy + Math.sin(a) * (R + 3)), 1, 1);
+    }
+    pxEllipse(cx, cy, R, R, '#2a3044');
+    pxEllipse(cx - 1, cy - 1, R - 2, R - 2, '#3a4258');
+    for (let k = 0; k < 24; k++) { // anneau rayé jaune et noir des engins de chantier
+      const a = spin + k / 24 * Math.PI * 2;
+      for (const rr of [R - 1.5, R - 2.5]) { fx.fillStyle = k % 2 ? '#ffb02e' : '#1c2232'; fx.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1); }
+    }
+    pxCircle(cx, cy, R - 4, '#1c2232');
+    for (let k = 0; k < 6; k++) { // rayons du tambour qui tournent avec la couronne
+      const a = -spin * 0.5 + k / 6 * Math.PI * 2;
+      pxLine(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4), '#4a5468');
+    }
+    fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(cx - 8), Math.round(cy - 8), 3, 1); fx.fillRect(Math.round(cx - 9), Math.round(cy - 7), 1, 2); // reflet
+    // hublot : œil orange qui suit le vaisseau, rouge en rage
+    const [dx, dy] = lookDir(cx * 2, cy * 2);
+    pxEllipse(cx, cy, 4, 4, '#1c2232');
+    pxCircle(cx, cy, 4, '#8d9ab2');
+    pxEllipse(cx + dx, cy + dy, 2, 2, rage ? NP.r : NP.o);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + dx - 1), Math.round(cy + dy - 1), 1, 1);
+    for (const s of [-1, 1]) { // propulseurs latéraux
+      fx.fillStyle = Math.floor(t * 12 + (s > 0 ? 1 : 0)) % 2 ? NP.c : NP.C; fx.fillRect(Math.round(cx + s * (R + 3)), Math.round(cy - 2), 1, 3);
+    }
+  }
+  function dotted(pts, col, t, step = 3) { // pointillé qui défile, en coordonnées logiques
+    let acc = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let s = (step * 2 - (acc + t * 40) % (step * 2)); s < L; s += step * 2) { fx.fillStyle = col; fx.fillRect(Math.round((x0 + (x1 - x0) * s / L) / 2) - 1, Math.round((y0 + (y1 - y0) * s / L) / 2) - 1, 2, 2); }
+      acc += L;
+    }
+  }
+  function viseur(x, y, col) { fx.fillStyle = col; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { fx.fillRect(Math.round(x / 2 + a * 5), Math.round(y / 2 + b * 5), 1, 1); fx.fillRect(Math.round(x / 2 + a * 4), Math.round(y / 2 + b * 4), 1, 1); } }
+  // Trajectoire de la Carambole : un rebond sur un bord (miroir), qui passe par le vaisseau.
+  function caramboleLine(bx, by, px, py, side) {
+    const wx = side < 0 ? 8 : W - 8, mx = 2 * wx - px; // vaisseau reflété dans le bord
+    const k = (wx - bx) / (mx - bx), hy = by + (py - by) * k;
+    const ex = px + (px - wx) * 0.6, ey = py + (py - hy) * 0.6;
+    return [[bx, by], [wx, hy], [px, py], [ex, ey]];
+  }
+  // Sonde : une mini-broyeuse ; plus elle est profonde dans l'anneau, plus elle est petite et sombre.
+  function drawSonde(e, variant) {
+    const x = e.x / 2, y = e.y / 2, d = e.depth || 0, t = e.t, blink = Math.floor(t * 6) % 2;
+    if (e.blockK > 0.04) { // le petit bloc remonte sous elle
+      fx.globalAlpha = 0.25 + 0.75 * e.blockK;
+      blit(iceFrame('small', e.side > 0 ? 2 : 0, Math.floor(t * 8) % 16, false, false), e.x, e.y + 14, 1.3 * e.blockK);
+      fx.globalAlpha = 1;
+    }
+    if (d > 0.7) { fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
+    if (d > 0.35) {
+      pxEllipse(x, y, 3, 3, '#2a3044');
+      for (let k = 0; k < 4; k++) { const a = t * 4 + k * Math.PI / 2; fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x + Math.cos(a) * 4), Math.round(y + Math.sin(a) * 4), 1, 1); }
+      fx.fillStyle = '#a84a08'; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      return;
+    }
+    const R = 5, spin = t * 4, flash = variant === 'flash';
+    for (const sd of [-1, 1]) pxLine(x + sd * 3, y + 4, x + sd * 4, y + 7, '#8d9ab2'); // pinces
+    for (let k = 0; k < 6; k++) { // dents
+      const a = spin + k / 6 * Math.PI * 2, b = 0.3;
+      pxFillPoly([[x + Math.cos(a - b) * (R - 1), y + Math.sin(a - b) * (R - 1)], [x + Math.cos(a + b) * (R - 1), y + Math.sin(a + b) * (R - 1)], [x + Math.cos(a) * (R + 3), y + Math.sin(a) * (R + 3)]], flash ? '#ffffff' : '#b8c4d8');
+    }
+    pxEllipse(x, y, R, R, flash ? '#8d9ab2' : '#2a3044');
+    for (let k = 0; k < 12; k++) { const a = spin + k / 12 * Math.PI * 2; fx.fillStyle = k % 2 ? '#ffb02e' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * 3.5), Math.round(y + Math.sin(a) * 3.5), 1, 1); }
+    const [dx, dy] = lookDir(e.x, e.y);
+    fx.fillStyle = NP.o; fx.fillRect(Math.round(x - 1 + dx * 0.5), Math.round(y - 1 + dy * 0.5), 2, 2);
+    if (e.hp < e.maxHp) { // vie : barre sous la sonde
+      fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 6), Math.round(y - 11), 13, 1);
+      fx.fillStyle = e.def.color; fx.fillRect(Math.round(x - 6), Math.round(y - 11), Math.max(0, Math.round(13 * e.hp / e.maxHp)), 1);
+    }
+  }
+  // Broyeuse : câble, bloc hissé, annonces (Carambole bleue, Débâcle orange).
+  function drawBroyeuse(e) {
+    const t = e.t, rage = raging(e), x = e.x / 2, y = e.y / 2, blink = Math.floor(t * 6) % 2;
+    if (e.paths) for (const p of e.paths) { // annonce figée au début : elle passe par la position du vaisseau
+      dotted(p.P.slice(0, 3), blink ? '#d8f2ff' : '#76b8e4', t, 6);
+      const [wx, hy] = p.P[1];
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(wx / 2) - (p.side < 0 ? 0 : 1), Math.round(hy / 2) - 3, 2, 7);
+      if (p.split) dotted(p.branch, blink ? '#ffb43a' : '#a84a08', t, 6);
+      viseur(p.P[2][0], p.P[2][1], '#d8f2ff');
+    }
+    const g = e.grab;
+    if (g && e.phase !== 'aim') { // câble en perspective : maillons de plus en plus serrés et sombres vers le fond de l'anneau
+      const x0 = e.x, y0 = e.y + 28, CAB = ['#b8c4d8', '#8d9ab2', '#4a5468', '#2a3044', '#1c2232'], n = 18, d = g.depth;
+      const ey = g.tipY - (e.phase === 'hoist' ? 26 * g.k : 0); // le câble s'arrête au sommet du bloc (glace translucide)
+      for (let i = 0; i <= n; i++) {
+        const q = i / n, f = Math.sin(q * Math.PI / 2); // raccourci : les maillons se tassent en s'éloignant
+        const c = Math.min(4, Math.floor(q * d * 3.99) + (i % 2)), cy = y0 + (ey - y0) * f;
+        if (cy > y0 - 1) { fx.fillStyle = CAB[c]; fx.fillRect(Math.round((x0 + (g.tipX - x0) * f) / 2), Math.round(cy / 2), 1, 1); }
+      }
+      if (e.phase === 'dive' || g.k < 0.15) { // grappin : rétrécit et s'éteint en profondeur
+        const w = d > 0.85 ? 0 : d > 0.45 ? 1 : 2;
+        fx.fillStyle = d > 0.7 ? '#7a3a08' : '#ffb02e';
+        fx.fillRect(Math.round(g.tipX / 2) - w, Math.round(g.tipY / 2) - 1, w * 2 + 1, 1);
+      }
+      if (e.phase === 'hoist') {
+        if (g.k < 0.04) { if (blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(g.tipX / 2), Math.round(g.tipY / 2) + 1, 1, 1); } } // reflet du bloc au fond
+        else {
+          fx.globalAlpha = 0.25 + 0.75 * g.k; // il sort de l'ombre de l'anneau
+          blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
+          fx.globalAlpha = 1;
+        }
+      }
+    }
+    if (g && e.phase === 'aim') { // le bloc dans les pinces, secoué par la couronne
+      const x0 = e.x, y0 = e.y + 28;
+      for (let s = 0; s < g.tipY - 26 - y0; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(x0 / 2), Math.round((y0 + s) / 2), 1, 1); }
+      blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
+    }
+    drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
+  }
+  // ----- Maquettes du boss du monde 4 (vague 40), dessin seul, sans logique : debug.mockD(dessin, scène) -----
+  // dessin 1 « Derrick » (tour en treillis vue d'en haut, livrée violette) ; 2 « Torchère » (plateforme hexagonale, livrée de chantier comme la Broyeuse).
+  // scènes : 'idle' (modules amarrés), 'p1' (modules détachés, cœur fermé), 'exit' (un module détruit, les deux autres plongent), 'p2' (cœur ouvert), 'rage'.
+  let mockD = null;
+  let decoupeAim = null; // angle imposé au canon laser de la découpe (il suit le faisceau de la Coupe), sinon il regarde le vaisseau
+  const MODC = { grue: '#ffe14d', decoupe: '#ff3d6e', raffinerie: '#78c066' }; // une couleur par module : on lit son métier de loin
+  const CAB4 = ['#b8c4d8', '#8d9ab2', '#4a5468', '#2a3044', '#1c2232'];
+  function cable4(x0, y0, x1, y1) { // câble qui plonge dans l'anneau : maillons tassés et sombres vers le fond
+    const n = 14;
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, f = Math.sin(q * Math.PI / 2), c = Math.min(4, Math.floor(q * 4.99));
+      fx.fillStyle = CAB4[c]; fx.fillRect(Math.round(x0 + (x1 - x0) * f), Math.round(y0 + (y1 - y0) * f), 1, 1);
+    }
+  }
+  function blinkLight(x, y, on, col) { fx.fillStyle = on ? col : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); if (on) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); } }
+  // Coques des modules (statiques, en cache) : forme pleine, tranche visible en dessous, arêtes éclairées du haut à gauche, tôles rivetées.
+  const modCache = {};
+  function bake4(key, w, h, inside, fill, thick = 3) {
+    if (modCache[key]) return modCache[key];
+    const c = document.createElement('canvas'); c.width = w; c.height = h + thick;
+    const g = c.getContext('2d'), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < h + thick; y++) for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) {
+        for (let k = 1; k <= thick; k++) if (inside(x, y - k)) { px(x, y, k === thick ? '#0a0c14' : x % 3 === 0 ? '#1c2232' : '#121624'); break; }
+        continue;
+      }
+      if (!inside(x - 1, y) || !inside(x, y - 1)) px(x, y, '#8d9ab2');
+      else if (!inside(x + 1, y) || !inside(x, y + 1)) px(x, y, '#3a4258');
+      else px(x, y, fill(x, y));
+    }
+    return (modCache[key] = c);
+  }
+  const plate4 = (x, y, pw, ph, ox = 0) => { const row = Math.floor(y / ph), xx = x + (row % 2) * ox; if (y % ph === 0 || xx % pw === 0) return '#171b28'; if (xx % pw === 1 && y % ph === 1) return '#4a5468'; return ['#232a3c', '#262d40', '#29304a'][(Math.floor(xx / pw) * 7 + row * 3) % 3]; };
+  const hazard4 = (x, y, rage, col = '#ffb02e') => (Math.floor((x + y) / 2) % 2 ? (rage ? '#ff3d6e' : col) : '#1c2232'); // rayures du métier : jaune grue, rouge découpe, vert raffinerie
+  function sphere4(x, y, r, lit = '#6a7690') { // volume rond éclairé du haut à gauche, avec ombre portée
+    pxEllipse(x + 1, y + 2, r, r, '#0a0c14'); pxEllipse(x, y, r, r, '#2a3044'); pxEllipse(x - r * 0.2, y - r * 0.2, r * 0.75, r * 0.75, '#3a4258');
+    pxEllipse(x - r * 0.4, y - r * 0.4, r * 0.4, r * 0.4, lit); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - r * 0.5), Math.round(y - r * 0.55), 1, 1);
+  }
+  function rim4(x, y, r, n) { // couronne de boulons éclairés d'un côté
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
+  }
+  function truss4(x0, y0, x1, y1, w0, w1, n) { // poutre en treillis : deux membrures et un zigzag, qui s'affine
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+    for (let k = 0; k < n; k++) { const q0 = k / n, q1 = (k + 1) / n, s = k % 2 ? 1 : -1, a = w0 + (w1 - w0) * q0, b = w0 + (w1 - w0) * q1; pxLine(x0 + (x1 - x0) * q0 + nx * s * a, y0 + (y1 - y0) * q0 + ny * s * a, x0 + (x1 - x0) * q1 - nx * s * b, y0 + (y1 - y0) * q1 - ny * s * b, '#6a7690'); }
+    for (const s of [-1, 1]) pxLine(x0 + nx * s * w0, y0 + ny * s * w0, x1 + nx * s * w1, y1 + ny * s * w1, (nx + ny) * s < 0 ? '#b8c4d8' : '#8d9ab2');
+  }
+  function port4(x, y, col) { // hublot qui suit le vaisseau
+    const [dx, dy] = lookDir(x * 2, y * 2);
+    pxEllipse(x, y, 2, 2, '#14061c'); rim4(x, y, 2.5, 12);
+    fx.fillStyle = col; fx.fillRect(Math.round(x + dx * 0.8), Math.round(y + dy * 0.8), 1, 1);
+  }
+  // Module : la grue (bloc de glace au crochet), la découpe (canon à lentille), la raffinerie (cuve de gaz). side : côté de la station.
+  function drawModule4(kind, x, y, t, side, free, depth = 0, rage = false) {
+    const col = MODC[kind], blink = Math.floor(t * 6) % 2, dark = { grue: '#8a6a10', decoupe: '#8e1438', raffinerie: '#3e7034' }[kind];
+    if (depth > 0.7) { fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
+    if (depth > 0.3) { pxEllipse(x, y, 4, 4, '#2a3044'); fx.fillStyle = dark; fx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); return; }
+    if (free) for (const s of [-1, 1]) { // tuyères à l'arrière
+      const nx = Math.round(x + s * 6) - (s < 0 ? 1 : 0), ny = Math.round(y - 9);
+      fx.fillStyle = '#4a5468'; fx.fillRect(nx, ny + 1, 2, 1);
+      const f = 1 + Math.floor((t * 14 + (s > 0 ? 1 : 0)) % 3); for (let k = 0; k < f; k++) { fx.fillStyle = [NP.w, NP.c, NP.C][Math.min(2, k)]; fx.fillRect(nx, ny - k, 2, 1); }
+    }
+    if (kind === 'grue') {
+      // caisson à pans coupés, bande de chantier en tête
+      blit(bake4('grue' + rage, 17, 13, (a, b) => a >= 0 && a < 17 && b >= 0 && b < 13 && a + b > 1 && (16 - a) + b > 1 && a + (12 - b) > 1 && (16 - a) + (12 - b) > 1,
+        (a, b) => b >= 1 && b <= 2 ? hazard4(a, b, rage, MODC.grue) : plate4(a, b - 3, 5, 4, 2)), x * 2, (y + 1.5) * 2);
+      // contrepoids de l'autre côté de la flèche
+      const cwx = x - side * 6; pxFillPoly([[cwx - 2, y - 2], [cwx + 2, y - 2], [cwx + 2, y + 3], [cwx - 2, y + 3]], '#2a3044');
+      for (let k = -2; k < 2; k++) { fx.fillStyle = hazard4(k, 0, rage, MODC.grue); fx.fillRect(Math.round(cwx + k), Math.round(y + 2), 1, 1); }
+      fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(cwx - 2), Math.round(y - 2), 4, 1);
+      // couronne d'orientation et cabine
+      pxEllipse(x, y + 1, 4, 4, '#1c2232'); rim4(x, y + 1, 4, 16);
+      // flèche en treillis, câble, moufle et bloc
+      const jx = x + side * 17, jy = y + 8;
+      truss4(x + side * 3, y, jx, jy, 2.5, 1.2, 7);
+      fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(jx) - 1, Math.round(jy) - 1, 2, 2);
+      pxLine(jx, jy + 1, jx, jy + 5, '#6a7690');
+      fx.fillStyle = rage ? '#ff3d6e' : '#ffb02e'; fx.fillRect(Math.round(jx) - 1, Math.round(jy + 5), 3, 2); fx.fillStyle = '#5a3c08'; fx.fillRect(Math.round(jx) - 1, Math.round(jy + 6), 3, 1);
+      const cab = [[x - 3, y - 4], [x + 3, y - 4], [x + 3, y + 1], [x - 3, y + 1]];
+      pxFillPoly(cab.map(([a, b]) => [a + 1, b + 1]), '#0a0c14'); pxFillPoly(cab, '#3a4258'); pxLine(x - 3, y - 4, x + 3, y - 4, '#b8c4d8'); pxLine(x - 3, y - 4, x - 3, y + 1, '#8d9ab2');
+      const [dx] = lookDir(x * 2, y * 2); fx.fillStyle = '#14061c'; fx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 2); // vitre de la cabine : le grutier regarde le vaisseau
+      fx.fillStyle = col; fx.fillRect(Math.round(x + dx * 1.5), Math.round(y) - 2, 1, 1); fx.fillStyle = dark; fx.fillRect(Math.round(x + dx * 1.5), Math.round(y) - 1, 1, 1);
+    } else if (kind === 'decoupe') {
+      // socle octogonal, coins rayés
+      blit(bake4('decoupe' + rage, 19, 17, (a, b) => a >= 0 && a < 19 && b >= 0 && b < 17 && a + b > 3 && (18 - a) + b > 3 && a + (16 - b) > 3 && (18 - a) + (16 - b) > 3,
+        (a, b) => (a + b < 8 || (18 - a) + b < 8 || a + (16 - b) < 8 || (18 - a) + (16 - b) < 8) ? hazard4(a, b, rage, MODC.decoupe) : plate4(a, b, 6, 5, 3)), x * 2, (y + 1.5) * 2);
+      for (const s of [-1, 1]) for (let k = -3; k <= 3; k++) { // ailettes de refroidissement
+        fx.fillStyle = k % 2 ? '#4a5468' : '#1c2232'; fx.fillRect(Math.round(x + s * 7) - (s < 0 ? 1 : 0), Math.round(y + k), 2, 1);
+        fx.fillStyle = blink && k === 0 ? col : (k % 2 ? '#6a7690' : '#232a3c'); fx.fillRect(Math.round(x + s * 9) - (s < 0 ? 0 : 0), Math.round(y + k), 1, 1);
+      }
+      sphere4(x, y, 5.5); rim4(x, y, 5.5, 24);
+      const [dx, dy] = decoupeAim != null ? [Math.cos(decoupeAim), Math.sin(decoupeAim)] : lookDir(x * 2, y * 2), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+      for (let k = -1; k <= 1; k++) pxLine(x + ux * 3 + nx * k, y + uy * 3 + ny * k, x + ux * 11 + nx * k, y + uy * 11 + ny * k, k === (nx + ny > 0 ? -1 : 1) ? '#b8c4d8' : k ? '#2a3044' : '#6a7690');
+      for (const q of [6, 8]) for (let k = -1; k <= 1; k++) { fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(x + ux * q + nx * k), Math.round(y + uy * q + ny * k), 1, 1); } // bagues
+      for (let k = -2; k <= 2; k++) { fx.fillStyle = Math.abs(k) === 2 ? '#4a5468' : '#8d9ab2'; fx.fillRect(Math.round(x + ux * 11 + nx * k), Math.round(y + uy * 11 + ny * k), 1, 1); } // manchon
+      pxEllipse(x + ux * 12.5, y + uy * 12.5, 1.5, 1.5, blink ? col : dark);
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + ux * 12.5), Math.round(y + uy * 12.5), 1, 1);
+      fx.fillStyle = '#14061c'; fx.fillRect(Math.round(x - ux * 3) - 1, Math.round(y - uy * 3) - 1, 2, 2); fx.fillStyle = col; fx.fillRect(Math.round(x - ux * 3), Math.round(y - uy * 3), 1, 1); // capteur de visée
+      { // tourelle d'appoint sur l'épaule du socle : deux petits canons pour les rafales, toujours sur le vaisseau
+        const tx = x + 7, ty = y - 6, a = player ? Math.atan2(player.y - ty * 2, player.x - tx * 2) : Math.PI / 2, vx = Math.cos(a), vy = Math.sin(a);
+        pxEllipse(tx + 0.5, ty + 1, 3, 3, '#0a0c14'); pxEllipse(tx, ty, 3, 3, '#4a5468'); pxEllipse(tx - 0.5, ty - 0.5, 2, 2, '#6a7690');
+        for (const k of [-1, 1]) { pxLine(tx - vy * k, ty + vx * k, tx + vx * 6 - vy * k, ty + vy * 6 + vx * k, '#b8c4d8'); fx.fillStyle = col; fx.fillRect(Math.round(tx + vx * 6 - vy * k), Math.round(ty + vy * 6 + vx * k), 1, 1); }
+        fx.fillStyle = '#d8e2f0'; fx.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 1, 1); fx.fillStyle = blink ? col : dark; fx.fillRect(Math.round(tx), Math.round(ty), 1, 1);
+      }
+    } else {
+      // châssis à angles arrondis, bande de chantier en pied
+      blit(bake4('raff' + rage, 23, 13, (a, b) => a >= 0 && a < 23 && b >= 0 && b < 13 && Math.hypot(Math.max(0, Math.abs(a - 11) - 8.5), Math.max(0, Math.abs(b - 6) - 3.5)) < 3,
+        (a, b) => b >= 10 ? hazard4(a, b, rage, MODC.raffinerie) : plate4(a, b, 6, 4, 3)), x * 2, (y + 1.5) * 2);
+      // cuve sous pression couchée : cylindre éclairé par le haut, cordons de soudure
+      const C = ['#b8c4d8', '#8d9ab2', '#6a7690', '#4a5468', '#3a4258', '#2a3044', '#1c2232'], x0 = x - 9, x1 = x + 3;
+      pxEllipse(x0 + 1, y + 1, 3, 4, '#0a0c14'); fx.fillStyle = '#0a0c14'; fx.fillRect(Math.round(x0), Math.round(y + 4), x1 - x0 + 3, 1);
+      for (let dy = -3; dy <= 3; dy++) { fx.fillStyle = C[dy + 3]; fx.fillRect(Math.round(x0), Math.round(y + dy), x1 - x0, 1); }
+      for (const ex of [x0, x1]) for (let dy = -3; dy <= 3; dy++) { const w = Math.round(Math.sqrt(1 - (dy / 3.6) ** 2) * 2.5); fx.fillStyle = C[dy + 3]; fx.fillRect(Math.round(ex === x0 ? x0 - w : x1), Math.round(y + dy), w, 1); }
+      for (const wx of [x0 + 3, x1 - 3]) for (let dy = -3; dy <= 3; dy++) { fx.fillStyle = dy < 0 ? '#4a5468' : '#14182a'; fx.fillRect(Math.round(wx), Math.round(y + dy), 1, 1); }
+      // jauge : verre où bouillonne le gaz de la géante
+      fx.fillStyle = '#14182a'; fx.fillRect(Math.round(x0 + 4), Math.round(y - 1), 5, 3);
+      fx.fillStyle = '#2e5a2a'; fx.fillRect(Math.round(x0 + 4), Math.round(y), 5, 2);
+      for (let k = 0; k < 2; k++) { fx.fillStyle = k ? col : '#eaffc8'; fx.fillRect(Math.round(x0 + 4 + (Math.floor(t * (4 + k * 3)) + k * 2) % 5), Math.round(y + (k ? 1 : 0) - (Math.floor(t * 5) % 2)), 1, 1); }
+      // colonne de distillation : cylindre debout vu d'en haut, collerette, évent qui fume
+      const kx = x + 8, ky = y - 1;
+      pipe4([[x1 + 2, y - 2], [kx - 2, ky]]);
+      sphere4(kx, ky, 3.5); rim4(kx, ky, 3.5, 14); pxEllipse(kx, ky, 1.5, 1.5, '#14182a');
+      for (let k = 0; k < 4; k++) { const q = (t * 0.9 + k / 4) % 1; fx.fillStyle = q < 0.3 ? col : q < 0.6 ? dark : '#1e3424'; fx.fillRect(Math.round(kx + q * 3 * side), Math.round(ky - 1 - q * 9), q < 0.4 ? 1 : 2, 1); }
+      fx.fillStyle = '#8d9ab2'; pxCircle(x - 1, y + 5, 1, '#b8c4d8'); fx.fillStyle = col; fx.fillRect(Math.round(x - 1), Math.round(y + 5), 1, 1); // volant de vanne
+      port4(x0 - 1, y, col); // hublot au bout de la cuve
+    }
+  }
+  function pipe4(pts) { for (let i = 0; i + 1 < pts.length; i++) { pxLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#4a5468'); pxLine(pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, '#8d9ab2'); } }
+  function socket4(x, y, a, state, t, acc) { // pince d'amarrage : ouverte, tenue, ou arrachée (étincelles)
+    const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+    for (const s of [-1, 1]) pxLine(x + px * s * 3, y + py * s * 3, x + px * s * 3 + ux * (state === 'open' ? 4 : 3), y + py * s * 3 + uy * (state === 'open' ? 4 : 3) + (state === 'open' ? s * 0 : 0), state === 'broken' && s > 0 ? '#3a4258' : '#8d9ab2');
+    fx.fillStyle = state === 'broken' ? '#1c2232' : acc; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+    if (state === 'broken') { // moignon fumant, étincelles
+      for (let k = 0; k < 3; k++) { const q = (t * 2.3 + k * 0.37) % 1; if (q < 0.5) { fx.fillStyle = q < 0.2 ? '#ffffff' : '#ffe14d'; fx.fillRect(Math.round(x + ux * (2 + q * 8) + Math.sin(k * 7 + t) * 2), Math.round(y + uy * (2 + q * 8) + Math.cos(k * 5 + t) * 2), 1, 1); } }
+      for (let k = 0; k < 3; k++) { const q = (t * 0.6 + k / 3) % 1; fx.fillStyle = q < 0.5 ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x + ux * 3 + q * 2), Math.round(y - 2 - q * 9), 1, 1); }
+    }
+  }
+  // Cœur : iris fermé (invulnérable, bouclier des modules) ou ouvert (œil qui suit le vaisseau).
+  function core4(x, y, t, open, col, rage) {
+    if (!open) {
+      pxEllipse(x, y, 6, 6, '#1c2232');
+      for (let k = 0; k < 6; k++) { const a = t * 0.6 + k * Math.PI / 3; pxLine(x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a + 1.3) * 1.5, y + Math.sin(a + 1.3) * 1.5, '#6a7690'); }
+      pxCircle(x, y, 6, '#b8c4d8');
+      fx.fillStyle = col; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      const r = 9 + Math.floor(t * 4) % 2; // bouclier : hexagone en pointillé
+      for (let k = 0; k < 36; k++) { if ((k + Math.floor(t * 8)) % 3 === 0) continue; const a = k / 36 * Math.PI * 2, h = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); fx.fillStyle = col; fx.fillRect(Math.round(x + Math.cos(a) * r * h), Math.round(y + Math.sin(a) * r * h), 1, 1); }
+      return;
+    }
+    const [dx, dy] = lookDir(x * 2, y * 2);
+    pxEllipse(x, y, 6, 6, '#14061c');
+    pxCircle(x, y, 6, '#b8c4d8');
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1); } // lames rentrées
+    pxEllipse(x + dx * 1.5, y + dy * 1.5, 3, 3, rage ? NP.R : (col === NP.m ? NP.M : NP.C));
+    pxEllipse(x + dx * 1.5, y + dy * 1.5, 2, 2, col);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 1.5 - 1), Math.round(y + dy * 1.5 - 1), 1, 1);
+    if (rage && Math.floor(t * 10) % 2) pxCircle(x, y, 8, NP.r);
+  }
+  // Pont de la Torchère (statique, en cache) : épaisseur visible, bord rayé de chantier en diagonale, tôles rivetées, caillebotis autour du puits.
+  const torchCache = {};
+  function torchDeck(rage) {
+    if (torchCache[rage]) return torchCache[rage];
+    const Wd = 66, Hd = 64, c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
+    const g = c.getContext('2d'), ox = 33, oy = 30, R = 30, V = [];
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3; V.push([ox + Math.cos(a) * R, oy + Math.sin(a) * R * 0.9]); }
+    const E = V.map((a, k) => { const b = V[(k + 1) % 6], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = dy / l, ny = -dx / l; return { a, nx, ny }; }); // normale extérieure
+    const dist = (x, y) => { let d = 1e9, e0 = null; for (const e of E) { const v = -((x - e.a[0]) * e.nx + (y - e.a[1]) * e.ny); if (v < d) { d = v; e0 = e; } } return [d, e0]; };
+    const hz = rage ? ['#ff3d6e', '#8e1438'] : ['#ffb02e', '#a86a10'];
+    const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
+      const [d, e] = dist(x + 0.5, y + 0.5);
+      if (d < 0) { // flanc : le pont a de l'épaisseur, on voit sa tranche en dessous
+        for (let k = 1; k <= 4; k++) { const [d2] = dist(x + 0.5, y + 0.5 - k); if (d2 >= 0) { px(x, y, k === 4 ? '#0a0c14' : x % 4 === 0 ? '#1c2232' : '#121624'); break; } }
+        continue;
+      }
+      const lit = -(e.nx + e.ny) * 0.7071; // bords tournés vers le haut à gauche : éclairés
+      if (d < 1) { px(x, y, lit > 0.2 ? '#8d9ab2' : lit > -0.2 ? '#4a5468' : '#2a3044'); continue; }
+      if (d < 4.2) { px(x, y, d > 3.4 ? '#14182a' : (Math.floor((x + y) / 2) % 2 ? (lit > -0.2 ? hz[0] : hz[1]) : '#1c2232')); continue; }
+      const r = Math.hypot(x + 0.5 - ox, (y + 0.5 - oy)), row = Math.floor((y - 2) / 6), col = Math.floor((x + (row % 2) * 4) / 8);
+      if (r > 12.5 && r < 16) { px(x, y, (x + y) % 2 ? '#2a3044' : '#181c2a'); continue; } // caillebotis
+      const hsh = (col * 7 + row * 13) % 5, base = ['#232a3c', '#262d40', '#252c3e', '#29304a', '#242b3d'][hsh];
+      const seamX = (x + (row % 2) * 4) % 8 === 0, seamY = (y - 2) % 6 === 0;
+      if (seamX || seamY) px(x, y, '#171b28');
+      else if ((x + (row % 2) * 4) % 8 === 1 && (y - 2) % 6 === 1) px(x, y, '#4a5468'); // rivet
+      else px(x, y, base);
+    }
+    // repères de pont : chevrons jaunes vers les trois amarrages
+    for (const k of [0, 2, 4]) { const [vx, vy] = V[k], x = Math.round(ox + (vx - ox) * 0.7), y = Math.round(oy + (vy - oy) * 0.7); px(x, y, hz[0]); px(x - 1, y - 1, hz[1]); px(x + 1, y - 1, hz[1]); }
+    return (torchCache[rage] = c);
+  }
+  // Attaques du boss du monde 4, en maquettes animées (dessin seul, sans logique de jeu : le vaisseau suit un trajet écrit d'avance).
+  const ATK4 = { banquise: ['p1x', 8], coupe: ['p1x', 5.2], degazage: ['p1x', 5.6], pompage: ['p2', 6], eruption: ['rage', 6.5], surcharge: ['rage', 6] };
+  const ease4 = (q) => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
+  const seg4 = (T, a, b) => ease4((T - a) / (b - a));
+  function ship4(x, y) { if (player) { player.x = x * 2; player.y = y * 2; } }
+  function link4(x, y, cx, cy, col, t) { for (let s = 0; s < 1; s += 0.06) { if ((s * 17 + t * 3) % 1 < 0.5) continue; fx.fillStyle = col; fx.fillRect(Math.round(cx + (x - cx) * s), Math.round(cy + (y - cy) * s), 1, 1); } }
+  function shot4(x, y, col) { pxEllipse(x, y, 1.5, 1.5, col); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function suction4(cx, cy, t, k, cols) { // traînées de glace aspirées en spirale vers le puits, anneaux qui se resserrent
+    for (let i = 0; i < 90; i++) {
+      if ((i % 10) / 10 > k) continue;
+      const q = (t * 0.55 + i / 90 * 7.31) % 1, a = i * 2.39996 + q * 2.6, r = 16 + 140 * (1 - q) * (0.55 + (i % 5) * 0.12);
+      for (let j = 0; j < 4; j++) { // traînée : du plus vif (devant) au plus sombre
+        const rr = r + j * (2 + q * 3), aa = a - j * 0.05;
+        fx.fillStyle = cols[Math.min(2, j === 0 ? (q > 0.6 ? 0 : 1) : j < 3 ? 1 : 2)];
+        fx.fillRect(Math.round(cx + Math.cos(aa) * rr), Math.round(cy + Math.sin(aa) * rr * 0.9), 1, 1);
+      }
+    }
+    for (const r0 of [40, 68]) { const r = r0 - (t * 18) % 26; for (let i = 0; i < 32; i++) { if ((i + Math.floor(t * 10)) % 3 === 0) continue; const a = i / 32 * Math.PI * 2 + t * 1.5; fx.fillStyle = cols[1]; fx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.9), 1, 1); } }
+  }
+  function drawAttack4(sc, T, t, cx, cy, coreCol) {
+    const G = [cx - 58, cy + 44 + Math.sin(t * 1.3) * 2], Dp = [cx + 60, cy + 14 + Math.sin(t * 1.1 + 1) * 2], Rp = [cx - 8, cy + 66 + Math.sin(t * 0.9) * 2];
+    const blink = Math.floor(t * 8) % 2;
+    const idleMods = (skip) => { for (const [k, p, sd] of [['grue', G, -1], ['decoupe', Dp, 1], ['raffinerie', Rp, 1]]) { if (k === skip) continue; link4(p[0], p[1], cx, cy, coreCol, t); drawModule4(k, p[0], p[1], t, sd, true); } };
+    if (sc === 'banquise') {
+      const N = 8, X = (i) => 13 + 22 * i, gap = 1, hit = 4, y0 = 168, ry = T < 2 ? y0 : y0 + (T - 2) * 24;
+      ship4(X(hit), 272 + Math.sin(t * 3) * 1.5);
+      idleMods('grue');
+      let gx, gy;
+      if (T < 1.8) { gx = -12 + T / 1.8 * 190; gy = y0 - 20; } else { const q = seg4(T, 1.8, 3); gx = 178 + (G[0] - 178) * q; gy = y0 - 20 + (G[1] - y0 + 20) * q; }
+      if (T < 2) { // annonce : la ligne de la rangée, et le couloir de la brèche jusqu'au vaisseau
+        for (let x = 2; x < 178; x += 3) if (blink || x % 2) { fx.fillStyle = '#76b8e4'; fx.fillRect(x, Math.round(y0), 1, 1); }
+        for (let y = y0 + 12; y < 300; y += 4) { fx.fillStyle = blink ? '#ffffff' : '#9be08a'; fx.fillRect(X(gap) - 10, y, 1, 2); fx.fillRect(X(gap) + 10, y, 1, 2); }
+      }
+      for (let i = 0; i < N; i++) {
+        if (i === gap) continue;
+        const ti = (X(i) + 12 - 17) / 190 * 1.8; if (T < ti) continue; // la grue pose les blocs en passant
+        if (i === hit && T > 3.6) continue;
+        const flash = i === hit && T > 3 && T < 3.6 && blink;
+        blit(iceFrame('big', i % 3, Math.floor(t * 3 + i * 5) % 16, flash, false), X(i) * 2, ry * 2, 1);
+      }
+      if (T > 3.6) { // le bloc touché se fend : deux petits blocs partent sur les côtés
+        const u = T - 3.6;
+        for (const s of [-1, 1]) blit(iceFrame('small', s > 0 ? 2 : 0, Math.floor(t * 10) % 16, false, false), (X(hit) + s * (8 + u * 34)) * 2, (ry - 4 - u * 6) * 2, 1);
+        if (u < 0.4) for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; fx.fillStyle = u < 0.2 ? '#ffffff' : '#76b8e4'; fx.fillRect(Math.round(X(hit) + Math.cos(a) * u * 40), Math.round(ry + Math.sin(a) * u * 40), 1, 1); }
+      }
+      link4(gx, gy, cx, cy, coreCol, t); drawModule4('grue', gx, gy, t, 1, true);
+    } else if (sc === 'coupe') {
+      const y = 270, sx = T < 0.7 ? 80 : T < 3 ? 80 + 60 * seg4(T, 0.7, 1.5) : 140 - 60 * seg4(T, 3, 4.6);
+      ship4(sx, y);
+      idleMods('decoupe');
+      const c = Math.atan2(270 - Dp[1], 80 - Dp[0]), h = 0.26, a0 = c + h, a1 = c - h, L = 340;
+      if (T > 0.2 && T < 1.5) { // annonce : l'éventail qui contient le vaisseau, et le sens du balayage
+        for (const a of [a0, a1]) for (let r = 12; r < L; r += 4) { fx.fillStyle = blink ? '#ff3d6e' : '#8e1438'; fx.fillRect(Math.round(Dp[0] + Math.cos(a) * r), Math.round(Dp[1] + Math.sin(a) * r), 2, 2); }
+        for (let r = 20; r < L; r += 9) for (let a = a1; a < a0; a += 6 / r) { fx.fillStyle = '#5a1430'; fx.fillRect(Math.round(Dp[0] + Math.cos(a) * r), Math.round(Dp[1] + Math.sin(a) * r), 1, 1); }
+        const ar = 70, sweep = ((t * 0.8) % 1); // flèches qui courent dans le sens du balayage
+        for (let k = 0; k < 3; k++) { const a = a0 + (a1 - a0) * ((sweep + k / 3) % 1); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(Dp[0] + Math.cos(a) * ar), Math.round(Dp[1] + Math.sin(a) * ar), 2, 2); fx.fillStyle = '#ffd0e6'; fx.fillRect(Math.round(Dp[0] + Math.cos(a - 0.04) * ar), Math.round(Dp[1] + Math.sin(a - 0.04) * ar), 1, 1); }
+      }
+      if (T > 1.5 && T < 2.6) { // le faisceau balaie l'éventail
+        const a = a0 + (a1 - a0) * seg4(T, 1.5, 2.6), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+        for (const [o, col] of [[2, '#8e1438'], [1, '#ff3d6e'], [0, '#ffffff']]) for (const s of o ? [-1, 1] : [1]) pxLine(Dp[0] + ux * 12 + nx * o * s, Dp[1] + uy * 12 + ny * o * s, Dp[0] + ux * L + nx * o * s, Dp[1] + uy * L + ny * o * s, col);
+        for (let k = 0; k < 6; k++) { const q = (t * 7 + k / 6) % 1; fx.fillStyle = q < 0.5 ? '#ffffff' : '#ffb43a'; fx.fillRect(Math.round(Dp[0] + ux * 12 + (Math.sin(k * 9 + t * 30)) * q * 6), Math.round(Dp[1] + uy * 12 + (Math.cos(k * 7 + t * 30)) * q * 6), 1, 1); }
+      }
+      drawModule4('decoupe', Dp[0], Dp[1], t, 1, true);
+      if (T > 2.6 && T < 3.4) { const [dx, dy] = lookDir(Dp[0] * 2, Dp[1] * 2); fx.fillStyle = blink ? '#ff3d6e' : '#ffb43a'; fx.fillRect(Math.round(Dp[0] + dx * 8), Math.round(Dp[1] + dy * 8), 2, 2); } // canon chauffé
+    } else if (sc === 'degazage') {
+      const tx = 88, ty = 262, sx = T < 0.9 ? tx : T < 4 ? tx - 52 * seg4(T, 0.9, 1.7) : tx - 52 + 52 * seg4(T, 4, 5.2);
+      ship4(sx, ty);
+      idleMods('raffinerie');
+      const kx = Rp[0] + 8, ky = Rp[1] - 1;
+      if (T > 0.3 && T < 1) for (let k = 0; k < 14; k++) { // jet de gaz vers le vaisseau
+        const q = ((t * 1.6 + k / 14) % 1), x = kx + (tx - kx) * q, y = ky + (ty - ky) * q - Math.sin(q * Math.PI) * 20;
+        fx.fillStyle = q < 0.5 ? '#9be08a' : '#5aa04a'; fx.fillRect(Math.round(x), Math.round(y), 2, 2);
+      }
+      const R = 30;
+      if (T > 0.6 && T < 2.3) { // nappe : gaz qui tourbillonne, bord annoncé en pointillé
+        const r = R * seg4(T, 0.6, 1.3);
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y); if (d > r) continue;
+          const n = Math.sin(x * 0.7 + t * 3) + Math.cos(y * 0.8 - t * 2.5) + Math.sin((x + y) * 0.4 + t);
+          if (((x * 7 + y * 13) & 3) !== 0 || n < 0.2) continue;
+          fx.fillStyle = n > 1.6 ? '#9be08a' : n > 0.9 ? '#5aa04a' : '#2e5a2a'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1);
+        }
+        for (let k = 0; k < 40; k++) { if ((k + Math.floor(t * 12)) % 3 === 0) continue; const a = k / 40 * Math.PI * 2; fx.fillStyle = blink ? '#eaffc8' : '#78c066'; fx.fillRect(Math.round(tx + Math.cos(a) * r), Math.round(ty + Math.sin(a) * r), 1, 1); }
+      }
+      if (T > 1.9 && T < 2.3) { // étincelle partie de la torchère
+        const q = seg4(T, 1.9, 2.3), fxp = cx + 30, fyp = cy - 42;
+        for (let k = 0; k < 6; k++) { const qq = Math.max(0, q - k * 0.03), x = fxp + (tx - fxp) * qq + Math.sin(qq * Math.PI) * 40, y = fyp + (ty - fyp) * qq; fx.fillStyle = k ? (k < 3 ? '#ffe14d' : '#8a6a10') : '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), k ? 1 : 2, k ? 1 : 2); }
+      }
+      if (T > 2.3 && T < 3.4) { // embrasement : flammes de gaz vert-blanc
+        const u = T - 2.3, r = R * (1 + u * 0.15);
+        if (u < 0.12) pxCircle(tx, ty, r + 2, '#ffffff');
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y) / r; if (d > 1) continue;
+          const n = Math.sin(x * 0.9 + t * 17) + Math.cos(y * 1.1 + t * 13) + (1 - d) * 2 - u * 1.6 + Math.sin((x - y) * 0.5 + t * 9);
+          if (n < 0.3) continue;
+          fx.fillStyle = n > 2.6 ? '#ffffff' : n > 1.9 ? '#eaffc8' : n > 1.2 ? '#9be08a' : '#3e7034'; fx.fillRect(Math.round(tx + x), Math.round(ty + y - u * 4 * (1 - d)), 1, 1);
+        }
+      }
+      if (T > 3.2 && T < 4.8) for (let k = 0; k < 16; k++) { // fumée
+        const u = (T - 3.2) / 1.6, a = k * 2.4, r = 6 + u * 26 + (k % 3) * 4;
+        if ((k / 16) < u * 0.9) continue;
+        fx.fillStyle = k % 2 ? '#2a3044' : '#1e3424'; fx.fillRect(Math.round(tx + Math.cos(a) * r), Math.round(ty + Math.sin(a) * r * 0.7 - u * 14), 2, 2);
+      }
+      drawModule4('raffinerie', Rp[0], Rp[1], t, 1, true);
+    } else if (sc === 'pompage' || sc === 'eruption') {
+      const er = sc === 'eruption', cols = er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
+      const pullEnd = er ? 2.6 : 3.8, k = seg4(T, 0.3, 1.0) * (1 - seg4(T, pullEnd, pullEnd + 0.3));
+      if (!er) for (const [x, y, sd] of [[cx - 52, cy + 48, -1], [cx + 50, cy + 56, 1]]) drawSonde({ x: x * 2 + Math.sin(t + sd) * 8, y: y * 2 + Math.cos(t * 1.3 + sd) * 6, depth: 0, t, blockK: 0, side: sd, hp: 1, maxHp: 1, def: { color: '#ffb02e' } }, '');
+      if (k > 0.02) suction4(cx, cy, t, k, cols);
+      for (let i = 0; i < 4; i++) { const a = t * (2 + k * 8) + i * Math.PI / 2; fx.fillStyle = coreCol; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); } // le puits tourne
+      // trajet du vaisseau : aspiré vers la station, il lutte, puis se dégage
+      const bx = 95, by = 282, pull = er ? Math.min(1, seg4(T, 0.5, 2.6)) * 0.5 : seg4(T, 0.8, 2.2) * 0.42 - seg4(T, 3.8, 5) * 0.42;
+      let sx = bx + (cx - bx) * pull + Math.sin(t * 5) * 2 * k, sy = by + (cy + 40 - by) * pull + Math.sin(t * 7) * 2 * k;
+      if (er) { // il se place dans une brèche avant l'éclatement, puis redescend
+        const lane = Math.atan2(sy - cy, sx - cx) + 0.38, dist = Math.hypot(sx - cx, sy - cy), q = seg4(T, 2.6, 3.2), back = seg4(T, 5, 6.3);
+        const lx = cx + Math.cos(lane) * dist, ly = cy + Math.sin(lane) * dist;
+        sx = sx + (lx - sx) * q; sy = sy + (ly - sy) * q; sx = sx + (bx - sx) * back; sy = sy + (by - sy) * back;
+        const L0 = Math.atan2(by + (cy + 40 - by) * 0.5 - cy, bx + (cx - bx) * 0.5 - cx) + 0.38, lanes = [L0, L0 + 2.1, L0 - 2.1];
+        if (T > 2.6 && T < 3.3) { // annonce : couronne rouge et trois couloirs de sortie
+          pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
+          for (const a of lanes) for (const s of [-1, 1]) for (let r = 20; r < 260; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + s * 0.1) * r), Math.round(cy + Math.sin(a + s * 0.1) * r), 1, 1); }
+        }
+        if (T > 3.3 && T < 5.4) { // éclatement : anneau d'éclats de glace chauffés, avec trois brèches
+          const r = 16 + (T - 3.3) * 120;
+          if (T < 3.45) pxCircle(cx, cy, 20, '#ffffff');
+          for (let i = 0; i < 72; i++) {
+            const a = i / 72 * Math.PI * 2; if (lanes.some((l) => Math.abs(Math.atan2(Math.sin(a - l), Math.cos(a - l))) < 0.12)) continue;
+            const rr = r + (i % 2) * 4, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+            for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#ff7a9a' : NP.R; fx.fillRect(Math.round(x - Math.cos(a) * j * 2), Math.round(y - Math.sin(a) * j * 2), 1, 1); }
+            fx.fillStyle = '#ffd0e6'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
+          }
+        }
+      } else for (const tf of [1.2, 2.0, 2.8, 3.6]) { // rafales visées depuis le puits
+        const u = T - tf; if (u < 0 || u > 2) continue;
+        const ap = Math.atan2(by + (cy + 40 - by) * 0.3 - cy, bx + (cx - bx) * 0.3 - cx);
+        for (const o of [-0.15, 0, 0.15]) shot4(cx + Math.cos(ap + o) * (8 + u * 120), cy + Math.sin(ap + o) * (8 + u * 120), NP.c);
+      }
+      ship4(sx, sy);
+    } else if (sc === 'surcharge') {
+      suction4(cx, cy, t, 0.5, ['#ffd0e6', NP.r, NP.R]);
+      [['grue', -1], ['decoupe', 1], ['raffinerie', 1]].forEach(([kd, sd], i) => {
+        const a = t * 0.7 + i * Math.PI * 2 / 3, x = cx + Math.cos(a) * 66, y = cy + 14 + Math.sin(a) * 56;
+        link4(x, y, cx, cy, NP.r, t); drawModule4(kd, x, y, t, sd, true, 0, true);
+        if (blink) pxCircle(x, y, 9, NP.R);
+      });
+      ship4(95 + Math.sin(t * 0.8) * 30, 282);
+    }
+  }
+  function drawMockD() { drawStation4(mockD); }
+  // La station (maquettes et vrai boss) ; m.cx/m.cy, m.rage, m.open, m.sock (pinces d'amarrage) et m.struts (bras) pour le boss.
+  function drawStation4(m) {
+    const t = performance.now() / 1000, sc0 = m.scene, sc = ATK4[sc0] ? ATK4[sc0][0] : sc0, rage = m.rage ?? sc === 'rage', blink = Math.floor(t * 3) % 2;
+    if (sc === 'mods') { // gros plan des trois modules sur fond neutre
+      fx.fillStyle = '#05060c'; fx.fillRect(0, 150, W / 2, 70);
+      [['grue', 34, -1], ['decoupe', 90, 1], ['raffinerie', 146, 1]].forEach(([k, x, sd]) => drawModule4(k, x + (k === 'grue' ? 8 : 0), 180, t, sd, true));
+      return;
+    }
+    const cx = m.cx ?? W / 4, cy = m.cy ?? (m.look === 2 ? 84 : 64);
+    const coreCol = rage ? NP.r : m.look === 1 ? NP.m : NP.c;
+    const acc = rage ? NP.r : m.look === 1 ? '#c07bff' : '#ffb02e', accD = rage ? '#8e1438' : m.look === 1 ? '#5a2aa0' : '#1c2232';
+    // docks : [module, x, y, angle vers l'extérieur, côté]
+    const D = m.look === 1
+      ? [['grue', cx - 35, cy, Math.PI, -1], ['decoupe', cx + 35, cy, 0, 1], ['raffinerie', cx, cy + 16, Math.PI / 2, 1]]
+      : [['grue', cx - 26, cy - 15, Math.PI * 7 / 6, -1], ['decoupe', cx + 26, cy - 15, -Math.PI / 6, 1], ['raffinerie', cx, cy + 30, Math.PI / 2, 1]];
+    const state = (k) => m.sock ? m.sock[k] : sc === 'idle' ? 'held' : sc === 'p1' || sc === 'p1x' ? 'open' : rage ? 'broken' : (k === 1 ? 'broken' : 'open');
+    if (m.look === 1) {
+      for (const s of [-1, 1]) { cable4(cx + s * 28, cy + 16, cx + s * 44, cy + 44); cable4(cx + s * 30, cy - 16, cx + s * 46, cy - 40); }
+      const deck = [[cx - 30, cy - 16], [cx + 30, cy - 16], [cx + 34, cy - 12], [cx + 34, cy + 12], [cx + 30, cy + 16], [cx - 30, cy + 16], [cx - 34, cy + 12], [cx - 34, cy - 12]];
+      pxFillPoly(deck, '#1c2232');
+      for (let y = cy - 12; y <= cy + 12; y += 6) { fx.fillStyle = '#232a3c'; fx.fillRect(Math.round(cx - 33), Math.round(y), 66, 1); }
+      pxPoly(deck, '#4a5468');
+      for (let x = -29; x <= 29; x++) { fx.fillStyle = (Math.floor((x + 40) / 2)) % 2 ? acc : accD; fx.fillRect(Math.round(cx + x), Math.round(cy - 15), 1, 1); fx.fillRect(Math.round(cx + x), Math.round(cy + 15), 1, 1); }
+      for (const s of [-1, 1]) { // tuyauteries et fûts sur le pont
+        for (let k = 0; k < 3; k++) pxEllipse(cx + s * (22 + (k % 2) * 4), cy - 8 + k * 7, 2, 2, k === 1 ? '#3a4258' : '#2a3044');
+        pxLine(cx + s * 17, cy - 11, cx + s * 17, cy + 11, '#3a4258');
+      }
+      // tour en treillis vue d'en haut : base carrée, sommet resserré, croisillons
+      const B = 17, Bv = 13, A = 5;
+      const base = [[cx - B, cy - Bv], [cx + B, cy - Bv], [cx + B, cy + Bv], [cx - B, cy + Bv]], top = [[cx - A, cy - A], [cx + A, cy - A], [cx + A, cy + A], [cx - A, cy + A]];
+      const FACE = ['#3a4258', '#2a3044', '#14182a', '#232a3c']; // faces de la pyramide, éclairées du haut à gauche : la tour monte vers nous
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; pxFillPoly([base[i], base[j], top[j], top[i]], FACE[i === 0 ? 0 : i === 1 ? 2 : i === 2 ? 3 : 1]); }
+      pxPoly(base, '#3a4258');
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; pxLine(base[i][0], base[i][1], top[j][0], top[j][1], '#4a5468'); pxLine(base[j][0], base[j][1], top[i][0], top[i][1], '#4a5468'); }
+      pxPoly(base.map(([x, y]) => [cx + (x - cx) * 0.6, cy + (y - cy) * 0.6]), '#4a5468');
+      for (let i = 0; i < 4; i++) pxLine(base[i][0], base[i][1], top[i][0], top[i][1], '#8d9ab2');
+      for (let i = 0; i < 4; i++) blinkLight(base[i][0], base[i][1], (blink + i) % 2, acc);
+      for (const [x, y] of deck) if (Math.floor(t * 2 + x) % 3 === 0) blinkLight(x, y, 1, rage ? NP.r : '#ffffff');
+    } else {
+      const R = 30, V = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3; V.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.9]); }
+      if (m.struts) m.struts(); // bras d'acier sous le pont : on ne voit pas leurs attaches
+      for (const k of [1, 5]) cable4(V[k][0], V[k][1] + 2, V[k][0] + (k === 1 ? -16 : 16), V[k][1] + 28);
+      // torchère : flèche en treillis (deux membrures et un zigzag), brûleur, flamme de gaz de la géante
+      const fx0 = cx + 4, fy0 = cy - 20, tx = cx + 30, ty = cy - 42, L = Math.hypot(tx - fx0, ty - fy0), ux = (tx - fx0) / L, uy = (ty - fy0) / L, nx = -uy, ny = ux;
+      for (const s of [-1, 1]) pxLine(fx0 + nx * s * 2, fy0 + ny * s * 2, tx + nx * s * 1, ty + ny * s * 1, s < 0 ? '#8d9ab2' : '#3a4258');
+      for (let k = 0; k < 9; k++) { const q0 = k / 9, q1 = (k + 1) / 9, s0 = k % 2 ? 1 : -1, w0 = 2 - q0, w1 = 2 - q1; pxLine(fx0 + (tx - fx0) * q0 + nx * s0 * w0, fy0 + (ty - fy0) * q0 + ny * s0 * w0, fx0 + (tx - fx0) * q1 - nx * s0 * w1, fy0 + (ty - fy0) * q1 - ny * s0 * w1, '#4a5468'); }
+      fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(tx) - 2, Math.round(ty), 4, 1); fx.fillStyle = '#4a5468'; fx.fillRect(Math.round(tx) - 1, Math.round(ty) + 1, 3, 1);
+      const FL = rage ? ['#ffd0e6', '#ff7a9a', NP.r, NP.R, '#3a1020'] : ['#eaffc8', '#9be08a', '#5aa04a', '#2e5a2a', '#1e3424'], fh = (rage ? 15 : 11) + Math.floor(t * 9) % 3;
+      for (let k = 0; k < 6; k++) { const q = (t * 0.5 + k / 6) % 1; fx.fillStyle = FL[4]; fx.fillRect(Math.round(tx + 2 + q * 10 + Math.sin(t * 2 + k) * 2), Math.round(ty - fh - q * 12), q < 0.5 ? 2 : 1, 1); } // fumée tirée par le vent de l'anneau
+      for (let k = 0; k < fh; k++) {
+        const q = k / fh, w = Math.max(0, Math.round(Math.sin(Math.min(1, q * 2.2 + 0.25) * Math.PI) * (rage ? 4 : 3) * (1 - q * 0.5))), wob = Math.round(Math.sin(t * 13 + k * 0.8) * q * 2 + q * q * 3);
+        fx.fillStyle = FL[Math.min(3, Math.floor(q * 4))]; fx.fillRect(Math.round(tx - w + wob), Math.round(ty - 1 - k), w * 2 + 1, 1);
+        if (q < 0.3 && w > 1) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(tx + wob), Math.round(ty - 1 - k), 1, 1); }
+      }
+      blit(torchDeck(rage), cx * 2, (cy + 1.5) * 2);
+      // tuyauteries : des cuves à la tête de puits, et vers la torchère
+      const pipe = (pts) => { for (let i = 0; i + 1 < pts.length; i++) { pxLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#4a5468'); pxLine(pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, '#8d9ab2'); } for (const [x, y] of pts) { fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); } };
+      pipe([[cx - 17, cy + 9], [cx - 12, cy + 9], [cx - 9, cy + 6]]); pipe([[cx + 17, cy + 9], [cx + 12, cy + 9], [cx + 9, cy + 6]]);
+      pipe([[cx + 6, cy - 9], [cx + 6, cy - 16], [cx + 4, cy - 19]]);
+      for (const s of [-1, 1]) { // cuves sphériques ombrées, cerclage jaune
+        const x = cx + s * 19, y = cy + 11;
+        pxEllipse(x + 1, y + 1, 5, 5, '#0a0c14'); pxEllipse(x, y, 5, 5, '#3a4258'); pxEllipse(x - 1, y - 1, 4, 4, '#4a5468'); pxEllipse(x - 2, y - 2, 2, 2, '#6a7690');
+        fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - 3), Math.round(y - 3), 1, 1);
+        for (let k = -4; k <= 4; k++) { fx.fillStyle = k % 2 ? acc : '#5a3c08'; fx.fillRect(Math.round(x + k), Math.round(y), 1, 1); }
+      }
+      // tête de puits : brides empilées vues d'en haut (la plus haute est la plus claire), boulons, volants de vanne
+      pxEllipse(cx + 1, cy + 2, 12, 12, '#0e1120'); pxEllipse(cx, cy, 12, 12, '#2a3044');
+      for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#8d9ab2' : lit > -0.4 ? '#4a5468' : '#1c2232'; fx.fillRect(Math.round(cx + Math.cos(a) * 12), Math.round(cy + Math.sin(a) * 12), 1, 1); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.26; fx.fillStyle = '#0e1120'; fx.fillRect(Math.round(cx + Math.cos(a) * 10.5) + 1, Math.round(cy + Math.sin(a) * 10.5) + 1, 1, 1); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(cx + Math.cos(a) * 10.5), Math.round(cy + Math.sin(a) * 10.5), 1, 1); }
+      pxEllipse(cx, cy, 8.5, 8.5, '#3a4258');
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#2a3044'; fx.fillRect(Math.round(cx + Math.cos(a) * 8.5), Math.round(cy + Math.sin(a) * 8.5), 1, 1); }
+      for (const s of [-1, 1]) { // volants de vanne : roue à rayons
+        const x = cx + s * 13, y = cy - 8;
+        pxEllipse(x + 1, y + 1, 2.5, 2.5, '#0e1120'); pxCircle(x, y, 2, '#b8c4d8'); pxLine(x - 1, y, x + 1, y, '#6a7690'); pxLine(x, y - 1, x, y + 1, '#6a7690');
+        fx.fillStyle = acc; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      V.forEach(([x, y], k) => { if (k !== 0 && k !== 2 && k !== 4) blinkLight(x, y + 1, (blink + k) % 2, rage ? NP.r : '#ffffff'); });
+    }
+    D.forEach(([kind, x, y, a, side], k) => {
+      const st = state(k); socket4(x, y, a, st, t, acc);
+      if (st === 'held') drawModule4(kind, x + Math.cos(a) * 11, y + Math.sin(a) * 11, t, side, false);
+    });
+    core4(cx, cy, t, m.open ?? (sc === 'p2' || sc === 'rage' || sc === 'exit'), coreCol, rage);
+    if (sc === 'p1') { // modules en vol, reliés au bouclier du cœur
+      const P = [[cx - 58, cy + 52 + Math.sin(t * 1.3) * 3], [cx + 56, cy + 40 + Math.sin(t * 1.1 + 1) * 3], [cx + 8 + Math.sin(t * 0.9) * 6, cy + 78]];
+      D.forEach(([kind, , , , side], k) => {
+        const [x, y] = P[k];
+        for (let s = 0; s < 1; s += 0.06) { if ((s * 17 + t * 3) % 1 < 0.5) continue; fx.fillStyle = coreCol; fx.fillRect(Math.round(cx + (x - cx) * s), Math.round(cy + (y - cy) * s), 1, 1); }
+        drawModule4(kind, x, y, t, side, true);
+      });
+    }
+    if (sc === 'exit') { // la découpe a sauté ; la grue et la raffinerie plongent dans l'anneau
+      for (let k = 0; k < 8; k++) { const q = (t * 0.7 + k / 8) % 1, a = k * 2.4; fx.fillStyle = q < 0.3 ? '#ffe14d' : q < 0.6 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(cx + 56 + Math.cos(a) * q * 14), Math.round(cy + 40 + Math.sin(a) * q * 14 + q * q * 6), 1, 1); }
+      drawModule4('grue', cx - 50, cy + 66, t, -1, true, 0.45);
+      drawModule4('raffinerie', cx + 14, cy + 92, t, 1, true, 0.8);
+    }
+    if (ATK4[sc0]) drawAttack4(sc0, ((performance.now() - m.t0) / 1000) % ATK4[sc0][1], t, cx, cy, coreCol);
+  }
+  function bubble4(x, y, r, t) { // bulle de gaz : membrane verte, remous, reflet (coordonnées de la couche basse résolution)
+    const ry = r * (1 + 0.08 * Math.sin(t * 9)), rx = r * (1 - 0.06 * Math.sin(t * 9));
+    pxEllipse(x, y, rx, ry, '#24461f');
+    for (let k = 0; k < 6; k++) { const a = t * 2 + k * 1.7, d = r * 0.55 * ((k * 0.37 + t * 0.3) % 1); fx.fillStyle = k % 2 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 1); }
+    pxCircle(x, y, Math.round(r), '#9be08a');
+    fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x - r * 0.45), Math.round(y - r * 0.5), 2, 1); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x - r * 0.45), Math.round(y - r * 0.5), 1, 1);
+  }
+  function drawBubble4(b, T, t, blink) { // vol en cloche, puis posée : gonfle dans son cercle de danger, puis explose
+    const u = T - b.t0; if (u < 0) return;
+    const R = T4_GAS_R / 2, tx = b.x / 2, ty = b.y / 2;
+    if (u < b.fl) { const q = u / b.fl; bubble4((b.sx + (b.x - b.sx) * q) / 2, (b.sy + (b.y - b.sy) * q) / 2 - Math.sin(q * Math.PI) * 30, 4 + q * 2, t); return; }
+    const w = u - b.fl;
+    if (w < b.sw) {
+      const late = w > b.sw * 0.6;
+      for (let y = -R; y <= R; y += 2) for (let x = -R + ((y / 2) & 1); x <= R; x += 2) if (Math.hypot(x, y) < R && ((x * 3 + y * 5) & 7) === 0) { fx.fillStyle = '#1e3424'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
+      for (let k = 0; k < 48; k += 2) { const a = k / 48 * Math.PI * 2 + t * 0.6; fx.fillStyle = late ? (blink ? '#ffffff' : '#ffe14d') : '#9be08a'; fx.fillRect(Math.round(tx + Math.cos(a) * R), Math.round(ty + Math.sin(a) * R), 1, 1); }
+      bubble4(tx + (late ? (blink ? 1 : -1) : 0), ty, 6 + w / b.sw * 5, t);
+      return;
+    }
+    const f = w - b.sw;
+    if (f < 0.55) {
+      if (f < 0.1) pxCircle(tx, ty, R + 2, '#ffffff');
+      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y) / R; if (d > 1) continue; const n = Math.sin(x * 0.9 + t * 17) + Math.cos(y * 1.1 + t * 13) + (1 - d) * 2 - f * 2.6 + Math.sin((x - y) * 0.5 + t * 9); if (n < 0.3) continue; fx.fillStyle = n > 2.6 ? '#ffffff' : n > 1.9 ? '#eaffc8' : n > 1.2 ? '#9be08a' : '#3e7034'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
+    }
+    if (f > 0.4 && f < 1.4) for (let k = 0; k < 14; k++) { const v = f - 0.4, a = k * 2.4, r = 6 + v * 24 + (k % 3) * 4; if (k / 14 < v * 0.9) continue; fx.fillStyle = k % 2 ? '#2a3044' : '#1e3424'; fx.fillRect(Math.round(tx + Math.cos(a) * r), Math.round(ty + Math.sin(a) * r * 0.7 - v * 14), 2, 2); }
+  }
+  // ----- Torchère (boss du monde 4) : la station, ses bras d'acier, ses modules et leurs attaques -----
+  function strut4(cx, cy, x, y) { // double barre d'acier qui passe sous le pont et sous le module : on ne voit pas les attaches
+    const L = Math.hypot(x - cx, y - cy) || 1, ux = (x - cx) / L, uy = (y - cy) / L, nx = -uy, ny = ux;
+    for (const sg of [-1, 1]) {
+      const o = sg * 3, ax = cx + nx * o, ay = cy + ny * o, bx = x + nx * o, by = y + ny * o;
+      pxLine(ax, ay + 1, bx, by + 1, '#0a0c14'); // ombre portée
+      pxLine(ax + nx * sg, ay + ny * sg, bx + nx * sg, by + ny * sg, '#2a3044');
+      pxLine(ax, ay, bx, by, '#8d9ab2');
+      pxLine(ax - nx * sg * 0.6, ay - ny * sg * 0.6 - 0.5, bx - nx * sg * 0.6, by - ny * sg * 0.6 - 0.5, sg < 0 ? '#b8c4d8' : '#6a7690'); // arête éclairée
+    }
+    for (let q = 0.2; q < 0.95; q += 0.12) { const px = cx + (x - cx) * q, py = cy + (y - cy) * q; pxLine(px - nx * 2, py - ny * 2, px + nx * 2, py + ny * 2, '#4a5468'); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(px - nx * 3), Math.round(py - ny * 3), 1, 1); fx.fillRect(Math.round(px + nx * 3), Math.round(py + ny * 3), 1, 1); } // entretoises rivetées
+  }
+  function drawTorchere(e) {
+    const t = e.clock || 0, cx = e.x / 2, cy = e.y / 2, blink = Math.floor(t * 8) % 2, rage = raging(e), p = e.pump;
+    const broken = e.broken || {};
+    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: e.tst === 'core', sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
+      struts: () => { for (const m of mods4(e)) if (!m.away && m.depth < 0.6) strut4(cx, cy, m.x / 2, m.y / 2); } });
+    if (e.flash > 0.05) pxCircle(cx, cy, 13, '#ffffff'); // le cœur touché
+    if (p) {
+      const cols = p.er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
+      if (p.k > 0.02) suction4(cx, cy, t, p.k, cols);
+      for (let i = 0; i < 4; i++) { const a = t * (2 + (p.k || 0) * 8) + i * Math.PI / 2; fx.fillStyle = rage ? NP.r : NP.c; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); }
+      if (p.er && p.s.lanes && !p.s.burst) { // les trois couloirs de l'Éruption, annoncés
+        pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
+        for (const a of p.s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
+      }
+    }
+    if (e.gulp > 0) pxCircle(cx, cy, 8 + (0.25 - e.gulp) * 40, '#ffffff');
+    if (e.flare > 0) { const r = 2 + (0.15 - e.flare) * 30; pxEllipse(cx + 30, cy - 40, r * 0.7, r * 0.7, '#eaffc8'); pxCircle(cx + 30, cy - 40, Math.round(r) + 1, '#9be08a'); } // la torchère crache
+    for (const b of e.bubs || []) drawBubble4(b, e.clock, t, blink);
+  }
+  function drawMod4(m) {
+    const e = m.owner; if (!e || m.away) return;
+    const t = e.clock || 0, x = m.x / 2, y = m.y / 2, sd = m.x < e.x ? -1 : 1, blink = Math.floor(t * 8) % 2;
+    const a = e.atk && e.atk.m === m && e.atk.T >= 0 ? e.atk : null, s = a ? a.s : null, T = a ? a.T : 0;
+    if (a && m.kind === 'grue' && s.loads) winch4(x, y, sd, s, T, t, blink);
+    if (m.kind === 'decoupe' && a) cut4(x, y, s, T, t, blink);
+    decoupeAim = m.kind === 'decoupe' && a ? (s.a != null ? s.a : s.c != null && T < s.w0 ? s.a0 : null) : null;
+    drawModule4(m.kind, x, y, t, sd, true, m.depth, m.over4 || e.form === 2);
+    decoupeAim = null;
+    if (m.flash > 0) pxCircle(x, y + 1, 9, '#ffffff');
+    if (m.hp < m.maxHp && m.depth < 0.3) { // ses PV, sous lui
+      const w = 16, f = Math.max(0, m.hp / m.maxHp);
+      fx.fillStyle = NP.d; fx.fillRect(Math.round(x - w / 2), Math.round(y + 11), w, 1);
+      fx.fillStyle = m.def.color; fx.fillRect(Math.round(x - w / 2), Math.round(y + 11), Math.round(w * f), 1);
+    }
+  }
+  function winch4(gx, gy, sd, s, T, t, blink) { // le câble plonge dans l'anneau, le glaçon remonte en grossissant, se fissure, le vide est annoncé
+    const hx = gx + sd * 17, hy = gy + 8, by = hy + 32, L = s.loads[s.loads.length - 1], u = T - L.t0;
+    const TA = T4_BQ.TA, TB = T4_BQ.TB, TC = TB + T4_BQ.TC * sigWarn(1), aiming = u > TB && !L.burst;
+    if (L.burst) return;
+    if (u < TA + T4_BQ.TH) {
+      const q = ease4(u / TA), ty = hy + 8 + 30 * q; cable4(hx, hy + 6, hx, ty);
+      const w = q > 0.85 ? 0 : q > 0.45 ? 1 : 2; fx.fillStyle = q > 0.7 ? '#7a3a08' : '#ffb02e'; fx.fillRect(Math.round(hx) - w, Math.round(ty) - 1, w * 2 + 1, 1);
+      if (u > TA && blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(hx), Math.round(ty) + 1, 1, 1); }
+      return;
+    }
+    const q = clamp((u - TA - T4_BQ.TH) / (TB - TA - T4_BQ.TH), 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
+    const jx = aiming ? (blink ? 1 : -1) * (u > TB + (TC - TB) * 0.55 ? 2 : 1) : 0;
+    cable4(hx, hy + 6, hx + jx, yb - 11.5 * sc);
+    fx.globalAlpha = 0.25 + 0.75 * k; blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && u > TC - 0.2 && blink, false), (hx + jx) * 2, yb * 2, sc); fx.globalAlpha = 1;
+    if (aiming && L.gap != null) {
+      const c = (u - TB) / (TC - TB);
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, l = 22 * Math.min(1, c * (1 + (i % 3) * 0.3)); pxLine(hx + jx, yb, hx + jx + Math.cos(a) * l, yb + Math.sin(a) * l, '#ffffff'); }
+      for (const sg of [-1, 1]) { const a = L.gap + sg * 0.17; for (let r = 30; r < 320; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#9fd8ff'; fx.fillRect(Math.round(hx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r), 1, 1); } }
+    }
+  }
+  function cut4(dx, dy, s, T, t, blink) { // la Coupe : coin annoncé (aller-retour), puis le faisceau
+    const L = 340;
+    if (s.c != null && T < s.w0) {
+      for (const a of [s.a0, s.a1]) for (let r = 12; r < L; r += 4) { fx.fillStyle = blink ? '#ff3d6e' : '#8e1438'; fx.fillRect(Math.round(dx + Math.cos(a) * r), Math.round(dy + Math.sin(a) * r), 2, 2); }
+      const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1);
+      for (let r = 20; r < L; r += 9) for (let a = lo; a < hi; a += 6 / r) { fx.fillStyle = '#5a1430'; fx.fillRect(Math.round(dx + Math.cos(a) * r), Math.round(dy + Math.sin(a) * r), 1, 1); }
+      for (let k = 0; k < 3; k++) { const ph = (t * 0.8 + k / 3) % 1, a = s.a0 + (s.a1 - s.a0) * (ph < 0.5 ? ph * 2 : 2 - ph * 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(dx + Math.cos(a) * 70), Math.round(dy + Math.sin(a) * 70), 2, 2); }
+    }
+    if (s.a != null) {
+      const ux = Math.cos(s.a), uy = Math.sin(s.a), nx = -uy, ny = ux;
+      for (const [o, col] of [[2, '#8e1438'], [1, '#ff3d6e'], [0, '#ffffff']]) for (const sg of o ? [-1, 1] : [1]) pxLine(dx + ux * 12 + nx * o * sg, dy + uy * 12 + ny * o * sg, dx + ux * L + nx * o * sg, dy + uy * L + ny * o * sg, col);
+    }
+  }
+  function drawBulletT4(b) { // tirs de la Torchère et de ses modules
+    const x = b.x / 2, y = b.y / 2, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, cold = b.slowed < 1;
+    if (b.kind === 'cyan4' || b.kind === 'rouge4') shot4(x, y, cold ? NP.b : b.kind === 'cyan4' ? NP.c : NP.r);
+    else if (b.kind === 'brandon') { // boule de gaz de la torchère
+      for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); }
+      pxEllipse(x, y, 3, 3, cold ? NP.b : '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
+    } else if (b.kind === 'eclat4') { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1); fx.fillStyle = cold ? NP.b : '#d8f2ff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+    else if (b.kind === 'trait4') { pxLine(x - ux * 5, y - uy * 5, x, y, cold ? NP.b : '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    else if (b.kind === 'banq') { // éclat de la Banquise : glaçon moyen qui tourne, traînée bleue
+      b.fr = (b.fr || 0) + (b.spin || 0) / 60;
+      pxLine(x - ux * 7, y - uy * 7, x, y, '#3e7eb0');
+      blit(iceFrame('mid', b.sh || 0, ((Math.floor(b.fr) % 16) + 16) % 16, false, false), b.x, b.y, 1);
+    } else { // éclat chauffé de l'Éruption
+      for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#ff7a9a' : NP.R; fx.fillRect(Math.round(x - ux * j * 2), Math.round(y - uy * j * 2), 1, 1); }
+      fx.fillStyle = cold ? NP.b : '#ffd0e6'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
+    }
+  }
+  function drawBullet4(b) {
+    const x = Math.round(b.x / 2), y = Math.round(b.y / 2);
+    if (b.kind === 'gaz') { // bulle de gaz lente : anneau vert, cœur clair
+      pxCircle(x, y, 2, b.slowed < 1 ? NP.b : '#78c066');
+      fx.fillStyle = '#eaffc8'; fx.fillRect(x - 1, y - 1, 1, 1);
+      fx.fillStyle = '#3e7034'; fx.fillRect(x, y, 1, 1);
+    } else if (b.kind === 'bloc') { // bloc de la Broyeuse : traînée de givre, il tourne vite
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(x - ux * k * 3), Math.round(y - uy * k * 3), 2, 2); }
+      blit(iceFrame(b.sz, 1, Math.floor(performance.now() / 50) % 16, false, false), b.x, b.y, b.sz === 'big' ? 1.4 : 1.3);
+    } else if (b.kind === 'copeau') { // copeau de glace : éclat clair, petite traînée
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1);
+      fx.fillStyle = b.slowed < 1 ? NP.b : '#d8f2ff'; fx.fillRect(x - 1, y - 1, 2, 2);
+      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
+    } else { // pierre de fronde : orange chauffé, avec sa traînée courbe
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 3 ? '#ff6a1a' : '#7a1e10'; fx.fillRect(Math.round(x - ux * k * 1.3), Math.round(y - uy * k * 1.3), 1, 1); }
+      pxEllipse(x, y, 1.5, 1.5, b.slowed < 1 ? NP.b : '#ffb43a');
+      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
+    }
+  }
+
   function drawEnemy(e) {
     if (e.boss) { drawBossTinted(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
@@ -6341,7 +8340,13 @@
     else if (e.type === 'sardine') drawSardine(e, variant);
     else if (e.type === 'nautile') drawNautile(e, variant);
     else if (e.type === 'pince') drawPince(e, variant);
+    else if (e.type === 'sonde') drawSonde(e, variant);
+    else if (e.type === 'module4') drawMod4(e);
     else if (e.type === 'remora') drawRemora(e, variant);
+    else if (e.type === 'glacon') drawGlacon(e, variant);
+    else if (e.type === 'berger') drawBerger(e, variant);
+    else if (e.type === 'bulle') drawBulle(e, variant);
+    else if (e.type === 'frondeur') drawFrondeur(e, variant);
     drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
@@ -6745,6 +8750,7 @@
     drawBossFx();
     drawGardienLinks();
     for (const e of enemies) drawEnemy(e);
+    if (mockD) drawMockD();
     for (const b of enemyBullets) {
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -6752,7 +8758,9 @@
         const [ox, oy] = blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
-      } else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
+      } else if (b.kind === 'gaz' || b.kind === 'fronde' || b.kind === 'bloc' || b.kind === 'copeau') drawBullet4(b);
+      else if (b.kind === 'cyan4' || b.kind === 'rouge4' || b.kind === 'brandon' || b.kind === 'eclat4' || b.kind === 'trait4' || b.kind === 'banq' || b.kind === 'eru4') drawBulletT4(b);
+      else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
     // Éclairs (Foudre) et traits (Laser)
     for (const l of lines) {
@@ -6960,13 +8968,14 @@
     // Barre de vie du boss
     const e = activeBoss;
     if (e && !e.dead && e.y >= e.targetY - 40) {
-      const w = PW - 14, f = Math.max(0, e.hp) / e.maxHp;
+      const w = PW - 14, f = torchBeast(e);
       fx.fillStyle = NP.d;
       fx.fillRect(7, 43, w, 3);
-      fx.fillStyle = e.hp < e.maxHp / 2 ? '#ff2a4a' : e.def.color;
+      fx.fillStyle = (e.pattern === 'torchere' ? raging(e) && !e.over : e.hp < e.maxHp / 2) ? '#ff2a4a' : e.def.color;
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
+      if (e.pattern === 'torchere' && !e.over) for (let k = 1; k < 6; k++) { fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * k / 6), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); } // un cran par module et ouverture du cœur ; la moitié : deuxième forme
       if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
       if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
@@ -7995,7 +10004,7 @@
     trackFrame(now - last);
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
-    update(dt);
+    for (let k = 0; k < turbo; k++) update(dt); // turbo > 1 : banc d'essai seulement
     render();
     requestAnimationFrame(frame);
   }
@@ -8080,7 +10089,7 @@
         master: audio.music ? Math.round(audio.music.gain.value * 100) / 100 : null,
       }),
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
-      player: () => player && { hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
+      player: () => player && { x: Math.round(player.x), y: Math.round(player.y), hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
       reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
       reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
@@ -8097,8 +10106,14 @@
       bossFx: () => ({ fx: bossFx.map((f) => f.kind), pos: bossFx.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.t * 10) / 10]), pinces: enemies.filter((e) => e.type === 'pince' && !e.dead).length, remoras: enemies.filter((e) => e.type === 'remora' && !e.dead).length, guarded: !!(activeBoss && activeBoss.guarded), eggs: hazards.filter((h) => h.eggs).length, nova: enemyBullets.filter((b) => b.nova && !b.dead).length }),
       end(beta = false) { if (player && state === 'playing') endRun(beta ? BETA_CAUSE : 'Test'); },
       bossHp(f) { if (activeBoss) activeBoss.hp = activeBoss.maxHp * f; },
+      sondeHp(f) { for (const e of enemies) if (e.type === 'sonde' && !e.dead) e.hp = e.maxHp * f; },
+      killSondes() { for (const e of enemies) if (e.type === 'sonde' && !e.dead) killEnemy(e); },
+      sondes: () => enemies.filter((e) => e.type === 'sonde' && !e.dead).map((e) => ({ phase: e.phase, x: Math.round(e.x), y: Math.round(e.y), hp: Math.round(e.hp), maxHp: e.maxHp, hidden: !!e.hidden })),
       hazards: () => hazards.map((h) => ({ kind: h.kind, warn: Math.round(h.warn * 100) / 100 })), // zones annoncées en cours
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
+      // Torchère (boss du monde 4) : bossTest('torchere') ; torch() : son état ; torchKill('grue'|'decoupe'|'raffinerie') : détruit un module
+      torch: () => { const e = activeBoss; if (!e || e.pattern !== 'torchere') return null; return { tst: e.tst, form: e.form, beast: Math.round(torchBeast(e) * 100) + ' %', kills: e.kills4, hp: Math.round(e.hp), maxHp: e.maxHp, floor: Math.round(e.floor || 0), guarded: !!e.guarded, atk: e.atk && { kind: e.atk.kind, T: Math.round(e.atk.T * 10) / 10 }, pump: e.pump && { er: e.pump.er, T: Math.round(e.pump.T * 10) / 10, on: !!e.pump.on }, mods: mods4(e).map((m) => ({ kind: m.kind, x: Math.round(m.x), y: Math.round(m.y), hp: Math.round(m.hp), away: !!m.away, hidden: !!m.hidden, over: !!m.over4 })), ice: enemies.filter((o) => o.float && !o.dead).length, bubs: (e.bubs || []).length }; },
+      torchKill(kind) { const m = activeBoss && mods4(activeBoss).find((o) => o.kind === kind && !o.away); if (m) killEnemy(m); return !!m; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
       bossTest(pattern) {
         this.start();
@@ -8115,6 +10130,30 @@
       },
       hold(on = true) { debugHold = on; },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
+      // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
+      // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
+      // Vide l'écran (ennemis, tirs, effets) : captures du décor seul, avec hold().
+      clear() { enemies = []; enemyBullets = []; bullets = []; particles = []; gems = []; missiles = []; rings = []; pops = []; waveBanner = 0; },
+      // Monde 4 (prototype) : apparition à la demande
+      spawn4(type, x, y) {
+        if (type === 'berger') return !!spawnBerger();
+        if (type === 'ice') { spawnIceGroup(); return true; }
+        if (type === 'big' || type === 'small' || type === 'mid') return !!spawnIce(type, x ?? rand(30, W - 30), y ?? -20);
+        return !!spawnEnemy(type, x, y);
+      },
+      // Banc d'équilibrage : bench(true) remet les compteurs à zéro (avec pilote automatique), bench() les lit.
+      bench(reset, auto = true) { if (reset) bench = newBench(auto); return bench && { ...bench, wave, queue: spawnQueue.length, alive: enemies.filter((e) => !e.dead).length, state }; },
+      benchOff() { bench = null; turbo = 1; },
+      turbo(k = 1) { turbo = clamp(Math.round(k), 1, 8); return turbo; },
+      calm() { spawnQueue = [{ type: 'ice', delay: 1e9 }]; spawnTimer = 1e9; return true; }, // gèle la file d'apparition de la vague
+      w4() { return enemies.filter((o) => o.def.world === 4 && o.type !== 'glacon' && !o.dead).map((o) => ({ type: o.type, x: Math.round(o.x), y: Math.round(o.y), hp: Math.round(o.hp), maxHp: Math.round(o.maxHp), swell: o.swell, aim: o.aim, hold: o.hold, path: o.path ? o.path.length : 0 })); },
+      kill4(type, size) { const e = enemies.find((o) => o.type === type && !o.dead && (!size || o.size === size)); if (e) killEnemy(e); return !!e; },
+      gaz4() { return enemyBullets.filter((b) => b.kind === 'gaz').length; },
+      fronde() { return { shots: enemyBullets.filter((b) => b.grav).map((b) => [Math.round(b.x), Math.round(b.y)]), aims: enemies.filter((o) => o.type === 'frondeur' && o.target).map((o) => o.target.map(Math.round)), bh: bh4World().map(Math.round) }; },
+      ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
+      ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
+      // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
+      mockD(look, scene = 'idle') { mockD = look ? { look, scene, t0: performance.now() } : null; return mockD; }, // attaques animées : 'banquise', 'coupe', 'degazage', 'pompage', 'eruption', 'surcharge'
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
