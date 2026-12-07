@@ -2068,7 +2068,7 @@
   // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.15; // PV d'un module : part des PV du cœur
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05; // PV d'un module : part des PV du cœur (700 au niveau 2)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
