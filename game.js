@@ -6939,30 +6939,73 @@
   }
   // ----- Maquettes du mini-boss du monde 4 (vague 35), dessin seul, sans logique : debug.mock4(dessin, scène) -----
   let mock4 = null;
-  // Brise-glace : coque d'acier en coin, étrave blindée de glace, deux flotteurs à feux orange, visière jaune à deux fentes.
-  function drawBriseGlace(cx, cy, t, rage) {
-    const hull = [[cx - 16, cy - 10], [cx + 16, cy - 10], [cx + 13, cy + 2], [cx, cy + 14], [cx - 13, cy + 2]];
-    for (const s of [-1, 1]) { // flammes des moteurs (il descend : moteurs en haut)
-      const f = 2 + Math.floor((t * 20 + (s > 0 ? 1 : 0)) % 3);
-      for (let k = 0; k < f; k++) { fx.fillStyle = [NP.w, NP.c, NP.C][Math.min(k, 2)]; fx.fillRect(Math.round(cx + s * 9), Math.round(cy - 12 - k), 2, 1); }
+  // Brise-glace, dessin 1 « Étrave » : un vrai brise-glace vu de dessus. Coque longue et rouge, étrave dentée
+  // qui fend la glace, superstructure blanche, deux cheminées jaunes qui fument, un projecteur pour œil.
+  function drawEtrave(cx, cy, t, rage) {
+    const P = (pts) => pts.map(([x, y]) => [cx + x, cy + y]);
+    for (let k = 0; k < 6; k++) { // fumée des cheminées, qui dérive vers le haut
+      const u = ((t * 0.8 + k / 6) % 1), x = cx + (k % 2 ? 4 : -4) + Math.sin(t * 2 + k) * u * 3, y = cy - 15 - u * 12;
+      fx.fillStyle = u < 0.4 ? '#8d9ab2' : '#4a5468'; fx.fillRect(Math.round(x), Math.round(y), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1);
     }
-    for (const s of [-1, 1]) { // flotteurs
-      pxFillPoly([[cx + s * 15, cy - 9], [cx + s * 20, cy - 8], [cx + s * 20, cy + 1], [cx + s * 16, cy + 3]], '#2a3044');
-      fx.fillStyle = Math.floor(t * 3 + (s > 0 ? 0.5 : 0)) % 2 ? NP.o : NP.O; fx.fillRect(Math.round(cx + s * 18), Math.round(cy - 6), 1, 2);
+    pxFillPoly(P([[-7, -16], [7, -16], [9, -12], [9, 4], [6, 11], [0, 21], [-6, 11], [-9, 4], [-9, -12]]), '#6a1a24'); // coque effilée vers l'étrave
+    pxLine(cx - 9, cy - 12, cx - 9, cy + 4, '#b8404a'); pxLine(cx - 9, cy + 4, cx - 1, cy + 20, '#b8404a'); // liseré éclairé
+    pxLine(cx + 9, cy - 11, cx + 9, cy + 4, '#3a0c14'); pxLine(cx + 9, cy + 4, cx + 1, cy + 20, '#3a0c14');
+    pxFillPoly(P([[-6, -15], [6, -15], [8, -11], [8, 4], [-8, 4], [-8, -11]]), '#2a3044'); // pont
+    // étrave renforcée : lame d'acier clair et dents qui fendent la glace
+    pxFillPoly(P([[-5, 11], [5, 11], [0, 21]]), '#8d9ab2');
+    pxLine(cx - 5, cy + 11, cx, cy + 21, '#d8e2f2');
+    for (const [x, y] of [[-3, 13], [3, 13], [-1, 16], [1, 16], [0, 19]]) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); }
+    // superstructure blanche avec ses hublots, projecteur à l'avant
+    pxFillPoly(P([[-6, -9], [6, -9], [6, 3], [-6, 3]]), '#c8cede');
+    fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(cx - 6), Math.round(cy + 2), 13, 1);
+    fx.fillStyle = '#e6ecf6'; fx.fillRect(Math.round(cx - 9), Math.round(cy - 3), 19, 1); // ailerons de passerelle
+    fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(cx - 9), Math.round(cy - 2), 19, 1);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx - 6), Math.round(cy - 9), 12, 1);
+    fx.fillStyle = '#1c2232'; for (const x of [-4, -2, 0, 2, 4]) fx.fillRect(Math.round(cx + x), Math.round(cy - 6), 1, 1); // hublots
+    for (const s of [-1, 1]) { pxFillPoly(P([[s * 4 - 1.5, -15], [s * 4 + 1.5, -15], [s * 4 + 1.5, -11], [s * 4 - 1.5, -11]]), '#ffb02e'); fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(cx + s * 4 - 1), Math.round(cy - 15), 2, 1); }
+    // le projecteur (son œil) : il suit le vaisseau ; rouge en rage, avec un faisceau devant lui
+    const [dx, dy] = lookDir(cx * 2, cy * 2);
+    pxEllipse(cx, cy - 1, 2.5, 2.5, '#1c2232');
+    pxEllipse(cx + dx * 0.5, cy - 1 + dy * 0.5, 1.5, 1.5, rage ? NP.r : NP.y);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + dx), Math.round(cy - 1 + dy), 1, 1);
+    // glace fendue de part et d'autre de l'étrave
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { fx.fillStyle = k ? '#3e7eb0' : '#a8dcfa'; fx.fillRect(Math.round(cx + s * (6 + k * 2)), Math.round(cy + 12 - k * 2 + Math.sin(t * 6 + k) * 0.5), 1, 1); }
+  }
+  // Brise-glace, dessin 2 « Foreuse » : une machine de mineurs ronde, couronne de dents qui tourne (plus vite en rage),
+  // un hublot orange pour œil, deux pinces qui tiennent le bloc de glace sous elle.
+  function drawForeuse(cx, cy, t, rage) {
+    const R = 12, spin = t * (rage ? 5 : 2.4);
+    for (const s of [-1, 1]) { // pinces : bras articulés épais, griffes orange autour du bloc
+      for (let w = 0; w < 3; w++) pxLine(cx + s * (6 + w), cy + 7, cx + s * (11 + w), cy + 14, w === 1 ? '#8d9ab2' : '#3a4258');
+      pxLine(cx + s * 12, cy + 14, cx + s * 8, cy + 20, '#b8c4d8'); pxLine(cx + s * 13, cy + 14, cx + s * 9, cy + 20, '#6a7690');
+      fx.fillStyle = '#ff9a1e'; fx.fillRect(Math.round(cx + s * 8) - (s > 0 ? 1 : 0), Math.round(cy + 19), 2, 2);
     }
-    pxFillPoly(hull, '#3a4258');
-    pxFillPoly([[cx - 14, cy - 9], [cx + 14, cy - 9], [cx + 12, cy - 6], [cx - 12, cy - 6]], '#6a7690'); // pont éclairé
-    pxLine(cx - 13, cy + 2, cx, cy + 14, '#1c2232'); pxLine(cx + 13, cy + 2, cx, cy + 14, '#1c2232');
-    // étrave blindée de glace
-    pxFillPoly([[cx - 7, cy + 6], [cx + 7, cy + 6], [cx, cy + 14]], '#76b8e4');
-    pxLine(cx - 7, cy + 6, cx, cy + 14, '#d8f2ff'); pxLine(cx + 7, cy + 6, cx, cy + 13, '#3e7eb0');
-    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx - 3), Math.round(cy + 8), 1, 1);
-    // visière : deux fentes qui suivent le vaisseau
-    const [dx] = lookDir(cx * 2, cy * 2);
-    fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 7), Math.round(cy - 3), 15, 4);
-    fx.fillStyle = rage ? NP.r : NP.y;
-    fx.fillRect(Math.round(cx - 5 + dx), Math.round(cy - 2), 4, 2); fx.fillRect(Math.round(cx + 2 + dx), Math.round(cy - 2), 4, 2);
-    fx.fillStyle = '#1c2232'; for (const x of [-11, -6, 6, 11]) fx.fillRect(Math.round(cx + x), Math.round(cy - 8), 1, 1); // rivets
+    for (let k = 0; k < 10; k++) { // dents triangulaires de la couronne
+      const a = spin + k / 10 * Math.PI * 2, b = 0.22;
+      pxFillPoly([[cx + Math.cos(a - b) * (R - 1), cy + Math.sin(a - b) * (R - 1)], [cx + Math.cos(a + b) * (R - 1), cy + Math.sin(a + b) * (R - 1)], [cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4)]], '#b8c4d8');
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + Math.cos(a) * (R + 3)), Math.round(cy + Math.sin(a) * (R + 3)), 1, 1);
+    }
+    pxEllipse(cx, cy, R, R, '#2a3044');
+    pxEllipse(cx - 1, cy - 1, R - 2, R - 2, '#3a4258');
+    for (let k = 0; k < 24; k++) { // anneau rayé jaune et noir des engins de chantier
+      const a = spin + k / 24 * Math.PI * 2;
+      for (const rr of [R - 1.5, R - 2.5]) { fx.fillStyle = k % 2 ? '#ffb02e' : '#1c2232'; fx.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1); }
+    }
+    pxCircle(cx, cy, R - 4, '#1c2232');
+    for (let k = 0; k < 6; k++) { // rayons du tambour qui tournent avec la couronne
+      const a = -spin * 0.5 + k / 6 * Math.PI * 2;
+      pxLine(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4), '#4a5468');
+    }
+    fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(cx - 8), Math.round(cy - 8), 3, 1); fx.fillRect(Math.round(cx - 9), Math.round(cy - 7), 1, 2); // reflet
+    // hublot : œil orange qui suit le vaisseau, rouge en rage
+    const [dx, dy] = lookDir(cx * 2, cy * 2);
+    pxEllipse(cx, cy, 4, 4, '#1c2232');
+    pxCircle(cx, cy, 4, '#8d9ab2');
+    pxEllipse(cx + dx, cy + dy, 2, 2, rage ? NP.r : NP.o);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + dx - 1), Math.round(cy + dy - 1), 1, 1);
+    for (const s of [-1, 1]) { // propulseurs latéraux
+      fx.fillStyle = Math.floor(t * 12 + (s > 0 ? 1 : 0)) % 2 ? NP.c : NP.C; fx.fillRect(Math.round(cx + s * (R + 3)), Math.round(cy - 2), 1, 3);
+    }
   }
   // La Tache : une tempête arrachée à la géante, bras en spirale vert bouteille, un œil jaune au centre.
   function drawTache(cx, cy, t, rage) {
@@ -7002,8 +7045,9 @@
     const t = performance.now() / 1000, m = mock4, bx = W / 2, by = 118, px = player.x, py = player.y;
     const rage = m.scene === 'p2' || m.scene === 'p2b';
     if (m.design === 'brise') {
+      const bo = m.look === 2 ? 36 : 52; // le bloc : dans les pinces de la Foreuse, devant l'étrave
       if (m.scene === 'p1' || m.scene === 'p2') {
-        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + 30, px, py, side);
+        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + bo, px, py, side);
         dotted(P.slice(0, 3), Math.floor(t * 6) % 2 ? '#d8f2ff' : '#76b8e4', t, 6);
         const [wx, hy] = P[1];
         fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(wx / 2) - (side < 0 ? 0 : 1), Math.round(hy / 2) - 3, 2, 7); // point d'impact sur le bord
@@ -7012,16 +7056,16 @@
           dotted([[wx, hy], [wx + Math.cos(a) * L, hy + Math.sin(a) * L]], Math.floor(t * 6) % 2 ? '#ffb43a' : '#a84a08', t, 6);
         }
         viseur(px, py, '#d8f2ff');
-        blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), bx, by + 30, 1.4);
+        blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), bx, by + bo, 1.4);
       }
       if (m.scene === 'fire') {
-        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + 30, px, py, side), [wx, hy] = P[1];
-        const u = 0.75, x = bx + (wx - bx) * u, y = by + 30 + (hy - by - 30) * u;
-        for (let k = 1; k <= 6; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : '#3e7eb0'; fx.fillRect(Math.round((x - (wx - bx) * 0.03 * k) / 2), Math.round((y - (hy - by - 30) * 0.03 * k) / 2), 2, 2); }
+        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + bo, px, py, side), [wx, hy] = P[1];
+        const u = 0.75, x = bx + (wx - bx) * u, y = by + bo + (hy - by - bo) * u;
+        for (let k = 1; k <= 6; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : '#3e7eb0'; fx.fillRect(Math.round((x - (wx - bx) * 0.03 * k) / 2), Math.round((y - (hy - by - bo) * 0.03 * k) / 2), 2, 2); }
         blit(iceFrame('big', 1, Math.floor(t * 20) % 16, false, false), x, y, 1.4);
-        for (const s of [[-6, -8], [5, 9], [-9, 6]]) { fx.fillStyle = '#bfe4ff'; fx.fillRect(Math.round(bx / 2 + s[0]), Math.round((by + 34) / 2 + s[1] / 2), 1, 1); }
+        for (const s of [[-6, -8], [5, 9], [-9, 6]]) { fx.fillStyle = '#bfe4ff'; fx.fillRect(Math.round(bx / 2 + s[0]), Math.round((by + bo + 4) / 2 + s[1] / 2), 1, 1); }
       }
-      drawBriseGlace(bx / 2, by / 2, t, rage);
+      (m.look === 2 ? drawForeuse : drawEtrave)(bx / 2, by / 2, t, rage);
     } else {
       if (m.scene === 'p1') { // Bourrasque : un cône qui contient le vaisseau, puis des bulles le remplissent
         const a0 = Math.atan2(py - by, px - bx), h = 0.3, L = 900;
@@ -8821,7 +8865,7 @@
       benchOff() { bench = null; turbo = 1; },
       turbo(k = 1) { turbo = clamp(Math.round(k), 1, 8); return turbo; },
       // Maquettes du mini-boss du monde 4 : mock4('brise'|'tache', 'idle'|'p1'|'p2'|'fire'|'p1fire') ; mock4() éteint
-      mock4(design, scene = 'idle') { mock4 = design ? { design, scene } : null; return mock4; },
+      mock4(design, scene = 'idle', look = 1) { mock4 = design ? { design, scene, look } : null; return mock4; }, // Brise-glace : look 1 Étrave, 2 Foreuse
       calm() { spawnQueue = [{ type: 'ice', delay: 1e9 }]; spawnTimer = 1e9; return true; }, // gèle la file d'apparition de la vague
       w4() { return enemies.filter((o) => o.def.world === 4 && o.type !== 'glacon' && !o.dead).map((o) => ({ type: o.type, x: Math.round(o.x), y: Math.round(o.y), hp: Math.round(o.hp), maxHp: Math.round(o.maxHp), swell: o.swell, aim: o.aim, hold: o.hold, path: o.path ? o.path.length : 0 })); },
       kill4(type, size) { const e = enemies.find((o) => o.type === type && !o.dead && (!size || o.size === size)); if (e) killEnemy(e); return !!e; },
