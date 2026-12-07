@@ -7788,7 +7788,7 @@
   }
   function p4Shot(x, y, a, v, r, kind) { proto4.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, kind }); }
   function p4Start(atk) {
-    const P = proto4; P.atk = atk; P.s = {}; P.fire = 0.6; P.rafale = 0;
+    const P = proto4; P.atk = atk; P.s = {}; P.fire = 0.6; P.rafale = 0; P.base = 0.35;
     if (P4_MOD[atk] != null) { let r = P4_MOD[atk]; while (r < P.rot - 0.01) r += 3; P.rotFrom = P.rot; P.rotTo = r; P.T = -1.1; } // rotation du carrousel avant l'attaque
     else P.T = 0;
     mockD = { look: 2, scene: P4_BASE[atk], t0: performance.now() };
@@ -7814,6 +7814,16 @@
         else if (mod === 'decoupe') { P.fire = 1.3; P.rafale = 3; P.rt = 0; }
         else { P.fire = 1.8; p4Shot(mx, my, a, 120, 6, 'gaz'); }
       }
+    }
+    // la torchère tire dans les creux (rotation du carrousel, annonces, fin d'attaque) : éventail de 3 boules de gaz en ligne droite, visées
+    const quiet = P4_BASE[P.atk] === 'p1x' && (T < 0 || (P.atk === 'banquise' && T < 2.2) || (P.atk === 'coupe' && T < 0.9) || (P.atk === 'degazage' && T > 3.9));
+    P.flare = Math.max(0, (P.flare || 0) - dt);
+    if (!quiet) P.base = 0.35;
+    else if ((P.base -= dt) <= 0) {
+      P.base = 0.8; P.flare = 0.15;
+      const ox = W / 2 + 60, oy = 88, a = Math.atan2(py - oy, px - ox);
+      for (const o of [-0.14, 0, 0.14]) p4Shot(ox, oy, a + o, 200, 4, 'brandon');
+      sfx('zap');
     }
     if (P.rafale > 0 && (P.rt -= dt) <= 0) { // rafale de la tourelle d'appoint : 3 coups, canons alternés, visée reprise à chaque coup
       P.rt = 0.11; P.rafale--;
@@ -8018,9 +8028,11 @@
       blit(iceFrame(c.big ? 'big' : 'small', c.sh, ((Math.floor(c.fr) % 16) + 16) % 16, c.fl > 0 || (c.hot && blink), false), c.x, c.y, 1);
     }
     if (P.gulp > 0) pxCircle(cx, cy, 8 + (0.25 - P.gulp) * 40, '#ffffff');
+    if (P.flare > 0) { const r = 2 + (0.15 - P.flare) * 30; pxEllipse(W / 4 + 30, 44, r * 0.7, r * 0.7, '#eaffc8'); pxCircle(W / 4 + 30, 44, Math.round(r) + 1, '#9be08a'); } // la torchère crache
     for (const b of P.shots) {
       const x = b.x / 2, y = b.y / 2, a = Math.atan2(b.vy, b.vx), ux = Math.cos(a), uy = Math.sin(a);
       if (b.kind === 'cyan') shot4(x, y, NP.c);
+      else if (b.kind === 'brandon') { for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); } pxEllipse(x, y, 3, 3, '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1); }
       else if (b.kind === 'eclat') { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
       else if (b.kind === 'trait') { pxLine(x - ux * 5, y - uy * 5, x, y, '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
       else if (b.kind === 'gaz') { pxCircle(x, y, 3, '#78c066'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, 1); fx.fillStyle = '#3e7034'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
