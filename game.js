@@ -4845,7 +4845,7 @@
   function buildRing4(variant, stage) {
     if (!ring4.tex) ring4.tex = makeRingTex();
     const T = ring4.tex, { Rp, dx, cy, L } = RING4, cx = PW + dx, py = PH * cy, n = PW * PH;
-    const ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n), pmask = new Uint8Array(n);
+    const near = new Uint8Array(n), ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n), pmask = new Uint8Array(n);
     const glow = mkCanvas(PW, PH), gg = glow.getContext('2d'), gimg = gg.createImageData(PW, PH), g32 = new Uint32Array(gimg.data.buffer);
     const [hx, hy] = bh4Pos(variant), hr = BH4.r[stage], E = BH4.E[stage], E2 = E * E;
     const gx = hx + 8, gy = hy - 4;
@@ -4888,9 +4888,11 @@
           const f = 1 - E2 / Math.max(d2, 0.25), s = sky4(hx + ex * f, hy + ey * f, gx, gy);
           if (s) base[i] = col(s);
         }
-        // l'anneau, devant le trou noir, sans déviation ; mais la marée a vidé une clairière autour de lui
-        const clr = E * 0.9 + 2;
-        if (r >= T.r0 && r < T.r1 + 1 && !(d2 < clr * clr && t < 1.6 - Math.sqrt(d2) / clr * 1.4)) {
+        // l'anneau, devant le trou noir, sans déviation. Autour de lui, on voit à travers : la poussière
+        // fine (niveau 1, et un grain sur deux du niveau 2) laisse passer sa lumière, les grains denses passent devant.
+        const nr = E * 1.5 + 8;
+        if (d2 < (nr * (0.75 + 0.5 * t)) ** 2) near[i] = (x + y) & 1 ? 2 : 1;
+        if (r >= T.r0 && r < T.r1 + 1) {
           const ri = Math.min(T.r1, Math.floor(r));
           let v = Math.round(r * th) % L; if (v < 0) v += L;
           ridx[i] = (ri - T.r0) * L; vv[i] = v; band[i] = T.bandOf[ri - T.r0];
@@ -4916,7 +4918,11 @@
       const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45, RING4.rDmin); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
     }
     const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
-    Object.assign(ring4, { pStarts, rStarts, tid,
+    // Premier plan autour du trou noir : la géante et les grains de l'anneau, redessinés par-dessus
+    // le disque et la matière arrachée (le trou noir est derrière eux).
+    const front = mkCanvas(PW, PH), fg = front.getContext('2d'), fimg = fg.createImageData(PW, PH), fb = 52;
+    const box = [Math.max(0, Math.floor(hx - fb)), Math.max(0, Math.floor(hy - fb)), Math.min(PW, Math.ceil(hx + fb)), Math.min(PH, Math.ceil(hy + fb))];
+    Object.assign(ring4, { pStarts, rStarts, tid, pmask, near, front, fg, fimg, f32: new Uint32Array(fimg.data.buffer), box, fr: new Uint8Array(n),
       ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
       off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
     });
@@ -4944,8 +4950,9 @@
       const ri = R.ridx[i];
       if (ri >= 0) {
         const lv = T.tex[ri + ((R.vv[i] + R.off[R.band[i]]) & (L - 1))];
-        if (lv) { out[i] = R.pal[R.shade[i] * 6 + lv - 1]; continue; }
+        if (lv && !(R.near[i] && (lv === 1 || (lv === 2 && R.near[i] === 1)))) { out[i] = R.pal[R.shade[i] * 6 + lv - 1]; R.fr[i] = 1; continue; }
       }
+      R.fr[i] = R.pmask[i];
       out[i] = R.base[i];
     }
     R.g.putImageData(R.img, 0, 0);
@@ -4954,6 +4961,15 @@
     hot4.length = 0;
     if (R.st >= 5) drawStreams4(R.st);
     if (R.st >= 9) drawDisk4(R.st >= 10);
+    if (R.st >= 5) { // la géante et l'anneau repassent devant ce qui tombe dans le trou noir
+      const [x0, y0, x1, y1] = R.box, f = R.f32;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * PW + x; f[i] = R.fr[i] ? out[i] : 0; }
+      R.fg.putImageData(R.fimg, 0, 0);
+      bx.drawImage(R.front, 0, 0);
+      let k = 0; // pas de halo pour la matière cachée derrière
+      for (let j = 0; j < hot4.length; j += 3) if (!R.fr[hot4[j + 1] * PW + hot4[j]]) { hot4[k++] = hot4[j]; hot4[k++] = hot4[j + 1]; hot4[k++] = hot4[j + 2]; }
+      hot4.length = k;
+    }
     bx.globalAlpha = 1;
   }
 
