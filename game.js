@@ -2062,7 +2062,7 @@
   // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05; // PV d'un module : part des PV du cœur (700 au niveau 2)
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05; // PV d'un module : part des PV de la bête (700 au niveau 2) ; le cœur a le reste moins 6 modules
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
@@ -2082,7 +2082,7 @@
     for (const kind of MOD4) {
       const slot = MOD4.indexOf(kind), m = spawnEnemy('module4', e.x, e.y);
       m.owner = e; m.kind = kind; m.slot = slot; m.over4 = over; m.name = MOD4_NAMES[kind]; m.fem = true;
-      m.hp = m.maxHp = Math.round(e.maxHp * TORCH_MOD_HP * (over ? 0.5 : 1));
+      m.hp = m.maxHp = Math.round(e.modHp * (over ? 0.5 : 1));
       m.def = { ...m.def, name: MOD4_NAMES[kind], color: over ? overOf(e).color : MODC[kind] };
       m.depth = 0; m.out = 0; m.fire = rand(0.6, 1.4); m.rafale = 0; m.rt = 0;
       m.dock = [e.x + [-52, 52, 0][slot], e.y + [-30, -30, 60][slot]]; m.x = m.dock[0]; m.y = m.dock[1];
@@ -2120,6 +2120,13 @@
     const ox = m.x + 14, oy = m.y - 12, a = Math.atan2(player.y - oy, player.x - ox), k = m.rafale % 2 ? 2 : -2;
     t4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 3, 'trait4', t4Src('Rafale')); sfx('zap');
   }
+  // Part de vie de la bête : cœur + modules en vie + ceux de la deuxième forme (hors surcharge : le cœur seul)
+  function torchBeast(e) {
+    if (e.pattern !== 'torchere' || e.over || !e.beast) return Math.max(0, e.hp) / e.maxHp;
+    let left = Math.max(0, e.hp) + (e.form === 1 ? 3 * e.modHp : 0);
+    for (const m of mods4(e)) if (!m.over4) left += Math.max(0, m.hp);
+    return left / e.beast;
+  }
   function torchModDead(e, m) { // un module détruit : les autres plongent dans l'anneau, le cœur va s'ouvrir
     if (m.over4 || e.dead) return;
     e.kills4 = (e.kills4 || 0) + 1; (e.broken = e.broken || {})[m.kind] = true;
@@ -2135,12 +2142,17 @@
     let r = i; while (r < e.rot - 0.01) r += n;
     e.lastSlot = m.slot; e.rotFrom = e.rot; e.rotTo = r;
     const w = sigWarn(1);
-    e.atk = { kind: MOD4_SIG[m.kind], m, T: -1.1 * w, T0: -1.1 * w, s: {} }; // rotation du carrousel
+    e.atk = { kind: MOD4_SIG[m.kind], m, T: -1.1 * w, T0: -1.1 * w, s: {}, dbl: e.form === 2 }; // rotation du carrousel ; deuxième forme : signature doublée
   }
   function updateTorchere(e, dt, rage) {
     e.x = W / 2;
     e.clock = (e.clock || 0) + dt;
-    if (!e.tst) { e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge'); }
+    if (!e.tst) {
+      // Deux formes de 3 modules ; chaque module détruit ouvre le cœur pour un sixième de sa vie. La bête (barre de vie)
+      // compte les modules : la première forme en vaut la moitié.
+      e.beast = e.maxHp; e.modHp = Math.round(e.beast * TORCH_MOD_HP); e.maxHp = e.hp = e.beast - 6 * e.modHp; e.form = 1;
+      e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
+    }
     e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
     if (e.over && !e.overMods && e.regen <= 0) { e.overMods = true; spawnModules4(e, true); } // surcharge : les modules reconstruits
     if (e.over) e.fa += dt * 0.7;
@@ -2162,15 +2174,19 @@
           if (a.done) { e.atk = null; e.beam = null; e.gapT = sigCd(0.4 + 0.2 * (front4(e).length - 1)); }
         }
       }
-    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.maxHp * (3 - e.kills4) / 3; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
+    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.maxHp * (6 - e.kills4) / 6; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
     else if (e.tst === 'core') {
-      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // un tiers de sa vie : le cœur se referme, les modules remontent
+      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // un sixième de sa vie : le cœur se referme, les modules remontent
         e.hp = e.floor; e.pump = null; e.tst = 'close'; e.tT = 0; sfx('charge');
         rings.push({ x: e.x, y: e.y, r: 40, max: 10, life: 0.4, color: '#ffffff' });
       } else if (!e.pump) { quiet = true; if ((e.pumpCd -= dt) <= 0) e.pump = { T: 0, s: {}, er: rage }; }
       else { pump4(e, e.pump, dt, w); if (e.pump.done) { e.pump = null; e.pumpCd = sigCd(rage ? 1.0 : 1.3); } }
     } else if (e.tst === 'close') {
-      if (e.tT > 0.7) { e.tst = 'return'; e.tT = 0; e.rot = 0; e.lastSlot = -1; for (const m of mods4(e)) if (!m.over4) { m.away = false; m.rising = true; m.depth = 1; } }
+      if (e.tT > 0.7 && e.form === 1 && e.kills4 >= 3) { // la moitié de la bête : deuxième forme, rouge, avec trois modules neufs
+        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.lastSlot = -1; spawnModules4(e);
+        shake = Math.max(shake, 12); sfx('siren'); vibrate([80, 40, 80, 40, 160]); e.flash = 0.4;
+        rings.push({ x: e.x, y: e.y, r: 20, max: 140, life: 0.5, color: '#ff2a4a' });
+      } else if (e.tT > 0.7) { e.tst = 'return'; e.tT = 0; e.rot = 0; e.lastSlot = -1; for (const m of mods4(e)) if (!m.over4) { m.away = false; m.rising = true; m.depth = 1; } }
     } else if (e.tst === 'return') { if (e.tT > 1.1) { e.tst = 'mods'; e.gapT = 0.5; } }
     // la torchère crache dans les creux : éventail de 3 boules de gaz visées, en ligne droite
     if (quiet && e.regen <= 0) {
@@ -2212,7 +2228,7 @@
   // Signatures des modules ; renvoie vrai pendant les creux (la torchère tire).
   function sig4(e, a, dt, w) {
     const s = a.s, T = a.T, m = a.m, px = player.x, py = player.y;
-    if (a.kind === 'banquise') { // la grue plonge son câble, remonte un énorme glaçon, le fait éclater en arc (un seul vide) ; deux de suite
+    if (a.kind === 'banquise') { // la grue plonge son câble, remonte un énorme glaçon, le fait éclater en arc (un seul vide) ; deux de suite si doublée
       s.sd = m.x < e.x ? -1 : 1; s.hx = m.x + s.sd * 34; s.hy = m.y + 16; s.by = s.hy + 64;
       if (!s.loads) s.loads = [{ t0: 0 }];
       const L = s.loads[s.loads.length - 1], u = T - L.t0, tc = T4_BQ.TB + T4_BQ.TC * w;
@@ -2223,16 +2239,16 @@
           const g = L.aim + k; if (Math.abs(angDiff(g, L.gap)) < 0.17) continue;
           enemyBullets.push({ kind: 'banq', x: s.hx + Math.cos(g) * 40, y: s.by + Math.sin(g) * 40, vx: Math.cos(g) * 200, vy: Math.sin(g) * 200, r: 12, sh: Math.floor(rand(0, 3)), fr: rand(0, 16), spin: rand(-6, 6), source: t4Src('Banquise') });
         }
-        if (s.loads.length < 2) s.loads.push({ t0: T }); // le treuil replonge aussitôt : le second glaçon remonte pendant que l'arc arrive
+        if (s.loads.length < (a.dbl ? 2 : 1)) s.loads.push({ t0: T }); // doublée : le treuil replonge aussitôt, le second glaçon remonte pendant que l'arc arrive
         else s.end = T;
       }
       if (s.end != null && T > s.end + 1.2) a.done = true;
       return s.loads.length === 1 && u < T4_BQ.TB;
     }
-    if (a.kind === 'coupe') { // annonce, aller, pause, retour ; une rafale de la tourelle d'appoint à chaque passage
+    if (a.kind === 'coupe') { // annonce, aller (et retour si doublée) ; une rafale de la tourelle d'appoint à chaque passage
       const w0 = s.w0 = 0.55 * w;
       if (s.c == null) { s.c = Math.atan2(py - m.y, px - m.x); s.sg = Math.random() < 0.5 ? 1 : -1; s.a0 = s.c + s.sg * 0.42; s.a1 = s.c - s.sg * 0.42; sfx('charge'); }
-      const sw = T > w0 && T < w0 + 0.75 ? [s.a0, s.a1, (T - w0) / 0.75, 1] : T > w0 + 0.9 && T < w0 + 1.65 ? [s.a1, s.a0, (T - w0 - 0.9) / 0.75, 2] : null;
+      const sw = T > w0 && T < w0 + 0.75 ? [s.a0, s.a1, (T - w0) / 0.75, 1] : a.dbl && T > w0 + 0.9 && T < w0 + 1.65 ? [s.a1, s.a0, (T - w0 - 0.9) / 0.75, 2] : null;
       if (sw) {
         if (s.pass !== sw[3]) { m.rafale = 3; m.rt = 0.15; m.fire = 1.3; sfx('blast'); }
         const ang = sw[0] + (sw[1] - sw[0]) * ease4(sw[2]), prev = s.pass === sw[3] ? s.prev : sw[0], as = Math.atan2(py - m.y, px - m.x), dist = Math.hypot(px - m.x, py - m.y);
@@ -2240,17 +2256,17 @@
         if (lo - tol <= 0 && hi + tol >= 0) damagePlayer(t4Src('Coupe')); // le faisceau est passé sur le vaisseau depuis l'image précédente
         s.prev = ang; s.a = ang; s.pass = sw[3];
       } else s.a = null;
-      if (T > w0 + 2.1) a.done = true;
+      if (T > w0 + (a.dbl ? 2.1 : 1.35)) a.done = true;
       return T < w0;
     }
-    // Dégazage : deux salves de bulles réparties sur l'écran (la première vise le vaisseau)
-    for (const [t0, n] of [[0, 5], [1.7, 4]]) if (T >= t0 && !s['s' + t0]) {
+    // Dégazage : une salve de bulles réparties sur l'écran, la première sur le vaisseau (doublée : une seconde salve)
+    for (const [t0, n] of a.dbl ? [[0, 5], [1.7, 4]] : [[0, 5]]) if (T >= t0 && !s['s' + t0]) {
       s['s' + t0] = 1; const pts = [[px, py]];
       for (let k = 0; pts.length < n && k < 300; k++) { const x = rand(40, W - 40), y = rand(260, H - 70); if (pts.every(([u, v]) => Math.hypot(u - x, v - y) > 120)) pts.push([x, y]); }
       pts.forEach(([x, y], i) => e.bubs.push({ x, y, t0: e.clock + i * 0.15, sx: m.x, sy: m.y, fl: 0.7, sw: 0.75 * w }));
       sfx('whoosh');
     }
-    if (T > 1.7 + 0.45 + 0.7 + 0.75 * w + 1.2) a.done = true;
+    if (T > (a.dbl ? 1.7 : 0) + 0.45 + 0.7 + 0.75 * w + 1.2) a.done = true;
     return true; // la torchère tire pendant tout le Dégazage
   }
   // Pompage (Éruption en rage) : aspiration du vaisseau et de la glace, salves visées (3 tirs, 5 en rage), puis en rage
@@ -2400,7 +2416,7 @@
     legacy:   { hue: 160, color: '#4dffd8' },
   };
   const overOf = (e) => OVERCHARGE[e.pattern] || OVERCHARGE.legacy;
-  const raging = (e) => !!e.over || (e.pattern === 'torchere' ? e.kills4 >= 3 : e.hp < e.maxHp / 2); // Torchère : son dernier module détruit
+  const raging = (e) => !!e.over || (e.pattern === 'torchere' ? e.form === 2 : e.hp < e.maxHp / 2); // Torchère : sa deuxième forme
   let bossFx = []; // petites méduses, cocons, supernovae
 
   function startSurcharge(e) {
@@ -8193,7 +8209,7 @@
     if (a && m.kind === 'grue' && s.loads) winch4(x, y, sd, s, T, t, blink);
     if (m.kind === 'decoupe' && a) cut4(x, y, s, T, t, blink);
     decoupeAim = m.kind === 'decoupe' && a ? (s.a != null ? s.a : s.c != null && T < s.w0 ? s.a0 : null) : null;
-    drawModule4(m.kind, x, y, t, sd, true, m.depth, m.over4);
+    drawModule4(m.kind, x, y, t, sd, true, m.depth, m.over4 || e.form === 2);
     decoupeAim = null;
     if (m.flash > 0) pxCircle(x, y + 1, 9, '#ffffff');
     if (m.hp < m.maxHp && m.depth < 0.3) { // ses PV, sous lui
@@ -8919,14 +8935,14 @@
     // Barre de vie du boss
     const e = activeBoss;
     if (e && !e.dead && e.y >= e.targetY - 40) {
-      const w = PW - 14, f = Math.max(0, e.hp) / e.maxHp;
+      const w = PW - 14, f = torchBeast(e);
       fx.fillStyle = NP.d;
       fx.fillRect(7, 43, w, 3);
       fx.fillStyle = (e.pattern === 'torchere' ? raging(e) && !e.over : e.hp < e.maxHp / 2) ? '#ff2a4a' : e.def.color;
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
-      if (e.pattern === 'torchere' && !e.over) for (const q of [1 / 3, 2 / 3]) { fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * q), 42, 1, 5); } // paliers du cœur
+      if (e.pattern === 'torchere' && !e.over) for (let k = 1; k < 6; k++) { fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * k / 6), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); } // un cran par module et ouverture du cœur ; la moitié : deuxième forme
       if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
       if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
@@ -10022,7 +10038,7 @@
       hazards: () => hazards.map((h) => ({ kind: h.kind, warn: Math.round(h.warn * 100) / 100 })), // zones annoncées en cours
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
       // Torchère (boss du monde 4) : bossTest('torchere') ; torch() : son état ; torchKill('grue'|'decoupe'|'raffinerie') : détruit un module
-      torch: () => { const e = activeBoss; if (!e || e.pattern !== 'torchere') return null; return { tst: e.tst, kills: e.kills4, hp: Math.round(e.hp), maxHp: e.maxHp, floor: Math.round(e.floor || 0), guarded: !!e.guarded, atk: e.atk && { kind: e.atk.kind, T: Math.round(e.atk.T * 10) / 10 }, pump: e.pump && { er: e.pump.er, T: Math.round(e.pump.T * 10) / 10, on: !!e.pump.on }, mods: mods4(e).map((m) => ({ kind: m.kind, x: Math.round(m.x), y: Math.round(m.y), hp: Math.round(m.hp), away: !!m.away, hidden: !!m.hidden, over: !!m.over4 })), ice: enemies.filter((o) => o.float && !o.dead).length, bubs: (e.bubs || []).length }; },
+      torch: () => { const e = activeBoss; if (!e || e.pattern !== 'torchere') return null; return { tst: e.tst, form: e.form, beast: Math.round(torchBeast(e) * 100) + ' %', kills: e.kills4, hp: Math.round(e.hp), maxHp: e.maxHp, floor: Math.round(e.floor || 0), guarded: !!e.guarded, atk: e.atk && { kind: e.atk.kind, T: Math.round(e.atk.T * 10) / 10 }, pump: e.pump && { er: e.pump.er, T: Math.round(e.pump.T * 10) / 10, on: !!e.pump.on }, mods: mods4(e).map((m) => ({ kind: m.kind, x: Math.round(m.x), y: Math.round(m.y), hp: Math.round(m.hp), away: !!m.away, hidden: !!m.hidden, over: !!m.over4 })), ice: enemies.filter((o) => o.float && !o.dead).length, bubs: (e.bubs || []).length }; },
       torchKill(kind) { const m = activeBoss && mods4(activeBoss).find((o) => o.kind === kind && !o.away); if (m) killEnemy(m); return !!m; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
       bossTest(pattern) {
