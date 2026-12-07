@@ -7759,6 +7759,7 @@
   const P4_BASE = { banquise: 'p1x', coupe: 'p1x', degazage: 'p1x', pompage: 'p2', eruption: 'rage' };
   const P4_MOD = { banquise: 0, coupe: 1, degazage: 2 }; // le module qui attaque passe devant, côté vaisseau
   const P4_KINDS = ['grue', 'decoupe', 'raffinerie'];
+  const P4_BQ = { TA: 0.45, TB: 1.3, TC: 0.5 }; // Banquise : plongée du câble, fin de la remontée, annonce du vide (× sigWarn)
   const P4_GAS_R = 50; // rayon d'une explosion de gaz
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   function p4Core() { return [W / 2, 168]; }
@@ -7788,8 +7789,8 @@
   }
   function p4Shot(x, y, a, v, r, kind) { proto4.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, kind }); }
   function p4Start(atk) {
-    const P = proto4; P.atk = atk; P.s = {}; P.fire = 0.6; P.rafale = 0; P.base = 0.35;
-    if (P4_MOD[atk] != null) { let r = P4_MOD[atk]; while (r < P.rot - 0.01) r += 3; P.rotFrom = P.rot; P.rotTo = r; P.T = -1.1; } // rotation du carrousel avant l'attaque
+    const P = proto4; P.atk = atk; P.s = {}; P.fire = 0.6; P.rafale = 0; P.base = 0.35; P.w = sigWarn(1); // durées d'annonce : courtes au niveau 2, allongées au niveau 1
+    if (P4_MOD[atk] != null) { let r = P4_MOD[atk]; while (r < P.rot - 0.01) r += 3; P.rotFrom = P.rot; P.rotTo = r; P.T = -0.8 * P.w; P.T0 = P.T; } // rotation du carrousel avant l'attaque
     else P.T = 0;
     mockD = { look: 2, scene: P4_BASE[atk], t0: performance.now() };
   }
@@ -7798,7 +7799,7 @@
     P.T += dt; P.clock += dt; P.pullOn = false; P.gulp = Math.max(0, (P.gulp || 0) - dt);
     const T = P.T, s = P.s, [cx, cy] = p4Core();
     if (T < 0) { // le carrousel tourne et l'avant suit le vaisseau ; figé pendant l'attaque
-      P.rot = P.rotFrom + (P.rotTo - P.rotFrom) * ease4((T + 1.1) / 1.0);
+      P.rot = P.rotFrom + (P.rotTo - P.rotFrom) * ease4((T - P.T0) / (-P.T0 * 0.85));
       const tgt = clamp(Math.atan2(player.y - cy, player.x - cx), 0.45, Math.PI - 0.45); P.fa += angDiff(tgt, P.fa) * Math.min(1, dt * 3);
     }
     const M = p4Mods(), px = player.x, py = player.y;
@@ -7809,14 +7810,14 @@
     if (mod && T >= 0) { // tirs simples du module de devant, pendant toute son attaque
       const [mx, my] = M[mod], a = Math.atan2(py - my, px - mx);
       P.fire -= dt;
-      if (P.fire <= 0 && mod !== 'raffinerie' && !(mod === 'decoupe' && s.a != null)) {
+      if (P.fire <= 0 && mod !== 'raffinerie') {
         if (mod === 'grue') { P.fire = 1.4; for (const o of [-0.22, 0, 0.22]) p4Shot(mx, my + 10, a + o, 200, 3, 'eclat'); }
         else if (mod === 'decoupe') { P.fire = 1.3; P.rafale = 3; P.rt = 0; }
         else { P.fire = 1.8; p4Shot(mx, my, a, 120, 6, 'gaz'); }
       }
     }
     // la torchère tire dans les creux (rotation du carrousel, annonces, fin d'attaque) : éventail de 3 boules de gaz en ligne droite, visées
-    const quiet = P4_BASE[P.atk] === 'p1x' && (T < 0 || (P.atk === 'banquise' && T < 2.2) || (P.atk === 'coupe' && T < 0.9) || (P.atk === 'degazage' && T > 3.9));
+    const quiet = P4_BASE[P.atk] === 'p1x' && (T < 0 || (P.atk === 'banquise' && s.loads && s.loads.length === 1 && T < P4_BQ.TB) || (P.atk === 'coupe' && T < s.w0) || P.atk === 'degazage');
     P.flare = Math.max(0, (P.flare || 0) - dt);
     if (!quiet) P.base = 0.35;
     else if ((P.base -= dt) <= 0) {
@@ -7831,54 +7832,59 @@
       p4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 2, 'trait'); sfx('zap');
     }
     if (P.atk === 'banquise') {
-      // la grue plonge son câble dans l'anneau, remonte un énorme glaçon, le fait éclater en arc : un seul vide pour passer
+      // la grue plonge son câble dans l'anneau, remonte un énorme glaçon, le fait éclater en arc (un seul vide) ; deux de suite :
+      // le second remonte pendant que l'arc du premier arrive, et son vide est de l'autre côté
       if (T >= 0) {
         const G = M.grue; s.sd = G[0] < cx ? -1 : 1; s.hx = G[0] + s.sd * 34; s.hy = G[1] + 16; s.by = s.hy + 64;
-        if (T > 2.2 && s.aim == null) { s.aim = Math.atan2(py - s.by, px - s.hx); s.gap = s.aim + (Math.random() < 0.5 ? 1 : -1) * rand(0.3, 0.5); }
-        if (T > 2.9 && !s.burst) {
-          s.burst = 1; shake = 7; sfx('blast'); vibrate(60); explode(s.hx, s.by, '#d8f2ff', 24, 220); s.bits = [];
+        if (!s.loads) { s.loads = [{ t0: 0 }]; s.bits = []; }
+        const L = s.loads[s.loads.length - 1], u = T - L.t0, tc = P4_BQ.TB + P4_BQ.TC * P.w;
+        if (u > P4_BQ.TB && L.aim == null) { L.aim = Math.atan2(py - s.by, px - s.hx); L.sg = s.loads.length > 1 ? -s.loads[0].sg : (Math.random() < 0.5 ? 1 : -1); L.gap = L.aim + L.sg * rand(0.3, 0.5); }
+        if (u > tc && !L.burst) {
+          L.burst = 1; shake = 7; sfx('blast'); vibrate(60); explode(s.hx, s.by, '#d8f2ff', 24, 220);
           for (let a = -1.25; a <= 1.2501; a += 0.075) {
-            const g = s.aim + a; if (Math.abs(angDiff(g, s.gap)) < 0.17) continue;
-            s.bits.push({ x: s.hx + Math.cos(g) * 40, y: s.by + Math.sin(g) * 40, vx: Math.cos(g) * 190, vy: Math.sin(g) * 190, sh: Math.floor(rand(0, 3)), fr: rand(0, 16), spin: rand(-6, 6), fl: 0 });
+            const g = L.aim + a; if (Math.abs(angDiff(g, L.gap)) < 0.17) continue;
+            s.bits.push({ x: s.hx + Math.cos(g) * 40, y: s.by + Math.sin(g) * 40, vx: Math.cos(g) * 200, vy: Math.sin(g) * 200, sh: Math.floor(rand(0, 3)), fr: rand(0, 16), spin: rand(-6, 6), fl: 0 });
           }
+          if (s.loads.length < 2) s.loads.push({ t0: T }); // le treuil replonge aussitôt
         }
-        for (const b of s.bits || []) {
+        for (const b of s.bits) {
           b.x += b.vx * dt; b.y += b.vy * dt; b.fr += b.spin * dt; b.fl = Math.max(0, b.fl - dt);
           for (const u of bullets) if (Math.hypot(u.x - b.x, u.y - b.y) < 14 + (u.r || 3)) { u.y = -999; b.fl = 0.06; } // éclats trop durs pour le canon : le seul passage est le vide
           if (Math.hypot(px - b.x, py - b.y) < 18) { b.dead = 1; p4Hit(); }
         }
-        if (s.bits) s.bits = s.bits.filter((b) => !b.dead && b.x > -40 && b.x < W + 40 && b.y > -40 && b.y < H + 40);
-        done = s.burst && (!s.bits.length || T > 7);
+        s.bits = s.bits.filter((b) => !b.dead && b.x > -40 && b.x < W + 40 && b.y > -40 && b.y < H + 40);
+        done = s.loads.length === 2 && s.loads[1].burst && (!s.bits.length || T > 9);
       }
     } else if (P.atk === 'coupe') {
       if (T >= 0) {
-        const D = M.decoupe;
+        const D = M.decoupe, w0 = s.w0 = 0.55 * P.w;
         if (s.c == null) { s.c = Math.atan2(py - D[1], px - D[0]); s.sg = Math.random() < 0.5 ? 1 : -1; s.a0 = s.c + s.sg * 0.42; s.a1 = s.c - s.sg * 0.42; }
-        // aller (0,9-1,65 s), puis retour (1,8-2,55 s) : se glisser derrière le faisceau ne suffit plus
-        const sw = T > 0.9 && T < 1.65 ? [s.a0, s.a1, (T - 0.9) / 0.75, 1] : T > 1.8 && T < 2.55 ? [s.a1, s.a0, (T - 1.8) / 0.75, 2] : null;
+        // annonce, aller (0,75 s), pause, retour : se glisser derrière le faisceau ne suffit plus ; la tourelle d'appoint tire une rafale à chaque passage
+        const sw = T > w0 && T < w0 + 0.75 ? [s.a0, s.a1, (T - w0) / 0.75, 1] : T > w0 + 0.9 && T < w0 + 1.65 ? [s.a1, s.a0, (T - w0 - 0.9) / 0.75, 2] : null;
         if (sw) {
+          if (s.pass !== sw[3]) { P.rafale = 3; P.rt = 0.15; P.fire = 1.3; }
           const a = sw[0] + (sw[1] - sw[0]) * ease4(sw[2]), prev = s.pass === sw[3] ? s.prev : sw[0], as = Math.atan2(py - D[1], px - D[0]), dist = Math.hypot(px - D[0], py - D[1]);
           const lo = Math.min(angDiff(prev, as), angDiff(a, as)), hi = Math.max(angDiff(prev, as), angDiff(a, as)), tol = 7 / dist;
           if (lo - tol <= 0 && hi + tol >= 0) p4Hit(); // le faisceau est passé sur le vaisseau depuis l'image précédente
           s.prev = a; s.a = a; s.pass = sw[3];
         } else s.a = null;
-        done = T > 3.0;
+        done = T > w0 + 2.1;
       }
     } else if (P.atk === 'degazage') {
       // deux salves de bulles de gaz, réparties sur l'écran (la première vise le vaisseau) : vol, gonflement annoncé, explosion
       if (T >= 0) {
         s.bubs = s.bubs || [];
-        for (const [t0, n] of [[0, 5], [1.7, 4]]) if (T >= t0 && !s['s' + t0]) {
+        for (const [t0, n] of [[0, 5], [1.3, 4]]) if (T >= t0 && !s['s' + t0]) {
           s['s' + t0] = 1; const pts = [[px, py]];
           for (let k = 0; pts.length < n && k < 300; k++) { const x = rand(40, W - 40), y = rand(260, H - 70); if (pts.every(([a, b]) => Math.hypot(a - x, b - y) > 120)) pts.push([x, y]); }
-          pts.forEach(([x, y], i) => s.bubs.push({ x, y, t0: t0 + i * 0.15, sx: M.raffinerie[0], sy: M.raffinerie[1] }));
+          pts.forEach(([x, y], i) => s.bubs.push({ x, y, t0: t0 + i * 0.15, sx: M.raffinerie[0], sy: M.raffinerie[1], fl: 0.55, sw: 0.75 * P.w })); // vol, puis gonflement annoncé
         }
         for (const b of s.bubs) {
-          const u = T - b.t0 - 1.7;
+          const u = T - b.t0 - b.fl - b.sw;
           if (u > 0 && !b.boom) { b.boom = 1; sfx('blast'); shake = Math.max(shake, 3); explode(b.x, b.y, '#9be08a', 10, 160); }
           if (u > 0 && u < 0.45 && Math.hypot(px - b.x, py - b.y) < P4_GAS_R) p4Hit();
         }
-        done = T > 5.2;
+        done = T > 1.3 + 0.45 + 0.55 + 0.75 * P.w + 1.2;
       }
     } else if (P.atk === 'pompage' || P.atk === 'eruption') {
       const er = P.atk === 'eruption', p0 = er ? 0.3 : 0.8, p1 = er ? 2.6 : 3.8;
@@ -7898,7 +7904,7 @@
       }
       if (er) {
         if (T > 2.6 && !s.lanes) { const a = Math.atan2(py - cy, px - cx) + (Math.random() < 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.25); s.lanes = [a, a + 2.1, a - 2.1]; }
-        if (T > 3.3 && !s.burst) {
+        if (T > 2.6 + 0.5 * P.w && !s.burst) {
           s.burst = 1; shake = 6;
           for (const c of P.ice) { const a = Math.atan2(c.y - cy, c.x - cx); c.vx = Math.cos(a) * 230; c.vy = Math.sin(a) * 230; c.hot = 1; }
           for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; if (s.lanes.some((l) => Math.abs(angDiff(a, l)) < 0.12)) continue; p4Shot(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32, a, 240 + (i % 2) * 14, 3, 'shard'); }
@@ -7933,16 +7939,16 @@
   function drawBubble4(b, T, t, blink) { // vol en cloche, puis posée : gonfle dans son cercle de danger, puis explose
     const u = T - b.t0; if (u < 0) return;
     const R = P4_GAS_R / 2, tx = b.x / 2, ty = b.y / 2;
-    if (u < 0.7) { const q = u / 0.7; bubble4((b.sx + (b.x - b.sx) * q) / 2, (b.sy + (b.y - b.sy) * q) / 2 - Math.sin(q * Math.PI) * 30, 4 + q * 2, t); return; }
-    const w = u - 0.7;
-    if (w < 1.0) {
-      const late = w > 0.6;
+    if (u < b.fl) { const q = u / b.fl; bubble4((b.sx + (b.x - b.sx) * q) / 2, (b.sy + (b.y - b.sy) * q) / 2 - Math.sin(q * Math.PI) * 30, 4 + q * 2, t); return; }
+    const w = u - b.fl;
+    if (w < b.sw) {
+      const late = w > b.sw * 0.6;
       for (let y = -R; y <= R; y += 2) for (let x = -R + ((y / 2) & 1); x <= R; x += 2) if (Math.hypot(x, y) < R && ((x * 3 + y * 5) & 7) === 0) { fx.fillStyle = '#1e3424'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
       for (let k = 0; k < 48; k += 2) { const a = k / 48 * Math.PI * 2 + t * 0.6; fx.fillStyle = late ? (blink ? '#ffffff' : '#ffe14d') : '#9be08a'; fx.fillRect(Math.round(tx + Math.cos(a) * R), Math.round(ty + Math.sin(a) * R), 1, 1); }
-      bubble4(tx + (late ? (blink ? 1 : -1) : 0), ty, 6 + w * 5, t);
+      bubble4(tx + (late ? (blink ? 1 : -1) : 0), ty, 6 + w / b.sw * 5, t);
       return;
     }
-    const f = w - 1.0;
+    const f = w - b.sw;
     if (f < 0.55) {
       if (f < 0.1) pxCircle(tx, ty, R + 2, '#ffffff');
       for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y) / R; if (d > 1) continue; const n = Math.sin(x * 0.9 + t * 17) + Math.cos(y * 1.1 + t * 13) + (1 - d) * 2 - f * 2.6 + Math.sin((x - y) * 0.5 + t * 9); if (n < 0.3) continue; fx.fillStyle = n > 2.6 ? '#ffffff' : n > 1.9 ? '#eaffc8' : n > 1.2 ? '#9be08a' : '#3e7034'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
@@ -7972,29 +7978,29 @@
       if (k === active) continue; const [x, y] = H2(M[k]); drawModule4(k, x, y, t, x < cx ? -1 : 1, true);
     }
     if (P.atk === 'banquise' && active) {
-      const [gx, gy] = H2(M.grue), sd = s.sd || 1, hx = gx + sd * 17, hy = gy + 8, by = hy + 32, aiming = T > 2.2 && !s.burst;
+      const [gx, gy] = H2(M.grue), sd = s.sd || 1, hx = gx + sd * 17, hy = gy + 8, by = hy + 32, L = s.loads && s.loads[s.loads.length - 1], u = L ? T - L.t0 : 0, TA = P4_BQ.TA, TB = P4_BQ.TB, TC = TB + P4_BQ.TC * P.w, aiming = L && u > TB && !L.burst;
       drawModule4('grue', gx, gy, t, sd, true);
-      if (!s.burst) {
-        if (T < 0.8) { // le câble plonge dans l'anneau : maillons tassés, grappin qui rétrécit, reflet du bloc au fond
-          const q = ease4(T / 0.5), ty = hy + 8 + 30 * q; cable4(hx, hy + 6, hx, ty);
+      if (L && !L.burst) {
+        if (u < TA + 0.15) { // le câble plonge dans l'anneau : maillons tassés, grappin qui rétrécit, reflet du bloc au fond
+          const q = ease4(u / TA), ty = hy + 8 + 30 * q; cable4(hx, hy + 6, hx, ty);
           const w = q > 0.85 ? 0 : q > 0.45 ? 1 : 2; fx.fillStyle = q > 0.7 ? '#7a3a08' : '#ffb02e'; fx.fillRect(Math.round(hx) - w, Math.round(ty) - 1, w * 2 + 1, 1);
-          if (T > 0.5 && blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(hx), Math.round(ty) + 1, 1, 1); }
+          if (u > TA && blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(hx), Math.round(ty) + 1, 1, 1); }
         } else { // il remonte : petit et sombre au fond, énorme en sortant de l'ombre de l'anneau
-          const q = clamp((T - 0.8) / 1.4, 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
-          const jx = aiming ? (blink ? 1 : -1) * (T > 2.6 ? 2 : 1) : 0;
+          const q = clamp((u - TA - 0.15) / (TB - TA - 0.15), 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
+          const jx = aiming ? (blink ? 1 : -1) * (u > TB + (TC - TB) * 0.55 ? 2 : 1) : 0;
           cable4(hx, hy + 6, hx + jx, yb - 11.5 * sc);
-          fx.globalAlpha = 0.25 + 0.75 * k; blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && T > 2.7 && blink, false), (hx + jx) * 2, yb * 2, sc); fx.globalAlpha = 1;
+          fx.globalAlpha = 0.25 + 0.75 * k; blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && u > TC - 0.2 && blink, false), (hx + jx) * 2, yb * 2, sc); fx.globalAlpha = 1;
           if (aiming) { // fissures qui gagnent le bloc, et les bords du vide annoncés
-            const c = (T - 2.2) / 0.7;
+            const c = (u - TB) / (TC - TB);
             for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, L = 22 * Math.min(1, c * (1 + (i % 3) * 0.3)); pxLine(hx + jx, yb, hx + jx + Math.cos(a) * L, yb + Math.sin(a) * L, '#ffffff'); }
-            for (const sg of [-1, 1]) { const a = s.gap + sg * 0.17; for (let r = 30; r < 320; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#9fd8ff'; fx.fillRect(Math.round(hx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r), 1, 1); } }
+            for (const sg of [-1, 1]) { const a = L.gap + sg * 0.17; for (let r = 30; r < 320; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#9fd8ff'; fx.fillRect(Math.round(hx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r), 1, 1); } }
           }
         }
       }
       for (const b of s.bits || []) { pxLine((b.x - b.vx * 0.07) / 2, (b.y - b.vy * 0.07) / 2, b.x / 2, b.y / 2, '#3e7eb0'); blit(iceFrame('mid', b.sh, ((Math.floor(b.fr) % 16) + 16) % 16, b.fl > 0, false), b.x, b.y, 1); }
     } else if (P.atk === 'coupe' && active) {
       const [dx, dy] = H2(M.decoupe), L = 340;
-      if (s.c != null && T < 0.9) {
+      if (s.c != null && T < s.w0) {
         for (const a of [s.a0, s.a1]) for (let r = 12; r < L; r += 4) { fx.fillStyle = blink ? '#ff3d6e' : '#8e1438'; fx.fillRect(Math.round(dx + Math.cos(a) * r), Math.round(dy + Math.sin(a) * r), 2, 2); }
         const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1);
         for (let r = 20; r < L; r += 9) for (let a = lo; a < hi; a += 6 / r) { fx.fillStyle = '#5a1430'; fx.fillRect(Math.round(dx + Math.cos(a) * r), Math.round(dy + Math.sin(a) * r), 1, 1); }
@@ -8004,7 +8010,7 @@
         const ux = Math.cos(s.a), uy = Math.sin(s.a), nx = -uy, ny = ux;
         for (const [o, col] of [[2, '#8e1438'], [1, '#ff3d6e'], [0, '#ffffff']]) for (const sg of o ? [-1, 1] : [1]) pxLine(dx + ux * 12 + nx * o * sg, dy + uy * 12 + ny * o * sg, dx + ux * L + nx * o * sg, dy + uy * L + ny * o * sg, col);
       }
-      decoupeAim = s.a != null ? s.a : s.c != null && T < 0.9 ? s.a0 : null;
+      decoupeAim = s.a != null ? s.a : s.c != null && T < s.w0 ? s.a0 : null;
       drawModule4('decoupe', dx, dy, t, dx < cx ? -1 : 1, true); decoupeAim = null;
     } else if (P.atk === 'degazage' && active) {
       const [rx, ry] = H2(M.raffinerie);
