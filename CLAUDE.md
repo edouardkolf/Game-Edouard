@@ -7,7 +7,7 @@ Langue : tout est en français (UI, commentaires, commits). Garder le ton et l'o
 
 | Fichier | Rôle |
 |---|---|
-| `game.js` | **Tout le jeu** (~6 100 lignes) dans une seule IIFE `(() => { … })()` |
+| `game.js` | **Tout le jeu** (~7 000 lignes) dans une seule IIFE `(() => { … })()` |
 | `icons.js` | Tracés des icônes de pouvoirs (chargé avant `game.js`) |
 | `index.html` | Canvas + chargement des scripts + enregistrement du service worker |
 | `sw.js` | Service worker (réseau d'abord, cache de secours) ; liste `ASSETS` à tenir à jour |
@@ -28,26 +28,26 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 | 36 | Utilitaires | `clamp`, `rand`, `hit`, `shuffle`, `nearestEnemy`, `store` (localStorage) |
 | 78 | Réglages | `settings` (volumes, vibrations), `vibrate` |
 | 95 | Audio | `SFX` (synthétisés, WebAudio), pistes mp3, musique synthétique de secours |
-| 376 | Pouvoirs | `CATS` × `FAMS`, `RARITIES`, `BOONS`, `TALENTS`, `REACTIONS`, `MODULES` |
-| 492 | Hangar | `META` : améliorations permanentes achetées avec les crédits |
-| 527 | Profils | jusqu'à 5 pilotes ; `loadSave`/`writeSave` (`save`), `pstore` (stockage par pilote) |
-| 598 | Ennemis | `ENEMY` (table), `spawnEnemy`, `moveEnemy`, comportements par monde (Grappe, Mineur, Gardien ; Lamproie, Banc, Nautile ; rochers ; côtes d'os) |
-| 1005 | Boss (monde 1) | `BOSS_PATTERNS`, `BOSS_HP`, `spawnBoss`, `updateBoss`, rayon/barrage, zones annoncées (`hazards`) |
-| 1261 | Boss des mondes 2 et 3 | Tisseuse, Éclipse, Squale, Reine (`updateToile/Eclipse/Charge/Alveoles`) |
-| 1560 | Dégâts et effets d'état | `damageEnemy`, brûlure/givre/foudre/fissure, réactions entre familles |
-| 1677 | Expérience, montée de niveau, cartes | cristaux, tirage de 3 cartes, `choices`, `pendingLevelUps` |
-| 1917 | Vagues | `startWave`, files d'apparition (`spawnQueue`) |
-| 2031 | État du jeu | `state`, `newRun`, `endRun`, `wave`, listes d'entités |
-| 2126 | Le Général | briefing/retour, répliques (`GENERAL_LINES`), machine à écrire |
-| 2341 | Entrées | tactile (déplacement relatif) + clavier ; boutons des écrans |
-| 2573 | « Qui joue ? » | écran de choix de pilote |
-| 2723 | Mondes | définition des 3 mondes (10 vagues chacun) |
-| 2731 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
-| 3430 | Particules | effets |
-| 3448 | Passage entre mondes | `startWarp(to)`, animations hyperespace |
-| 3654 | Mise à jour | `damagePlayer`, **`update(dt)`** |
-| 4095 | Rendu | ~58 fonctions `draw*` : `drawEnemy`, `drawBoss`, HUD, écrans, `render()` |
-| 6045 | Boucle principale | `frame`, init, `window.nebuleuse` (API console + `debug`) |
+| 379 | Pouvoirs | `CATS` × `FAMS`, `RARITIES`, constantes d'équilibre (`FLAME_DPS`, `ZAP_DMG`, `BEAM_DPS`, `SAME_TARGET`…), `BOONS` (textes de cartes), `TALENTS`, `DUOS`, `SUPERS`, `MODULES` |
+| 575 | Hangar | `META` : améliorations permanentes achetées avec les crédits |
+| 610 | Profils | jusqu'à 5 pilotes ; `loadSave`/`writeSave` (`save`), `pstore` ; `famCount`, `famPower` (super-pouvoirs) |
+| 698 | Ennemis | `ENEMY` (table), `spawnEnemy`, `moveEnemy`, comportements par monde (Grappe, Mineur, Gardien ; Lamproie, Banc, Nautile ; rochers ; côtes d'os) |
+| 1105 | Boss (monde 1) | `BOSS_PATTERNS`, `BOSS_HP`, `spawnBoss`, `updateBoss`, rayon/barrage, zones annoncées (`hazards`) |
+| 1361 | Boss des mondes 2 et 3 | Tisseuse, Éclipse, Squale, Reine (`updateToile/Eclipse/Charge/Alveoles`) |
+| 1670 | Dégâts et effets d'état | `damageEnemy`, `applyFrost`, `zap`, `killEnemy`, Fissure ; effets des duos (`prismSplit`, `ruptureTarget`…) |
+| 1821 | Expérience, montée de niveau, cartes | cristaux, `rollChoices` (tirage de 3 cartes, cartes roses duo/super), `pickChoice`, `pendingLevelUps` |
+| 2082 | Vagues | `startWave`, files d'apparition (`spawnQueue`) |
+| 2196 | État du jeu | `state`, `newRun`, `endRun`, `wave`, listes d'entités |
+| 2301 | Le Général | briefing/retour, répliques (`GENERAL_LINES`), machine à écrire |
+| 2516 | Entrées | tactile (déplacement relatif) + clavier ; double tap (`tapEnd`) et Espace → `triggerSuper` ; boutons des écrans |
+| 2768 | « Qui joue ? » | écran de choix de pilote |
+| 2918 | Mondes | définition des 3 mondes (10 vagues chacun) |
+| 2926 | Rendu néon pixel | calques basse résolution, nébuleuse, fonds par monde, halo, trame CRT |
+| 3625 | Particules | effets |
+| 3643 | Passage entre mondes | `startWarp(to)`, animations hyperespace |
+| 3850 | Mise à jour | `damagePlayer`, super-pouvoirs (`superAdd`, `triggerSuper`, `updateDuosSupers`), armes (`updateCanon`…), **`update(dt)`** |
+| 4655 | Rendu | fonctions `draw*` : `drawEnemy`, `drawBoss`, HUD (`drawSuperGauge`), cartes (`cardView`, `richWrap`, `drawRich`), écrans, `render()` |
+| 6896 | Boucle principale | `frame`, init, `window.nebuleuse` (API console + `debug`) |
 
 ## Machine à états
 
@@ -58,6 +58,10 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 - **Ajouter un ennemi** : entrée dans `ENEMY`, `spawnEnemy` si init particulière, comportement dans `moveEnemy` (ou `update<Nom>`), dessin dans `drawEnemy`, introduction dans `Vagues`.
 - **Ajouter un boss** : `BOSS_NAMES`, `BOSS_HP`, `BOSS_PATTERNS`, `update<Nom>` (aiguillage dans `updateBoss`), dessin dans `drawBoss`, sons dans `SFX` au besoin. Il traverse donc ~5 zones du fichier.
 - **Ajouter un pouvoir** : `CATS`/`FAMS`/`BOONS`, effets dans `damageEnemy` et `update`, icône dans `icons.js`, carte dans la section Cartes.
+- **Textes des cartes** : chaque entrée de `BOONS` a `stats(s)` (valeurs qui dépendent de `s = { rar, lvl }` : `[clé, libellé, valeur, unité?]`) et `text(s, h)`. Ce qui dépend de la rareté ou du niveau s'écrit entre `{…}` (gras à la couleur de la rareté) ; les cartes de niveau sont générées « avant → après » depuis `stats`. Jamais le mot « pixel » ni de distance en pixels (part de l'écran, secondes, nombres). Une carte tient en **3 lignes** sur 360×640 : vérifier avec `debug.cardText(c)`. Espaces insécables gérés par `richWrap`.
+- **Rareté et niveau** sont des multiplicateurs (`slotP`) ; les paliers de forme du canon tombent aux niveaux 3 et 6 (`canonTier`).
+- **Duos et super-pouvoirs** (rose `PINK`, sans rareté, à partir de la vague `DUO_WAVE` = 21) : stockés dans `player.talents` comme les talents, testés avec `has(id)`. `applyPowers()` les éteint (`player.bonusOff`) quand leur condition tombe (paire de familles cassée par un échange, moins de 3 catégories de la famille). Super : une seule charge (`player.superG` de 0 à 1, remplie par `superAdd(fam, n)`), libérée au double tap, puis la jauge repart de zéro. Offensifs seulement : ils n'effacent jamais les tirs ennemis.
+- **Équilibrage** : se fait au banc d'essai (script Playwright : `debug.start(true)` pour un build propre, `grant`, `bossTest`, `hold`, mesure des PV retirés sur un temps fixe), contre la version précédente. L'aléa impose de moyenner plusieurs essais.
 - Règle de design : les zones annoncées (rayons, couloirs…) **contiennent toujours la position du vaisseau** au début de l'annonce. La difficulté ne s'adapte **jamais** au build du joueur (PV de boss fixes).
 - **Après une fusion de branches**, chercher les **déclarations de fonction/const en double** dans l'IIFE (un doublon `const` casse tout le jeu ; un doublon `function` écrase silencieusement l'autre).
 - Ne jamais figer la hauteur : `H` varie (ratio 1,5 à 2,3). Ne rien positionner en dur depuis le bas sans `H`.
@@ -73,7 +77,7 @@ Les numéros ci-dessous sont **approximatifs** (le fichier bouge à chaque ajout
 
 ## Outils de test dans le navigateur
 
-`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test »), `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`. Tout nouvel outil de test se range là.
+`window.nebuleuse.debug` (voir la fin de `game.js`) : `start()` (partie sans menus, pilote « Test » ; `start(true)` sans pouvoir de départ), `cardText(c)` (lignes d'une carte telles qu'affichées), `icon(id, couleur)`, `enemyPos()`, `shoot()`, `bullets()`, `drones()`, `superFill(f)`, `superGo()`, `superState()`, `taps()`, `duoFx()`, `wave(n)`, `grant(cat, fam, rareté, niveau)`, `bossTest('toile'|'eclipse'|'charge'|'alveoles'|'laser'|'barrage')`, `warp(2|3)`, `god()`, `hold()`, `bossHp(f)`, `afflict()`, `state()`, `enemies()`, `boss()`, `player()`. Tout nouvel outil de test se range là.
 
 ## Tests
 

@@ -1,5 +1,5 @@
 'use strict';
-// Nébuleuse — v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après) ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
   const VERSION = 'v2.0';
   const canvas = document.getElementById('game');
@@ -513,16 +513,39 @@
     { id: 'conducteur', fam: 'foudre', name: 'Conducteur', desc: () => 'Tous les arcs sautent vers 1 ennemi de plus, 30 % plus loin' },
     { id: 'focal', fam: 'laser', name: 'Focalisation', desc: () => 'Fissure jusqu\'à 20 cumuls au lieu de 10 (+80 % de dégâts subis)' },
   ];
-  // Réactions (les « duos » de Hades) : proposées seulement si on a les deux familles.
-  // En réserve : Glace + Laser « Prisme de glace » (les lasers posent du Givre),
-  // Foudre + Laser « Réfraction » (les arcs posent de la Fissure).
-  const REACTIONS = [
-    { id: 'choc', fams: ['plasma', 'glace'], name: 'Choc thermique', desc: () => 'Un ennemi gelé qui brûle (ou l\'inverse) éclate et blesse ses voisins' },
-    { id: 'supra', fams: ['glace', 'foudre'], name: 'Supraconducteur', desc: () => 'Les arcs font +60 % de dégâts aux ennemis givrés, leur posent 1 Givre et repartent deux fois plus loin' },
-    { id: 'ionise', fams: ['plasma', 'foudre'], name: 'Plasma ionisé', desc: () => 'Les arcs enflamment les ennemis touchés' },
-    { id: 'fusion', fams: ['plasma', 'laser'], name: 'Fusion', desc: () => 'Les ennemis en feu prennent 1 Fissure par seconde' },
+  // Duos (v2.0) : un par paire de familles, en rose et sans rareté. Proposés à partir du monde 3 (DUO_WAVE),
+  // 1 au plus par tirage (DUO_CHANCE), DUO_MAX par partie ; actifs tant qu'on porte les deux familles.
+  const PINK = '#ff5ec8', DUO_WAVE = 21, DUO_CHANCE = 0.2, DUO_MAX = 2, SUPER_CHANCE = 0.5;
+  const DUOS = [
+    { id: 'vapeur', fams: ['plasma', 'glace'], name: 'Rideau de vapeur',
+      desc: () => 'Un ennemi qui meurt en brûlant ou gelé laisse un nuage de vapeur 3 s qui arrête les tirs ennemis' },
+    { id: 'supra', fams: ['glace', 'foudre'], name: 'Supraconducteur',
+      desc: () => 'Un arc qui touche un ennemi givré rebondit sur tous les ennemis givrés de l\'écran, +60 % de dégâts' },
+    { id: 'ionise', fams: ['plasma', 'foudre'], name: 'Plasma ionisé',
+      desc: () => 'Un ennemi qui meurt en brûlant lance un arc vers les 3 plus proches et les enflamme' },
+    { id: 'fusion', fams: ['plasma', 'laser'], name: 'Fusion',
+      desc: () => 'Rayons et traits laser laissent du feu au sol pendant 2 s' },
+    { id: 'prisme', fams: ['glace', 'laser'], name: 'Prisme de glace',
+      desc: () => 'Un laser qui touche un ennemi gelé se divise en 3 traits vers d\'autres ennemis' },
+    { id: 'rupture', fams: ['foudre', 'laser'], name: 'Point de rupture',
+      desc: () => 'Un ennemi à Fissure maximale attire tous les arcs de l\'écran, qui lui font ×2' },
   ];
-  const BONUS_BY_ID = Object.fromEntries([...TALENTS, ...REACTIONS].map((t) => [t.id, t]));
+  // Super-pouvoirs (v2.0) : un par famille, proposé quand 3 catégories la portent (à partir du monde 3).
+  // Une jauge à une seule charge, remplie par l'action de la famille (fill par événement : environ 35 s de combat au banc),
+  // double tap (ou Espace) pour la libérer : environ 8 s de dégâts du build d'un coup (banc, vague 24 et Reine).
+  // Puissance P = moyenne de la puissance (rareté × niveau) des pouvoirs de la famille. Offensifs : n'effacent aucun tir.
+  const SUPERS = [
+    { id: 'supernova', fam: 'plasma', name: 'Supernova', fill: 1 / 28,
+      desc: (P) => `Les ennemis tués en brûlant chargent la jauge. Double tap : explosion de {${num(110 * P)}} dégâts sur tout l'écran` },
+    { id: 'zero', fam: 'glace', name: 'Zéro absolu', fill: 1 / 110,
+      desc: () => 'Les gels chargent la jauge. Double tap : ennemis et boss figés 3 s, ils subissent ×3,5 dégâts' },
+    { id: 'tempete', fam: 'foudre', name: 'Tempête', fill: 1 / 170,
+      desc: (P) => `Les éclairs chargent la jauge. Double tap : 6 s d'arcs sur tout ennemi proche, {${num(5 * P)}} dégâts toutes les 0,3 s` },
+    { id: 'mort', fam: 'laser', name: 'Rayon de la mort', fill: 1 / 180,
+      desc: (P) => `La Fissure charge la jauge. Double tap : rayon géant 3 s au-dessus de toi, {${num(44 * P)}} dégâts/s` },
+  ];
+  const SUPER_OF = Object.fromEntries(SUPERS.map((x) => [x.fam, x]));
+  const BONUS_BY_ID = Object.fromEntries([...TALENTS, ...DUOS, ...SUPERS].map((t) => [t.id, t]));
   // Modules : améliorations neutres, sans catégorie ni famille.
   // stat : [libellé, valeur au niveau n] pour la carte de niveau (« avant → après ») ; also : effet fixe ajouté.
   const MODULES = [
@@ -633,7 +656,7 @@
   const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
 
   const lvl = (id) => player.powers[id] || 0; // niveau d'un module
-  const has = (id) => !!player.talents[id];   // talent ou réaction acquis
+  const has = (id) => !!player.talents[id] && !player.bonusOff[id]; // talent, duo ou super-pouvoir acquis et actif
   const famOf = (cat) => player.slots[cat] && player.slots[cat].fam;
 
   function applyPowers() {
@@ -647,6 +670,23 @@
     player.orbCount = es ? droneCount(es.lvl) : 0;
     player.maxHp = 1 + metaLvl('armor') + lvl('hull');
     player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
+    // Duos et super-pouvoirs : éteints quand un échange casse la paire ou le trio, rallumés s'il revient.
+    const n = famCount();
+    player.bonusOff = {};
+    for (const d of DUOS) if (!d.fams.every((f) => n[f])) player.bonusOff[d.id] = true;
+    for (const x of SUPERS) if ((n[x.fam] || 0) < 3) player.bonusOff[x.id] = true;
+    const sp = SUPERS.find((x) => player.talents[x.id] && !player.bonusOff[x.id]);
+    player.superId = sp ? sp.id : null;
+  }
+  // Nombre de catégories par famille ; puissance moyenne des pouvoirs d'une famille (super-pouvoirs).
+  function famCount() {
+    const n = {};
+    for (const c of CATS) { const f = famOf(c.id); if (f) n[f] = (n[f] || 0) + 1; }
+    return n;
+  }
+  function famPower(fam) {
+    const ss = CATS.map((c) => player.slots[c.id]).filter((x) => x && x.fam === fam);
+    return ss.length ? ss.reduce((a, x) => a + slotP(x), 0) / ss.length : 1;
   }
 
   function xpFor(level) {
@@ -1625,7 +1665,7 @@
   }
 
   // Multiplicateur de dégâts subis : Fissure (Laser) et Hiver profond (ennemis gelés).
-  const takenMult = (e) => (1 + 0.04 * e.fis) * (e.frozen > 0 && has('hiver') ? 1.5 : 1);
+  const takenMult = (e) => (1 + 0.04 * e.fis) * (e.frozen > 0 && has('hiver') ? 1.5 : 1) * (superFx.zero > 0 ? 3.5 : 1);
 
   // Tous les dégâts aux ennemis passent par ici (les effets d'état sont posés par l'appelant).
   function damageEnemy(e, dmg) {
@@ -1648,7 +1688,6 @@
     if (e.dead || e.guarded) return;
     e.burnDps = e.burn > 0 ? Math.max(e.burnDps, dps) : dps;
     e.burn = 2;
-    if (e.frozen > 0 && has('choc')) shatter(e);
   }
   // Givre (Glace) : −15 % de vitesse par cumul (tirs compris), jusqu'à 4 ; à 4, gel (jamais pour les boss).
   function applyFrost(e, n, freezeT) {
@@ -1659,40 +1698,68 @@
       e.frozen = freezeT;
       e.frost = 0;
       rings.push({ x: e.x, y: e.y, r: e.r * 0.6, max: e.r + 8, life: 0.25, color: '#bff6ff' });
-      if (e.burn > 0 && has('choc')) shatter(e);
+      superAdd('glace', 1); // Zéro absolu : chaque gel charge la jauge
     }
   }
   // Fissure (Laser) : +4 % de dégâts subis par cumul, jusqu'à 10 (20 avec Focalisation) ; s'efface après 3 s.
   function applyFissure(e, n) {
     if (e.dead || e.guarded) return;
-    e.fis = Math.min(has('focal') ? 20 : 10, e.fis + n);
+    e.fis = Math.min(fisCap(), e.fis + n);
     e.fisT = 3;
+    superAdd('laser', n); // Rayon de la mort : chaque cumul de Fissure charge la jauge
   }
-  // Choc thermique (Plasma + Glace) : l'ennemi gelé et en feu éclate.
-  function shatter(e) {
-    e.frozen = 0; e.burn = 0;
-    blast(e.x, e.y, 60, 6 * player.dmgMult, '#bff6ff');
+  const fisCap = () => (has('focal') ? 20 : 10);
+  // Point de rupture (Foudre + Laser) : l'ennemi à Fissure maximale le plus proche, qui attire les arcs.
+  function ruptureTarget(x, y, range, exclude) {
+    if (!has('rupture')) return null;
+    let best = null, bd = range * range;
+    for (const e of enemies) {
+      if (e.dead || e.hidden || e.fis < fisCap() || (exclude && exclude.has(e))) continue;
+      const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  // Prisme de glace (Glace + Laser) : un laser qui touche un ennemi gelé se divise en 3 traits.
+  function prismSplit(e, dmg) {
+    if (!has('prisme') || !(e.frozen > 0) || e.prismCd > 0) return;
+    e.prismCd = 0.4;
+    const others = enemies.filter((o) => o !== e && !o.dead && !o.hidden && o.y > 0).sort((a, b) => dist2(a, e) - dist2(b, e)).slice(0, 3);
+    for (const o of others) {
+      lines.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.16, max: 0.16, color: '#ffb3ec' });
+      damageEnemy(o, dmg);
+      applyFissure(o, 1);
+    }
   }
   // Arc (Foudre) : saute d'ennemi en ennemi ; exclude = ennemis déjà touchés.
   function arcChain(x, y, n, dmg, exclude) {
     const done = new Set(exclude || []);
     const range = 150 * (has('conducteur') ? 1.3 : 1);
     if (has('conducteur')) n += 1;
-    let px = x, py = y, fromFrost = false;
+    let px = x, py = y;
     for (let k = 0; k < n; k++) {
-      const t = nearestEnemy(px, py, fromFrost && has('supra') ? range * 2 : range, done);
+      const t = ruptureTarget(px, py, range * 2, done) || nearestEnemy(px, py, range, done);
       if (!t) break;
       done.add(t);
       zap(px, py, t, dmg);
-      fromFrost = t.frost > 0 || t.frozen > 0;
       px = t.x; py = t.y;
     }
   }
-  // Un éclair de (x, y) jusqu'à t, avec les réactions de la Foudre.
+  // Un éclair de (x, y) jusqu'à t, avec les duos de la Foudre.
+  let supraBusy = false;
   function zap(x, y, t, dmg) {
     lines.push({ x1: x, y1: y, x2: t.x, y2: t.y, life: 0.14, max: 0.14, color: '#ffe14d', jag: true });
-    if (has('supra') && (t.frost > 0 || t.frozen > 0)) { dmg *= 1.6; applyFrost(t, 1, 0.8); }
-    if (has('ionise')) applyBurn(t, player.dmgMult);
+    if (has('rupture') && t.fis >= fisCap()) dmg *= 2;
+    superAdd('foudre', 1); // Tempête : chaque éclair charge la jauge
+    if (has('supra') && (t.frost > 0 || t.frozen > 0)) {
+      dmg *= 1.6;
+      // Supraconducteur : rebondit sur tous les ennemis givrés de l'écran (au plus toutes les 0,6 s)
+      if (!supraBusy && player.supraCd <= 0) {
+        supraBusy = true; player.supraCd = 0.6;
+        for (const o of enemies) if (o !== t && !o.dead && !o.hidden && (o.frost > 0 || o.frozen > 0)) zap(t.x, t.y, o, dmg);
+        supraBusy = false;
+      }
+    }
     damageEnemy(t, dmg);
   }
 
@@ -1716,6 +1783,23 @@
     else if (e.type === 'mine') blast(e.x, e.y, 46, 5 * waveHpMult(wave)); // son souffle détruit les Essaims voisins
     else if (e.type === 'asteroid') explode(e.x, e.y, '#c4bde6', e.r, 140);
     if (e.burn > 0 && has('combustion')) blast(e.x, e.y, 55, 2 * player.dmgMult, '#ff8c42', 0.8 * player.dmgMult);
+    if (e.burn > 0) superAdd('plasma', 1); // Supernova : chaque ennemi tué en brûlant charge la jauge
+    // Rideau de vapeur (Plasma + Glace) : un nuage qui arrête les tirs ennemis
+    if (has('vapeur') && (e.burn > 0 || e.frozen > 0 || e.frost > 0) && !e.boss) {
+      vapors.push({ x: e.x, y: e.y, r: 24, t: 3 });
+      if (vapors.length > 14) vapors.shift();
+    }
+    // Plasma ionisé (Plasma + Foudre) : arc vers les 3 plus proches, qui s'enflamment
+    if (has('ionise') && e.burn > 0) {
+      const done = new Set([e]);
+      for (let k = 0; k < 3; k++) {
+        const t = nearestEnemy(e.x, e.y, 170, done);
+        if (!t) break;
+        done.add(t);
+        applyBurn(t, 1.2 * player.dmgMult);
+        zap(e.x, e.y, t, 2 * player.dmgMult);
+      }
+    }
   }
 
   // Explosion de zone ; burnDps > 0 : enflamme les ennemis touchés (réactions en chaîne possibles).
@@ -1784,7 +1868,7 @@
   // ---------------------------------------------------------------------------
   // Montée de niveau : 3 cartes, on en choisit une
   // ---------------------------------------------------------------------------
-  // Cartes : { kind: 'new' | 'level' | 'swap' | 'talent' | 'reaction' | 'mod' | 'filler', cat, fam, rar, id }.
+  // Cartes : { kind: 'new' | 'level' | 'swap' | 'talent' | 'duo' | 'super' | 'mod' | 'filler', cat, fam, rar, id }.
   function rarityOdds() {
     const f = 1 + 0.75 * metaLvl('fortune');
     return { E: Math.min(0.25, (0.01 + 0.004 * wave) * f), R: Math.min(0.5, (0.08 + 0.012 * wave) * f) };
@@ -1814,7 +1898,6 @@
     }
     const owned = ownedFams();
     for (const t of TALENTS) if (owned.has(t.fam) && !has(t.id)) list.push({ w: 1.5, card: { kind: 'talent', id: t.id } });
-    for (const r of REACTIONS) if (r.fams.every((f) => owned.has(f)) && !has(r.id)) list.push({ w: 2, card: { kind: 'reaction', id: r.id } });
     for (const m of MODULES) if (lvl(m.id) < m.max && !banished.has(m.id)) list.push({ w: 1, card: { kind: 'mod', id: m.id } });
     const taken = new Set(choices.map(cardKey));
     return list.filter((x) => !taken.has(cardKey(x.card)));
@@ -1845,6 +1928,28 @@
     const pool = candidates();
     while (choices.length < n && pool.length) choices.push(drawCandidate(pool));
     for (const f of FILLERS) if (choices.length < n) choices.push({ kind: 'filler', id: f.id });
+    // Cartes roses, à partir du monde 3 : super-pouvoir (3 catégories d'une famille), puis au plus un duo.
+    if (startPicks > 0 || wave < DUO_WAVE) return;
+    const sp = superOffer(), duos = duoOffers();
+    if (sp && Math.random() < SUPER_CHANCE) placeSpecial({ kind: 'super', id: sp.id });
+    if (duos.length && Math.random() < DUO_CHANCE) placeSpecial({ kind: 'duo', id: duos[Math.floor(Math.random() * duos.length)].id });
+  }
+  function superOffer() {
+    const n = famCount();
+    return SUPERS.find((x) => (n[x.fam] || 0) >= 3 && !player.talents[x.id]);
+  }
+  function duoOffers() {
+    if (DUOS.filter((d) => player.talents[d.id]).length >= DUO_MAX) return [];
+    const n = famCount();
+    return DUOS.filter((d) => d.fams.every((f) => n[f]) && !player.talents[d.id]);
+  }
+  // Une carte rose prend la place d'une carte ordinaire (de préférence un choix de secours).
+  function placeSpecial(card) {
+    const idx = choices.map((c, i) => i).filter((i) => choices[i].kind !== 'super' && choices[i].kind !== 'duo');
+    if (!idx.length) return;
+    const fill = idx.filter((i) => choices[i].kind === 'filler');
+    const i = fill.length ? fill[0] : idx[Math.floor(Math.random() * idx.length)];
+    choices[i] = card;
   }
 
   function openLevelUp() {
@@ -1941,7 +2046,7 @@
     } else if (c.kind === 'new') player.slots[c.cat] = { fam: c.fam, rar: c.rar, lvl: 1 };
     else if (c.kind === 'level') player.slots[c.cat].lvl += 1;
     else if (c.kind === 'swap') player.slots[c.cat].fam = c.fam;
-    else if (c.kind === 'talent' || c.kind === 'reaction') player.talents[c.id] = true;
+    else if (c.kind === 'talent' || c.kind === 'duo' || c.kind === 'super') player.talents[c.id] = true;
     else if (c.kind === 'mod') player.powers[c.id] = lvl(c.id) + 1;
     applyPowers();
     if (c.kind === 'mod' && c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -2093,6 +2198,8 @@
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
   let fields = [], beams = [], lines = [], stasis = 0;
+  const tapStats = { taps: 0, doubles: 0, fired: 0 }; // doubles taps de la partie (voir l'entrée « Double tap »)
+  let vapors = [], fireCols = [], superFx = { nova: 0, zero: 0, storm: 0, stormCd: 0, death: 0, deathCd: 0 }; // v2.0 : duos et super-pouvoirs
   let flames = [], sparks = [], frostWaves = []; // v1.7 : particules du Lance-flammes, étincelles, ondes de froid // zones (flaque, givre), rayons orbitaux, éclairs et traits, tirs ennemis figés
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
@@ -2122,7 +2229,8 @@
       level: 1, xp: 0, xpNext: xpFor(1),
       powers: {},                                              // modules
       slots: { canon: null, second: null, shield: null, escort: null }, // { fam, rar, lvl }
-      talents: {},                                             // talents et réactions
+      talents: {}, bonusOff: {}, superId: null,                // talents, duos, super-pouvoirs
+      superG: 0, superFull: false, supraCd: 0, ruptureT: 0,    // jauge du super-pouvoir
       missileCd: 1, beamCd: 1, prismCd: 1, orbAngle: 0,
       drones: [], trail: [],                                   // Escorte : état de chaque drone, trajectoire (Cristaux)
       diveCd: 1.5, crystalCd: 0.5, relayZapCd: 1,              // Braises, Cristaux, Relais
@@ -2134,6 +2242,8 @@
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = []; pops = [];
     fields = []; beams = []; lines = []; stasis = 0;
     flames = []; sparks = []; frostWaves = [];
+    vapors = []; fireCols = []; superFx = { nova: 0, zero: 0, storm: 0, stormCd: 0, death: 0, deathCd: 0 };
+    tapStats.taps = 0; tapStats.doubles = 0; tapStats.fired = 0;
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
@@ -2173,6 +2283,7 @@
       build: buildRecord(), picks: runPicks,
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
       bossFights,
+      taps: { ...tapStats }, // doubles taps (voulus ou non) et super-pouvoirs libérés
     };
     if (beta) lastRun.beta = true;
     const runs = pstore.get('runs', []);
@@ -2468,6 +2579,23 @@
     }
   }
 
+  // Double tap (super-pouvoir) : deux appuis brefs (< 0,18 s) presque immobiles, à moins de 0,32 s d'écart.
+  // tapStats compte aussi les doubles taps sans super-pouvoir prêt : mesure des déclenchements involontaires.
+  const TAP_MS = 180, TAP_GAP = 320, TAP_MOVE = 12;
+  let tapDown = null, lastTap = null;
+  function tapEnd(ev, p) {
+    const t = performance.now(), td = tapDown;
+    tapDown = null;
+    if (!td || td.id !== ev.pointerId || state !== 'playing') return;
+    if (t - td.t > TAP_MS || Math.hypot(p.x - td.x, p.y - td.y) > TAP_MOVE) { lastTap = null; return; }
+    tapStats.taps += 1;
+    if (lastTap && t - lastTap.t < TAP_GAP && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 60) {
+      lastTap = null;
+      tapStats.doubles += 1;
+      triggerSuper();
+    } else lastTap = { t, x: p.x, y: p.y };
+  }
+
   canvas.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     initAudio();
@@ -2504,6 +2632,7 @@
     else if (state === 'playing' && inRect(p, PAUSE_BTN)) { sfx('click'); pause(); return; }
     else if (state === 'levelup') { levelupTap(p); return; }
     if (state === 'playing' && player) {
+      tapDown = { id: ev.pointerId, t: performance.now(), x: p.x, y: p.y };
       drag = { id: ev.pointerId, sx: p.x, sy: p.y, px: player.x, py: player.y };
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
     }
@@ -2524,6 +2653,7 @@
       sliderDrag = null;
       writeSettings();
     }
+    tapEnd(ev, toLogical(ev));
     endDrag(ev);
   });
   canvas.addEventListener('pointercancel', endDrag);
@@ -2538,6 +2668,7 @@
       if (ev.key === 'b' && banishesLeft > 0 && !exchangeMode) banishMode = !banishMode;
       if (ev.key === 'c') { const k = choices.findIndex((c) => c.kind === 'swap'); if (k >= 0) brokerSwap(k); }
     }
+    if (ev.key === ' ' && state === 'playing' && player) triggerSuper(); // super-pouvoir au clavier
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'briefing') briefTap();
       else if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0)) launch();
@@ -3524,7 +3655,7 @@
     warp = { from, to, phase: 'align', t: 0, speed: 0, streaks: [], rocks: [], jaw: 0, black: 0, flash: 0, swapped: false, sx: player.x, sy: player.y };
     for (let i = 0; i < 26; i++) warp.streaks.push({ x: rand(0, W), y: rand(0, H), k: rand(0.5, 1), c: i % 3 });
     enemyBullets = []; fields = []; beams = []; hazards = []; rockWarnings = []; ribs = [];
-    flames = []; sparks = []; frostWaves = [];
+    flames = []; sparks = []; frostWaves = []; vapors = []; fireCols = [];
     for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
   }
 
@@ -3789,7 +3920,11 @@
     if (b.fam === 'plasma') applyBurn(e, 0.8 * b.p * player.dmgMult);
     else if (b.fam === 'glace') applyFrost(e, 1, 0.6 * b.p);
     else if (b.fam === 'foudre' && b.arcs > 0) arcChain(e.x, e.y, b.arcs, 0.4 * b.p * player.dmgMult, b.hits);
-    else if (b.fam === 'laser') applyFissure(e, 1);
+    else if (b.fam === 'laser') { applyFissure(e, 1); prismSplit(e, b.dmg); fusionPatch(e.x, e.y); }
+  }
+  // Fusion (Plasma + Laser) : un trait laser laisse une flaque de feu là où il frappe.
+  function fusionPatch(x, y) {
+    if (has('fusion') && fields.length < 40) fields.push({ fam: 'plasma', x, y, r: 26, t: 2, max: 2, p: 1 });
   }
 
   // Colonnes des rayons orbitaux : là où les ennemis sont les plus nombreux.
@@ -3855,13 +3990,18 @@
       }
     }
     for (const b of beams) {
-      if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { sfx('blast'); shake = Math.max(shake, 3); } continue; }
+      if (b.warn > 0) {
+        b.warn -= dt;
+        if (b.warn <= 0) { sfx('blast'); shake = Math.max(shake, 3); if (has('fusion')) fireCols.push({ x: b.x, top: 0, bottom: H, w: b.w, t: 2 }); }
+        continue;
+      }
       b.fire -= dt;
       for (const e of enemies) {
         if (e.dead || b.hit.has(e) || e.y < -e.r || Math.abs(e.x - b.x) > b.w / 2 + e.r) continue;
         b.hit.add(e);
         damageEnemy(e, b.dmg);
         applyFissure(e, 3);
+        prismSplit(e, b.dmg * 0.5);
         explode(e.x, e.y, '#5dff8a', 5, 100);
       }
     }
@@ -3978,7 +4118,6 @@
             if (e.dead || e.relayCd > 0 || segDist2(e, a, b) > (e.r + 3) ** 2) continue;
             damageEnemy(e, 2.5 * p * d);
             e.relayCd = 0.3;
-            if (has('ionise')) applyBurn(e, d);
           }
           for (const q of enemyBullets) {
             if (!q.dead && segDist2(q, a, b) < (q.r + 3) ** 2) { q.dead = true; explode(q.x, q.y, '#ffe14d', 4, 90); }
@@ -4000,6 +4139,8 @@
             lines.push({ x1: o.x, y1: o.y, x2: t.x, y2: t.y, life: 0.12, max: 0.12, color: '#5dff8a' });
             damageEnemy(t, 1.6 * p * d);
             applyFissure(t, 1);
+            prismSplit(t, 1.6 * p * d);
+            fusionPatch(t.x, t.y);
           }
         }
       }
@@ -4019,6 +4160,76 @@
     for (let k = 1; k < n; k++) if (ribBlocks(player.x + (x - player.x) * k / n, player.y + (y - player.y) * k / n)) return true;
     return false;
   }
+  // ----- Super-pouvoirs : jauge à une charge, libérée au double tap (ou Espace) -----
+  // n événements de la famille (ennemi tué en brûlant, gel, éclair, cumul de Fissure) ; SUPERS[].fill par événement.
+  function superAdd(fam, n) {
+    const id = player && player.superId;
+    if (!id || BONUS_BY_ID[id].fam !== fam || player.superG >= 1 || superActive()) return;
+    player.superG = Math.min(1, player.superG + n * BONUS_BY_ID[id].fill);
+    if (player.superG >= 1) {
+      player.superFull = true;
+      sfx('levelUp'); vibrate(30);
+      rings.push({ x: player.x, y: player.y, r: 8, max: 46, life: 0.35, color: PINK });
+    }
+  }
+  const superActive = () => superFx.zero > 0 || superFx.storm > 0 || superFx.death > 0;
+  function triggerSuper() {
+    if (state !== 'playing' || !player.superId || player.superG < 1 || superActive() || warp) return false;
+    const sp = BONUS_BY_ID[player.superId], P = famPower(sp.fam), d = player.dmgMult;
+    player.superG = 0; player.superFull = false; player.superUsed = (player.superUsed || 0) + 1;
+    tapStats.fired += 1;
+    vibrate(60); shake = Math.max(shake, 8); sfx('blast');
+    if (sp.id === 'supernova') {
+      superFx.nova = 0.7;
+      rings.push({ x: player.x, y: player.y, r: 10, max: Math.hypot(W, H), life: 0.5, color: '#ffe9a8' });
+      for (const e of [...enemies]) {
+        if (e.dead || e.hidden || e.y < -e.r) continue;
+        damageEnemy(e, 110 * P * d);
+        applyBurn(e, 3 * P * d);
+      }
+    } else if (sp.id === 'zero') {
+      superFx.zero = 3;
+      rings.push({ x: player.x, y: player.y, r: 10, max: Math.hypot(W, H), life: 0.4, color: '#bff6ff' });
+    } else if (sp.id === 'tempete') {
+      superFx.storm = 6; superFx.stormCd = 0;
+    } else if (sp.id === 'mort') {
+      superFx.death = 3; superFx.deathCd = 0;
+    }
+    return true;
+  }
+  function updateDuosSupers(dt) {
+    if (player.supraCd > 0) player.supraCd -= dt;
+    for (const v of vapors) v.t -= dt;
+    vapors = vapors.filter((v) => v.t > 0);
+    for (const c of fireCols) {
+      c.t -= dt;
+      for (const e of enemies) if (!e.dead && !e.hidden && Math.abs(e.x - c.x) < c.w / 2 + e.r && e.y > c.top - e.r && e.y < c.bottom + e.r) applyBurn(e, 1.2 * player.dmgMult);
+    }
+    fireCols = fireCols.filter((c) => c.t > 0);
+    superFx.nova = Math.max(0, superFx.nova - dt);
+    superFx.zero = Math.max(0, superFx.zero - dt);
+    const sp = player.superId && BONUS_BY_ID[player.superId], P = sp ? famPower(sp.fam) : 1, d = player.dmgMult;
+    if (superFx.storm > 0) { // Tempête : arcs sur tout ennemi à moins d'un tiers d'écran
+      superFx.storm -= dt;
+      if ((superFx.stormCd -= dt) <= 0) {
+        superFx.stormCd = 0.3;
+        for (const e of [...enemies]) if (!e.dead && !e.hidden && dist2(e, player) < (W / 3 + e.r) ** 2) zap(player.x, player.y - 6, e, 5 * P * d);
+      }
+    }
+    if (superFx.death > 0) { // Rayon de la mort : colonne d'un cinquième d'écran au-dessus du vaisseau
+      superFx.death -= dt;
+      if ((superFx.deathCd -= dt) <= 0) {
+        superFx.deathCd = 0.1;
+        for (const e of [...enemies]) {
+          if (e.dead || e.hidden || e.y > player.y || Math.abs(e.x - player.x) > W / 10 + e.r) continue;
+          damageEnemy(e, 4.4 * P * d);
+          if (!e.dead) { e.fis = Math.max(e.fis, Math.min(fisCap(), 10)); e.fisT = 3; }
+        }
+        shake = Math.max(shake, 2);
+      }
+    }
+  }
+
   function updateCanon(s, dt) {
     const p = slotP(s), d = player.dmgMult, T = canonTier(s.lvl), rf = player.fireRate / 0.16;
     if (s.fam === 'plasma') { // Lance-flammes
@@ -4051,6 +4262,8 @@
       if (player.fireCd > 0) return;
       const ts = enemies.filter((e) => !e.dead && !e.hidden && !nautileShut(e) && e.y > -5 && dist2(e, player) < 380 * 380 && !ribBetween(e.x, e.y))
         .sort((a, b) => dist2(a, player) - dist2(b, player));
+      const rt = ruptureTarget(player.x, player.y, 380);
+      if (rt && ts.includes(rt)) { ts.splice(ts.indexOf(rt), 1); ts.unshift(rt); } // Point de rupture : la cible fissurée d'abord
       if (!ts.length) { player.fireCd = 0.1; return; }
       const dn = Math.sqrt(dist2(ts[0], player)) - ts[0].r * 0.5;
       player.fireCd = (dn < 120 ? 0.2 : 0.2 + 0.18 * Math.min(1, (dn - 120) / 230)) * rf;
@@ -4073,11 +4286,18 @@
       }
       if (player.fireCd > 0) return;
       player.fireCd += 0.1 * rf;
+      // Fusion : le Faisceau peint des colonnes de feu en se déplaçant
+      if (has('fusion') && (player.fusionCd = (player.fusionCd || 0) - 0.1) <= 0) {
+        player.fusionCd = 0.25;
+        for (const c of player.beamCols) fireCols.push({ x: c.x, top: c.top, bottom: player.y - 16, w: 12, t: 2 });
+        if (fireCols.length > 40) fireCols.splice(0, fireCols.length - 40);
+      }
       for (const e of enemies) {
         if (e.dead || e.hidden || e.y > player.y || e.y < -e.r) continue;
         const n = player.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
         if (!n) continue;
         damageEnemy(e, BEAM_DPS / 10 * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants au quart
+        prismSplit(e, 2 * p * d);
         e.beamFis = (e.beamFis || 0) + 0.1 * rf;
         if (e.beamFis >= 0.3) { e.beamFis -= 0.3; applyFissure(e, 1); }
         if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
@@ -4105,7 +4325,7 @@
     frostWaves = frostWaves.filter((w) => w.y > -12);
     for (const k of sparks) {
       k.t += dt;
-      if (!k.tg || k.tg.dead) k.tg = nearestEnemy(k.x, k.y, 400);
+      if (!k.tg || k.tg.dead) k.tg = ruptureTarget(k.x, k.y, 400) || nearestEnemy(k.x, k.y, 400);
       const want = k.tg ? Math.atan2(k.tg.y - k.y, k.tg.x - k.x) : k.a;
       k.a += clamp(angleDiff(k.a, want), -10 * dt, 10 * dt);
       const a = k.a + Math.sin(k.t * 28 + k.ph) * 0.7;
@@ -4350,10 +4570,12 @@
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
       b.x += b.vx * dt * b.slowed; b.y += b.vy * dt * b.slowed;
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
+      if (vapors.length && vapors.some((v) => (b.x - v.x) ** 2 + (b.y - v.y) ** 2 < v.r * v.r)) { b.dead = true; explode(b.x, b.y, '#e8f0ff', 3, 50); }
     }
     updateSchools(dt);
     // Givre : −15 % de vitesse par cumul (−5 % pour les boss), gel = immobile et sans tir
-    for (const e of enemies) moveEnemy(e, dt * (e.frozen > 0 ? 0 : 1 - (e.boss ? 0.05 : 0.15) * e.frost));
+    // Zéro absolu : ennemis et boss figés (leurs tirs déjà lancés continuent)
+    for (const e of enemies) moveEnemy(e, superFx.zero > 0 || e.frozen > 0 ? 0 : dt * (1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     updateRibs(dt);
     // Boucliers des Gardiens
@@ -4366,6 +4588,7 @@
       if (e.frozen > 0) e.frozen -= dt;
       if (e.fisT > 0 && (e.fisT -= dt) <= 0) e.fis = 0;
       if (e.relayCd > 0) e.relayCd -= dt;
+      if (e.prismCd > 0) e.prismCd -= dt;
       if (!e.dead && e.frost > 0 && Math.random() < dt * 6) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), vx: 0, vy: 15, life: 0.4, max: 0.4, color: '#bff6ff', size: 2 });
     }
     // Brûlure
@@ -4373,12 +4596,12 @@
       if (e.dead || e.burn <= 0 || e.guarded) continue;
       e.burn -= dt;
       e.hp -= e.burnDps * dt * takenMult(e);
-      if (has('fusion') && (e.fusionT += dt) >= 1) { e.fusionT -= 1; applyFissure(e, 1); }
       if (Math.random() < dt * 12) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), vx: rand(-10, 10), vy: rand(-50, -20), life: 0.4, max: 0.4, color: '#ff8c42', size: 2.5 });
       if (e.hp <= 0) killEnemy(e);
     }
 
     updateWeapons(dt);
+    updateDuosSupers(dt);
 
     // Tirs du joueur → ennemis (effet de la famille, perforation du Laser)
     for (const b of bullets) {
@@ -5589,6 +5812,43 @@
   // Armes v1.7 dessinées sous les zones annoncées des boss : Faisceau, Lance-flammes, Onde de froid, étincelles.
   function drawWeaponsV17() {
     const now = performance.now();
+    // Fusion : colonnes de feu au sol, langues orange qui vacillent
+    for (const c of fireCols) {
+      const x0 = Math.round((c.x - c.w / 2) / 2), w = Math.max(2, Math.round(c.w / 2)), y0 = Math.max(0, Math.round(c.top / 2)), y1 = Math.round(c.bottom / 2);
+      fx.globalAlpha = 0.35 * Math.min(1, c.t / 0.5);
+      fx.fillStyle = NP.O; fx.fillRect(x0, y0, w, y1 - y0);
+      fx.globalAlpha = 0.8 * Math.min(1, c.t / 0.5);
+      for (let k = 0; k < 4; k++) { fx.fillStyle = Math.random() < 0.5 ? NP.o : NP.y; fx.fillRect(x0 + Math.floor(Math.random() * w), y0 + Math.floor(Math.random() * Math.max(1, y1 - y0)), 1, 2); }
+    }
+    fx.globalAlpha = 1;
+    // Rideau de vapeur : nuage pâle en damier, qui s'efface
+    for (const v of vapors) {
+      const cx = Math.round(v.x / 2), cy = Math.round(v.y / 2), r = Math.round(v.r / 2);
+      fx.globalAlpha = 0.55 * Math.min(1, v.t / 0.6);
+      fx.fillStyle = '#e8f0ff';
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && ((x + y + Math.floor(now / 160)) & 1)) fx.fillRect(cx + x, cy + y, 1, 1);
+      fx.globalAlpha = 0.8 * Math.min(1, v.t / 0.6);
+      pxCircle(cx, cy, r, '#ffd0f4');
+    }
+    fx.globalAlpha = 1;
+    // Rayon de la mort : colonne verte d'un cinquième d'écran, cœur blanc et liseré rose
+    if (player && superFx.death > 0) {
+      const x0 = Math.round((player.x - W / 10) / 2), w = Math.round(W / 10), y1 = Math.round((player.y - 14) / 2), a = Math.min(1, superFx.death / 0.3);
+      fx.globalAlpha = 0.45 * a; fx.fillStyle = NP.G; fx.fillRect(x0, 0, w, y1);
+      fx.globalAlpha = 0.85 * a; fx.fillStyle = NP.g; fx.fillRect(x0 + 3, 0, w - 6, y1);
+      fx.fillStyle = '#ffffff'; fx.fillRect(x0 + Math.round(w / 2) - 3 + (Math.random() < 0.5 ? 1 : 0), 0, 6, y1);
+      fx.fillStyle = PINK; fx.fillRect(x0, 0, 1, y1); fx.fillRect(x0 + w - 1, 0, 1, y1);
+      fx.globalAlpha = 1;
+    }
+    // Tempête : anneau d'arcs qui crépite autour du vaisseau
+    if (player && superFx.storm > 0) {
+      const r = Math.round(W / 6);
+      for (let k = 0; k < 14; k++) {
+        const a = Math.random() * Math.PI * 2, rr = r * (0.85 + Math.random() * 0.15);
+        fx.fillStyle = Math.random() < 0.3 ? '#ffffff' : Math.random() < 0.5 ? NP.y : PINK;
+        fx.fillRect(Math.round(player.x / 2 + Math.cos(a) * rr), Math.round(player.y / 2 + Math.sin(a) * rr), 1, 1);
+      }
+    }
     if (player && player.beamCols && state !== 'gameover') {
       const y1 = Math.round((player.y - 16) / 2);
       for (const c of player.beamCols) {
@@ -6157,6 +6417,23 @@
     text('NIV ' + player.level, 14, 54, 11, NP.g, 'left', '700');
     creditText(Math.floor(runCredits * creditMult), 62, 54, 11);
     drawBossBar();
+    drawSuperGauge();
+  }
+  // Jauge du super-pouvoir, en bas au centre : rose, une seule charge ; pleine, elle pulse et dit quoi faire.
+  function drawSuperGauge() {
+    if (!player || !player.superId) return;
+    const sp = BONUS_BY_ID[player.superId], w = 120, h = 5, x = (W - w) / 2, y = H - 12;
+    const full = player.superG >= 1, act = superActive();
+    const pulse = full ? 0.6 + 0.4 * Math.sin(performance.now() / 110) : 1;
+    ctx.fillStyle = 'rgba(255,94,200,0.18)'; ctx.fillRect(x, y, w, h);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.shadowColor = PINK; ctx.shadowBlur = (full ? 10 : 4) * scale;
+    ctx.fillStyle = act ? '#ffffff' : PINK;
+    ctx.fillRect(x, y, Math.round(w * (act ? 1 : player.superG)), h);
+    ctx.restore();
+    drawGlyph(sp.fam, x - 13, y - 4, 10);
+    if (full) text(player.superUsed ? sp.name.toUpperCase() : 'DOUBLE TAP : ' + sp.name.toUpperCase(), W / 2, y - 9, 10, PINK, 'center', '700');
   }
 
   // Pictogrammes 7 × 7 des familles (flamme, flocon, éclair, losange).
@@ -6202,12 +6479,21 @@
       }
       return v;
     }
-    if (c.kind === 'talent' || c.kind === 'reaction') {
-      const T = BONUS_BY_ID[c.id], fams = T.fams || [T.fam];
-      // Le cadre est réservé à la rareté : talents et réactions (sans rareté) ont un cadre neutre.
-      return { title: T.name, color: FAM_BY_ID[fams[0]].color, edge: '#8890b0', icon: null, glyphs: fams,
-        sub: (c.kind === 'talent' ? 'TALENT · ' : 'RÉACTION · ') + fams.map((f) => FAM_BY_ID[f].name).join(' + ').toUpperCase(),
-        subCol: 'rgba(200,210,255,0.6)', badge: 'NOUVEAU', badgeCol: NP.y, desc: T.desc() };
+    if (c.kind === 'talent') {
+      const T = BONUS_BY_ID[c.id];
+      // Le cadre est réservé à la rareté : les talents (sans rareté) ont un cadre neutre.
+      return { title: T.name, color: FAM_BY_ID[T.fam].color, edge: '#8890b0', icon: null, glyphs: [T.fam],
+        sub: 'TALENT · ' + FAM_BY_ID[T.fam].name.toUpperCase(), subCol: 'rgba(200,210,255,0.6)', badge: 'NOUVEAU', badgeCol: NP.y, desc: T.desc() };
+    }
+    if (c.kind === 'duo') { // rose : ni rareté ni niveau
+      const T = BONUS_BY_ID[c.id];
+      return { title: T.name, color: PINK, edge: PINK, icon: null, glyphs: T.fams,
+        sub: 'DUO · ' + T.fams.map((f) => FAM_BY_ID[f].name).join(' + ').toUpperCase(), subCol: PINK, badge: 'NOUVEAU', badgeCol: NP.y, hl: PINK, desc: T.desc() };
+    }
+    if (c.kind === 'super') {
+      const T = BONUS_BY_ID[c.id];
+      return { title: T.name, color: PINK, edge: PINK, icon: null, glyphs: [T.fam],
+        sub: 'SUPER-POUVOIR · ' + FAM_BY_ID[T.fam].name.toUpperCase(), subCol: PINK, badge: 'NOUVEAU', badgeCol: NP.y, hl: PINK, desc: T.desc(famPower(T.fam)) };
     }
     if (c.kind === 'mod') {
       const M = MODULE_BY_ID[c.id], n = lvl(c.id);
@@ -6246,7 +6532,7 @@
       ctx.fill();
       ctx.save();
       ctx.shadowColor = edge; ctx.shadowBlur = 10 * scale;
-      ctx.strokeStyle = edge; ctx.lineWidth = c.kind === 'new' && c.rar > 0 ? 3 : 2;
+      ctx.strokeStyle = edge; ctx.lineWidth = (c.kind === 'new' && c.rar > 0) || c.kind === 'duo' || c.kind === 'super' ? 3 : 2;
       ctx.stroke();
       ctx.restore();
       // Boîte de l'icône : catégorie à la couleur de la famille, pictogramme de la famille en coin
@@ -6479,7 +6765,8 @@
     roundRect(sb.x, sb.y, sb.w, sb.h, 10);
     ctx.fill();
     text('RÉGLAGES', W / 2, sb.y + sb.h / 2, 13, 'rgba(255,255,255,0.7)', 'center', '700');
-    // Les 4 catégories, puis talents et réactions, puis modules
+    text(`Doubles taps : ${tapStats.doubles} · super-pouvoirs libérés : ${tapStats.fired}`, W / 2, 112, 10, 'rgba(255,255,255,0.35)', 'center', '500');
+    // Les 4 catégories, puis talents, duos et super-pouvoirs, puis modules
     const rh = Math.min(46, (bottom - top - 60) / CATS.length);
     CATS.forEach((c, i) => {
       const y = top + i * rh, s = player.slots[c.id];
@@ -6500,7 +6787,7 @@
       if (rh >= 36) text(`${c.name} · ${F.name} · ${R.name}`, 50, y + 30, 12, R.color, 'left', '600');
     });
     const extras = [
-      ...Object.keys(player.talents).map((id) => BONUS_BY_ID[id].name),
+      ...Object.keys(player.talents).map((id) => BONUS_BY_ID[id].name + (player.bonusOff[id] ? ' (éteint)' : '')),
       ...MODULES.filter((m) => lvl(m.id)).map((m) => `${m.name} ${lvl(m.id)}`),
     ].join(' · ');
     if (extras) wrap(extras, W - 44, 12, '600').slice(0, 3)
@@ -6549,6 +6836,12 @@
       ctx.fillRect(0, 0, W, H);
     }
     if (inRun) drawWarpOverlay();
+    if (inRun && superFx.zero > 0) { // Zéro absolu : voile givré, bords blancs
+      ctx.fillStyle = `rgba(170,230,255,${0.12 + 0.06 * Math.sin(performance.now() / 120)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(230,250,255,0.7)'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+    }
+    if (inRun && superFx.nova > 0) { ctx.fillStyle = `rgba(255,235,190,${superFx.nova * 0.6})`; ctx.fillRect(0, 0, W, H); }
 
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
@@ -6661,6 +6954,12 @@
       // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
       afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
+      // Super-pouvoir : remplir la jauge (0 à 1), le libérer, état ; compteurs de doubles taps.
+      superFill(f = 1) { if (player) { player.superG = f; player.superFull = f >= 1; } },
+      superGo: () => triggerSuper(),
+      superState: () => player && { id: player.superId, g: Math.round(player.superG * 100) / 100, fx: { ...superFx }, off: Object.keys(player.bonusOff) },
+      taps: () => ({ ...tapStats }),
+      duoFx: () => ({ vapors: vapors.length, fireCols: fireCols.length, fields: fields.length }),
       // Texte d'une carte et nombre de lignes qu'il prend (pour vérifier que tout tient) ; c comme dans setChoices.
       cardText(c) {
         const r = cardRect(0), ib = Math.min(56, r.h - 16), tw = r.w - 34 - ib, v = cardView(c);
