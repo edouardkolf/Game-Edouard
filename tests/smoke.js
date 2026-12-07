@@ -132,7 +132,7 @@ async function browserChecks() {
     noErrors('niveaux de difficulté');
 
     // Passages entre mondes
-    for (const to of [2, 3]) {
+    for (const to of [2, 3, 4]) {
       await dbg(`d.warp(${to})`);
       await sleep(7000);
       ok((await dbg('d.state()')) === 'playing', `passage vers le monde ${to} : la partie reprend`);
