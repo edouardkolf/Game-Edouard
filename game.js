@@ -748,6 +748,11 @@
     // Renforts de la surcharge (niveau 3) : PV fixés à l'apparition, couleur du boss.
     pince:    { name: 'Pince',      r: 12, hp: 1,  speed: 0,  score: 60, xp: 3, credits: 4, color: '#5d9dff' },
     remora:   { name: 'Rémora',     r: 9,  hp: 1,  speed: 0,  score: 30, xp: 1, credits: 2, color: '#ff4f4f' },
+    // Monde 4 (vagues 31 à 40, prototype)
+    glacon:   { name: 'Bloc de glace', world: 4, r: 9, hp: 1, speed: 0, score: 8,  xp: 0, credits: 1, color: '#bfe4ff' },
+    berger:   { name: 'Berger',     world: 4, r: 14, hp: 11, speed: 40, score: 80, xp: 6, credits: 6, color: '#d8d2c4' },
+    bulle:    { name: 'Bulle',      world: 4, r: 12, hp: 7,  speed: 36, score: 50, xp: 4, credits: 4, color: '#78c066' },
+    frondeur: { name: 'Frondeur',   world: 4, r: 14, hp: 10, speed: 60, score: 70, xp: 5, credits: 5, color: '#ff9a1e' },
   };
   // Monde 2 : astéroïdes après son mini-boss ; monde 3 : côtes après le sien.
   // La bêta s'arrête après le boss de la vague 30.
@@ -810,6 +815,13 @@
       e.open = 0;
       e.fired = true;
       e.reflCd = 0;
+    }
+    if (ENEMY[type].world === 4) e.speed = def.speed * (1 + 0.01 * Math.max(0, wave - 31)); // pas d'emballement de vitesse
+    if (type === 'bulle') {
+      e.baseX = e.x; e.swell = -1; e.hits = 0; e.hitT = -9;
+    } else if (type === 'frondeur') {
+      e.targetY = rand(Math.max(70, H * 0.1), Math.max(90, H * 0.2));
+      e.hold = 11; e.shootCd = 1.2; e.aim = 0; e.burst = 0; e.path = null;
     }
     // Mondes 2 et 3 : les Essaims sont deux fois plus robustes, violets puis ambrés (les ouvrières de la Reine).
     if (type === 'drone' && worldOf(wave) >= 2) { e.armored = worldOf(wave) === 3 ? 'ambre' : 'violet'; e.hp *= 2; e.maxHp = e.hp; }
@@ -1055,6 +1067,201 @@
   }
   const ribBlocks = (x, y) => ribs.some((rb) => { const s = ribAt(rb, x); return s && Math.abs(y - s.cy) < s.hh + 2; });
 
+  // ----- Monde 4 (prototype) : l'anneau -----
+  // Plus d'Essaims (la Reine est morte). Moins d'ennemis, de plus gros dangers.
+  // Fourrage : des blocs de glace qui tombent à la vitesse de leur colonne (plus vite à droite, près de la géante),
+  // se cognent et rebondissent. Un tir coupe un gros bloc en deux plus petits (trois tailles après le mini-boss).
+  // Seuls les petits blocs détruits donnent un cristal. Règles des rebonds : les morceaux d'une découpe partent
+  // sur les côtés, jamais plus vite vers le bas que le bloc coupé ; un rebond n'accélère jamais un bloc ;
+  // au plus ICE_MAX blocs libres à l'écran (au-delà, une découpe ne donne qu'un morceau).
+  const ICE_SIZES = { big: { r: 20, hp: 4 }, mid: { r: 14, hp: 2.2 }, small: { r: 9, hp: 1.2 } };
+  const ICE_MAX = 14, ICE_MID_WAVE = 36;
+  const LOOK4 = { berger: 1, bulle: 1, frondeur: 1 }; // dessin retenu (1 ou 2), pour comparer les maquettes
+  const stage4 = () => ring4.stage || clamp(wave - 30, 1, 10);
+  const colFall = (x) => (48 + 62 * clamp(x / W, 0, 1)) * (1 + 0.01 * Math.max(0, wave - 31));
+  const freeIce = () => enemies.filter((o) => o.type === 'glacon' && !o.dead && !o.herd).length;
+
+  function spawnIce(size, x, y, vx, vy) {
+    const d = ICE_SIZES[size], e = spawnEnemy('glacon', x, y);
+    e.r = d.r; e.size = size;
+    e.hp = e.maxHp = d.hp * waveHpMult(wave) * runDiff.hp;
+    e.xp = size === 'small' ? 1 : 0;
+    e.score = size === 'small' ? 8 : 4;
+    e.vx = vx ?? rand(-10, 10); e.vy = vy ?? colFall(e.x);
+    e.shape = Math.floor(Math.random() * 3);
+    e.spin = rand(0, 4); e.spinRate = rand(0.6, 2) * (Math.random() < 0.5 ? -1 : 1);
+    return e;
+  }
+  // Un gros bloc, parfois accompagné d'un petit.
+  function spawnIceGroup() {
+    const x = rand(34, W - 34);
+    spawnIce('big', x, -24);
+    if (Math.random() < 0.4) spawnIce('small', clamp(x + rand(-40, 40), 14, W - 14), -64);
+  }
+  function iceSplit(e) {
+    const into = e.size === 'big' ? (wave >= ICE_MID_WAVE ? 'mid' : 'small') : e.size === 'mid' ? 'small' : null;
+    if (!into) return;
+    const k = freeIce() >= ICE_MAX ? 1 : 2;
+    const vy = Math.min(e.vy, colFall(e.x)) * 0.8; // jamais plus vite vers le bas que le bloc coupé
+    for (let s = 0; s < k; s++) {
+      const side = k === 1 ? (Math.random() < 0.5 ? -1 : 1) : (s ? 1 : -1);
+      const p = spawnIce(into, clamp(e.x + side * e.r * 0.5, 10, W - 10), e.y, side * rand(45, 75), vy);
+      p.split = 0.4; // ne rebondit pas tout de suite sur son jumeau
+    }
+    explode(e.x, e.y, '#bfe4ff', 8, 120);
+  }
+  function updateGlacon(e, dt) {
+    e.spin += e.spinRate * dt;
+    if (e.split > 0) e.split -= dt;
+    const h = e.herd;
+    if (h && !h.dead) { // tenu dans une file par un Berger
+      e.x = h.x + e.side * (h.gap + (e.size === 'big' ? 9 : 0)) + Math.sin(e.t * 1.7 + e.oy) * 1.5;
+      e.y = h.y + e.oy;
+      return;
+    }
+    if (h) { e.herd = null; e.vx = e.side * rand(12, 28); e.vy = colFall(e.x) * 0.7; } // le Berger est tombé : la file se disperse
+    e.vx *= 1 - 0.5 * dt;
+    e.vy += (colFall(e.x) - e.vy) * 0.4 * dt; // reprend doucement la vitesse de sa colonne
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.x < -e.r - 20 || e.x > W + e.r + 20) e.dead = true;
+  }
+  // Chocs entre blocs : échange des vitesses le long de la normale (masse ∝ r²), sans jamais rien accélérer.
+  function updateIce4(dt) {
+    const ice = enemies.filter((o) => o.type === 'glacon' && !o.dead && o.y > -o.r);
+    for (let i = 0; i < ice.length; i++) {
+      for (let j = i + 1; j < ice.length; j++) {
+        const a = ice[i], b = ice[j];
+        if (a.herd && b.herd) continue;
+        if ((a.split > 0 || b.split > 0) && Math.abs(a.y - b.y) < 2) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 < 0.01) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, over = rr - d;
+        const sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
+        if (a.herd || b.herd) { // une file tenue ne bouge pas : le bloc libre rebondit dessus
+          const f = a.herd ? b : a, sg = a.herd ? 1 : -1, vn = f.vx * nx + f.vy * ny;
+          f.x += sg * nx * over; f.y += sg * ny * over;
+          if (vn * sg < 0) { f.vx -= 2 * vn * nx; f.vy -= 2 * vn * ny; }
+        } else {
+          const ma = a.r * a.r, mb = b.r * b.r, tot = ma + mb;
+          a.x -= nx * over * mb / tot; a.y -= ny * over * mb / tot;
+          b.x += nx * over * ma / tot; b.y += ny * over * ma / tot;
+          const va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+          if (va - vb > 0) {
+            const na = (va * (ma - mb) + 2 * mb * vb) / tot, nb = (vb * (mb - ma) + 2 * ma * va) / tot;
+            a.vx += (na - va) * nx; a.vy += (na - va) * ny;
+            b.vx += (nb - vb) * nx; b.vy += (nb - vb) * ny;
+          }
+          for (const [o, s0] of [[a, sa], [b, sb]]) { // règle 2 : un rebond n'accélère jamais
+            const s1 = Math.hypot(o.vx, o.vy);
+            if (s1 > s0 && s1 > 0) { o.vx *= s0 / s1; o.vy *= s0 / s1; }
+          }
+          if (Math.random() < 0.5) particles.push({ x: a.x + nx * a.r, y: a.y + ny * a.r, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.3, max: 0.3, color: '#d8f2ff', size: 2 });
+        }
+      }
+    }
+  }
+
+  // Berger : une lune bergère qui tient la glace en deux files, devant elle, de part et d'autre de sa course.
+  // Elle se poste en glissant vers le vaisseau, puis descend tout l'écran. Les files arrêtent les tirs :
+  // de dehors, on ne touche que la glace (qui se casse et tombe) ; dans le couloir, on la touche, mais elle arrive.
+  // Morte, ses files se dispersent en blocs libres.
+  function spawnBerger() {
+    const e = spawnEnemy('berger', clamp(player.x + rand(-60, 60), W * 0.25, W * 0.75), -30);
+    e.targetY = Math.max(110, H * 0.2); e.hold = 5; e.gap = 34;
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 8; j++) {
+        const b = spawnIce(j === 3 ? 'big' : 'small', e.x + side * e.gap, e.y + j * 28);
+        b.herd = e; b.side = side; b.oy = j * 28;
+      }
+    }
+    return e;
+  }
+  function updateBerger(e, dt) {
+    e.gap = 34 + Math.sin(e.t * 1.3) * 3;
+    if (e.y < e.targetY && e.hold > 0) e.y += e.speed * dt;
+    else if (e.hold > 0) { e.hold -= dt; e.x = clamp(e.x + clamp(player.x - e.x, -22 * dt, 22 * dt), 48, W - 48); }
+    else e.y += e.speed * 1.5 * dt;
+  }
+
+  // Bulle : une poche de gaz vert arrachée à la géante. Touchée, elle gonfle et éclate au bout de BULLE_T
+  // en un anneau de tirs lents, d'autant plus dense qu'on l'a touchée souvent. Tuée avant : elle crève sans danger.
+  const BULLE_T = 2.6;
+  function updateBulle(e, dt) {
+    e.y += e.speed * dt;
+    e.x = clamp(e.baseX + Math.sin(e.t * 0.9) * 26, 20, W - 20);
+    if (e.swell < 0) return;
+    e.swell += dt;
+    e.r = e.def.r * (1 + 0.9 * Math.min(1, e.swell / BULLE_T));
+    if (e.swell >= BULLE_T) {
+      e.dead = true;
+      const n = clamp(6 + Math.floor(e.hits / 2), 6, 18), a0 = rand(0, Math.PI * 2), sp = 72 * (1 + 0.01 * (wave - 31));
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i * Math.PI * 2 / n;
+        enemyBullets.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5, kind: 'gaz', source: 'Bulle' });
+      }
+      rings.push({ x: e.x, y: e.y, r: e.r * 0.5, max: e.r * 1.6, life: 0.3, color: '#78c066' });
+      explode(e.x, e.y, '#78c066', 12, 120);
+      sfx('blast');
+    }
+  }
+  function bulleHit(e) {
+    if (e.swell < 0) e.swell = 0;
+    if (e.t - e.hitT > 0.1) { e.hits += 1; e.hitT = e.t; }
+  }
+
+  // Frondeur : il tire à côté du vaisseau ; la gravité du trou noir courbe ses tirs et les ramène sur lui.
+  // La trajectoire est annoncée en pointillé (elle passe par le vaisseau au début de l'annonce), puis suivie à l'identique.
+  const FR_G = 1.3e6, FR_WARN = 0.85;
+  const bh4World = () => { const [x, y] = bh4Pos(ring4.variant); return [x * 2, y * 2]; };
+  const gravK = () => FR_G * (0.6 + 0.08 * stage4());
+  function gravStep(b, h, gx, gy, G) {
+    const dx = gx - b.x, dy = gy - b.y, d2 = Math.max(dx * dx + dy * dy, 2500), d = Math.sqrt(d2), a = G / d2;
+    b.vx += dx / d * a * h; b.vy += dy / d * a * h;
+    b.x += b.vx * h; b.y += b.vy * h;
+    return d;
+  }
+  function frondePlan(e) {
+    const [gx, gy] = bh4World(), G = gravK(), sp = 150 * (1 + 0.01 * (wave - 31)), tx = player.x, ty = player.y;
+    const sim = (ang, keep) => {
+      const b = { x: e.x, y: e.y + 6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp }, pts = [];
+      let best = Infinity, bi = 0;
+      for (let i = 0; i < 360; i++) {
+        const d = gravStep(b, 1 / 60, gx, gy, G);
+        if (keep && i % 4 === 0) pts.push(b.x, b.y);
+        const q = (b.x - tx) ** 2 + (b.y - ty) ** 2;
+        if (q < best) { best = q; bi = pts.length; }
+        if (b.y > H + 20 || b.x < -30 || b.x > W + 30 || b.y < -40 || d < BH4.r[stage4()] * 2 + 4) break;
+      }
+      return { best, pts: keep ? pts.slice(0, bi + 12) : null };
+    };
+    let bestA = Math.PI / 2, bestQ = Infinity;
+    for (let k = 0; k <= 48; k++) { const a = 0.08 * Math.PI + k / 48 * 0.84 * Math.PI, q = sim(a).best; if (q < bestQ) { bestQ = q; bestA = a; } }
+    for (const step of [0.006, 0.001]) { // affinage : ±0,03 rad au pas de 0,006, puis ±0,005 au pas de 0,001
+      const a0 = bestA;
+      for (let k = -5; k <= 5; k++) { const a = a0 + k * step, q = sim(a).best; if (q < bestQ) { bestQ = q; bestA = a; } }
+    }
+    e.aimA = bestA; e.aimSp = sp; e.path = sim(bestA, true).pts; e.target = [tx, ty];
+  }
+  function updateFrondeur(e, dt) {
+    if (e.y < e.targetY && e.hold > 0) { e.y += e.speed * dt; return; }
+    if (e.hold <= 0 && e.aim <= 0 && !e.burst) { e.y += e.speed * 1.3 * dt; e.path = null; return; }
+    e.hold -= dt;
+    e.x = clamp(e.x + Math.sin(e.t * 0.7) * 14 * dt, 24, W - 24);
+    if (e.burst > 0) { // tirs suivants de la salve, sur la même trajectoire
+      if ((e.burstT -= dt) <= 0) { frondeShot(e); e.burst -= 1; e.burstT = 0.2; }
+      return;
+    }
+    if (e.aim > 0) {
+      e.aim -= dt;
+      if (e.aim <= 0) { frondeShot(e); e.burst = wave >= ICE_MID_WAVE ? 1 : 0; e.burstT = 0.2; e.shootCd = 2.4; }
+    } else if ((e.shootCd -= dt) <= 0 && e.hold > FR_WARN) { frondePlan(e); e.aim = FR_WARN; e.ox = e.x; }
+  }
+  function frondeShot(e) {
+    enemyBullets.push({ x: e.ox, y: e.y + 6, vx: Math.cos(e.aimA) * e.aimSp, vy: Math.sin(e.aimA) * e.aimSp, r: 5, kind: 'fronde', grav: true, source: 'Frondeur' });
+    if (!e.burst) e.path = null;
+    sfx('hit');
+  }
+
   function moveEnemy(e, dt) {
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
@@ -1124,6 +1331,10 @@
     } else if (e.type === 'lamproie') updateLamproie(e, dt);
     else if (e.type === 'sardine') updateSardine(e, dt);
     else if (e.type === 'nautile') updateNautile(e, dt);
+    else if (e.type === 'glacon') updateGlacon(e, dt);
+    else if (e.type === 'berger') updateBerger(e, dt);
+    else if (e.type === 'bulle') updateBulle(e, dt);
+    else if (e.type === 'frondeur') updateFrondeur(e, dt);
     if (e.y > H + e.r + 20) e.dead = true;
   }
 
@@ -1981,6 +2192,7 @@
       return;
     }
     if (e.type === 'gardien') e.alertT = e.t;
+    if (e.type === 'bulle') bulleHit(e);
     e.hp -= dmg * takenMult(e);
     e.flash = 0.08;
     if (e.hp > 0) sfx('hit');
@@ -2089,6 +2301,7 @@
     if (e.type === 'grappe') grappeSplit(e);
     else if (e.type === 'mine') blast(e.x, e.y, 46, 5 * waveHpMult(wave)); // son souffle détruit les Essaims voisins
     else if (e.type === 'asteroid') explode(e.x, e.y, '#c4bde6', e.r, 140);
+    else if (e.type === 'glacon') iceSplit(e);
     if (e.burn > 0 && has('combustion')) blast(e.x, e.y, 55, 2 * player.dmgMult, '#ff8c42', 0.8 * player.dmgMult);
     if (e.burn > 0) superAdd('plasma', 1); // Supernova : chaque ennemi tué en brûlant charge la jauge
     // Rideau de vapeur (Plasma + Glace) : un nuage qui arrête les tirs ennemis
@@ -2127,7 +2340,7 @@
   // Expérience : les ennemis lâchent des cristaux qu'il faut aller ramasser
   // ---------------------------------------------------------------------------
   function dropXp(e) {
-    let remaining = e.def.xp;
+    let remaining = e.xp ?? e.def.xp; // blocs de glace : seuls les petits donnent un cristal
     while (remaining > 0) {
       const v = remaining >= 3 ? 3 : 1;
       remaining -= v;
@@ -2390,6 +2603,7 @@
   function buildWave(n) {
     if (worldOf(n) === 2) return buildWave2(n);
     if (worldOf(n) === 3) return buildWave3(n);
+    if (worldOf(n) === 4) return buildWave4(n);
     const queue = [];
     const count = 7 + Math.round(n * 3.5);
     const interval = Math.max(0.22, 1.0 - n * 0.07);
@@ -2472,6 +2686,28 @@
       else if (pick === 'lamproie') { queue.push({ type: 'lamproie', delay: delay + 0.6 }); i += 4; }
       else if (pick === 'V') { queue.push({ formation: 'V', delay: delay + 0.6 }); i += 5; }
       else { queue.push({ type: 'drone', delay }); i += 1; }
+    }
+    return queue;
+  }
+
+  // Monde 4 (prototype) : moins d'ennemis, de plus gros dangers. Pas d'Essaims : des blocs de glace,
+  // et les trois ennemis du monde présentés un par un (Berger 31, Bulle 32, Frondeur 33).
+  function buildWave4(n) {
+    const k = n - 31, queue = [];
+    const budget = 26 + k * 3;
+    const intro = { 31: 'berger', 32: 'bulle', 33: 'frondeur' }[n];
+    let i = 0;
+    while (i < budget) {
+      let pick;
+      if (intro && queue.length === 2) pick = intro;
+      else {
+        const roll = Math.random();
+        const pF = n >= 33 ? 0.1 + 0.01 * k : 0, pBu = n >= 32 ? 0.12 + 0.01 * k : 0, pBe = 0.07 + 0.008 * k;
+        pick = roll < pF ? 'frondeur' : roll < pF + pBu ? 'bulle' : roll < pF + pBu + pBe ? 'berger' : 'ice';
+      }
+      const cost = { ice: 3, bulle: 5, frondeur: 7, berger: 10 }[pick];
+      queue.push({ type: pick, delay: (pick === 'ice' ? 1.3 : 2.2) * rand(0.7, 1.3) + (pick === 'berger' ? 2 : 0) });
+      i += cost;
     }
     return queue;
   }
@@ -5259,6 +5495,8 @@
         else if (next.type === 'mineur') spawnMineur();
         else if (next.type === 'lamproie') spawnLamproie();
         else if (next.type === 'banc') spawnBanc();
+        else if (next.type === 'ice') spawnIceGroup();
+        else if (next.type === 'berger') { if (enemies.some((o) => o.type === 'berger' && !o.dead)) spawnIceGroup(); else spawnBerger(); } // un seul Berger à la fois
         else spawnEnemy(next.type);
         spawnTimer = spawnQueue.length ? spawnQueue[0].delay : 0;
       }
@@ -5268,7 +5506,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave >= BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; }
+        if (wave === BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; } // au-delà : vagues du monde 4 lancées en essai (debug.wave)
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
@@ -5301,7 +5539,11 @@
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
       if (b.nova) moveNovaBullet(b, dt * b.slowed * shotK);
-      else { b.x += b.vx * dt * b.slowed * shotK; b.y += b.vy * dt * b.slowed * shotK; }
+      else if (b.grav) { // Frondeur : courbé par le trou noir (même pas de temps que l'annonce, à l'échelle près)
+        const [gx, gy] = bh4World(), G = gravK(), lim = BH4.r[stage4()] * 2 + 4;
+        b.acc = (b.acc || 0) + dt * b.slowed * shotK; // pas fixe de 1/60 s : le tir suit exactement la courbe annoncée
+        while (b.acc >= 1 / 60 && !b.dead) { b.acc -= 1 / 60; if (gravStep(b, 1 / 60, gx, gy, G) < lim) b.dead = true; }
+      } else { b.x += b.vx * dt * b.slowed * shotK; b.y += b.vy * dt * b.slowed * shotK; }
       if (ribs.length && ribBlocks(b.x, b.y)) { b.dead = true; explode(b.x, b.y - 4, '#e6dcc2', 2, 60); }
       if (vapors.length && vapors.some((v) => (b.x - v.x) ** 2 + (b.y - v.y) ** 2 < v.r * v.r)) { b.dead = true; explode(b.x, b.y, '#e8f0ff', 3, 50); }
     }
@@ -5311,6 +5553,7 @@
     for (const e of enemies) moveEnemy(e, superFx.zero > 0 || e.frozen > 0 ? 0 : dt * (1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     updateRibs(dt);
+    if (worldOf(wave) === 4) updateIce4(dt);
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
@@ -5361,7 +5604,7 @@
       if (e.dead || !hit(e, player)) continue;
       if (player.inv > 0) continue;
       if (e.type === 'mine') { e.dead = true; explode(e.x, e.y, '#ffe14d', 8, 120); } // percutée : pas de souffle
-      else if (e.type !== 'gunner' && e.type !== 'asteroid' && !e.boss) killEnemy(e);
+      else if (e.type !== 'gunner' && e.type !== 'asteroid' && e.type !== 'glacon' && e.type !== 'berger' && !e.boss) killEnemy(e);
       damagePlayer(e.name || e.def.name);
       if (state !== 'playing') return;
     }
@@ -6167,6 +6410,207 @@
     }
   }
 
+  // ----- Monde 4 (prototype) -----
+  // Bloc de glace : polygone à facettes, intérieur translucide tramé (le fond passe au travers),
+  // arêtes claires côté lumière (en haut à gauche), une étincelle. Seize angles en cache par forme.
+  const ICE_PAL = ['#16324e', '#24527a', '#3e7eb0', '#76b8e4'];
+  const iceCache = new Map();
+  function iceFrame(size, shape, fr, flash, cold) {
+    const key = size + shape + fr + (flash ? 'f' : '') + (cold ? 'c' : '');
+    let c = iceCache.get(key);
+    if (c) return c;
+    const R = ICE_SIZES[size].r / 2;
+    let sd = 4242 + shape * 977 + Math.round(R * 13);
+    const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const n = R > 6 ? 7 : R > 4 ? 6 : 5, rot = fr / 16 * Math.PI * 2;
+    const vs = Array.from({ length: n }, (_, i) => { const a = (i + rnd() * 0.5) / n * Math.PI * 2 + rot, rr = R * (0.8 + rnd() * 0.22); return [a, rr]; });
+    const size2 = Math.ceil(R * 2) + 3, cc = size2 / 2;
+    const P = vs.map(([a, rr]) => [cc + Math.cos(a) * rr, cc + Math.sin(a) * rr]);
+    const core = [cc - R * 0.18, cc - R * 0.2];
+    const inside = (x, y) => { let k = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) k = !k; } return k; };
+    const facet = (x, y) => { // facette = secteur entre deux sommets vu du cœur ; éclairage selon sa normale
+      const a = Math.atan2(y - core[1], x - core[0]);
+      let best = 0, bd = 9;
+      for (let i = 0; i < n; i++) { const m = Math.atan2((P[i][1] + P[(i + 1) % n][1]) / 2 - core[1], (P[i][0] + P[(i + 1) % n][0]) / 2 - core[0]); const d = Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))); if (d < bd) { bd = d; best = i; } }
+      const [ax, ay] = P[best], [bx, by] = P[(best + 1) % n];
+      let nx = by - ay, ny = -(bx - ax); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      return -0.6 * nx - 0.8 * ny; // lumière venant d'en haut à gauche
+    };
+    const nearSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy) < 0.55; };
+    c = mkCanvas(size2, size2);
+    const g = c.getContext('2d');
+    const put = (i, j, col, al) => { g.globalAlpha = flash ? 1 : al; g.fillStyle = flash ? '#ffffff' : col; g.fillRect(i, j, 1, 1); };
+    for (let j = 0; j < size2; j++) for (let i = 0; i < size2; i++) {
+      const x = i + 0.5, y = j + 0.5;
+      if (!inside(x, y)) continue;
+      const lit = facet(x, y);
+      if (!inside(x - 1, y) || !inside(x, y - 1) || !inside(x + 1, y) || !inside(x, y + 1)) {
+        const top = !inside(x - 1, y) || !inside(x, y - 1);
+        put(i, j, top ? (cold ? '#ffffff' : '#d8f2ff') : '#5a96c8', top ? 1 : 0.9);
+        continue;
+      }
+      if (R > 4 && P.some((p, k) => k % 2 === 0 && nearSeg(x, y, core, p))) { put(i, j, '#a8dcfa', 0.7); continue; }
+      const lv = clamp(Math.round(1.5 + lit * 1.6), 0, 3);
+      put(i, j, ICE_PAL[lv], (i + j) % 2 ? 0.75 : 0.35); // trame : la moitié des pixels presque transparents
+    }
+    if (!flash) { const gx = Math.round(core[0] - R * 0.3), gy = Math.round(core[1] - R * 0.25); if (inside(gx + 0.5, gy + 0.5)) put(gx, gy, '#ffffff', 1); }
+    iceCache.set(key, c);
+    return c;
+  }
+  function drawGlacon(e, variant) {
+    const fr = ((Math.floor(e.spin / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    const [ox, oy] = blit(iceFrame(e.size, e.shape, fr, variant === 'flash', variant === 'ice'), e.x, e.y);
+    if (e.size === 'big' && Math.floor(e.t * 3 + e.shape) % 5 === 0 && variant !== 'flash') { // éclat qui court sur une arête
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(e.x / 2 - 3 + ((e.t * 9) % 6)), Math.round(e.y / 2 - ICE_SIZES.big.r / 2 * 0.7), 1, 1);
+    }
+    if (e.size === 'big' && !e.herd) hpBar(ox + 3, oy + 1, 10, e, '#bfe4ff');
+  }
+
+  // Berger. Dessin 1 : petite lune grêlée, et deux longes en pointillé vers ses files.
+  // Dessin 2 : lune « raviolo » aplatie, à bourrelet équatorial (comme les vraies lunes bergères), un œil dans le bourrelet.
+  const BERGER_PAL = { body: '#a39a86', light: '#e6dcc2', shade: '#5e5440', crater: '#4a4234' };
+  let bergerSprite = null;
+  function drawBerger(e, variant) {
+    const flash = variant === 'flash', ice = variant === 'ice';
+    const cx = e.x / 2, cy = e.y / 2;
+    if (LOOK4.berger === 1) {
+      bergerSprite ??= makeRock(7, 31337, BERGER_PAL);
+      const [ox, oy] = blit(flash ? whiten(bergerSprite) : bergerSprite, e.x, e.y);
+      if (!flash) {
+        const [dx, dy] = lookDir(e.x, e.y);
+        fx.fillStyle = NP.k; fx.fillRect(ox + 6 + dx, oy + 7 + dy, 3, 2);
+        fx.fillStyle = ice ? NP.b : NP.y; fx.fillRect(ox + 7 + dx, oy + 7 + dy, 1, 1);
+        for (const side of [-1, 1]) pxLine(cx + side * 6, cy + 2, cx + side * e.gap / 2, cy + 6, '#8c7d62', 1, Math.floor(e.t * 6));
+      }
+      hpBar(ox + 2, oy - 1, 13, e, NP.n);
+    } else {
+      const rx = 9, ry = 5.5;
+      pxEllipse(cx, cy, rx, ry, flash ? '#ffffff' : '#8c7d62');
+      if (!flash) {
+        pxEllipse(cx - 1, cy - 1.5, rx - 2, ry - 2.5, '#b8ab8e');
+        fx.fillStyle = '#e6dcc2'; fx.fillRect(Math.round(cx - 5), Math.round(cy - 4), 5, 1);
+        fx.fillStyle = '#d8d2c4'; fx.fillRect(Math.round(cx - rx - 2), Math.round(cy), Math.round(rx * 2 + 5), 1); // bourrelet équatorial
+        fx.fillStyle = '#5e5440'; fx.fillRect(Math.round(cx - rx - 1), Math.round(cy + 1), Math.round(rx * 2 + 3), 1);
+        const [dx] = lookDir(e.x, e.y), blink = (e.t % 3.4) < 0.12;
+        fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 2 + dx), Math.round(cy - 1), 5, 3);
+        if (!blink) { fx.fillStyle = ice ? NP.b : NP.y; fx.fillRect(Math.round(cx + dx), Math.round(cy), 1, 1); }
+        // sillage : petites vagues dans l'anneau de part et d'autre
+        for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
+          const wx = cx + side * (12 + k * 2), wy = cy + 3 + k * 2 + Math.sin(e.t * 5 + k) * 0.6;
+          fx.fillStyle = k ? '#3c4860' : '#7a8cac'; fx.fillRect(Math.round(wx), Math.round(wy), 1, 1);
+        }
+      }
+      e.barAt = null; hpBar(Math.round(cx - 7), Math.round(cy - ry - 1), 15, e, NP.n);
+    }
+  }
+  const whiteCache = new WeakMap();
+  function whiten(cv) {
+    let w = whiteCache.get(cv);
+    if (w) return w;
+    w = mkCanvas(cv.width, cv.height); const g = w.getContext('2d');
+    g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w.width, w.height);
+    whiteCache.set(cv, w); return w;
+  }
+
+  // Bulle. Dessin 1 : sphère de gaz à bandes qui tournent (une mini géante), reflet en haut à gauche.
+  // Dessin 2 : cellule molle au contour qui ondule, des noyaux clairs dedans.
+  // Gonflée, elle pâlit vers le jaune-vert et clignote de plus en plus vite avant d'éclater.
+  function drawBulle(e, variant) {
+    const hitFx = variant === 'flash', flash = false, cx = e.x / 2, cy = e.y / 2, R = e.r / 2;
+    const sw = e.swell >= 0 ? Math.min(1, e.swell / BULLE_T) : 0;
+    const blinkOn = sw > 0 && Math.floor(e.swell * (3 + sw * 12)) % 2 === 0;
+    const edge = hitFx ? '#ffffff' : blinkOn ? '#eaffc8' : sw > 0.5 ? '#c6f2a4' : '#78c066';
+    if (LOOK4.bulle === 1) {
+      for (let y = -Math.floor(R); y <= R; y++) {
+        const w = Math.floor(R * Math.sqrt(Math.max(0, 1 - (y / R) ** 2)));
+        for (let x = -w; x <= w; x++) {
+          if (flash) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); continue; }
+          const band = Math.floor((y + R) / R * 2.5 + Math.sin((x + e.t * 6) * 0.5 + y) * 0.4) % 3;
+          if ((x + y) % 2 && band !== 1) continue; // gaz tramé : on voit au travers
+          fx.fillStyle = sw > 0.6 ? ['#5a8a2a', '#3e6a1c', '#7ab83a'][band] : ['#2a4e22', '#1e3a1c', '#3e7034'][band];
+          fx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
+        }
+      }
+      if (!flash) {
+        pxCircle(cx, cy, R, edge);
+        fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(cx - R * 0.5), Math.round(cy - R * 0.55), 2, 1); fx.fillRect(Math.round(cx - R * 0.6), Math.round(cy - R * 0.4), 1, 1);
+      }
+    } else {
+      const N = Math.max(18, Math.round(R * 6)), pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = i / N * Math.PI * 2, rr = R * (1 + 0.1 * Math.sin(a * 3 + e.t * 3) + 0.06 * Math.sin(a * 5 - e.t * 4.4));
+        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+      }
+      if (!flash) {
+        pxFillPoly(pts, sw > 0.6 ? 'rgba(90,138,42,0.55)' : 'rgba(30,58,28,0.6)');
+        for (let k = 0; k < 3; k++) {
+          const a = e.t * (0.8 + k * 0.3) + k * 2.1, d = R * 0.45;
+          fx.fillStyle = k ? '#6cb85a' : '#c6f2a4'; fx.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8), 2, 2);
+        }
+        pxPoly(pts, edge);
+        if (sw > 0.3) { // fissures de lumière qui gagnent la membrane
+          const nC = Math.floor(sw * 6);
+          fx.fillStyle = '#ffffff';
+          for (let k = 0; k < nC; k++) { const p = pts[(k * 7 + 3) % N]; fx.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); }
+        }
+      } else pxFillPoly(pts, '#ffffff');
+    }
+    e.barAt = [Math.round(cx - 5), Math.round(cy - R - 3), 11];
+  }
+
+  // Frondeur. Dessin 1 : fourche en Y, la pierre tirée en arrière sur l'élastique pendant l'annonce.
+  // Dessin 2 : un noyau qui fait tourner une pierre au bout d'un bras, de plus en plus vite pendant l'annonce.
+  // L'annonce : la trajectoire courbe en pointillé orange, qui défile vers le vaisseau.
+  function drawFrondeur(e, variant) {
+    const flash = variant === 'flash', ice = variant === 'ice', cx = e.x / 2, cy = e.y / 2;
+    const body = flash ? '#ffffff' : ice ? NP.b : NP.o, dark = flash ? '#ffffff' : ice ? NP.B : NP.O;
+    const charge = e.aim > 0 ? 1 - e.aim / FR_WARN : 0;
+    if (e.path && e.aim > 0 && !flash) {
+      const pts = e.path, ph = Math.floor(e.t * 24), blink = e.aim < 0.3 && Math.floor(e.t * 16) % 2;
+      for (let i = 0; i + 1 < pts.length; i += 2) {
+        const k = (i >> 1) - ph;
+        if (((k % 3) + 3) % 3) continue;
+        fx.fillStyle = blink ? '#ffe14d' : '#ff9a1e';
+        fx.fillRect(Math.round(pts[i] / 2) - 1, Math.round(pts[i + 1] / 2) - 1, 2, 2);
+      }
+      const [tx, ty] = e.target; // le point visé : petit viseur
+      fx.fillStyle = '#ffb43a';
+      for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fx.fillRect(Math.round(tx / 2 + ax * 4), Math.round(ty / 2 + ay * 4), 1, 1);
+    }
+    if (LOOK4.frondeur === 1) {
+      pxFillPoly([[cx - 5, cy - 4], [cx + 5, cy - 4], [cx + 2, cy + 3], [cx - 2, cy + 3]], dark);
+      pxLine(cx - 5, cy - 4, cx - 7, cy + 5, body); pxLine(cx + 5, cy - 4, cx + 7, cy + 5, body);
+      pxLine(cx - 1, cy - 3, cx + 1, cy - 3, body);
+      const sy = cy + 5 - charge * 4; // la pierre recule pendant l'annonce
+      if (!flash) { pxLine(cx - 7, cy + 5, cx, sy, '#8a6a10'); pxLine(cx + 7, cy + 5, cx, sy, '#8a6a10'); }
+      pxEllipse(cx, sy, 1.5, 1.5, flash ? '#ffffff' : charge > 0 ? '#ffe14d' : '#ffb43a');
+      if (!flash) { fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 1), Math.round(cy - 2), 3, 1); fx.fillStyle = NP.y; fx.fillRect(Math.round(cx + lookDir(e.x, e.y)[0]), Math.round(cy - 2), 1, 1); }
+    } else {
+      pxEllipse(cx, cy, 4.5, 4.5, dark);
+      pxEllipse(cx - 0.5, cy - 0.5, 3, 3, body);
+      if (!flash) { fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 1), Math.round(cy - 1), 2, 2); fx.fillStyle = NP.y; fx.fillRect(Math.round(cx), Math.round(cy - 1), 1, 1); }
+      e.armA = (e.armA ?? 0) + (2 + charge * 14) * (1 / 60);
+      const L = 8, ax = cx + Math.cos(e.armA) * L, ay = cy + Math.sin(e.armA) * L * 0.7;
+      if (!flash) pxLine(cx, cy, ax, ay, '#8a6a10', 1, 0);
+      if (!flash && charge > 0.3) for (let k = 1; k <= 3; k++) { fx.fillStyle = '#a84a08'; fx.fillRect(Math.round(cx + Math.cos(e.armA - k * 0.35) * L), Math.round(cy + Math.sin(e.armA - k * 0.35) * L * 0.7), 1, 1); }
+      pxEllipse(ax, ay, 1.5, 1.5, flash ? '#ffffff' : charge > 0 ? '#ffe14d' : '#ffb43a');
+    }
+    e.barAt = null; hpBar(Math.round(cx - 6), Math.round(cy - 8), 12, e, NP.o);
+  }
+  function drawBullet4(b) {
+    const x = Math.round(b.x / 2), y = Math.round(b.y / 2);
+    if (b.kind === 'gaz') { // bulle de gaz lente : anneau vert, cœur clair
+      pxCircle(x, y, 2, b.slowed < 1 ? NP.b : '#78c066');
+      fx.fillStyle = '#eaffc8'; fx.fillRect(x - 1, y - 1, 1, 1);
+      fx.fillStyle = '#3e7034'; fx.fillRect(x, y, 1, 1);
+    } else { // pierre de fronde : orange chauffé, avec sa traînée courbe
+      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 3 ? '#ff6a1a' : '#7a1e10'; fx.fillRect(Math.round(x - ux * k * 1.3), Math.round(y - uy * k * 1.3), 1, 1); }
+      pxEllipse(x, y, 1.5, 1.5, b.slowed < 1 ? NP.b : '#ffb43a');
+      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
+    }
+  }
+
   function drawEnemy(e) {
     if (e.boss) { drawBossTinted(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
@@ -6184,6 +6628,10 @@
     else if (e.type === 'nautile') drawNautile(e, variant);
     else if (e.type === 'pince') drawPince(e, variant);
     else if (e.type === 'remora') drawRemora(e, variant);
+    else if (e.type === 'glacon') drawGlacon(e, variant);
+    else if (e.type === 'berger') drawBerger(e, variant);
+    else if (e.type === 'bulle') drawBulle(e, variant);
+    else if (e.type === 'frondeur') drawFrondeur(e, variant);
     drawStatus(e);
     if (e.guarded) drawGuard(e);
   }
@@ -6594,7 +7042,8 @@
         const [ox, oy] = blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
-      } else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
+      } else if (b.kind === 'gaz' || b.kind === 'fronde') drawBullet4(b);
+      else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
     // Éclairs (Foudre) et traits (Laser)
     for (const l of lines) {
@@ -7892,6 +8341,20 @@
       // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
       // Vide l'écran (ennemis, tirs, effets) : captures du décor seul, avec hold().
       clear() { enemies = []; enemyBullets = []; bullets = []; particles = []; gems = []; missiles = []; rings = []; pops = []; waveBanner = 0; },
+      // Monde 4 (prototype) : dessin retenu par ennemi, et apparition à la demande
+      look4(type, n) { if (type) LOOK4[type] = n; return { ...LOOK4 }; },
+      spawn4(type, x, y) {
+        if (type === 'berger') return !!spawnBerger();
+        if (type === 'ice') { spawnIceGroup(); return true; }
+        if (type === 'big' || type === 'small' || type === 'mid') return !!spawnIce(type, x ?? rand(30, W - 30), y ?? -20);
+        return !!spawnEnemy(type, x, y);
+      },
+      calm() { spawnQueue = [{ type: 'ice', delay: 1e9 }]; spawnTimer = 1e9; return true; }, // gèle la file d'apparition de la vague
+      w4() { return enemies.filter((o) => o.def.world === 4 && o.type !== 'glacon' && !o.dead).map((o) => ({ type: o.type, x: Math.round(o.x), y: Math.round(o.y), hp: Math.round(o.hp), maxHp: Math.round(o.maxHp), swell: o.swell, aim: o.aim, hold: o.hold, path: o.path ? o.path.length : 0 })); },
+      kill4(type, size) { const e = enemies.find((o) => o.type === type && !o.dead && (!size || o.size === size)); if (e) killEnemy(e); return !!e; },
+      gaz4() { return enemyBullets.filter((b) => b.kind === 'gaz').length; },
+      fronde() { return { shots: enemyBullets.filter((b) => b.grav).map((b) => [Math.round(b.x), Math.round(b.y)]), aims: enemies.filter((o) => o.type === 'frondeur' && o.target).map((o) => o.target.map(Math.round)), bh: bh4World().map(Math.round) }; },
+      ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
