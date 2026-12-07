@@ -2064,7 +2064,7 @@
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
   const MOD4_NAMES = { grue: 'Grue', decoupe: 'Découpe', raffinerie: 'Raffinerie' };
-  const T4_BQ = { TA: 0.45, TB: 1.3, TC: 0.5 }; // Banquise : plongée du câble, fin de la remontée, annonce du vide (× sigWarn)
+  const T4_BQ = { TA: 0.5, TH: 0.3, TB: 2.2, TC: 0.5 }; // Banquise : plongée du câble, pause au fond, fin de la remontée (animations, vitesse fixe), annonce du vide (× sigWarn)
   const T4_GAS_R = 50, T4_PULL = 110, T4_ICE = 8;
   const t4Src = (what) => what + ' de la Torchère';
   function t4Shot(x, y, a, v, r, kind, src) { enemyBullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, kind, source: src }); }
@@ -2132,7 +2132,7 @@
     let r = i; while (r < e.rot - 0.01) r += n;
     e.lastSlot = m.slot; e.rotFrom = e.rot; e.rotTo = r;
     const w = sigWarn(1);
-    e.atk = { kind: MOD4_SIG[m.kind], m, T: -0.8 * w, T0: -0.8 * w, s: {} };
+    e.atk = { kind: MOD4_SIG[m.kind], m, T: -1.1 * w, T0: -1.1 * w, s: {} }; // rotation du carrousel
   }
   function updateTorchere(e, dt, rage) {
     e.x = W / 2;
@@ -2241,13 +2241,13 @@
       return T < w0;
     }
     // Dégazage : deux salves de bulles réparties sur l'écran (la première vise le vaisseau)
-    for (const [t0, n] of [[0, 5], [1.3, 4]]) if (T >= t0 && !s['s' + t0]) {
+    for (const [t0, n] of [[0, 5], [1.7, 4]]) if (T >= t0 && !s['s' + t0]) {
       s['s' + t0] = 1; const pts = [[px, py]];
       for (let k = 0; pts.length < n && k < 300; k++) { const x = rand(40, W - 40), y = rand(260, H - 70); if (pts.every(([u, v]) => Math.hypot(u - x, v - y) > 120)) pts.push([x, y]); }
-      pts.forEach(([x, y], i) => e.bubs.push({ x, y, t0: e.clock + i * 0.15, sx: m.x, sy: m.y, fl: 0.55, sw: 0.75 * w }));
+      pts.forEach(([x, y], i) => e.bubs.push({ x, y, t0: e.clock + i * 0.15, sx: m.x, sy: m.y, fl: 0.7, sw: 0.75 * w }));
       sfx('whoosh');
     }
-    if (T > 1.3 + 0.45 + 0.55 + 0.75 * w + 1.2) a.done = true;
+    if (T > 1.7 + 0.45 + 0.7 + 0.75 * w + 1.2) a.done = true;
     return true; // la torchère tire pendant tout le Dégazage
   }
   // Pompage (Éruption en rage) : aspiration du vaisseau et de la glace, salves visées (3 tirs, 5 en rage), puis en rage
@@ -8085,13 +8085,13 @@
     const hx = gx + sd * 17, hy = gy + 8, by = hy + 32, L = s.loads[s.loads.length - 1], u = T - L.t0;
     const TA = T4_BQ.TA, TB = T4_BQ.TB, TC = TB + T4_BQ.TC * sigWarn(1), aiming = u > TB && !L.burst;
     if (L.burst) return;
-    if (u < TA + 0.15) {
+    if (u < TA + T4_BQ.TH) {
       const q = ease4(u / TA), ty = hy + 8 + 30 * q; cable4(hx, hy + 6, hx, ty);
       const w = q > 0.85 ? 0 : q > 0.45 ? 1 : 2; fx.fillStyle = q > 0.7 ? '#7a3a08' : '#ffb02e'; fx.fillRect(Math.round(hx) - w, Math.round(ty) - 1, w * 2 + 1, 1);
       if (u > TA && blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(hx), Math.round(ty) + 1, 1, 1); }
       return;
     }
-    const q = clamp((u - TA - 0.15) / (TB - TA - 0.15), 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
+    const q = clamp((u - TA - T4_BQ.TH) / (TB - TA - T4_BQ.TH), 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
     const jx = aiming ? (blink ? 1 : -1) * (u > TB + (TC - TB) * 0.55 ? 2 : 1) : 0;
     cable4(hx, hy + 6, hx + jx, yb - 11.5 * sc);
     fx.globalAlpha = 0.25 + 0.75 * k; blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && u > TC - 0.2 && blink, false), (hx + jx) * 2, yb * 2, sc); fx.globalAlpha = 1;
