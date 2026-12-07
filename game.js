@@ -3974,7 +3974,7 @@
   }
 
   // Monde 4 (maquette) : on rase l'anneau d'une géante gazeuse. La géante, coupée au bord droit,
-  // est vue de nuit : un mince croissant or pâle en contre-jour. Son ombre couvre l'anneau là où vole
+  // est vue de nuit : un mince croissant vert en contre-jour. Son ombre couvre l'anneau là où vole
   // le vaisseau ; au-dessus et en dessous, la glace est au soleil. Chaque bande de l'anneau défile à
   // sa vitesse (plus vite près de la géante : vitesse orbitale). Au loin, un trou noir dévie la lumière
   // des étoiles ; il grossit de vague en vague (étapes 1 à 10, vagues 31 à 40).
@@ -3992,6 +3992,10 @@
     ['#1c1912', '#29241a', '#383022', '#4a402c', '#b8a478', '#120f0a'], // au soleil
   ];
   const DISK4 = ['#2a1005', '#341407', '#3e1808', '#4a1d0a']; // disque naissant : orange très sombre
+  // La matière chauffe en tombant : du rouge sombre à la lave du monde 2 (LAVA), jusqu'au jaune orangé.
+  const HEAT4 = ['#2a1005', '#4a120c', '#7a1e10', '#b8401a', '#ff6a1a', '#ffb43a'];
+  const heat4 = (h) => HEAT4[Math.max(0, Math.min(5, Math.round(h * 5)))];
+  const hot4 = []; // pixels assez chauds pour briller (halo néon), redessinés dans le premier plan
   const ring4 = { key: '', variant: 'B', stage: null, tex: null };
   const GIANT4 = [['#0a1d15', '#0f281c', '#153424'], ['#1a2010', '#222a14', '#2c3319']]; // vert bouteille, vert-marron
   const rgba32 = (h) => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; };
@@ -4070,7 +4074,7 @@
   function buildRing4(variant, stage) {
     if (!ring4.tex) ring4.tex = makeRingTex();
     const T = ring4.tex, { Rp, dx, cy, L } = RING4, cx = PW + dx, py = PH * cy, n = PW * PH;
-    const ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n);
+    const ridx = new Int32Array(n).fill(-1), vv = new Int32Array(n), band = new Uint8Array(n), shade = new Uint8Array(n), base = new Uint32Array(n), pmask = new Uint8Array(n);
     const glow = mkCanvas(PW, PH), gg = glow.getContext('2d'), gimg = gg.createImageData(PW, PH), g32 = new Uint32Array(gimg.data.buffer);
     const [hx, hy] = bh4Pos(variant), hr = BH4.r[stage], E = BH4.E[stage], E2 = E * E;
     const gx = hx + 8, gy = hy - 4;
@@ -4084,13 +4088,14 @@
         const f = 1 - E2 / Math.max(d2, 0.25), sx = hx + ex * f, sy = hy + ey * f;
         const qx = sx - cx, qy = sy - py, r = Math.hypot(qx, qy), th = Math.atan2(-qy, -qx);
         const t = BAYER[y & 3][x & 3] / 16;
-        if (r < Rp) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant en contre-jour sur le bord gauche
+        if (r < Rp) { // la géante, de nuit : bandes vert bouteille et vert-marron, croissant vert en contre-jour sur le bord gauche
           const e = Rp - r, w = 3.4 * Math.max(0, Math.cos(th)) ** 2 + 0.5;
           let c;
-          if (e < w * 0.35) { c = '#f4e2a8'; g32[i] = col('#c4a364'); }
-          else if (e < w * 0.7) { c = '#c4a364'; g32[i] = col('#4a4a24'); }
-          else if (e < w) c = '#6e6a38';
-          else if (e < w + 2.5 && t < 0.5) c = '#2e3a1c';
+          // bord vert (jamais doré ni gris-bleu : il ne doit pas se confondre avec le bord du trou noir)
+          if (e < w * 0.35) { c = '#c6f2a4'; g32[i] = col('#6cb85a'); }
+          else if (e < w * 0.7) { c = '#78c066'; g32[i] = col('#2a4e22'); }
+          else if (e < w) c = '#3e7034';
+          else if (e < w + 2.5 && t < 0.5) c = '#1e3a1c';
           else {
             // bandes concentriques (on voit la géante par le pôle), de largeurs inégales ; plus sombres loin du bord
             const k = Math.floor((r + 2.2 * Math.sin(r * 0.17)) / 4.3), h = hash2(k, 5);
@@ -4099,6 +4104,7 @@
             if (hash2(k, 23) < 0.18 && (r + 2.2 * Math.sin(r * 0.17)) % 4.3 < 0.9) c = '#08140e'; // fine ligne sombre entre deux bandes
           }
           base[i] = col(c);
+          pmask[i] = 1;
           continue;
         }
         const s = sky4(sx, sy, gx, gy);
@@ -4113,8 +4119,23 @@
       }
     }
     gg.putImageData(gimg, 0, 0);
+    // Points de départ de la matière arrachée : le bord visible (donc déjà dévié) de la géante et de l'anneau,
+    // trouvés en partant du trou noir vers eux.
+    const march = (ang, hitTest) => {
+      for (let d = hr + 1; d < 90; d += 0.5) {
+        const x = Math.floor(hx + Math.cos(ang) * d), y = Math.floor(hy + Math.sin(ang) * d);
+        if (x < 0 || y < 0 || x >= PW || y >= PH) return null;
+        if (hitTest(y * PW + x)) return [x + 0.5, y + 0.5];
+      }
+      return null;
+    };
+    const aP = Math.atan2(py - hy, cx - hx), aR = variant === 'B' ? aP + Math.PI : aP, pStarts = [], rStarts = [];
+    for (let j = -7; j <= 7; j++) {
+      const sp = march(aP + j * 0.07, (k) => pmask[k] === 1); if (sp) pStarts.push(sp);
+      const sr = march(aR + j * 0.07, (k) => ridx[k] >= 0 && !pmask[k] && T.bands[band[k]].d >= 0.45); if (sr) rStarts.push(sr); // depuis la partie dense, bien visible
+    }
     const canvas = mkCanvas(PW, PH), g = canvas.getContext('2d'), img = g.createImageData(PW, PH);
-    Object.assign(ring4, {
+    Object.assign(ring4, { pStarts, rStarts,
       ridx, vv, band, shade, base, glow, canvas, g, img, out: new Uint32Array(img.data.buffer),
       off: new Int32Array(T.bands.length), pal: RING4_PAL.flat().map(rgba32), hx, hy, hr, E, st: stage,
     });
@@ -4149,43 +4170,68 @@
     R.g.putImageData(R.img, 0, 0);
     bx.globalAlpha = alpha;
     bx.drawImage(R.canvas, 0, 0);
+    hot4.length = 0;
+    if (R.st >= 5) drawStreams4(R.st);
     if (R.st >= 9) drawDisk4(R.st >= 10);
     bx.globalAlpha = 1;
   }
 
   // Vagues 39-40 : un filet de glace arraché à l'anneau s'enroule autour du trou noir,
   // et le disque du monde 5 commence à se former (orange très sombre, à peine plus clair selon les zones).
-  function drawDisk4(full) {
-    const { hx, hy, hr } = ring4, { Rp, dx, cy } = RING4, cx = PW + dx, py = PH * cy, t = nebula.y / 10;
-    const edge = (ring4.variant === 'B' ? RING4.rin : RING4.rout) * Rp;
-    const a = Math.atan2(hy - py, hx - cx), p0x = cx + Math.cos(a) * edge, p0y = py + Math.sin(a) * edge;
-    const d0 = Math.hypot(p0x - hx, p0y - hy), a0 = Math.atan2(p0y - hy, p0x - hx), N = full ? 140 : 90;
-    for (let k = 0; k < N; k++) {
-      const u = (k / N + t * 0.05) % 1, rho = d0 + (hr * 2.1 - d0) * u ** 0.8, ang = a0 + u * 2.6;
-      const j = (hash2(k, 3) - 0.5) * 3 * (1 - u);
-      const x = hx + Math.cos(ang) * (rho + j), y = hy + Math.sin(ang) * (rho + j) * (1 - 0.65 * u ** 2);
-      if ((x - hx) ** 2 + (y - hy) ** 2 < hr * hr) continue;
-      bx.fillStyle = u < 0.7 ? (hash2(k, 9) < 0.35 ? '#8496b4' : '#4c5a76') : DISK4[k & 3];
-      bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  // Matière arrachée (le commentaire de l'utilisateur) : gaz vert de la géante dès la vague 35,
+  // glace de l'anneau dès la vague 36, de plus en plus jusqu'à la vague 40. Elle s'enroule vers le trou noir ;
+  // aux vagues 39-40, la fin de la spirale prend la couleur du disque.
+  const STREAM4 = {
+    planet: { n: [0, 0, 0, 0, 0, 8, 16, 28, 42, 60, 84], col: ['#5a9a4c', '#3e7034', '#2a4e22'], trail: 2 },
+    ring: { n: [0, 0, 0, 0, 0, 0, 6, 12, 20, 30, 42], col: ['#c4d4ec', '#7a8cac', '#3c4860'], trail: 4 }, // glace : des grains plus clairs, en traits
+  };
+  function drawStreams4(st) {
+    const { hx, hy, hr } = ring4, t = nebula.y / 10, rEnd = Math.max(hr * 2.1, 2.5);
+    for (const [kind, starts, seed] of [['planet', ring4.pStarts, 1], ['ring', ring4.rStarts, 2]]) {
+      const S = STREAM4[kind], N = S.n[st];
+      if (!N || !starts.length) continue;
+      for (let k = 0; k < N; k++) {
+        const s0 = starts[Math.floor(hash2(k, seed * 17) * starts.length)];
+        const d0 = Math.hypot(s0[0] - hx, s0[1] - hy), a0 = Math.atan2(s0[1] - hy, s0[0] - hx);
+        const sp = 0.04 + hash2(k, seed * 29) * 0.03;
+        for (let m = 0; m < S.trail; m++) { // un grain et sa petite traînée
+          const lag = m * 0.012, u = (hash2(k, seed * 5) + t * sp - lag + 2) % 1;
+          const rho = d0 + (rEnd - d0) * u ** 0.8, ang = a0 + u * 2.2;
+          const j = (hash2(k, seed * 3) - 0.5) * 2.5 * (1 - u);
+          const x = hx + Math.cos(ang) * (rho + j), y = hy + Math.sin(ang) * (rho + j) * (st >= 9 ? 1 - 0.65 * u ** 2 : 1);
+          if ((x - hx) ** 2 + (y - hy) ** 2 < hr * hr) continue;
+          // vert (ou glace) au départ ; en s'approchant du trou noir, elle vire au jaune orangé (plus chaud avec les vagues)
+          const hu = (u - 0.5) / 0.5 * (0.55 + 0.09 * (st - 5)) - m * 0.12;
+          let c = S.col[m >= 2 ? 2 : m === 1 || u > 0.4 ? 1 : 0];
+          if (hu > 0.08) c = hu < 0.22 ? '#8a8a2a' : heat4(0.45 + hu * 0.6);
+          bx.fillStyle = c;
+          bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+          if (hu > 0.45) hot4.push(Math.floor(x), Math.floor(y), c);
+        }
+      }
     }
+  }
+
+  function drawDisk4(full) {
+    const { hx, hy, hr } = ring4, t = nebula.y / 10, base = full ? 0.52 : 0.3; // vague 39 : il rougeoit ; vague 40 : lave
+    const put = (x, y, h) => { const c = heat4(h); bx.fillStyle = c; bx.fillRect(x, y, 1, 1); if (h > 0.76) hot4.push(x, y, c); };
     const rIn = full ? hr * 1.55 : hr * 2, rOut = hr * 2.7, span = full ? Math.PI * 2 : Math.PI * 1.3;
     for (let rx = rIn; rx <= rOut; rx += 0.8) {
       const steps = Math.ceil(rx * 7);
       for (let s = 0; s < steps; s++) {
         const ph = s / steps * span + (full ? 0 : 2.2), x = hx + Math.cos(ph) * rx, y = hy + Math.sin(ph) * rx * 0.16;
         if (Math.sin(ph) < 0 && (x - hx) ** 2 + (y - hy) ** 2 < (hr + 0.5) ** 2) continue; // moitié arrière, cachée par l'horizon
-        const zone = Math.floor(ph * 3 - t * 0.6 + rx * 0.4);
-        bx.fillStyle = DISK4[(zone % 4 + 4) % 4];
-        bx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+        const zone = Math.floor(ph * 3 - t * 0.6 + rx * 0.4), inner = 1 - (rx - rIn) / Math.max(1, rOut - rIn);
+        put(Math.floor(x), Math.floor(y), base + inner * 0.3 + ((zone % 3 + 3) % 3 - 1) * 0.08); // plus chaud au bord intérieur
       }
     }
     if (full) { // l'arrière du disque, dévié par-dessus l'horizon (et un reflet plus fin par-dessous)
       for (const [from, to, rr, n] of [[1.02, 1.98, hr + 1.6, 80], [0.12, 0.88, hr + 0.9, 50]]) {
         for (let s = 0; s < n; s++) {
           const ph = Math.PI * (from + (to - from) * s / (n - 1));
-          bx.fillStyle = DISK4[(Math.floor(s / 6 + t * 0.3) % 4 + 4) % 4];
-          bx.fillRect(Math.floor(hx + Math.cos(ph) * rr), Math.floor(hy + Math.sin(ph) * rr), 1, 1);
-          if (n === 80 && Math.abs(Math.cos(ph)) < 0.85) bx.fillRect(Math.floor(hx + Math.cos(ph) * (rr + 1)), Math.floor(hy + Math.sin(ph) * (rr + 1)), 1, 1);
+          const h = base + 0.15 + (((Math.floor(s / 6 + t * 0.3) % 3) + 3) % 3 - 1) * 0.08;
+          put(Math.floor(hx + Math.cos(ph) * rr), Math.floor(hy + Math.sin(ph) * rr), h);
+          if (n === 80 && Math.abs(Math.cos(ph)) < 0.85) put(Math.floor(hx + Math.cos(ph) * (rr + 1)), Math.floor(hy + Math.sin(ph) * (rr + 1)), h - 0.15);
         }
       }
     }
@@ -4221,6 +4267,8 @@
     if (nebula.world === 4 && ring4.glow) { // croissant de la géante du monde 4
       fx.globalAlpha = (1 - nebula.fade) * 0.35;
       fx.drawImage(ring4.glow, 0, 0);
+      fx.globalAlpha = (1 - nebula.fade) * 0.3; // matière chauffée autour du trou noir
+      for (let k = 0; k < hot4.length; k += 3) { fx.fillStyle = hot4[k + 2]; fx.fillRect(hot4[k], hot4[k + 1], 1, 1); }
       fx.globalAlpha = 1;
     }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
