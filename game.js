@@ -7332,47 +7332,113 @@
     }
   }
   function blinkLight(x, y, on, col) { fx.fillStyle = on ? col : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); if (on) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); } }
+  // Coques des modules (statiques, en cache) : forme pleine, tranche visible en dessous, arêtes éclairées du haut à gauche, tôles rivetées.
+  const modCache = {};
+  function bake4(key, w, h, inside, fill, thick = 3) {
+    if (modCache[key]) return modCache[key];
+    const c = document.createElement('canvas'); c.width = w; c.height = h + thick;
+    const g = c.getContext('2d'), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < h + thick; y++) for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) {
+        for (let k = 1; k <= thick; k++) if (inside(x, y - k)) { px(x, y, k === thick ? '#0a0c14' : x % 3 === 0 ? '#1c2232' : '#121624'); break; }
+        continue;
+      }
+      if (!inside(x - 1, y) || !inside(x, y - 1)) px(x, y, '#8d9ab2');
+      else if (!inside(x + 1, y) || !inside(x, y + 1)) px(x, y, '#3a4258');
+      else px(x, y, fill(x, y));
+    }
+    return (modCache[key] = c);
+  }
+  const plate4 = (x, y, pw, ph, ox = 0) => { const row = Math.floor(y / ph), xx = x + (row % 2) * ox; if (y % ph === 0 || xx % pw === 0) return '#171b28'; if (xx % pw === 1 && y % ph === 1) return '#4a5468'; return ['#232a3c', '#262d40', '#29304a'][(Math.floor(xx / pw) * 7 + row * 3) % 3]; };
+  const hazard4 = (x, y, rage, col = '#ffb02e') => (Math.floor((x + y) / 2) % 2 ? (rage ? '#ff3d6e' : col) : '#1c2232'); // rayures du métier : jaune grue, rouge découpe, vert raffinerie
+  function sphere4(x, y, r, lit = '#6a7690') { // volume rond éclairé du haut à gauche, avec ombre portée
+    pxEllipse(x + 1, y + 2, r, r, '#0a0c14'); pxEllipse(x, y, r, r, '#2a3044'); pxEllipse(x - r * 0.2, y - r * 0.2, r * 0.75, r * 0.75, '#3a4258');
+    pxEllipse(x - r * 0.4, y - r * 0.4, r * 0.4, r * 0.4, lit); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - r * 0.5), Math.round(y - r * 0.55), 1, 1);
+  }
+  function rim4(x, y, r, n) { // couronne de boulons éclairés d'un côté
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
+  }
+  function truss4(x0, y0, x1, y1, w0, w1, n) { // poutre en treillis : deux membrures et un zigzag, qui s'affine
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+    for (let k = 0; k < n; k++) { const q0 = k / n, q1 = (k + 1) / n, s = k % 2 ? 1 : -1, a = w0 + (w1 - w0) * q0, b = w0 + (w1 - w0) * q1; pxLine(x0 + (x1 - x0) * q0 + nx * s * a, y0 + (y1 - y0) * q0 + ny * s * a, x0 + (x1 - x0) * q1 - nx * s * b, y0 + (y1 - y0) * q1 - ny * s * b, '#6a7690'); }
+    for (const s of [-1, 1]) pxLine(x0 + nx * s * w0, y0 + ny * s * w0, x1 + nx * s * w1, y1 + ny * s * w1, (nx + ny) * s < 0 ? '#b8c4d8' : '#8d9ab2');
+  }
+  function port4(x, y, col) { // hublot qui suit le vaisseau
+    const [dx, dy] = lookDir(x * 2, y * 2);
+    pxEllipse(x, y, 2, 2, '#14061c'); rim4(x, y, 2.5, 12);
+    fx.fillStyle = col; fx.fillRect(Math.round(x + dx * 0.8), Math.round(y + dy * 0.8), 1, 1);
+  }
   // Module : la grue (bloc de glace au crochet), la découpe (canon à lentille), la raffinerie (cuve de gaz). side : côté de la station.
-  function drawModule4(kind, x, y, t, side, free, depth = 0) {
+  function drawModule4(kind, x, y, t, side, free, depth = 0, rage = false) {
     const col = MODC[kind], blink = Math.floor(t * 6) % 2, dark = { grue: '#8a6a10', decoupe: '#8e1438', raffinerie: '#3e7034' }[kind];
     if (depth > 0.7) { fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
     if (depth > 0.3) { pxEllipse(x, y, 4, 4, '#2a3044'); fx.fillStyle = dark; fx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); return; }
-    if (free) for (const s of [-1, 1]) { fx.fillStyle = Math.floor(t * 12 + (s > 0 ? 1 : 0)) % 2 ? NP.c : NP.C; fx.fillRect(Math.round(x + s * 6) - (s < 0 ? 1 : 0), Math.round(y - 10), 2, 2); }
-    if (kind === 'grue') { // caisson rayé, flèche en treillis, bloc de glace au crochet
-      const jx = x + side * 14, jy = y + 8;
-      for (const o of [0, 2]) pxLine(x + side * 4, y + o, jx, jy + o, o ? '#3a4258' : '#8d9ab2');
-      for (let k = 1; k < 5; k++) pxLine(x + side * (4 + k * 2), y + k * 0.8, x + side * (5 + k * 2), y + 2 + k * 0.8, '#b8c4d8');
-      pxLine(jx, jy + 2, jx, jy + 6, '#6a7690');
-      blit(iceFrame('small', 1, Math.floor(t * 4) % 16, false, false), jx * 2, (jy + 11) * 2, 1.3);
-      const box = [[x - 6, y - 6], [x + 6, y - 6], [x + 6, y + 5], [x - 6, y + 5]];
-      pxFillPoly(box.map(([a, b]) => [a + 1, b + 2]), '#0a0c14'); pxFillPoly(box, '#2a3044'); pxPoly(box, '#4a5468'); pxLine(x - 6, y - 6, x + 6, y - 6, '#b8c4d8'); pxLine(x - 6, y - 6, x - 6, y + 5, '#8d9ab2');
-      for (let k = -4; k <= 4; k += 4) { fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(x + k), Math.round(y - 3), 1, 7); }
-      for (let k = -5; k <= 5; k++) { fx.fillStyle = Math.floor((k + 6) / 2) % 2 ? col : '#1c2232'; fx.fillRect(Math.round(x + k), Math.round(y - 5), 1, 2); }
-      pxEllipse(x - side * 3, y + 2, 1.5, 1.5, '#3a4258'); // treuil
-    } else if (kind === 'decoupe') { // tourelle à ailettes, canon à lentille qui vise
-      const [dx, dy] = lookDir(x * 2, y * 2), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      for (const s of [-1, 1]) pxFillPoly([[x + s * 4, y - 5], [x + s * 9, y - 2], [x + s * 9, y + 3], [x + s * 4, y + 5]], '#3a4258');
-      for (const s of [-1, 1]) { fx.fillStyle = blink ? col : dark; fx.fillRect(Math.round(x + s * 8) - (s < 0 ? 0 : 0), Math.round(y), 1, 1); }
-      pxEllipse(x + 1, y + 2, 6, 6, '#0a0c14'); pxEllipse(x, y, 6, 6, '#2a3044'); pxEllipse(x - 1, y - 1, 4, 4, '#3a4258');
-      for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2, lit = Math.cos(a + Math.PI * 0.75); fx.fillStyle = lit > 0.3 ? '#b8c4d8' : lit > -0.4 ? '#6a7690' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 6), 1, 1); }
-      for (let k = -1; k <= 1; k++) pxLine(x + ux * 3 - uy * k, y + uy * 3 + ux * k, x + ux * 9 - uy * k, y + uy * 9 + ux * k, k ? '#6a7690' : '#b8c4d8');
-      pxEllipse(x + ux * 10, y + uy * 10, 1.5, 1.5, blink ? col : dark);
-      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + ux * 10), Math.round(y + uy * 10), 1, 1);
-      pxEllipse(x, y, 2, 2, '#14061c'); fx.fillStyle = col; fx.fillRect(Math.round(x + ux), Math.round(y + uy), 1, 1); // œil de visée
-    } else { // cuve de gaz : hublot vert où bouillonne le gaz, tuyaux, évent
-      for (const s of [-1, 1]) { pxLine(x + s * 6, y + 2, x + s * 9, y + 2, '#4a5468'); pxLine(x + s * 9, y + 2, x + s * 9, y - 3, '#4a5468'); fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(x + s * 9) - 1, Math.round(y - 4), 3, 1); }
-      pxEllipse(x + 1, y + 2, 7, 6, '#0a0c14'); pxEllipse(x, y, 7, 6, '#2a3044'); pxEllipse(x - 1, y - 1, 6, 5, '#3a4258'); pxEllipse(x - 2, y - 2, 3, 2, '#4a5468'); fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(x - 4), Math.round(y - 4), 2, 1);
-      for (let k = -6; k <= 6; k++) { fx.fillStyle = k % 2 ? '#ffb02e' : '#5a3c08'; fx.fillRect(Math.round(x + k), Math.round(y - 3), 1, 1); }
-      pxEllipse(x, y + 1, 4, 2, '#3e7034');
-      for (let k = 0; k < 3; k++) { fx.fillStyle = k ? col : '#eaffc8'; fx.fillRect(Math.round(x - 3 + (Math.floor(t * (3 + k)) + k * 2) % 7), Math.round(y + (k % 2)), 1, 1); }
-      const q = (t * 1.5) % 1; fx.fillStyle = q < 0.5 ? col : dark; fx.fillRect(Math.round(x + side * 3), Math.round(y - 7 - q * 5), 1, 1); // évent
+    if (free) for (const s of [-1, 1]) { // tuyères à l'arrière
+      const nx = Math.round(x + s * 6) - (s < 0 ? 1 : 0), ny = Math.round(y - 9);
+      fx.fillStyle = '#4a5468'; fx.fillRect(nx, ny + 1, 2, 1);
+      const f = 1 + Math.floor((t * 14 + (s > 0 ? 1 : 0)) % 3); for (let k = 0; k < f; k++) { fx.fillStyle = [NP.w, NP.c, NP.C][Math.min(2, k)]; fx.fillRect(nx, ny - k, 2, 1); }
     }
-    if (kind !== 'decoupe') { // hublot qui suit le vaisseau, à la couleur du métier
-      const [dx, dy] = lookDir(x * 2, y * 2), ey = kind === 'grue' ? y : y - 2;
-      pxEllipse(x, ey, 2, 2, '#14061c');
-      fx.fillStyle = col; fx.fillRect(Math.round(x + dx), Math.round(ey + dy), 1, 1);
+    if (kind === 'grue') {
+      // caisson à pans coupés, bande de chantier en tête
+      blit(bake4('grue' + rage, 17, 13, (a, b) => a >= 0 && a < 17 && b >= 0 && b < 13 && a + b > 1 && (16 - a) + b > 1 && a + (12 - b) > 1 && (16 - a) + (12 - b) > 1,
+        (a, b) => b >= 1 && b <= 2 ? hazard4(a, b, rage, MODC.grue) : plate4(a, b - 3, 5, 4, 2)), x * 2, (y + 1.5) * 2);
+      // contrepoids de l'autre côté de la flèche
+      const cwx = x - side * 6; pxFillPoly([[cwx - 2, y - 2], [cwx + 2, y - 2], [cwx + 2, y + 3], [cwx - 2, y + 3]], '#2a3044');
+      for (let k = -2; k < 2; k++) { fx.fillStyle = hazard4(k, 0, rage, MODC.grue); fx.fillRect(Math.round(cwx + k), Math.round(y + 2), 1, 1); }
+      fx.fillStyle = '#8d9ab2'; fx.fillRect(Math.round(cwx - 2), Math.round(y - 2), 4, 1);
+      // couronne d'orientation et cabine
+      pxEllipse(x, y + 1, 4, 4, '#1c2232'); rim4(x, y + 1, 4, 16);
+      // flèche en treillis, câble, moufle et bloc
+      const jx = x + side * 17, jy = y + 8;
+      truss4(x + side * 3, y, jx, jy, 2.5, 1.2, 7);
+      fx.fillStyle = '#b8c4d8'; fx.fillRect(Math.round(jx) - 1, Math.round(jy) - 1, 2, 2);
+      pxLine(jx, jy + 1, jx, jy + 5, '#6a7690');
+      fx.fillStyle = rage ? '#ff3d6e' : '#ffb02e'; fx.fillRect(Math.round(jx) - 1, Math.round(jy + 5), 3, 2); fx.fillStyle = '#5a3c08'; fx.fillRect(Math.round(jx) - 1, Math.round(jy + 6), 3, 1);
+      blit(iceFrame('small', 1, Math.floor(t * 4) % 16, false, false), jx * 2, (jy + 12) * 2, 1.3);
+      const cab = [[x - 3, y - 4], [x + 3, y - 4], [x + 3, y + 1], [x - 3, y + 1]];
+      pxFillPoly(cab.map(([a, b]) => [a + 1, b + 1]), '#0a0c14'); pxFillPoly(cab, '#3a4258'); pxLine(x - 3, y - 4, x + 3, y - 4, '#b8c4d8'); pxLine(x - 3, y - 4, x - 3, y + 1, '#8d9ab2');
+      const [dx] = lookDir(x * 2, y * 2); fx.fillStyle = '#14061c'; fx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 2); // vitre de la cabine : le grutier regarde le vaisseau
+      fx.fillStyle = col; fx.fillRect(Math.round(x + dx * 1.5), Math.round(y) - 2, 1, 1); fx.fillStyle = dark; fx.fillRect(Math.round(x + dx * 1.5), Math.round(y) - 1, 1, 1);
+    } else if (kind === 'decoupe') {
+      // socle octogonal, coins rayés
+      blit(bake4('decoupe' + rage, 19, 17, (a, b) => a >= 0 && a < 19 && b >= 0 && b < 17 && a + b > 3 && (18 - a) + b > 3 && a + (16 - b) > 3 && (18 - a) + (16 - b) > 3,
+        (a, b) => (a + b < 8 || (18 - a) + b < 8 || a + (16 - b) < 8 || (18 - a) + (16 - b) < 8) ? hazard4(a, b, rage, MODC.decoupe) : plate4(a, b, 6, 5, 3)), x * 2, (y + 1.5) * 2);
+      for (const s of [-1, 1]) for (let k = -3; k <= 3; k++) { // ailettes de refroidissement
+        fx.fillStyle = k % 2 ? '#4a5468' : '#1c2232'; fx.fillRect(Math.round(x + s * 7) - (s < 0 ? 1 : 0), Math.round(y + k), 2, 1);
+        fx.fillStyle = blink && k === 0 ? col : (k % 2 ? '#6a7690' : '#232a3c'); fx.fillRect(Math.round(x + s * 9) - (s < 0 ? 0 : 0), Math.round(y + k), 1, 1);
+      }
+      sphere4(x, y, 5.5); rim4(x, y, 5.5, 24);
+      const [dx, dy] = lookDir(x * 2, y * 2), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+      for (let k = -1; k <= 1; k++) pxLine(x + ux * 3 + nx * k, y + uy * 3 + ny * k, x + ux * 11 + nx * k, y + uy * 11 + ny * k, k === (nx + ny > 0 ? -1 : 1) ? '#b8c4d8' : k ? '#2a3044' : '#6a7690');
+      for (const q of [6, 8]) for (let k = -1; k <= 1; k++) { fx.fillStyle = '#1c2232'; fx.fillRect(Math.round(x + ux * q + nx * k), Math.round(y + uy * q + ny * k), 1, 1); } // bagues
+      for (let k = -2; k <= 2; k++) { fx.fillStyle = Math.abs(k) === 2 ? '#4a5468' : '#8d9ab2'; fx.fillRect(Math.round(x + ux * 11 + nx * k), Math.round(y + uy * 11 + ny * k), 1, 1); } // manchon
+      pxEllipse(x + ux * 12.5, y + uy * 12.5, 1.5, 1.5, blink ? col : dark);
+      fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + ux * 12.5), Math.round(y + uy * 12.5), 1, 1);
+      fx.fillStyle = '#14061c'; fx.fillRect(Math.round(x - ux * 3) - 1, Math.round(y - uy * 3) - 1, 2, 2); fx.fillStyle = col; fx.fillRect(Math.round(x - ux * 3), Math.round(y - uy * 3), 1, 1); // capteur de visée
+    } else {
+      // châssis à angles arrondis, bande de chantier en pied
+      blit(bake4('raff' + rage, 23, 13, (a, b) => a >= 0 && a < 23 && b >= 0 && b < 13 && Math.hypot(Math.max(0, Math.abs(a - 11) - 8.5), Math.max(0, Math.abs(b - 6) - 3.5)) < 3,
+        (a, b) => b >= 10 ? hazard4(a, b, rage, MODC.raffinerie) : plate4(a, b, 6, 4, 3)), x * 2, (y + 1.5) * 2);
+      // cuve sous pression couchée : cylindre éclairé par le haut, cordons de soudure
+      const C = ['#b8c4d8', '#8d9ab2', '#6a7690', '#4a5468', '#3a4258', '#2a3044', '#1c2232'], x0 = x - 9, x1 = x + 3;
+      pxEllipse(x0 + 1, y + 1, 3, 4, '#0a0c14'); fx.fillStyle = '#0a0c14'; fx.fillRect(Math.round(x0), Math.round(y + 4), x1 - x0 + 3, 1);
+      for (let dy = -3; dy <= 3; dy++) { fx.fillStyle = C[dy + 3]; fx.fillRect(Math.round(x0), Math.round(y + dy), x1 - x0, 1); }
+      for (const ex of [x0, x1]) for (let dy = -3; dy <= 3; dy++) { const w = Math.round(Math.sqrt(1 - (dy / 3.6) ** 2) * 2.5); fx.fillStyle = C[dy + 3]; fx.fillRect(Math.round(ex === x0 ? x0 - w : x1), Math.round(y + dy), w, 1); }
+      for (const wx of [x0 + 3, x1 - 3]) for (let dy = -3; dy <= 3; dy++) { fx.fillStyle = dy < 0 ? '#4a5468' : '#14182a'; fx.fillRect(Math.round(wx), Math.round(y + dy), 1, 1); }
+      // jauge : verre où bouillonne le gaz de la géante
+      fx.fillStyle = '#14182a'; fx.fillRect(Math.round(x0 + 4), Math.round(y - 1), 5, 3);
+      fx.fillStyle = '#2e5a2a'; fx.fillRect(Math.round(x0 + 4), Math.round(y), 5, 2);
+      for (let k = 0; k < 2; k++) { fx.fillStyle = k ? col : '#eaffc8'; fx.fillRect(Math.round(x0 + 4 + (Math.floor(t * (4 + k * 3)) + k * 2) % 5), Math.round(y + (k ? 1 : 0) - (Math.floor(t * 5) % 2)), 1, 1); }
+      // colonne de distillation : cylindre debout vu d'en haut, collerette, évent qui fume
+      const kx = x + 8, ky = y - 1;
+      pipe4([[x1 + 2, y - 2], [kx - 2, ky]]);
+      sphere4(kx, ky, 3.5); rim4(kx, ky, 3.5, 14); pxEllipse(kx, ky, 1.5, 1.5, '#14182a');
+      for (let k = 0; k < 4; k++) { const q = (t * 0.9 + k / 4) % 1; fx.fillStyle = q < 0.3 ? col : q < 0.6 ? dark : '#1e3424'; fx.fillRect(Math.round(kx + q * 3 * side), Math.round(ky - 1 - q * 9), q < 0.4 ? 1 : 2, 1); }
+      fx.fillStyle = '#8d9ab2'; pxCircle(x - 1, y + 5, 1, '#b8c4d8'); fx.fillStyle = col; fx.fillRect(Math.round(x - 1), Math.round(y + 5), 1, 1); // volant de vanne
+      port4(x0 - 1, y, col); // hublot au bout de la cuve
     }
   }
+  function pipe4(pts) { for (let i = 0; i + 1 < pts.length; i++) { pxLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#4a5468'); pxLine(pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, '#8d9ab2'); } }
   function socket4(x, y, a, state, t, acc) { // pince d'amarrage : ouverte, tenue, ou arrachée (étincelles)
     const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
     for (const s of [-1, 1]) pxLine(x + px * s * 3, y + py * s * 3, x + px * s * 3 + ux * (state === 'open' ? 4 : 3), y + py * s * 3 + uy * (state === 'open' ? 4 : 3) + (state === 'open' ? s * 0 : 0), state === 'broken' && s > 0 ? '#3a4258' : '#8d9ab2');
@@ -7436,6 +7502,11 @@
   }
   function drawMockD() {
     const t = performance.now() / 1000, m = mockD, sc = m.scene, rage = sc === 'rage', blink = Math.floor(t * 3) % 2;
+    if (sc === 'mods') { // gros plan des trois modules sur fond neutre
+      fx.fillStyle = '#05060c'; fx.fillRect(0, 150, W / 2, 70);
+      [['grue', 34, -1], ['decoupe', 90, 1], ['raffinerie', 146, 1]].forEach(([k, x, sd]) => drawModule4(k, x + (k === 'grue' ? 8 : 0), 180, t, sd, true));
+      return;
+    }
     const cx = W / 4, cy = m.look === 2 ? 84 : 64;
     const coreCol = rage ? NP.r : m.look === 1 ? NP.m : NP.c;
     const acc = rage ? NP.r : m.look === 1 ? '#c07bff' : '#ffb02e', accD = rage ? '#8e1438' : m.look === 1 ? '#5a2aa0' : '#1c2232';
@@ -7507,7 +7578,7 @@
     }
     D.forEach(([kind, x, y, a, side], k) => {
       const st = state(k); socket4(x, y, a, st, t, acc);
-      if (st === 'held') drawModule4(kind, x + Math.cos(a) * 9, y + Math.sin(a) * 9, t, side, false);
+      if (st === 'held') drawModule4(kind, x + Math.cos(a) * 11, y + Math.sin(a) * 11, t, side, false);
     });
     core4(cx, cy, t, sc === 'p2' || sc === 'rage' || sc === 'exit', coreCol, rage);
     if (sc === 'p1') { // modules en vol, reliés au bouclier du cœur
@@ -9328,7 +9399,7 @@
       fronde() { return { shots: enemyBullets.filter((b) => b.grav).map((b) => [Math.round(b.x), Math.round(b.y)]), aims: enemies.filter((o) => o.type === 'frondeur' && o.target).map((o) => o.target.map(Math.round)), bh: bh4World().map(Math.round) }; },
       ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
-      // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage') ; mockD() éteint
+      // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       mockD(look, scene = 'idle') { mockD = look ? { look, scene } : null; return mockD; },
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
