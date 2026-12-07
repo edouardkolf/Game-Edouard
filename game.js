@@ -1599,7 +1599,8 @@
       const h = addHazard({ kind: 'cells', cells: cellSet(p), warn: w1, owner: e, color: e.def.color, source: src });
       if (e.over) h.eggs = broodCells(h.cells); // surcharge : deux œufs, loin du vaisseau
       e.queue = rage ? [{ t: w1, parity: 1 - p, warn: sigWarn(1.0) }] : [];
-      e.zoneCd = rage ? sigCd(3.8) + w1 + sigWarn(1.0) + HAZARD_FIRE : sigCd(4.6) + w1 + HAZARD_FIRE;
+      // v2.1 : alvéoles un peu moins fréquentes (écart 4,6 → 5,8 s, 3,8 → 4,8 s en rage), trouvées trop rapides en jeu.
+      e.zoneCd = rage ? sigCd(4.8) + w1 + sigWarn(1.0) + HAZARD_FIRE : sigCd(5.8) + w1 + HAZARD_FIRE;
     }
     e.escortCd -= dt;
     if (e.escortCd <= 0) { // ouvrières : 4 Essaims en V qui piquent vers le bas
