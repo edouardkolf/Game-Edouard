@@ -2316,6 +2316,7 @@
 
   function killEnemy(e) {
     if (e.dead) return;
+    e.killed = true; // banc d'essai : tué (et non sorti de l'écran)
     if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
     if (e.boss && runDiff.over && !e.over) { startSurcharge(e); return; } // niveau 3 : il se relève une fois
     e.dead = true;
@@ -2375,6 +2376,7 @@
   // ---------------------------------------------------------------------------
   function dropXp(e) {
     let remaining = e.xp ?? e.def.xp; // blocs de glace : seuls les petits donnent un cristal
+    if (bench) bench.xpDrop += remaining;
     while (remaining > 0) {
       const v = remaining >= 3 ? 3 : 1;
       remaining -= v;
@@ -2410,6 +2412,7 @@
   }
 
   function gainXp(v) {
+    if (bench) bench.xpGot += v;
     player.xp += v * player.xpMult;
     while (player.xp >= player.xpNext) {
       player.xp -= player.xpNext;
@@ -5161,8 +5164,39 @@
   // Mise à jour
   // ---------------------------------------------------------------------------
   let godMode = false; // debug uniquement
+  // Banc d'équilibrage (debug) : compteurs d'une vague, pilote automatique, temps accéléré.
+  let bench = null, turbo = 1;
+  const newBench = (auto) => ({ auto, t: 0, invT: 0, hits: {}, shots: 0, kills: 0, escaped: 0, hpKilled: 0, hpEscaped: 0, esc: {}, kil: {}, xpDrop: 0, xpGot: 0, spawned: {} });
+  // Pilote automatique, le même pour tous les mondes : il esquive en extrapolant tirs et ennemis sur 0,9 s
+  // (vitesse latérale plafonnée à 420 px/s), sinon il se place sous l'ennemi le plus proche.
+  function botStep(dt) {
+    const th = [];
+    for (const b of enemyBullets) if (!b.dead) th.push([b.x, b.y, b.vx || 0, b.vy || 0, b.r || 5]);
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const vx = e.bpx != null ? (e.x - e.bpx) / Math.max(dt, 1e-3) : 0, vy = e.bpy != null ? (e.y - e.bpy) / Math.max(dt, 1e-3) : 0;
+      e.bpx = e.x; e.bpy = e.y;
+      th.push([e.x, e.y, clamp(vx, -400, 400), clamp(vy, -400, 400), e.r]);
+    }
+    let tgt = null, td = Infinity;
+    for (const e of enemies) if (!e.dead && e.y > 0 && e.y < player.y - 40) { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < td) { td = d; tgt = e; } }
+    const tX = tgt ? tgt.x : W / 2, py = player.y, S = 420;
+    let best = player.x, bs = Infinity;
+    for (let k = 0; k <= 16; k++) {
+      const cx = 16 + k * (W - 32) / 16;
+      let danger = 0;
+      for (let t = 0.05; t <= 0.9; t += 0.05) {
+        const px = player.x + clamp(cx - player.x, -S * t, S * t);
+        for (const [x, y, vx, vy, r] of th) { const dx = px - x - vx * t, dy = py - y - vy * t, rr = r + player.r + 6; if (dx * dx + dy * dy < rr * rr) danger += 1 - t * 0.8; }
+      }
+      const sc = danger * 1000 + Math.abs(cx - tX) * 0.3 + Math.abs(cx - player.x) * 0.05;
+      if (sc < bs) { bs = sc; best = cx; }
+    }
+    player.x = clamp(player.x + clamp(best - player.x, -S * dt, S * dt), player.r, W - player.r);
+  }
   let debugHold = false; // debug : simulation figée, rendu actif
   function damagePlayer(cause) {
+    if (bench && bench.invT <= 0 && player.inv <= 0) { bench.hits[cause] = (bench.hits[cause] || 0) + 1; bench.invT = 1.2; } // banc d'essai
     if (player.inv > 0 || godMode) return;
     if (player.shieldCharges > 0) {
       player.shieldCharges -= 1;
@@ -5900,6 +5934,11 @@
     updateRibs(dt);
     updateFlesh(dt);
     if (worldOf(wave) === 4) updateIce4(dt);
+    if (bench) {
+      bench.t += dt; bench.invT -= dt;
+      for (const b of enemyBullets) if (!b.bc) { b.bc = 1; bench.shots++; }
+      if (bench.auto && player) botStep(dt);
+    }
     // Boucliers des Gardiens
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
@@ -5972,6 +6011,11 @@
     const inside = (b) => !b.dead && b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20;
     bullets = bullets.filter(inside);
     enemyBullets = enemyBullets.filter(inside);
+    if (bench) for (const e of enemies) if (e.dead && !e.bc && !e.boss) {
+      e.bc = 1;
+      if (e.killed) { bench.kills++; bench.hpKilled += e.maxHp; bench.kil[e.type] = (bench.kil[e.type] || 0) + 1; }
+      else { bench.escaped++; bench.hpEscaped += e.maxHp; bench.esc[e.type] = (bench.esc[e.type] || 0) + 1; }
+    }
     enemies = enemies.filter((e) => !e.dead);
   }
 
@@ -6891,6 +6935,126 @@
     pxEllipse(ax, ay, 1.5, 1.5, flash ? '#ffffff' : charge > 0 ? '#ffe14d' : '#ffb43a');
     e.barAt = null; hpBar(Math.round(cx - 6), Math.round(cy - 8), 12, e, NP.o);
   }
+  // ----- Maquettes du mini-boss du monde 4 (vague 35), dessin seul, sans logique : debug.mock4(dessin, scène) -----
+  let mock4 = null;
+  // Brise-glace : coque d'acier en coin, étrave blindée de glace, deux flotteurs à feux orange, visière jaune à deux fentes.
+  function drawBriseGlace(cx, cy, t, rage) {
+    const hull = [[cx - 16, cy - 10], [cx + 16, cy - 10], [cx + 13, cy + 2], [cx, cy + 14], [cx - 13, cy + 2]];
+    for (const s of [-1, 1]) { // flammes des moteurs (il descend : moteurs en haut)
+      const f = 2 + Math.floor((t * 20 + (s > 0 ? 1 : 0)) % 3);
+      for (let k = 0; k < f; k++) { fx.fillStyle = [NP.w, NP.c, NP.C][Math.min(k, 2)]; fx.fillRect(Math.round(cx + s * 9), Math.round(cy - 12 - k), 2, 1); }
+    }
+    for (const s of [-1, 1]) { // flotteurs
+      pxFillPoly([[cx + s * 15, cy - 9], [cx + s * 20, cy - 8], [cx + s * 20, cy + 1], [cx + s * 16, cy + 3]], '#2a3044');
+      fx.fillStyle = Math.floor(t * 3 + (s > 0 ? 0.5 : 0)) % 2 ? NP.o : NP.O; fx.fillRect(Math.round(cx + s * 18), Math.round(cy - 6), 1, 2);
+    }
+    pxFillPoly(hull, '#3a4258');
+    pxFillPoly([[cx - 14, cy - 9], [cx + 14, cy - 9], [cx + 12, cy - 6], [cx - 12, cy - 6]], '#6a7690'); // pont éclairé
+    pxLine(cx - 13, cy + 2, cx, cy + 14, '#1c2232'); pxLine(cx + 13, cy + 2, cx, cy + 14, '#1c2232');
+    // étrave blindée de glace
+    pxFillPoly([[cx - 7, cy + 6], [cx + 7, cy + 6], [cx, cy + 14]], '#76b8e4');
+    pxLine(cx - 7, cy + 6, cx, cy + 14, '#d8f2ff'); pxLine(cx + 7, cy + 6, cx, cy + 13, '#3e7eb0');
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(cx - 3), Math.round(cy + 8), 1, 1);
+    // visière : deux fentes qui suivent le vaisseau
+    const [dx] = lookDir(cx * 2, cy * 2);
+    fx.fillStyle = NP.k; fx.fillRect(Math.round(cx - 7), Math.round(cy - 3), 15, 4);
+    fx.fillStyle = rage ? NP.r : NP.y;
+    fx.fillRect(Math.round(cx - 5 + dx), Math.round(cy - 2), 4, 2); fx.fillRect(Math.round(cx + 2 + dx), Math.round(cy - 2), 4, 2);
+    fx.fillStyle = '#1c2232'; for (const x of [-11, -6, 6, 11]) fx.fillRect(Math.round(cx + x), Math.round(cy - 8), 1, 1); // rivets
+  }
+  // La Tache : une tempête arrachée à la géante, bras en spirale vert bouteille, un œil jaune au centre.
+  function drawTache(cx, cy, t, rage) {
+    const R = 21;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const d = Math.hypot(x, y * 1.25); // un peu aplatie, comme les tempêtes des géantes
+      if (d > R) continue;
+      const a = Math.atan2(y * 1.25, x), v = Math.sin(3 * a - d * 0.55 + t * (rage ? 3.4 : 2.2));
+      const edge = d > R - 3;
+      if (edge && (x + y) % 2) continue;
+      if (d < 4) continue; // l'œil
+      fx.fillStyle = v > 0.55 ? (rage ? '#c6f2a4' : '#78c066') : v > 0 ? '#3e7034' : v > -0.5 ? '#1e3a1c' : '#0f281c';
+      fx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
+    }
+    pxEllipse(cx, cy, 3.5, 3, '#0a1d15');
+    const [dx, dy] = lookDir(cx * 2, cy * 2);
+    fx.fillStyle = rage ? NP.r : NP.y; fx.fillRect(Math.round(cx - 1 + dx), Math.round(cy - 1 + dy), 2, 2);
+    if (Math.floor(t * 7) % 9 === 0) pxLine(cx + 8, cy - 9, cx + 11, cy - 4, '#eaffc8'); // éclair dans la tempête
+  }
+  function dotted(pts, col, t, step = 3) { // pointillé qui défile, en coordonnées logiques
+    let acc = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let s = (step * 2 - (acc + t * 40) % (step * 2)); s < L; s += step * 2) { fx.fillStyle = col; fx.fillRect(Math.round((x0 + (x1 - x0) * s / L) / 2) - 1, Math.round((y0 + (y1 - y0) * s / L) / 2) - 1, 2, 2); }
+      acc += L;
+    }
+  }
+  function viseur(x, y, col) { fx.fillStyle = col; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { fx.fillRect(Math.round(x / 2 + a * 5), Math.round(y / 2 + b * 5), 1, 1); fx.fillRect(Math.round(x / 2 + a * 4), Math.round(y / 2 + b * 4), 1, 1); } }
+  // Trajectoire du Brise-glace : un rebond sur un bord (miroir), qui passe par le vaisseau.
+  function caramboleLine(bx, by, px, py, side) {
+    const wx = side < 0 ? 8 : W - 8, mx = 2 * wx - px; // vaisseau reflété dans le bord
+    const k = (wx - bx) / (mx - bx), hy = by + (py - by) * k;
+    const ex = px + (px - wx) * 0.6, ey = py + (py - hy) * 0.6;
+    return [[bx, by], [wx, hy], [px, py], [ex, ey]];
+  }
+  function drawMock4() {
+    const t = performance.now() / 1000, m = mock4, bx = W / 2, by = 118, px = player.x, py = player.y;
+    const rage = m.scene === 'p2' || m.scene === 'p2b';
+    if (m.design === 'brise') {
+      if (m.scene === 'p1' || m.scene === 'p2') {
+        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + 30, px, py, side);
+        dotted(P.slice(0, 3), Math.floor(t * 6) % 2 ? '#d8f2ff' : '#76b8e4', t, 6);
+        const [wx, hy] = P[1];
+        fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(wx / 2) - (side < 0 ? 0 : 1), Math.round(hy / 2) - 3, 2, 7); // point d'impact sur le bord
+        if (m.scene === 'p2') { // Débâcle : le bloc se fend au rebond, second éclat sur une branche annoncée
+          const a = Math.atan2(py - hy, px - wx) + side * 0.42, L = 420;
+          dotted([[wx, hy], [wx + Math.cos(a) * L, hy + Math.sin(a) * L]], Math.floor(t * 6) % 2 ? '#ffb43a' : '#a84a08', t, 6);
+        }
+        viseur(px, py, '#d8f2ff');
+        blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), bx, by + 30, 1.4);
+      }
+      if (m.scene === 'fire') {
+        const side = px > W / 2 ? -1 : 1, P = caramboleLine(bx, by + 30, px, py, side), [wx, hy] = P[1];
+        const u = 0.75, x = bx + (wx - bx) * u, y = by + 30 + (hy - by - 30) * u;
+        for (let k = 1; k <= 6; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : '#3e7eb0'; fx.fillRect(Math.round((x - (wx - bx) * 0.03 * k) / 2), Math.round((y - (hy - by - 30) * 0.03 * k) / 2), 2, 2); }
+        blit(iceFrame('big', 1, Math.floor(t * 20) % 16, false, false), x, y, 1.4);
+        for (const s of [[-6, -8], [5, 9], [-9, 6]]) { fx.fillStyle = '#bfe4ff'; fx.fillRect(Math.round(bx / 2 + s[0]), Math.round((by + 34) / 2 + s[1] / 2), 1, 1); }
+      }
+      drawBriseGlace(bx / 2, by / 2, t, rage);
+    } else {
+      if (m.scene === 'p1') { // Bourrasque : un cône qui contient le vaisseau, puis des bulles le remplissent
+        const a0 = Math.atan2(py - by, px - bx), h = 0.3, L = 900;
+        for (const s of [-1, 1]) dotted([[bx, by + 10], [bx + Math.cos(a0 + s * h) * L, by + 10 + Math.sin(a0 + s * h) * L]], Math.floor(t * 6) % 2 ? '#c6f2a4' : '#3e7034', t, 6);
+        for (let r = 60; r < 700; r += 22) for (let k = -3; k <= 3; k++) { // remplissage tramé
+          const a = a0 + k * h / 3.4, x = bx + Math.cos(a) * r, y = by + 10 + Math.sin(a) * r;
+          if ((r / 22 + k) % 2 === 0) { fx.fillStyle = '#1e3a1c'; fx.fillRect(Math.round(x / 2), Math.round(y / 2), 1, 1); }
+        }
+        viseur(px, py, '#c6f2a4');
+      }
+      if (m.scene === 'p1fire') {
+        const a0 = Math.atan2(py - by, px - bx), h = 0.3;
+        for (let row = 0; row < 7; row++) for (let k = -3; k <= 3; k++) {
+          if ((row + k) % 2) continue;
+          const r = 70 + row * 34, a = a0 + k * h / 3.2;
+          drawBullet4({ kind: 'gaz', x: bx + Math.cos(a) * r, y: by + 10 + Math.sin(a) * r, slowed: 1 });
+        }
+      }
+      if (m.scene === 'p2') { // Œil du cyclone : un anneau qui passe par le vaisseau ; l'œil, à côté, est le refuge
+        const cxl = px + (px > W / 2 ? -54 : 54), cyl = py - 30, rin = 26, rout = 120;
+        const d = Math.hypot(px - cxl, py - cyl);
+        for (let y = cyl - rout; y <= cyl + rout; y += 2) for (let x = cxl - rout; x <= cxl + rout; x += 2) {
+          const r = Math.hypot(x - cxl, y - cyl); if (r < rin || r > rout || x < 0 || x > W) continue;
+          const a = Math.atan2(y - cyl, x - cxl), v = Math.sin(a * 5 - r * 0.05 + t * 3);
+          if ((Math.round(x / 2) + Math.round(y / 2)) % 2 && v < 0.6) continue;
+          fx.fillStyle = v > 0.6 ? '#3e7034' : '#13261a'; fx.fillRect(Math.round(x / 2), Math.round(y / 2), 1, 1);
+        }
+        pxCircle(cxl / 2, cyl / 2, rin / 2, Math.floor(t * 6) % 2 ? '#ffe14d' : '#8a6a10'); // le refuge
+        pxCircle(cxl / 2, cyl / 2, rout / 2, '#78c066');
+        viseur(px, py, '#c6f2a4');
+        void d;
+      }
+      drawTache(bx / 2, by / 2, t, rage);
+    }
+  }
   function drawBullet4(b) {
     const x = Math.round(b.x / 2), y = Math.round(b.y / 2);
     if (b.kind === 'gaz') { // bulle de gaz lente : anneau vert, cœur clair
@@ -7329,6 +7493,7 @@
     drawBossFx();
     drawGardienLinks();
     for (const e of enemies) drawEnemy(e);
+    if (mock4) drawMock4();
     for (const b of enemyBullets) {
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -8524,7 +8689,7 @@
     trackFrame(now - last);
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
-    update(dt);
+    for (let k = 0; k < turbo; k++) update(dt); // turbo > 1 : banc d'essai seulement
     render();
     requestAnimationFrame(frame);
   }
@@ -8649,6 +8814,12 @@
         if (type === 'big' || type === 'small' || type === 'mid') return !!spawnIce(type, x ?? rand(30, W - 30), y ?? -20);
         return !!spawnEnemy(type, x, y);
       },
+      // Banc d'équilibrage : bench(true) remet les compteurs à zéro (avec pilote automatique), bench() les lit.
+      bench(reset, auto = true) { if (reset) bench = newBench(auto); return bench && { ...bench, wave, queue: spawnQueue.length, alive: enemies.filter((e) => !e.dead).length, state }; },
+      benchOff() { bench = null; turbo = 1; },
+      turbo(k = 1) { turbo = clamp(Math.round(k), 1, 8); return turbo; },
+      // Maquettes du mini-boss du monde 4 : mock4('brise'|'tache', 'idle'|'p1'|'p2'|'fire'|'p1fire') ; mock4() éteint
+      mock4(design, scene = 'idle') { mock4 = design ? { design, scene } : null; return mock4; },
       calm() { spawnQueue = [{ type: 'ice', delay: 1e9 }]; spawnTimer = 1e9; return true; }, // gèle la file d'apparition de la vague
       w4() { return enemies.filter((o) => o.def.world === 4 && o.type !== 'glacon' && !o.dead).map((o) => ({ type: o.type, x: Math.round(o.x), y: Math.round(o.y), hp: Math.round(o.hp), maxHp: Math.round(o.maxHp), swell: o.swell, aim: o.aim, hold: o.hold, path: o.path ? o.path.length : 0 })); },
       kill4(type, size) { const e = enemies.find((o) => o.type === type && !o.dead && (!size || o.size === size)); if (e) killEnemy(e); return !!e; },
