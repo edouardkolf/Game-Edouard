@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.7.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.7';
+  const VERSION = 'v2.7.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -588,13 +588,13 @@
       stat: ['Dégâts de toutes les armes', (n) => `+${30 * n} %`],
       desc: () => '{+30 %} de dégâts pour toutes les armes' },
     { id: 'hull', name: 'Coque renforcée', max: 3, color: '#e9fdff',
-      stat: ['Points de vie max', (n) => `+${n}`], also: 'Répare 1 point de vie',
-      desc: () => '{+1} point de vie maximum, et répare 1' },
+      stat: ['Points de vie max', (n) => `+${hullHp() * n}`], also: () => `Répare ${hullHp()} point${hullHp() > 1 ? 's' : ''} de vie`, // poussette : 2 par niveau
+      desc: () => hullHp() > 1 ? `{+${hullHp()}} points de vie maximum, et répare ${hullHp()}` : '{+1} point de vie maximum, et répare 1' },
     { id: 'magnet', name: 'Aimant', max: 3, color: '#7dff9b',
       stat: ['Rayon de collecte', (n) => `+${70 * n} %`],
       desc: () => '{+70 %} de rayon de collecte des cristaux' },
   ];
-  const moduleLevelDesc = (M, n) => `${M.stat[0]} : ${M.stat[1](n)} → {${M.stat[1](n + 1)}}` + (M.also ? '\n' + M.also : '');
+  const moduleLevelDesc = (M, n) => `${M.stat[0]} : ${M.stat[1](n)} → {${M.stat[1](n + 1)}}` + (M.also ? '\n' + M.also() : '');
   const MODULE_BY_ID = Object.fromEntries(MODULES.map((p) => [p.id, p]));
   // Choix de secours quand il ne reste plus assez de pouvoirs à proposer.
   const FILLERS = [
@@ -612,7 +612,7 @@
   const UNLOCK_LABEL = 'BOSS IV';
   const META = [
     { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
-      desc: (n) => `Commence la partie avec ${n + 1} points de vie` },
+      desc: (n) => `Commence la partie avec ${n + 1 + ((DIFFS[save.diff] || {}).hearts || 0)} points de vie` }, // + les cœurs du niveau de difficulté
     { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
       desc: (n) => `+${10 * n} % de dégâts pour toutes les armes` },
     { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
@@ -698,10 +698,13 @@
   // hp : PV de tous les ennemis (boss compris) ; shot : vitesse des tirs ennemis ;
   // sig : écart entre deux attaques signatures des boss ; warn : durée de leurs annonces.
   // over : boss et mini-boss en surcharge au bout de leur vie (voir « Surcharge »).
+  // Vie du vaisseau (v2.8, poussette seulement ; 0 ou 1 si absent, voir lifeOf) : hearts = cœurs en plus au départ,
+  // healMini / healBoss = cœurs réparés après un mini-boss / un boss, hull = cœurs de la Coque renforcée par niveau.
   // ---------------------------------------------------------------------------
   const DIFFS = [
     null,
     { n: 1, name: 'Pilote de poussette', color: '#7dff9b', hp: 0.6, shot: 0.5, sig: 2, warn: 1.4,
+      hearts: 2, healMini: 2, healBoss: 3, hull: 2, // v2.7.1
       desc: 'Un niveau qui convient aux enfants… ou à ceux qui pilotent avec des moufles.' },
     { n: 2, name: 'Capitaine de canapé', color: '#4de8ff', hp: 1, shot: 1, sig: 1, warn: 1,
       desc: 'Ni tout à fait débutant, ni vraiment doué.' },
@@ -717,6 +720,7 @@
   let runDiff = DIFFS[DIFF_DEFAULT];
   const sigCd = (t) => t * runDiff.sig;     // écart entre deux attaques signatures
   const sigWarn = (t) => t * runDiff.warn;  // durée d'annonce d'une attaque signature
+  const hullHp = (d = runDiff) => d.hull || 1; // cœurs gagnés (et réparés) par niveau de Coque renforcée
 
   const lvl = (id) => player.powers[id] || 0; // niveau d'un module
   const has = (id) => !!player.talents[id] && !player.bonusOff[id]; // talent, duo ou super-pouvoir acquis et actif
@@ -731,7 +735,7 @@
     player.missileCount = sc ? missileCount(sc.lvl) : 0;
     player.shieldLvl = sh ? shieldCap(sh.lvl) : 0;
     player.orbCount = es ? droneCount(es.lvl) : 0;
-    player.maxHp = 1 + metaLvl('armor') + lvl('hull');
+    player.maxHp = 1 + (runDiff.hearts || 0) + metaLvl('armor') + hullHp() * lvl('hull');
     player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
     // Duos et super-pouvoirs : éteints quand un échange casse la paire ou le trio, rallumés s'il revient.
     const n = famCount();
@@ -3125,7 +3129,7 @@
     else if (c.kind === 'talent' || c.kind === 'duo' || c.kind === 'super') player.talents[c.id] = true;
     else if (c.kind === 'mod') player.powers[c.id] = lvl(c.id) + 1;
     applyPowers();
-    if (c.kind === 'mod' && c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + 1);
+    if (c.kind === 'mod' && c.id === 'hull') player.hp = Math.min(player.maxHp, player.hp + hullHp());
     // Chaque nouvelle charge de bouclier est disponible tout de suite.
     if (player.shieldLvl > capBefore) player.shieldCharges += player.shieldLvl - capBefore;
     pendingLevelUps -= 1;
@@ -3325,6 +3329,7 @@
   }
 
   function newRun() {
+    runDiff = DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage (avant applyPowers : vie du vaisseau)
     player = {
       x: W / 2, y: H - 110, r: 11,
       hp: 1, inv: 0,
@@ -3353,7 +3358,6 @@
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
     defeatBanner = null; bossCard = null;
-    runDiff = DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage
     rockTimer = 0; rockWarnings = []; ribs = []; schools = []; warp = null;
     setTrack('main');
     rerollsLeft = metaLvl('reroll'); rerollsUsed = 0;
@@ -6584,6 +6588,12 @@
           if (player.shieldLvl > 0 && player.shieldCharges < player.shieldLvl) {
             player.shieldCharges = player.shieldLvl;
             msgs.push('Bouclier rechargé');
+          }
+          const heal = wave % 10 === 0 ? runDiff.healBoss || 0 : runDiff.healMini || 0; // poussette : réparation après chaque boss
+          if (heal && player.hp < player.maxHp) {
+            const before = player.hp;
+            player.hp = Math.min(player.maxHp, player.hp + heal);
+            msgs.push(`Réparation : +${player.hp - before} PV`);
           }
           if (metaLvl('nanobots') && player.hp < player.maxHp) {
             player.hp += 1;
