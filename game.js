@@ -675,14 +675,14 @@
   const FROLEUR_R = 7;               // rayon de la coque (Intercepteur : 11)
   const FROLEUR_MAGNET = 0.7;        // collecte des cristaux
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
-  const grazeR = (n) => GRAZE_BASE + 3 * n;
+  const grazeR = (n) => GRAZE_BASE + 1.5 * n; // rayon du cœur du halo (l'anneau et le bord en sont des multiples : GRAZE_ZONES)
   const rushK = (n) => 5 + n; // Adrénaline (en points de %) d'un frôlement au plus près : 5 sans Réflexes, 10 au niveau 5
   // Adrénaline : un bonus de dégâts en %, de 0 à MAX_RUSH (+100 %, soit ×2). Elle se construit en frôlant et se protège :
   // elle fond lentement, à peine au début puis de plus en plus vite (vitesse RUSH_ACC × t², t depuis le dernier frôlement :
-  // +100 % tombe en 15 s, +20 % en 8,8 s), et un coup reçu (cœur perdu) la vide d'un coup. Un frôlement (tir ou ennemi) remet
+  // +100 % tombe en 12 s, +20 % en 7 s), et un coup reçu (cœur perdu) la vide d'un coup. Un frôlement (tir ou ennemi) remet
   // la chute à zéro et rapporte selon la zone du halo la plus proche atteinte : cœur (rayon grazeR) rushK, anneau du milieu
   // (jusqu'à 1,5 fois) 2/3, bord (jusqu'à 2 fois) 1/3. Réflexes ouvre les zones : le cœur seul, l'anneau au niveau 1, le bord au niveau 3.
-  const MAX_RUSH = 100, RUSH_ACC = 3 * 100 / 15 ** 3, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  const MAX_RUSH = 100, RUSH_ACC = 3 * 100 / 12 ** 3, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
   const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, part de rushK]
   const grazeZones = (n) => GRAZE_ZONES.slice(0, 1 + (n >= 1) + (n >= 3));
   const grazeGain = (d, R, zones) => { for (const [k, v] of zones) if (d < R * k) return v; return 0; };
