@@ -2078,13 +2078,13 @@
   // mobiles (grue, découpe, raffinerie) sur des bras d'acier. Les modules tournent autour d'elle comme un carrousel :
   // celui qui attaque passe devant, côté vaisseau, et lance sa signature (Banquise, Coupe, Dégazage) ; dans les creux
   // (rotation, annonces, pauses), la torchère crache des boules de gaz en ligne droite.
-  // Phase modules : le cœur est fermé, invulnérable. Un module détruit : les autres plongent dans l'anneau, le cœur
-  // s'ouvre (Pompage : il aspire le vaisseau et la glace en suspension, avec des salves visées) jusqu'à un tiers de
-  // sa vie, puis se referme et les modules restants remontent. Au dernier module détruit : rage (rouge), Éruption
-  // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
+  // Deux phases. Phase 1 : le cœur est fermé, invulnérable, tant qu'il reste un module ; quand les trois sont détruits,
+  // le cœur s'ouvre (Pompage : il aspire le vaisseau et la glace en suspension, avec des salves visées) jusqu'à la
+  // moitié de sa vie. Phase 2 (rouge) : trois modules neufs, chacun enchaîne sa signature deux fois ; quand ils sont
+  // tous détruits, le cœur s'ouvre en Éruption (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (700 au niveau 2), une ouverture du cœur (1 200)
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.05, TORCH_PHASE_HP = 2400 / 14000; // parts de BOSS_HP : un module (700 au niveau 2), une ouverture du cœur (2 400)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
@@ -2120,7 +2120,7 @@
     if (!e || e.dead) { m.dead = true; return; }
     const [tx, ty] = modPos4(e, m);
     if (m.out < 1) { m.out = Math.min(1, m.out + dt / 0.9); const k = ease4(m.out); m.x = m.dock[0] + (tx - m.dock[0]) * k; m.y = m.dock[1] + (ty - m.dock[1]) * k; }
-    else { m.x = tx; m.y = ty; }
+    else { const k = Math.min(1, dt * 5); m.x += (tx - m.x) * k; m.y += (ty - m.y) * k; } // glisse : le carrousel se resserre quand un module tombe
     if (m.leaving) { m.depth = Math.min(1, m.depth + dt); if (m.depth >= 1) { m.leaving = false; m.away = true; } }
     if (m.rising) { m.depth = Math.max(0, m.depth - dt); if (m.depth <= 0) m.rising = false; }
     m.hidden = m.away || m.depth > 0.3;
@@ -2149,12 +2149,19 @@
     for (const m of mods4(e)) if (!m.over4) left += Math.max(0, m.hp);
     return left / e.beast;
   }
-  function torchModDead(e, m) { // un module détruit : les autres plongent dans l'anneau, le cœur va s'ouvrir
+  function torchModDead(e, m) { // un module détruit : le carrousel se resserre ; le dernier ouvre le cœur
     if (m.over4 || e.dead) return;
     e.kills4 = (e.kills4 || 0) + 1; (e.broken = e.broken || {})[m.kind] = true;
-    if (e.atk) { e.atk = null; e.beam = null; }
-    for (const o of front4(e)) if (o !== m) o.leaving = true;
-    e.tst = 'leave'; e.tT = 0;
+    const list = front4(e).filter((o) => o !== m), n0 = list.length + 1;
+    if (!list.length) { e.atk = null; e.beam = null; e.tst = 'leave'; e.tT = 0; }
+    else {
+      // celui qui attaque garde l'avant ; sinon, le plus proche de l'avant le prend
+      const keep = e.atk && e.atk.m !== m && e.atk.m;
+      if (e.atk && e.atk.m === m) { e.atk = null; e.beam = null; e.gapT = sigCd(0.6); }
+      let f = keep;
+      if (!f) { const old = [...list, m].sort((a, b) => a.slot - b.slot); f = list.reduce((b, o) => (Math.abs(angDiff((old.indexOf(o) - e.rot) * Math.PI * 2 / n0, 0)) < Math.abs(angDiff((old.indexOf(b) - e.rot) * Math.PI * 2 / n0, 0)) ? o : b), list[0]); }
+      e.rot = e.rotFrom = e.rotTo = list.indexOf(f);
+    }
     shake = Math.max(shake, 8); sfx('bigExplode'); vibrate([60, 40, 90]);
     rings.push({ x: m.x, y: m.y, r: 8, max: 70, life: 0.35, color: MODC[m.kind] });
   }
@@ -2170,9 +2177,9 @@
     e.x = W / 2;
     e.clock = (e.clock || 0) + dt;
     if (!e.tst) {
-      // Deux formes de 3 modules ; chaque module détruit ouvre le cœur pour un sixième de sa vie. La bête (barre de vie)
-      // compte les modules : la première forme en vaut la moitié.
-      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 6 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
+      // Deux phases de 3 modules ; les trois détruits, le cœur s'ouvre pour la moitié de sa vie. La bête (barre de vie)
+      // compte les modules : la première phase en vaut la moitié.
+      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 2 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
       e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
     }
     e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
@@ -2196,20 +2203,20 @@
           if (a.done) { e.atk = null; e.beam = null; e.gapT = sigCd(0.4 + 0.2 * (front4(e).length - 1)); }
         }
       }
-    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.maxHp * (6 - e.kills4) / 6; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
+    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.form === 1 ? e.maxHp / 2 : 0; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
     else if (e.tst === 'core') {
-      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // un sixième de sa vie : le cœur se referme, les modules remontent
+      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // la moitié de sa vie : le cœur se referme, la deuxième phase arrive
         e.hp = e.floor; e.pump = null; e.tst = 'close'; e.tT = 0; sfx('charge');
         rings.push({ x: e.x, y: e.y, r: 40, max: 10, life: 0.4, color: '#ffffff' });
       } else if (!e.pump) { quiet = true; if ((e.pumpCd -= dt) <= 0) e.pump = { T: 0, s: {}, er: rage }; }
       else { pump4(e, e.pump, dt, w); if (e.pump.done) { e.pump = null; e.pumpCd = sigCd(rage ? 1.0 : 1.3); } }
     } else if (e.tst === 'close') {
-      if (e.tT > 0.7 && e.form === 1 && e.kills4 >= 3) { // la moitié de la bête : deuxième forme, rouge, avec trois modules neufs
-        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.lastSlot = -1; spawnModules4(e);
+      if (e.tT > 0.7) { // la moitié de la bête : deuxième phase, rouge, avec trois modules neufs
+        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = e.rotFrom = e.rotTo = 0; e.lastSlot = -1; spawnModules4(e);
         shake = Math.max(shake, 12); sfx('siren'); vibrate([80, 40, 80, 40, 160]); e.flash = 0.4;
         rings.push({ x: e.x, y: e.y, r: 20, max: 140, life: 0.5, color: '#ff2a4a' });
-      } else if (e.tT > 0.7) { e.tst = 'return'; e.tT = 0; e.rot = 0; e.lastSlot = -1; for (const m of mods4(e)) if (!m.over4) { m.away = false; m.rising = true; m.depth = 1; } }
-    } else if (e.tst === 'return') { if (e.tT > 1.1) { e.tst = 'mods'; e.gapT = 0.5; } }
+      }
+    }
     // la torchère crache dans les creux : éventail de 3 boules de gaz visées, en ligne droite
     if (quiet && e.regen <= 0) {
       if ((e.flareCd -= dt) <= 0) {
@@ -2793,7 +2800,7 @@
 
   function killEnemy(e) {
     if (e.dead) return;
-    if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : un tiers de sa vie, le cœur se referme
+    if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : la moitié de sa vie, le cœur se referme
     e.killed = true; // banc d'essai : tué (et non sorti de l'écran)
     if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
     if (e.boss && runDiff.over && !e.over) { startSurcharge(e); return; } // niveau 3 : il se relève une fois
@@ -8975,7 +8982,10 @@
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
-      if (e.pattern === 'torchere' && !e.over) for (let k = 1; k < 6; k++) { fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * k / 6), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); } // un cran par module et ouverture du cœur ; la moitié : deuxième forme
+      if (e.pattern === 'torchere' && !e.over && e.beast) { // un cran par module, un à l'ouverture du cœur ; le grand, à la moitié : deuxième phase
+        let left = e.beast; const steps = [e.modHp, e.modHp, e.modHp, e.maxHp / 2, e.modHp, e.modHp, e.modHp];
+        steps.forEach((v, k) => { left -= v; fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * left / e.beast), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); });
+      }
       if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
       if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
