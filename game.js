@@ -613,7 +613,7 @@
   const META = [
     { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
       desc: (n) => `Commence la partie avec ${n + 1 + ((DIFFS[save.diff] || {}).hearts || 0)} points de vie` }, // + les cœurs du niveau de difficulté
-    { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
+    { id: 'cannons', tab: 'model', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
       desc: (n) => `+${10 * n} % de dégâts pour toutes les armes (Intercepteur)` },
     { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
@@ -635,12 +635,13 @@
       desc: (n) => `+${10 * n} % d'expérience` },
     { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
-    // Modèles (v2.9) : chaque modèle s'achète une fois, puis sa ligne propre remplace Canons (mêmes coûts).
-    { id: 'm_froleur', tab: 'model', name: 'Frôleur', color: '#ff6bd5', costs: [5000],
+    // Modèles (v2.9) : chaque modèle s'achète une fois (bouton DÉBLOQUER de sa page du hangar, tab 'unlock' : jamais affiché
+    // en ligne), puis sa ligne propre remplace Canons (mêmes coûts). tab 'ship' = lignes communes à tous les modèles.
+    { id: 'm_froleur', tab: 'unlock', name: 'Frôleur', color: '#ff6bd5', costs: [5000],
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
     { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [80, 250, 750, 2200, 6500], req: 'm_froleur',
       desc: (n) => `Frôleur : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
-    { id: 'm_escadrille', tab: 'model', name: 'Escadrille', color: '#7dff9b', costs: [5000],
+    { id: 'm_escadrille', tab: 'unlock', name: 'Escadrille', color: '#7dff9b', costs: [5000],
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [80, 250, 750, 2200, 6500], req: 'm_escadrille',
       desc: (n) => `Escadrille : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon` },
@@ -3422,7 +3423,7 @@
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
   let runCredits = 0, creditMult = 1, startPicks = 0, runHonor = false;
   let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set(), brokerLeft = 0, exchangeMode = false;
-  let hangarTab = 'ship', hangarFlash = null, toast = null;
+  let hangarTab = 'ship', hangarModel = null, hangarSeen = null, hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
   let bossWarning = 0, bossKind = null, activeBoss = null, bossFight = null, bossFights = [];
   let warp = null; // passage d'un monde à l'autre en cours
@@ -3835,7 +3836,7 @@
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
       if (inRect(p, titleSettingsBtn())) { sfx('click'); openSettings('title'); return; }
       if (inRect(p, b.play)) { sfx('click'); launch(); }
-      else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
+      else if (inRect(p, b.hangar)) { sfx('click'); openHangar(); }
       if (state !== 'playing') return;
     }
     else if (state === 'hangar') { hangarTap(p); return; }
@@ -3845,7 +3846,7 @@
       if (diffOffer) { offerTap(p); return; }
       const b = gameoverButtons();
       if (inRect(p, b.replay)) { sfx('click'); launch(); }
-      else if (inRect(p, b.hangar)) { sfx('click'); state = 'hangar'; }
+      else if (inRect(p, b.hangar)) { sfx('click'); openHangar(); }
       return;
     }
     else if (state === 'paused') {
@@ -3903,6 +3904,9 @@
       else if (MODELS[Number(ev.key) - 1]) chooseModel(MODELS[Number(ev.key) - 1].id);
       return;
     }
+    if (state === 'hangar' && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { // hangar : modèle précédent / suivant
+      sfx('click'); hangarShift(ev.key === 'ArrowLeft' ? -1 : 1); return;
+    }
     if (ev.key === ' ' && state === 'playing' && player) triggerSuper(); // super-pouvoir au clavier
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'briefing') briefTap();
@@ -3950,39 +3954,106 @@
     }
   }
 
+  // Hangar (v2.9.1) : deux onglets. VAISSEAU montre un modèle à la fois (flèches ← → pour passer de l'un à l'autre) :
+  // son dessin, sa ligne propre (MODELS[].line), puis les lignes communes à tous les modèles (tab 'ship').
+  // Un modèle pas encore acheté : cadenas sur le dessin, lignes grisées, un seul bouton DÉBLOQUER.
+  // TACTIQUE : les améliorations tactiques, indépendantes du modèle.
+  // hangarModel : modèle affiché, gardé d'une visite à l'autre ; le hangar rouvre sur le modèle choisi pour
+  // la prochaine partie (save.model) quand ce choix a changé depuis la dernière visite.
+  const MODEL_OF = { intercepteur: 'à l\'Intercepteur', froleur: 'au Frôleur', escadrille: 'à l\'Escadrille' };
+  function openHangar() {
+    if (!MODEL_BY_ID[hangarModel] || save.model !== hangarSeen) hangarModel = MODEL_BY_ID[save.model] ? save.model : MODELS[0].id;
+    hangarSeen = save.model;
+    state = 'hangar';
+  }
+  function hangarShift(d) {
+    const i = MODELS.findIndex((m) => m.id === hangarModel);
+    hangarModel = MODELS[(Math.max(0, i) + d + MODELS.length) % MODELS.length].id;
+    hangarTab = 'ship';
+    hangarFlash = null;
+  }
   function hangarLayout() {
-    const items = META.filter((m) => m.tab === hangarTab);
-    const top = 158;
-    const bottom = H - 178;
-    const rh = Math.min(78, (bottom - top) / items.length);
-    const rows = items.map((m, i) => {
-      const y = top + i * rh;
-      return { item: m, y, h: rh, btn: { x: W - 104, y: y + (rh - 38) / 2, w: 88, h: 38 } };
-    });
-    return {
-      rows,
-      diff: { x: 16, y: 56, w: W - 32, h: 36 },
-      tabShip: { x: 16, y: 104, w: (W - 32) / 3, h: 38 },
-      tabTactic: { x: 16 + (W - 32) / 3, y: 104, w: (W - 32) / 3, h: 38 },
-      tabModel: { x: 16 + 2 * (W - 32) / 3, y: 104, w: (W - 32) / 3, h: 38 },
-      exp: { x: 16, y: H - 168, w: W / 2 - 24, h: 34 },
-      imp: { x: W / 2 + 8, y: H - 168, w: W / 2 - 24, h: 34 },
-      play: { x: 40, y: H - 124, w: W - 80, h: 52 },
-      back: { x: 100, y: H - 64, w: W - 200, h: 40 },
+    const bottom = H - 124;
+    const L = {
+      rows: [],
+      diff: { x: 16, y: 50, w: W - 32, h: 32 },
+      tabShip: { x: 16, y: 90, w: (W - 32) / 2, h: 34 },
+      tabTactic: { x: W / 2, y: 90, w: (W - 32) / 2, h: 34 },
+      exp: { x: 8, y: H - 58, w: 104, h: 44 }, // sauvegarde : exporter, Retour, importer sur la même ligne
+      imp: { x: W - 112, y: H - 58, w: 104, h: 44 },
+      play: { x: 40, y: H - 116, w: W - 80, h: 50 },
+      back: { x: W / 2 - 60, y: H - 58, w: 120, h: 44 },
     };
+    const row = (m, y, h, extra) => ({ item: m, y, h, btn: { x: W - 100, y: y + (h - Math.min(36, h - 4)) / 2, w: 84, h: Math.min(36, h - 4) }, ...extra });
+    if (hangarTab === 'tactic') {
+      const items = META.filter((m) => m.tab === 'tactic'), top = 136;
+      const rh = Math.min(72, (bottom - top) / items.length);
+      L.rows = items.map((m, i) => row(m, top + i * rh, rh));
+      return L;
+    }
+    const md = MODEL_BY_ID[hangarModel] || MODELS[0], own = modelOwned(md.id);
+    const top = 130, sh = clamp(Math.round(H * 0.155), 64, 124), cap = 14;
+    L.model = md; L.own = own;
+    L.ship = { x: 56, y: top, w: W - 112, h: sh };
+    L.prev = { x: 4, y: top + sh / 2 - 30, w: 50, h: 60 };
+    L.next = { x: W - 54, y: top + sh / 2 - 30, w: 50, h: 60 };
+    let y = top + sh + 6;
+    const common = META.filter((m) => m.tab === 'ship');
+    let rh0, rh;
+    if (own) rh0 = rh = Math.min(72, (bottom - y - 2 * cap) / (1 + common.length));
+    else {
+      // Verrouillé : bouton DÉBLOQUER, ce que fait le modèle (si la place le permet), lignes communes resserrées.
+      L.unlock = { x: 40, y, w: W - 80, h: 40 }; y += 48;
+      if (H >= 600) { L.pitch = y + 8; y += 38; }
+      const room = bottom - y - 2 * cap;
+      rh = clamp((room - 72) / common.length, 20, 40);
+      rh0 = Math.min(72, room - common.length * rh);
+    }
+    L.capOwn = y + cap / 2; y += cap;
+    L.rows.push(row(META.find((m) => m.id === md.line), y, rh0, { own: true })); y += rh0;
+    L.capCommon = y + cap / 2; y += cap;
+    for (const m of common) { L.rows.push(row(m, y, rh)); y += rh; }
+    return L;
   }
 
   function hangarTap(p) {
     const L = hangarLayout();
     if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
     else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
-    else if (inRect(p, L.tabModel)) { sfx('click'); hangarTab = 'model'; }
+    else if (L.prev && inRect(p, L.prev)) { sfx('click'); hangarShift(-1); }
+    else if (L.next && inRect(p, L.next)) { sfx('click'); hangarShift(1); }
+    else if (L.unlock && inRect(p, L.unlock)) unlockModel(L.model);
     else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
     else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
     else if (inRect(p, L.exp)) exportSave();
     else if (inRect(p, L.imp)) importSave();
-    else for (const r of L.rows) if (inRect(p, r.btn)) buy(r.item);
+    else for (const r of L.rows) {
+      if (L.model && !L.own) { // page d'un modèle verrouillé : rien ne s'achète ici avant le déblocage
+        if (inRect(p, { x: 0, y: r.y, w: W, h: r.h })) {
+          hangarFlash = { id: r.item.id, ok: false, t: 0.4 }; sfx('deny');
+          showToast(`Débloquez d'abord le modèle ${L.model.name}`);
+        }
+      } else if (inRect(p, r.btn)) buy(r.item);
+    }
+  }
+
+  // Achat d'un modèle (entrée m_* de META, un seul niveau).
+  function unlockModel(md) {
+    const u = META.find((x) => x.id === md.unlock);
+    if (!u || metaLvl(u.id)) return;
+    const cost = u.costs[0];
+    if (save.credits < cost) {
+      hangarFlash = { id: u.id, ok: false, t: 0.5 }; sfx('deny');
+      showToast(`Pas assez de crédits : il en manque ${cost - save.credits}`);
+      return;
+    }
+    sfx('buy');
+    save.credits -= cost;
+    save.meta[u.id] = 1;
+    writeSave();
+    hangarFlash = { id: md.line, ok: true, t: 0.6 };
+    showToast(`Modèle ${md.name} débloqué !`);
   }
 
   function buy(m) {
@@ -10452,11 +10523,137 @@
     text('Caro Asercion, sbed), CC BY 3.0 · polices OFL · musique Gemini', W / 2, cy + 14, 10, 'rgba(255,255,255,0.35)', 'center', '500');
   }
 
+  // Dessin d'un modèle dans le hangar (provisoire : le sprite Lance pour tous ; à remplacer par les vrais designs).
+  // (x, y) : centre ; k : échelle comme drawLance (un pixel du sprite = 2k unités logiques) ; alpha : modèle verrouillé.
+  function drawHangarShip(id, x, y, k = 2, alpha = 1) {
+    const md = MODEL_BY_ID[id] || MODELS[0], s = sprite('lance'), u = 2 * k;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = alpha;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, s.height * u);
+    g.addColorStop(0, md.color + '40'); g.addColorStop(1, md.color + '00');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - s.height * u, y - s.height * u, s.height * u * 2, s.height * u * 2);
+    const flame = ['#ffffff', NP.y, NP.m, NP.m, NP.M];
+    const one = (cx, cy, q) => {
+      const ox = Math.round(cx - s.width * q / 2), oy = Math.round(cy - s.height * q / 2);
+      for (const col of [4, 7]) {
+        const len = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < len; i++) { ctx.fillStyle = flame[i]; ctx.fillRect(ox + col * q, oy + (s.height + i) * q, 2 * q, q); }
+      }
+      ctx.drawImage(s, ox, oy, s.width * q, s.height * q);
+    };
+    if (id === 'escadrille') { // ses ailiers, autant qu'au niveau actuel de la ligne Ailiers
+      const n = wingCount(metaLvl('ailiers'));
+      for (let i = 0; i < n; i++) one(x + WING_POS[i][0] * u / 2, y + WING_POS[i][1] * u / 4, u * 0.6);
+    }
+    one(x, y, id === 'froleur' ? u * 0.75 : u); // le Frôleur a la coque plus petite
+    ctx.restore();
+  }
+
+  // Cadenas en transparence, centré en (x, y), de hauteur ~2,2 s.
+  function drawPadlock(x, y, s, alpha = 0.8) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#e9fdff'; ctx.lineWidth = s * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(x - s * 0.55, y);
+    ctx.lineTo(x - s * 0.55, y - s * 0.55);
+    ctx.arc(x, y - s * 0.55, s * 0.55, Math.PI, 0);
+    ctx.lineTo(x + s * 0.55, y);
+    ctx.stroke();
+    ctx.fillStyle = '#e9fdff';
+    roundRect(x - s * 0.9, y - s * 0.1, s * 1.8, s * 1.3, 5);
+    ctx.fill();
+    ctx.fillStyle = '#05060f';
+    ctx.fillRect(x - s * 0.12, y + s * 0.25, s * 0.24, s * 0.5);
+    ctx.restore();
+  }
+
+  // Une ligne du hangar : nom, pastilles de niveau, description (selon la hauteur), bouton d'achat.
+  // off : ligne d'un modèle verrouillé (grisée, sans bouton).
+  function drawMetaRow(row, off) {
+    const m = row.item;
+    const n = metaLvl(m.id);
+    const maxed = n >= m.costs.length;
+    const locked = metaLocked(m) || (m.req && !metaLvl(m.req));
+    const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
+    if (flash) {
+      ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
+      roundRect(10, row.y + 2, W - 20, row.h - 4, 10);
+      ctx.fill();
+    }
+    const nl = row.h >= 50 ? 2 : row.h >= 32 ? 1 : 0;
+    const ny = row.y + row.h / 2 - (nl ? (18 + (nl - 1) * 15) / 2 : 0);
+    ctx.globalAlpha = off ? 0.45 : 1;
+    text(m.name, 22, ny, 15, m.color, 'left', '800');
+    setFont(15, '800');
+    const px = 22 + ctx.measureText(m.name).width + 10;
+    for (let k = 0; k < m.costs.length; k++) {
+      if (locked && !off && k === n) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + k * 11 + 0.5, ny - 3.5, 7, 7);
+        continue;
+      }
+      ctx.fillStyle = k < n ? m.color : 'rgba(255,255,255,0.14)';
+      ctx.fillRect(px + k * 11, ny - 4, 8, 8);
+    }
+    if (nl) {
+      const desc = !off && locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
+      const lines = wrap(desc, W - 134, 12, '500');
+      if (lines.length > nl) lines[nl - 1] = fit(lines[nl - 1] + ' ' + lines[nl], W - 134, 12, '500'); // trop long : coupé par fit (…)
+      lines.slice(0, nl).forEach((l, k) => text(l, 22, ny + 18 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
+    }
+    ctx.globalAlpha = 1;
+    if (off) return;
+    const r = row.btn;
+    if (maxed) {
+      text('MAX', r.x + r.w / 2, r.y + r.h / 2, 14, 'rgba(255,255,255,0.4)', 'center', '800');
+    } else if (locked) {
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      roundRect(r.x, r.y, r.w, r.h, 10);
+      ctx.fill();
+      creditText(m.costs[n], r.x + r.w / 2, r.y + r.h / 2 - 7, 12, 'center', 'rgba(255,255,255,0.3)');
+      text(m.req && !metaLvl(m.req) ? 'MODÈLE' : UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
+    } else {
+      const cost = m.costs[n];
+      const ok = save.credits >= cost;
+      ctx.fillStyle = ok ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)';
+      roundRect(r.x, r.y, r.w, r.h, 10);
+      ctx.fill();
+      creditText(cost, r.x + r.w / 2, r.y + r.h / 2, 14, 'center', ok ? '#ffd166' : 'rgba(255,255,255,0.35)');
+    }
+  }
+
+  // Petit titre d'un groupe de lignes, suivi d'un filet jusqu'au bord.
+  function hangarCaption(label, y, color) {
+    text(label, 22, y, 10, color, 'left', '800');
+    setFont(10, '800');
+    const x = 22 + ctx.measureText(label).width + 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(x, Math.round(y), W - 16 - x, 1);
+  }
+
+  // Flèche de navigation entre modèles (dir −1 : gauche, 1 : droite).
+  function drawHangarArrow(r, dir) {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(r.x + 4, r.y, r.w - 8, r.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    ctx.moveTo(cx - 5 * dir, cy - 11);
+    ctx.lineTo(cx + 6 * dir, cy);
+    ctx.lineTo(cx - 5 * dir, cy + 11);
+    ctx.stroke();
+  }
+
   function drawHangar() {
     ctx.fillStyle = 'rgba(5,6,15,0.6)';
     ctx.fillRect(0, 0, W, H);
-    text('HANGAR', 16, 32, 24, '#ffd166', 'left', '800');
-    creditText(save.credits, W - 16, 32, 18, 'right');
+    text('HANGAR', 16, 28, 24, '#ffd166', 'left', '800');
+    creditText(save.credits, W - 16, 28, 18, 'right');
     const L = hangarLayout();
     // Niveau de difficulté du pilote : touchez pour en changer
     const dv = DIFFS[save.diff], dr = L.diff;
@@ -10468,62 +10665,48 @@
     text('NIVEAU', dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
     text(fit(dv.name, dr.w - 160, 14, '800'), dr.x + 74, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
     text('CHANGER', dr.x + dr.w - 12, dr.y + dr.h / 2, 11, dv.color, 'right', '700');
-    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE'], ['model', L.tabModel, 'MODÈLES']]) {
+    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
       const active = hangarTab === tab;
       text(label, r.x + r.w / 2, r.y + r.h / 2, 14, active ? '#ffffff' : 'rgba(255,255,255,0.4)', 'center', '800');
       ctx.fillStyle = active ? '#ffd166' : 'rgba(255,255,255,0.1)';
       ctx.fillRect(r.x + 8, r.y + r.h - 3, r.w - 16, active ? 3 : 1);
     }
-    for (const row of L.rows) {
-      const m = row.item;
-      const n = metaLvl(m.id);
-      const maxed = n >= m.costs.length;
-      const locked = metaLocked(m) || (m.req && !metaLvl(m.req));
-      const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
-      if (flash) {
-        ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
-        roundRect(10, row.y + 2, W - 20, row.h - 4, 10);
-        ctx.fill();
+    if (L.model) {
+      const md = L.model, own = L.own, S = L.ship;
+      // Page du modèle : nom, marque du prochain départ, dessin (cadenas s'il n'est pas acheté), position parmi les modèles.
+      text(md.name.toUpperCase(), W / 2, S.y + 12, 16, own ? md.color : 'rgba(255,255,255,0.5)', 'center', '800');
+      const sub = !own ? 'VERROUILLÉ' : save.model === md.id ? 'PROCHAINE PARTIE' : '';
+      if (sub && S.h >= 80) text(sub, W / 2, S.y + 28, 10, own ? 'rgba(255,255,255,0.5)' : 'rgba(255,90,110,0.85)', 'center', '800');
+      // Dessin centré entre le nom et les pastilles (sprite de 12 rangées + ~3 de flammes), échelle selon la place.
+      const top = S.y + (S.h >= 80 ? 38 : 22), room = S.y + S.h - 14 - top;
+      const k = room >= 60 ? 2 : room >= 45 ? 1.5 : 1, cy = top + (room - 30 * k) / 2 + 12 * k;
+      drawHangarShip(md.id, W / 2, cy, k, own ? 1 : 0.3);
+      if (!own) drawPadlock(W / 2, cy, Math.min(16, S.h * 0.15));
+      MODELS.forEach((m, i) => {
+        ctx.fillStyle = m.id === md.id ? md.color : 'rgba(255,255,255,0.2)';
+        ctx.fillRect(W / 2 + (i - (MODELS.length - 1) / 2) * 14 - 3, S.y + S.h - 6, 6, 6);
+      });
+      drawHangarArrow(L.prev, -1);
+      drawHangarArrow(L.next, 1);
+      if (L.unlock) {
+        const u = META.find((x) => x.id === md.unlock), cost = u.costs[0], ok = save.credits >= cost, r = L.unlock;
+        const fail = hangarFlash && hangarFlash.id === u.id && !hangarFlash.ok;
+        button(r, '', 15, fail ? 'rgba(255,90,110,0.25)' : ok ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)',
+          fail ? '#ff5a6e' : ok ? '#ffd166' : 'rgba(255,255,255,0.3)');
+        text('DÉBLOQUER', r.x + 18, r.y + r.h / 2, 15, ok ? '#ffd166' : 'rgba(255,255,255,0.55)', 'left', '800');
+        creditText(cost, r.x + r.w - 18, r.y + r.h / 2, 15, 'right', ok ? '#ffd166' : 'rgba(255,255,255,0.4)');
       }
-      const ny = row.y + Math.min(20, row.h / 2 - 6);
-      text(m.name, 22, ny, 15, m.color, 'left', '800');
-      setFont(15, '800');
-      const px = 22 + ctx.measureText(m.name).width + 10;
-      for (let k = 0; k < m.costs.length; k++) {
-        if (locked && k === n) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(px + k * 11 + 0.5, ny - 3.5, 7, 7);
-          continue;
-        }
-        ctx.fillStyle = k < n ? m.color : 'rgba(255,255,255,0.14)';
-        ctx.fillRect(px + k * 11, ny - 4, 8, 8);
+      if (L.pitch) {
+        const lines = wrap(md.desc, W - 48, 12, '500');
+        if (lines.length > 2) lines[1] = fit(lines[1] + ' ' + lines[2], W - 48, 12, '500');
+        lines.slice(0, 2).forEach((l, i) => text(l, W / 2, L.pitch + i * 15, 12, 'rgba(255,255,255,0.7)', 'center', '500'));
       }
-      if (row.h >= 50) {
-        const desc = m.req && !metaLvl(m.req) ? `${m.desc(1)}. Achetez d'abord le modèle` : locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
-        const lines = wrap(desc, W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
-        lines.forEach((l, k) => text(l, 22, ny + 21 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
-      }
-      const r = row.btn;
-      if (maxed) {
-        text('MAX', r.x + r.w / 2, r.y + r.h / 2, 14, 'rgba(255,255,255,0.4)', 'center', '800');
-      } else if (locked) {
-        ctx.fillStyle = 'rgba(255,255,255,0.04)';
-        roundRect(r.x, r.y, r.w, r.h, 10);
-        ctx.fill();
-        creditText(m.costs[n], r.x + r.w / 2, r.y + r.h / 2 - 7, 12, 'center', 'rgba(255,255,255,0.3)');
-        text(m.req && !metaLvl(m.req) ? 'MODÈLE' : UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
-      } else {
-        const cost = m.costs[n];
-        const ok = save.credits >= cost;
-        ctx.fillStyle = ok ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)';
-        roundRect(r.x, r.y, r.w, r.h, 10);
-        ctx.fill();
-        creditText(cost, r.x + r.w / 2, r.y + r.h / 2, 14, 'center', ok ? '#ffd166' : 'rgba(255,255,255,0.35)');
-      }
+      hangarCaption(`PROPRE ${MODEL_OF[md.id] || md.name}`.toUpperCase(), L.capOwn, own ? md.color : 'rgba(255,255,255,0.4)');
+      hangarCaption('COMMUNES À TOUS LES MODÈLES', L.capCommon, 'rgba(255,255,255,0.45)');
     }
-    text('Exporter la sauvegarde', L.exp.x + L.exp.w / 2, L.exp.y + L.exp.h / 2, 12, 'rgba(255,255,255,0.5)', 'center', '600');
-    text('Importer', L.imp.x + L.imp.w / 2, L.imp.y + L.imp.h / 2, 12, 'rgba(255,255,255,0.5)', 'center', '600');
+    for (const row of L.rows) drawMetaRow(row, L.model && !L.own);
+    text('Exporter', L.exp.x + L.exp.w / 2, L.exp.y + L.exp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
+    text('Importer', L.imp.x + L.imp.w / 2, L.imp.y + L.imp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
     button(L.play, 'JOUER', 20, '#4de8ff', '#05060f');
     text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
@@ -10816,6 +10999,20 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { x: Math.round(player.x), y: Math.round(player.y), hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
+      // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
+      // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
+      screen(name, model, tab) {
+        if (name === 'hangar') {
+          openHangar();
+          if (MODEL_BY_ID[model]) hangarModel = model;
+          if (tab) hangarTab = tab;
+        } else if (name) state = name;
+        if (state !== 'hangar') return { state };
+        const L = hangarLayout(); // zones à toucher (rangées : id de la ligne et bouton d'achat)
+        return { state, hangarTab, hangarModel, own: modelOwned(hangarModel), credits: save.credits,
+          prev: L.prev, next: L.next, unlock: L.unlock, tabShip: L.tabShip, tabTactic: L.tabTactic, play: L.play,
+          rows: L.rows.map((r) => ({ id: r.item.id, lvl: metaLvl(r.item.id), y: Math.round(r.y), h: Math.round(r.h), btn: r.btn })) };
+      },
       reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
       reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
       god(on = true) { godMode = on; },
