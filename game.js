@@ -642,7 +642,7 @@
     { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
     { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [100, 320, 1000, 3200, 11000], req: 'm_froleur',
-      desc: (n) => `Trompe-la-mort : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
+      desc: (n) => `Trompe-la-mort : ${grazeZones(n).length} zone${grazeZones(n).length > 1 ? 's' : ''} de frôlement${n ? ` (+${pct(grazeR(n) / GRAZE_BASE - 1)})` : ''}, ${pct(rushK(n))} de dégâts par Adrénaline` },
     { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
@@ -677,14 +677,16 @@
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 3 * n;
   const rushK = (n) => 0.03 + 0.012 * n; // dégâts par cumul d'Adrénaline (5 cumuls : +15 % sans Réflexes, +45 % au niveau 5)
-  // Adrénaline : 5 cumuls au plus, qui fondent en continu, à peine au début puis de plus en plus vite
-  // (vitesse RUSH_ACC × t², t depuis le dernier frôlement : 5 cumuls tombent en 5 s, 1 cumul en 2,9 s).
-  // Un frôlement (tir ou ennemi) remet la chute à zéro et rapporte selon la zone du halo la plus proche atteinte :
-  // cœur (rayon grazeR) 1 cumul, anneau du milieu (jusqu'à 1,5 fois) 2/3, bord (jusqu'à 2 fois) 1/3.
+  // Adrénaline : 5 cumuls au plus. Elle se construit en frôlant et se protège : elle fond lentement, à peine au début puis
+  // de plus en plus vite (vitesse RUSH_ACC × t², t depuis le dernier frôlement : 5 cumuls tombent en 15 s, 1 cumul en 8,8 s),
+  // et un coup reçu (cœur perdu) la vide d'un coup. Un frôlement (tir ou ennemi) remet la chute à zéro et rapporte selon
+  // la zone du halo la plus proche atteinte : cœur (rayon grazeR) 1 cumul, anneau du milieu (jusqu'à 1,5 fois) 2/3,
+  // bord (jusqu'à 2 fois) 1/3. Réflexes ouvre les zones : le cœur seul, l'anneau au niveau 1, le bord au niveau 3.
   // Sans Réflexes, un cumul vaut +3 % de dégâts : +3 / +2 / +1 %.
-  const MAX_RUSH = 5, RUSH_ACC = 0.12, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  const MAX_RUSH = 5, RUSH_ACC = 1 / 225, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
   const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, cumuls]
-  const grazeGain = (d, R) => { for (const [k, v] of GRAZE_ZONES) if (d < R * k) return v; return 0; };
+  const grazeZones = (n) => GRAZE_ZONES.slice(0, 1 + (n >= 1) + (n >= 3));
+  const grazeGain = (d, R, zones) => { for (const [k, v] of zones) if (d < R * k) return v; return 0; };
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
   // Escadrille
   // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
@@ -5002,18 +5004,21 @@
     fx.globalAlpha = 1;
   }
   // Halo de Trompe-la-mort : la zone de frôlement, constante, dessinée sous les tirs ennemis.
-  function drawSaucerHalo() { // trois zones : le cœur au bleu franc, l'anneau du milieu plus transparent, le bord à peine visible
-    const R = grazeR(metaLvl('reflexes')) / 2, M = R * GRAZE_ZONES[GRAZE_ZONES.length - 1][0], cx = player.x / 2, cy = player.y / 2;
-    const k1 = R / M, k2 = R * GRAZE_ZONES[1][0] / M;
+  // Halo : une zone par palier ouvert par Réflexes ; le cœur au bleu franc, l'anneau du milieu plus transparent, le bord à peine visible.
+  const HALO_ALPHA = [[0.10, 0.17, 0.26], [0.06, 0.09, 0.12], [0.025, 0.045, 0.045]];
+  function drawSaucerHalo() {
+    const zones = grazeZones(metaLvl('reflexes')), R = grazeR(metaLvl('reflexes')) / 2;
+    const M = R * zones[zones.length - 1][0], cx = player.x / 2, cy = player.y / 2;
     const g = fx.createRadialGradient(cx, cy, 0, cx, cy, M);
-    g.addColorStop(0, 'rgba(77,200,255,0.10)'); g.addColorStop(k1 * 0.88, 'rgba(77,200,255,0.17)');
-    g.addColorStop(k1 * 0.97, 'rgba(77,200,255,0.26)'); g.addColorStop(k1, 'rgba(77,200,255,0.26)'); // le calque lumineux du jeu l'avive
-    g.addColorStop(k1 + 0.005, 'rgba(77,200,255,0.06)'); g.addColorStop(k2 * 0.97, 'rgba(77,200,255,0.09)');
-    g.addColorStop(k2, 'rgba(77,200,255,0.12)');
-    g.addColorStop(k2 + 0.005, 'rgba(77,200,255,0.025)'); g.addColorStop(0.97, 'rgba(77,200,255,0.045)'); g.addColorStop(1, 'rgba(77,200,255,0)');
+    zones.forEach(([k], i) => {
+      const s0 = i ? R * zones[i - 1][0] / M + 0.005 : 0, e = R * k / M, [a0, a1, a2] = HALO_ALPHA[i];
+      const last = i === zones.length - 1, c = (a) => `rgba(77,200,255,${a})`; // le calque lumineux du jeu l'avive
+      g.addColorStop(s0, c(a0)); g.addColorStop(s0 + (e - s0) * 0.88, c(a1)); g.addColorStop(e * 0.97, c(a2)); g.addColorStop(e, c(last ? 0 : a2));
+    });
     fx.fillStyle = g;
     fx.fillRect(cx - M, cy - M, M * 2, M * 2);
   }
+
   // Rotation exacte par quarts de tour (les sardines ont 8 directions : 2 dessins × 4 rotations).
   function rotated(name, variant, q) {
     if (!q) return sprite(name, variant);
@@ -6522,6 +6527,7 @@
     }
     player.hp -= 1;
     player.inv = 1.2;
+    if (player.model === 'froleur') player.rush = 0; // Trompe-la-mort : un coup reçu vide l'Adrénaline
     shake = 9;
     explode(player.x, player.y, '#4de8ff', 14, 180);
     sfx('playerHit');
@@ -7013,7 +7019,7 @@
   function updateGraze(dt) {
     if (player.model !== 'froleur') return;
     const R = grazeR(metaLvl('reflexes'));
-    const Rmax = R * GRAZE_ZONES[GRAZE_ZONES.length - 1][0];
+    const zones = grazeZones(metaLvl('reflexes')), Rmax = R * zones[zones.length - 1][0];
     const gain = (v) => {
       player.grazes += 1;
       player.rush = Math.min(MAX_RUSH, player.rush + v);
@@ -7030,7 +7036,7 @@
       if (d < Rmax) { b.froMin = Math.min(b.froMin ?? Infinity, d); continue; }
       if (b.froMin == null) continue;
       b.froDone = true;
-      gain(grazeGain(b.froMin, R));
+      gain(grazeGain(b.froMin, R, zones));
     }
     for (const e of enemies) { // un ennemi dont le bord entre dans le halo puis en ressort sans avoir touché le vaisseau
       if (e.dead) continue;
@@ -7040,7 +7046,7 @@
       if (d < Rmax + er) { if (!e.froHit) e.froMin = Math.min(e.froMin ?? Infinity, d - er); continue; }
       e.froHit = false;
       if (e.froMin == null) continue;
-      const v = grazeGain(e.froMin, R);
+      const v = grazeGain(e.froMin, R, zones);
       e.froMin = null;
       if (e.froCd > 0) continue;
       e.froCd = GRAZE_FOE_CD;
