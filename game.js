@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.8.1';
+  const VERSION = 'v2.9';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -614,7 +614,7 @@
     { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
       desc: (n) => `Commence la partie avec ${n + 1 + ((DIFFS[save.diff] || {}).hearts || 0)} points de vie` }, // + les cœurs du niveau de difficulté
     { id: 'cannons', tab: 'ship', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
-      desc: (n) => `+${10 * n} % de dégâts pour toutes les armes` },
+      desc: (n) => `+${10 * n} % de dégâts pour toutes les armes (Intercepteur)` },
     { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
     { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [900],
@@ -635,7 +635,52 @@
       desc: (n) => `+${10 * n} % d'expérience` },
     { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
+    // Modèles (v2.9) : chaque modèle s'achète une fois, puis sa ligne propre remplace Canons (mêmes coûts).
+    { id: 'm_froleur', tab: 'model', name: 'Frôleur', color: '#ff6bd5', costs: [5000],
+      desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
+    { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [80, 250, 750, 2200, 6500], req: 'm_froleur',
+      desc: (n) => `Frôleur : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
+    { id: 'm_escadrille', tab: 'model', name: 'Escadrille', color: '#7dff9b', costs: [5000],
+      desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
+    { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [80, 250, 750, 2200, 6500], req: 'm_escadrille',
+      desc: (n) => `Escadrille : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon` },
   ];
+
+  // ---------------------------------------------------------------------------
+  // Modèles de vaisseau (v2.9), à la manière des aspects de Hades : choisis avant la partie.
+  // Intercepteur : le vaisseau d'origine (sa ligne du hangar : Canons).
+  // Frôleur : coque plus petite ; un tir ennemi qui passe tout près sans toucher donne 1 Adrénaline
+  //   (dégâts de toutes les armes, MAX_RUSH cumuls, qui retombent sans nouveau frôlement) et charge le super-pouvoir.
+  //   Contrepartie : collecte des cristaux réduite. Sa ligne : Réflexes.
+  // Escadrille : canon du vaisseau à ESC_CANON ; des ailiers tirent le même canon (même famille, même forme).
+  //   Sa ligne : Ailiers.
+  // Un modèle « à l'honneur », tiré au hasard (uniforme) après chaque partie, rapporte HONOR_BONUS de crédits en plus.
+  // ---------------------------------------------------------------------------
+  const MODELS = [
+    { id: 'intercepteur', name: 'Intercepteur', color: '#4de8ff', line: 'cannons',
+      desc: 'Le vaisseau d\'origine. Polyvalent, sa ligne du hangar renforce toutes les armes.' },
+    { id: 'froleur', name: 'Frôleur', color: '#ff6bd5', unlock: 'm_froleur', line: 'reflexes',
+      desc: 'Coque plus petite. Frôler un tir ennemi donne de l\'Adrénaline : plus de dégâts. Collecte réduite.' },
+    { id: 'escadrille', name: 'Escadrille', color: '#7dff9b', unlock: 'm_escadrille', line: 'ailiers',
+      desc: 'Ton canon est affaibli, mais des ailiers volent à tes côtés et tirent le même canon que toi.' },
+  ];
+  const MODEL_BY_ID = Object.fromEntries(MODELS.map((m) => [m.id, m]));
+  const HONOR_BONUS = 0.25;
+  // Frôleur
+  const FROLEUR_R = 7;               // rayon de la coque (Intercepteur : 11)
+  const FROLEUR_MAGNET = 0.7;        // collecte des cristaux
+  const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
+  const grazeR = (n) => GRAZE_BASE + 3 * n;
+  const rushK = (n) => 0.03 + 0.012 * n; // dégâts par cumul d'Adrénaline (5 cumuls : +15 % sans Réflexes, +45 % au niveau 5)
+  const MAX_RUSH = 5, RUSH_HOLD = 3, RUSH_DROP = 0.5; // cumuls max ; tenus 3 s après le dernier frôlement, puis −1 toutes les 0,5 s
+  const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
+  // Escadrille
+  const ESC_CANON = 0.6;             // canon du vaisseau
+  const wingCount = (n) => 2 + (n >= 2) + (n >= 4);
+  const wingK = (n) => 0.27 * (1 + 0.06 * n); // canon de chaque ailier, en part du canon de l'Intercepteur
+  const rushMult = () => (player.model === 'froleur' ? 1 + rushK(metaLvl('reflexes')) * player.rush : 1);
+  const modelOwned = (id) => { const m = MODEL_BY_ID[id]; return !!m && (!m.unlock || metaLvl(m.unlock) > 0); };
+  const ownedModels = () => MODELS.filter((m) => modelOwned(m.id));
 
   // ---------------------------------------------------------------------------
   // Profils : jusqu'à 5 pilotes, chacun avec ses crédits, son hangar, son record et son journal.
@@ -683,7 +728,8 @@
     const reached = Math.max(raw.reached || 0, maxWaveOf(runs));
     const d = raw.dstats || {};
     return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached,
-      diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek } };
+      diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek },
+      model: raw.model || 'intercepteur', honor: raw.honor || null, mruns: raw.mruns || {} }; // modèle choisi, modèle à l'honneur, parties par modèle
   }
   const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
@@ -728,7 +774,16 @@
 
   function applyPowers() {
     player.fireRate = 0.16 / (1 + 0.2 * lvl('rate'));
-    player.dmgMult = (1 + 0.3 * lvl('power')) * (1 + 0.1 * metaLvl('cannons'));
+    // Canons (hangar) ne renforce que l'Intercepteur ; le Frôleur y ajoute son Adrénaline.
+    const md = player.model;
+    player.dmgBase = (1 + 0.3 * lvl('power')) * (md === 'intercepteur' ? 1 + 0.1 * metaLvl('cannons') : 1);
+    player.dmgMult = player.dmgBase * rushMult();
+    player.r = md === 'froleur' ? FROLEUR_R : 11;
+    player.canonK = md === 'escadrille' ? ESC_CANON : 1;
+    const nw = md === 'escadrille' ? wingCount(metaLvl('ailiers')) : 0;
+    while (player.wings.length < nw) player.wings.push({ x: player.x, y: player.y + 10, fireCd: 0.05 * player.wings.length, k: 1, wing: true });
+    player.wings.length = nw;
+    for (const w of player.wings) w.k = wingK(metaLvl('ailiers'));
     const cn = player.slots.canon, sc = player.slots.second, sh = player.slots.shield, es = player.slots.escort;
     player.shots = cn ? canonShots(cn.lvl) : 1;
     player.canonMult = cn ? lvlF(cn.lvl) : 1;
@@ -736,7 +791,7 @@
     player.shieldLvl = sh ? shieldCap(sh.lvl) : 0;
     player.orbCount = es ? droneCount(es.lvl) : 0;
     player.maxHp = 1 + (runDiff.hearts || 0) + metaLvl('armor') + hullHp() * lvl('hull');
-    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector'));
+    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector')) * (md === 'froleur' ? FROLEUR_MAGNET : 1);
     // Duos et super-pouvoirs : éteints quand un échange casse la paire ou le trio, rallumés s'il revient.
     const n = famCount();
     player.bonusOff = {};
@@ -3365,7 +3420,7 @@
   let wave = 1, spawnQueue = [], spawnTimer = 0, waveBanner = 0, nextWaveTimer = 0;
   let score = 0, kills = 0, runTime = 0, shake = 0, gameoverDelay = 0;
   let pendingLevelUps = 0, choices = [], levelupDelay = 0, runPicks = [];
-  let runCredits = 0, creditMult = 1, startPicks = 0;
+  let runCredits = 0, creditMult = 1, startPicks = 0, runHonor = false;
   let rerollsLeft = 0, rerollsUsed = 0, banishesLeft = 0, banishMode = false, banished = new Set(), brokerLeft = 0, exchangeMode = false;
   let hangarTab = 'ship', hangarFlash = null, toast = null;
   let freeze = 0, damageFlash = 0, floats = [];
@@ -3398,6 +3453,8 @@
       diveCd: 1.5, crystalCd: 0.5, relayZapCd: 1,              // Braises, Cristaux, Relais
       shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
+      model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
+      rush: 0, rushT: 0, grazes: 0, wings: [],                     // Frôleur : Adrénaline ; Escadrille : ailiers
     };
     applyPowers();
     player.hp = player.maxHp;
@@ -3409,6 +3466,8 @@
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
+    runHonor = ownedModels().length > 1 && save.honor === player.model; // modèle à l'honneur : crédits en plus
+    if (runHonor) creditMult *= 1 + HONOR_BONUS;
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
     defeatBanner = null; bossCard = null;
@@ -3439,10 +3498,12 @@
     const earned = Math.round(runCredits * creditMult);
     save.credits += earned;
     save.earned += earned;
+    save.mruns[player.model] = (save.mruns[player.model] || 0) + 1;
+    save.honor = null; // nouveau modèle à l'honneur à la prochaine partie
     writeSave();
     trackDifficulty(cause, beta);
     lastRun = {
-      date: new Date().toISOString(), version: VERSION, diff: runDiff.n,
+      date: new Date().toISOString(), version: VERSION, diff: runDiff.n, model: player.model, honor: runHonor, grazes: player.grazes,
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
       build: buildRecord(), picks: runPicks,
       credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
@@ -3580,7 +3641,8 @@
     drag = null;
     state = 'briefing';
   }
-  const launch = () => openBrief('depart');
+  // Décoller : choix du modèle d'abord, dès que le pilote en possède plusieurs.
+  const launch = () => (ownedModels().length > 1 ? openModels() : openBrief('depart'));
 
   function updateBrief(dt) {
     const b = brief;
@@ -3767,6 +3829,7 @@
     if (state === 'settings') { settingsTap(p); return; }
     if (state === 'profiles') { profilesTap(p); return; }
     if (state === 'difficulty') { difficultyTap(p); return; }
+    if (state === 'models') { modelsTap(p); return; }
     if (state === 'title') {
       const b = titleButtons();
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
@@ -3834,6 +3897,12 @@
       if (ev.key === 'b' && banishesLeft > 0 && !exchangeMode) banishMode = !banishMode;
       if (ev.key === 'c') { const k = choices.findIndex((c) => c.kind === 'swap'); if (k >= 0) brokerSwap(k); }
     }
+    if (state === 'models') {
+      if (ev.key === 'Escape') state = modelsReturn;
+      else if (ev.key === 'Enter' || ev.key === ' ') chooseModel(modelOwned(save.model) ? save.model : 'intercepteur');
+      else if (MODELS[Number(ev.key) - 1]) chooseModel(MODELS[Number(ev.key) - 1].id);
+      return;
+    }
     if (ev.key === ' ' && state === 'playing' && player) triggerSuper(); // super-pouvoir au clavier
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'briefing') briefTap();
@@ -3893,8 +3962,9 @@
     return {
       rows,
       diff: { x: 16, y: 56, w: W - 32, h: 36 },
-      tabShip: { x: 16, y: 104, w: (W - 32) / 2, h: 38 },
-      tabTactic: { x: W / 2, y: 104, w: (W - 32) / 2, h: 38 },
+      tabShip: { x: 16, y: 104, w: (W - 32) / 3, h: 38 },
+      tabTactic: { x: 16 + (W - 32) / 3, y: 104, w: (W - 32) / 3, h: 38 },
+      tabModel: { x: 16 + 2 * (W - 32) / 3, y: 104, w: (W - 32) / 3, h: 38 },
       exp: { x: 16, y: H - 168, w: W / 2 - 24, h: 34 },
       imp: { x: W / 2 + 8, y: H - 168, w: W / 2 - 24, h: 34 },
       play: { x: 40, y: H - 124, w: W - 80, h: 52 },
@@ -3906,6 +3976,7 @@
     const L = hangarLayout();
     if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
     else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
+    else if (inRect(p, L.tabModel)) { sfx('click'); hangarTab = 'model'; }
     else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
     else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
@@ -3918,6 +3989,11 @@
     const n = metaLvl(m.id);
     if (n >= m.costs.length) return;
     const cost = m.costs[n];
+    if (m.req && !metaLvl(m.req)) { // ligne d'un modèle pas encore acheté
+      hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny');
+      showToast(`Achetez d'abord le modèle ${META.find((x) => x.id === m.req).name}`);
+      return;
+    }
     if (metaLocked(m)) {
       hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny');
       showToast(`Dernier niveau : découvrez le boss de la vague ${UNLOCK_WAVE}`);
@@ -4116,6 +4192,76 @@
       if (lock) text(fit('VERROUILLÉ · ' + lock, tw, 11, '700'), tx, r.y + 40 + Math.min(room, lines.length) * 15, 11, 'rgba(255,90,110,0.85)', 'left', '700');
     }
     if (diffReturn === 'hangar') text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Écran « Modèle » (v2.9) : choix du vaisseau avant chaque partie, dès qu'un deuxième modèle est acheté.
+  // Le modèle à l'honneur est tiré au hasard (uniforme) parmi les modèles achetés et gardé jusqu'à la fin
+  // de la partie suivante (revenir en arrière ne le change pas).
+  // ---------------------------------------------------------------------------
+  let modelsReturn = 'title';
+  function openModels() {
+    const own = ownedModels();
+    if (!save.honor || !modelOwned(save.honor)) { save.honor = own[Math.floor(Math.random() * own.length)].id; writeSave(); }
+    modelsReturn = state === 'models' ? modelsReturn : state;
+    drag = null;
+    state = 'models';
+  }
+  function modelsLayout() {
+    const top = 92, bottom = H - 84, gap = 12;
+    const h = Math.min(124, (bottom - top - gap * (MODELS.length - 1)) / MODELS.length);
+    return {
+      cards: MODELS.map((m, i) => ({ m, r: { x: 20, y: top + i * (h + gap), w: W - 40, h } })),
+      back: { x: 100, y: H - 64, w: W - 200, h: 40 },
+    };
+  }
+  function chooseModel(id) {
+    if (!modelOwned(id)) { sfx('deny'); showToast('Ce modèle s\'achète au hangar, onglet Modèles'); return; }
+    sfx('click');
+    save.model = id;
+    writeSave();
+    openBrief('depart');
+  }
+  function modelsTap(p) {
+    const L = modelsLayout();
+    if (inRect(p, L.back)) { sfx('click'); state = modelsReturn; return; }
+    for (const c of L.cards) if (inRect(p, c.r)) { chooseModel(c.m.id); return; }
+  }
+  function drawModels() {
+    ctx.fillStyle = 'rgba(5,6,15,0.9)';
+    ctx.fillRect(0, 0, W, H);
+    text('MODÈLE', W / 2, 42, 18, '#ffffff', 'center', '800');
+    text(`Le modèle à l'honneur rapporte +${Math.round(HONOR_BONUS * 100)} % de crédits`, W / 2, 68, 12, 'rgba(255,255,255,0.55)', 'center', '500');
+    const L = modelsLayout();
+    for (const c of L.cards) {
+      const m = c.m, r = c.r, own = modelOwned(m.id), cur = save.model === m.id && own, hon = save.honor === m.id && own;
+      ctx.save();
+      roundRect(r.x, r.y, r.w, r.h, 12);
+      ctx.fillStyle = cur ? m.color + '24' : 'rgba(255,255,255,0.05)';
+      ctx.fill();
+      if (cur || hon) { ctx.shadowColor = hon ? '#ffd166' : m.color; ctx.shadowBlur = 10 * scale; }
+      ctx.strokeStyle = hon ? '#ffd166' : cur ? m.color : own ? m.color + '66' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = cur || hon ? 2 : 1;
+      ctx.stroke();
+      ctx.restore();
+      const tx = r.x + 16, tw = r.w - 28, dim = own ? m.color : 'rgba(255,255,255,0.35)';
+      text(m.name, tx, r.y + 22, 16, dim, 'left', '800');
+      if (cur) text('DERNIER CHOIX', r.x + r.w - 12, r.y + 22, 10, m.color, 'right', '800');
+      const lines = wrap(m.desc, tw, 12, '500');
+      const room = Math.max(1, Math.floor((r.h - 50) / 15));
+      lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 44 + k * 15, 12, own ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', 'left', '500'));
+      const by = r.y + r.h - 14;
+      if (!own) {
+        const u = META.find((x) => x.id === m.unlock);
+        text('AU HANGAR', tx, by, 11, 'rgba(255,90,110,0.85)', 'left', '800');
+        creditText(u.costs[0], r.x + r.w - 12, by, 11, 'right', 'rgba(255,255,255,0.35)');
+      } else {
+        const line = META.find((x) => x.id === m.line);
+        text(`${line.name} ${metaLvl(line.id)}/${line.costs.length}`, tx, by, 11, 'rgba(255,255,255,0.45)', 'left', '700');
+        if (hon) text(`À L'HONNEUR · +${Math.round(HONOR_BONUS * 100)} %`, r.x + r.w - 12, by, 11, '#ffd166', 'right', '800');
+      }
+    }
+    text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
 
   // Fin de partie : au bout du jeu, on compte les fins par niveau (le niveau 3 se débloque à la première
@@ -5614,6 +5760,7 @@
     w.flash = Math.max(0, w.flash - dt * 2.5);
     player.inv = 0.2;
     moveDrones(dt, false);
+    updateWings(dt, false);
     for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
     bullets = bullets.filter((b) => b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20);
     for (const m of missiles) { m.x += m.vx * dt; m.y += m.vy * dt; }
@@ -5993,18 +6140,18 @@
     }
   }
 
-  function fire() {
-    sfx('shoot');
-    const n = player.shots;
+  function fire(sh = player) {
+    if (sh === player) sfx('shoot');
+    const n = sh === player ? player.shots : 1, k = sh === player ? player.canonK : sh.k;
     const spread = 0.1;
     const s = player.slots.canon, fam = s ? s.fam : null, p = s ? slotP(s) : 1;
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;
       const a = -Math.PI / 2 + off * spread;
       bullets.push({
-        x: player.x + off * 6, y: player.y - 14,
+        x: sh.x + off * 6, y: sh.y - 14,
         vx: Math.cos(a) * player.bulletSpeed, vy: Math.sin(a) * player.bulletSpeed,
-        r: 3, dmg: player.dmgMult * player.canonMult, hits: new Set(),
+        r: sh === player ? 3 : 2, dmg: player.dmgMult * player.canonMult * k, hits: new Set(),
         fam, p, pierce: fam === 'laser' ? 1 + s.rar : 0, arcs: fam === 'foudre' ? 1 + s.rar : 0,
       });
     }
@@ -6041,6 +6188,7 @@
       player.fireCd += player.fireRate;
       fire();
     }
+    updateWings(dt, true);
 
     // Secondaire : missiles à tête chercheuse, ou rayon orbital pour le Laser
     const sec = player.slots.second;
@@ -6249,10 +6397,10 @@
   // ---------------------------------------------------------------------------
   const nautileShut = (e) => e.type === 'nautile' && e.open < 0.5;
   // Une côte d'os entre le vaisseau et (x, y) ?
-  function ribBetween(x, y) {
+  function ribBetween(x, y, o = player) {
     if (!ribs.length) return false;
-    const n = Math.ceil(Math.hypot(x - player.x, y - player.y) / 10);
-    for (let k = 1; k < n; k++) if (ribBlocks(player.x + (x - player.x) * k / n, player.y + (y - player.y) * k / n)) return true;
+    const n = Math.ceil(Math.hypot(x - o.x, y - o.y) / 10);
+    for (let k = 1; k < n; k++) if (ribBlocks(o.x + (x - o.x) * k / n, o.y + (y - o.y) * k / n)) return true;
     return false;
   }
   // ----- Super-pouvoirs : jauge à une charge, libérée au double tap (ou Espace) -----
@@ -6325,71 +6473,72 @@
     }
   }
 
-  function updateCanon(s, dt) {
-    const p = slotP(s), d = player.dmgMult, T = canonTier(s.lvl), rf = player.fireRate / 0.16;
+  function updateCanon(s, dt, sh = player) {
+    // sh : le tireur (le vaisseau ou un ailier de l'Escadrille), avec sa position, son délai de tir et sa part du canon.
+    const p = slotP(s), d = player.dmgMult * (sh === player ? player.canonK : sh.k), T = canonTier(s.lvl), rf = player.fireRate / 0.16;
     if (s.fam === 'plasma') { // Lance-flammes
       const full = FLAME_FULL[T];
-      for (let k = 0; k < (perf.quality > 0 ? 9 : 4); k++) {
+      for (let k = 0; k < (sh !== player ? 3 : perf.quality > 0 ? 9 : 4); k++) {
         const a = rand(-0.21, 0.21), v = rand(520, 760);
-        flames.push({ x: player.x + rand(-3, 3), y: player.y - 14, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, life: FLAME_R / v, max: FLAME_R / v });
+        flames.push({ x: sh.x + rand(-3, 3), y: sh.y - 14, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, life: FLAME_R / v, max: FLAME_R / v });
       }
-      if (player.fireCd > 0) return;
-      player.fireCd += 0.1 * rf;
+      if (sh.fireCd > 0) return;
+      sh.fireCd += 0.1 * rf;
       for (const e of enemies) {
         if (e.dead || e.hidden || nautileShut(e)) continue;
-        const fw = player.y - 14 - e.y, lat = Math.abs(e.x - player.x), dd = Math.hypot(e.x - player.x, fw);
-        if (fw < -e.r || dd - e.r > FLAME_R || lat > 10 + 0.2 * Math.max(0, fw) + e.r || ribBetween(e.x, e.y)) continue;
+        const fw = sh.y - 14 - e.y, lat = Math.abs(e.x - sh.x), dd = Math.hypot(e.x - sh.x, fw);
+        if (fw < -e.r || dd - e.r > FLAME_R || lat > 10 + 0.2 * Math.max(0, fw) + e.r || ribBetween(e.x, e.y, sh)) continue;
         const k = dd <= full ? 1 : 1 - 0.45 * Math.min(1, (dd - full) / (FLAME_R - full));
         damageEnemy(e, FLAME_DPS / 10 * k * p * d);
         if (dd < 130) applyBurn(e, 0.8 * p * d);
       }
     } else if (s.fam === 'glace') { // Éventail de givre
-      if (player.fireCd > 0) return;
-      player.fireCd += 0.22 * rf;
-      sfx('shoot');
+      if (sh.fireCd > 0) return;
+      sh.fireCd += 0.22 * rf;
+      if (sh === player) sfx('shoot');
       const n = FAN_N[T], half = FAN_HALF[T] * Math.PI / 180;
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + (n > 1 ? -half + 2 * half * i / (n - 1) : 0);
-        bullets.push({ x: player.x, y: player.y - 14, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 3, kind: 'ice',
+        bullets.push({ x: sh.x, y: sh.y - 14, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 3, kind: 'ice',
           dmg: FAN_DMG * p * d, hits: new Set(), fam: 'glace', p, pierce: 1, arcs: 0 }); // traverse 1 ennemi : fort contre les vagues
       }
     } else if (s.fam === 'foudre') { // Décharge : cadence selon la distance de la cible la plus proche
-      if (player.fireCd > 0) return;
-      const ts = enemies.filter((e) => !e.dead && !e.hidden && !nautileShut(e) && e.y > -5 && dist2(e, player) < 380 * 380 && !ribBetween(e.x, e.y))
-        .sort((a, b) => dist2(a, player) - dist2(b, player));
-      const rt = ruptureTarget(player.x, player.y, 380);
+      if (sh.fireCd > 0) return;
+      const ts = enemies.filter((e) => !e.dead && !e.hidden && !nautileShut(e) && e.y > -5 && dist2(e, sh) < 380 * 380 && !ribBetween(e.x, e.y, sh))
+        .sort((a, b) => dist2(a, sh) - dist2(b, sh));
+      const rt = ruptureTarget(sh.x, sh.y, 380);
       if (rt && ts.includes(rt)) { ts.splice(ts.indexOf(rt), 1); ts.unshift(rt); } // Point de rupture : la cible fissurée d'abord
-      if (!ts.length) { player.fireCd = 0.1; return; }
-      const dn = Math.sqrt(dist2(ts[0], player)) - ts[0].r * 0.5;
-      player.fireCd = (dn < 120 ? 0.2 : 0.2 + 0.18 * Math.min(1, (dn - 120) / 230)) * rf;
+      if (!ts.length) { sh.fireCd = 0.1; return; }
+      const dn = Math.sqrt(dist2(ts[0], sh)) - ts[0].r * 0.5;
+      sh.fireCd = (dn < 120 ? 0.2 : 0.2 + 0.18 * Math.min(1, (dn - 120) / 230)) * rf;
       for (let k = 0; k < T + 1; k++) {
         const t = ts[k % ts.length], f = k < ts.length ? 1 : SAME_TARGET; // pas assez de cibles : un quart
         if (t.dead) continue;
-        zap(player.x, player.y - 12, t, ZAP_DMG * f * p * d);
+        zap(sh.x, sh.y - 12, t, ZAP_DMG * f * p * d);
         arcChain(t.x, t.y, 1, 0.9 * p * d, [t]);
       }
       sfx('zap');
     } else if (s.fam === 'laser') { // Faisceau : 1 à 3 rayons continus, arrêtés par une côte ou un Nautile fermé
       const n = T + 1;
-      player.beamCols = [];
+      sh.beamCols = [];
       for (let k = 0; k < n; k++) {
-        const x = player.x + (k - (n - 1) / 2) * 14;
+        const x = sh.x + (k - (n - 1) / 2) * (sh === player ? 14 : 8);
         let top = 0;
-        for (const e of enemies) if (!e.dead && nautileShut(e) && Math.abs(e.x - x) < e.r && e.y < player.y) top = Math.max(top, e.y + e.r * 0.6);
-        if (ribs.length) for (let y = player.y - 20; y > top; y -= 6) if (ribBlocks(x, y)) { top = y; break; }
-        player.beamCols.push({ x, top });
+        for (const e of enemies) if (!e.dead && nautileShut(e) && Math.abs(e.x - x) < e.r && e.y < sh.y) top = Math.max(top, e.y + e.r * 0.6);
+        if (ribs.length) for (let y = sh.y - 20; y > top; y -= 6) if (ribBlocks(x, y)) { top = y; break; }
+        sh.beamCols.push({ x, top, y0: sh.y });
       }
-      if (player.fireCd > 0) return;
-      player.fireCd += 0.1 * rf;
+      if (sh.fireCd > 0) return;
+      sh.fireCd += 0.1 * rf;
       // Fusion : le Faisceau peint des colonnes de feu en se déplaçant
-      if (has('fusion') && (player.fusionCd = (player.fusionCd || 0) - 0.1) <= 0) {
-        player.fusionCd = 0.25;
-        for (const c of player.beamCols) fireCols.push({ x: c.x, top: c.top, bottom: player.y - 16, w: 12, t: 2 });
+      if (has('fusion') && (sh.fusionCd = (sh.fusionCd || 0) - 0.1) <= 0) {
+        sh.fusionCd = 0.25;
+        for (const c of sh.beamCols) fireCols.push({ x: c.x, top: c.top, bottom: sh.y - 16, w: 12, t: 2 });
         if (fireCols.length > 40) fireCols.splice(0, fireCols.length - 40);
       }
       for (const e of enemies) {
-        if (e.dead || e.hidden || e.y > player.y || e.y < -e.r) continue;
-        const n = player.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
+        if (e.dead || e.hidden || e.y > sh.y || e.y < -e.r) continue;
+        const n = sh.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
         if (!n) continue;
         damageEnemy(e, BEAM_DPS / 10 * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants au quart
         prismSplit(e, 2 * p * d);
@@ -6398,6 +6547,46 @@
         if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
       }
     }
+  }
+
+  // Escadrille : les ailiers suivent le vaisseau en formation (en V, un peu en retrait) et tirent son canon.
+  // attack = false pendant un passage entre les mondes.
+  const WING_POS = [[-30, 10], [30, 10], [-54, 24], [54, 24]];
+  function updateWings(dt, attack) {
+    const follow = 1 - Math.exp(-12 * dt);
+    player.wings.forEach((w, i) => {
+      const [ox, oy] = WING_POS[i % WING_POS.length];
+      const tx = clamp(player.x + ox, 6, W - 6), ty = clamp(player.y + oy, 60, H - 8);
+      w.x += (tx - w.x) * follow; w.y += (ty - w.y) * follow;
+      w.fireCd -= dt;
+      w.beamCols = null;
+      if (!attack) return;
+      if (player.slots.canon) updateCanon(player.slots.canon, dt, w);
+      else if (w.fireCd <= 0) { w.fireCd += player.fireRate; fire(w); }
+    });
+  }
+
+  // Frôleur : un tir ennemi qui entre dans la zone de frôlement puis en ressort sans avoir touché donne 1 Adrénaline.
+  function updateGraze(dt) {
+    if (player.model !== 'froleur') return;
+    const R = grazeR(metaLvl('reflexes'));
+    for (const b of enemyBullets) {
+      if (b.dead || b.froDone) continue;
+      const q = dist2(b, player);
+      if (q < R * R) { b.froIn = true; continue; }
+      if (!b.froIn) continue;
+      b.froDone = true;
+      player.grazes += 1;
+      player.rush = Math.min(MAX_RUSH, player.rush + 1);
+      player.rushT = RUSH_HOLD;
+      if (player.superId && player.superG < 1 && !superActive()) {
+        player.superG = Math.min(1, player.superG + RUSH_SUPER);
+        if (player.superG >= 1) { player.superFull = true; sfx('levelUp'); vibrate(30); }
+      }
+      rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#ff6bd5' });
+    }
+    if (player.rush > 0 && (player.rushT -= dt) <= 0) { player.rush -= 1; player.rushT = player.rush > 0 ? RUSH_DROP : 0; }
+    player.dmgMult = player.dmgBase * rushMult();
   }
 
   // Particules du Lance-flammes, Onde de froid, Essaim d'étincelles.
@@ -6546,7 +6735,7 @@
     nebula.y += 10 * dt;
     nebula.planetT = (nebula.planetT || 0) + dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
-    if (state === 'profiles' || state === 'title' || state === 'hangar' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
+    if (state === 'profiles' || state === 'title' || state === 'hangar' || state === 'models' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
     if (audio.ctx) {
       const ml = musicLevel();
       if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
@@ -6722,6 +6911,7 @@
       if (e.hp <= 0) killEnemy(e);
     }
 
+    updateGraze(dt);
     updateWeapons(dt);
     updateDuosSupers(dt);
 
@@ -9296,7 +9486,23 @@
     drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
+      for (const w of player.wings) drawLance(w.x, w.y, 0.6, blink ? 0.3 : 0.9); // Escadrille : ailiers
       drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
+      if (player.model === 'froleur') { // Frôleur : la vraie coque (point blanc) et l'Adrénaline (anneau rose)
+        const cx = Math.round(player.x / 2), cy = Math.round(player.y / 2);
+        fx.fillStyle = '#ffffff'; fx.fillRect(cx - 1, cy, 2, 2);
+        fx.fillStyle = '#ff6bd5'; fx.fillRect(cx - 1, cy - 1, 2, 1); fx.fillRect(cx - 1, cy + 2, 2, 1);
+        if (player.rush > 0) {
+          const R = 9 + player.rush * 0.5;
+          fx.globalAlpha = 0.25 + 0.06 * player.rush;
+          fx.fillStyle = '#ff6bd5';
+          for (let j = 0; j < player.rush * 3; j++) {
+            const a = performance.now() / 300 + j * Math.PI * 2 / (MAX_RUSH * 3);
+            fx.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R), 1, 1);
+          }
+          fx.globalAlpha = 1;
+        }
+      }
       if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - 17) / 2) - 1, 2, 2);
@@ -9398,19 +9604,17 @@
         fx.fillRect(Math.round(player.x / 2 + Math.cos(a) * rr), Math.round(player.y / 2 + Math.sin(a) * rr), 1, 1);
       }
     }
-    if (player && player.beamCols && state !== 'gameover') {
-      const y1 = Math.round((player.y - 16) / 2);
-      for (const c of player.beamCols) {
-        const top = Math.max(0, Math.round(c.top / 2)), x = Math.round(c.x / 2), wob = Math.sin(now / 45 + c.x) > 0.6 ? 1 : 0;
-        fx.globalAlpha = 0.5 + 0.12 * Math.sin(now / 30);
-        fx.fillStyle = NP.G; fx.fillRect(x - 2 - wob, top, 5 + 2 * wob, y1 - top);
-        fx.globalAlpha = 0.85;
-        fx.fillStyle = NP.g; fx.fillRect(x - 1, top, 3, y1 - top);
-        fx.fillStyle = '#ffffff'; fx.fillRect(x, top, 1, y1 - top);
-        fx.globalAlpha = 1;
-        fx.fillStyle = '#ffffff'; fx.fillRect(x - 1, y1 - 1, 3, 2); // bouche du rayon
-        if (top > 0) for (let k = 0; k < 3; k++) { fx.fillStyle = k ? NP.g : '#ffffff'; fx.fillRect(x + Math.round(rand(-3, 3)), top + Math.round(rand(-1, 2)), 1, 1); }
-      }
+    if (player && state !== 'gameover') for (const c of [player, ...player.wings].flatMap((o) => o.beamCols || [])) {
+      const y1 = Math.round((c.y0 - 16) / 2);
+      const top = Math.max(0, Math.round(c.top / 2)), x = Math.round(c.x / 2), wob = Math.sin(now / 45 + c.x) > 0.6 ? 1 : 0;
+      fx.globalAlpha = 0.5 + 0.12 * Math.sin(now / 30);
+      fx.fillStyle = NP.G; fx.fillRect(x - 2 - wob, top, 5 + 2 * wob, y1 - top);
+      fx.globalAlpha = 0.85;
+      fx.fillStyle = NP.g; fx.fillRect(x - 1, top, 3, y1 - top);
+      fx.fillStyle = '#ffffff'; fx.fillRect(x, top, 1, y1 - top);
+      fx.globalAlpha = 1;
+      fx.fillStyle = '#ffffff'; fx.fillRect(x - 1, y1 - 1, 3, 2); // bouche du rayon
+      if (top > 0) for (let k = 0; k < 3; k++) { fx.fillStyle = k ? NP.g : '#ffffff'; fx.fillRect(x + Math.round(rand(-3, 3)), top + Math.round(rand(-1, 2)), 1, 1); }
     }
     // Lance-flammes : blanc-jaune et dense près de la buse, puis orange, rouge et pâle au bout du jet
     for (const f of flames) {
@@ -10264,7 +10468,7 @@
     text('NIVEAU', dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
     text(fit(dv.name, dr.w - 160, 14, '800'), dr.x + 74, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
     text('CHANGER', dr.x + dr.w - 12, dr.y + dr.h / 2, 11, dv.color, 'right', '700');
-    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
+    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE'], ['model', L.tabModel, 'MODÈLES']]) {
       const active = hangarTab === tab;
       text(label, r.x + r.w / 2, r.y + r.h / 2, 14, active ? '#ffffff' : 'rgba(255,255,255,0.4)', 'center', '800');
       ctx.fillStyle = active ? '#ffd166' : 'rgba(255,255,255,0.1)';
@@ -10274,7 +10478,7 @@
       const m = row.item;
       const n = metaLvl(m.id);
       const maxed = n >= m.costs.length;
-      const locked = metaLocked(m);
+      const locked = metaLocked(m) || (m.req && !metaLvl(m.req));
       const flash = hangarFlash && hangarFlash.id === m.id ? hangarFlash : null;
       if (flash) {
         ctx.fillStyle = flash.ok ? 'rgba(125,255,155,0.12)' : 'rgba(255,90,110,0.12)';
@@ -10296,7 +10500,7 @@
         ctx.fillRect(px + k * 11, ny - 4, 8, 8);
       }
       if (row.h >= 50) {
-        const desc = locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
+        const desc = m.req && !metaLvl(m.req) ? `${m.desc(1)}. Achetez d'abord le modèle` : locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
         const lines = wrap(desc, W - 150, 12, '500').slice(0, row.h >= 60 ? 2 : 1);
         lines.forEach((l, k) => text(l, 22, ny + 21 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
       }
@@ -10308,7 +10512,7 @@
         roundRect(r.x, r.y, r.w, r.h, 10);
         ctx.fill();
         creditText(m.costs[n], r.x + r.w / 2, r.y + r.h / 2 - 7, 12, 'center', 'rgba(255,255,255,0.3)');
-        text(UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
+        text(m.req && !metaLvl(m.req) ? 'MODÈLE' : UNLOCK_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 10, 10, 'rgba(255,90,110,0.75)', 'center', '800');
       } else {
         const cost = m.costs[n];
         const ok = save.credits >= cost;
@@ -10420,7 +10624,7 @@
     const fromPause = state === 'settings' && settingsReturn === 'paused';
     const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     const onTitle = state === 'title' || (state === 'settings' && !fromPause);
-    const hudOn = player && !onTitle && !['hangar', 'briefing', 'difficulty', 'profiles'].includes(state);
+    const hudOn = player && !onTitle && !['hangar', 'briefing', 'difficulty', 'profiles', 'models'].includes(state);
 
     // 1. Calques basse résolution : fond, puis premier plan (tout ce qui brille)
     drawBackground();
@@ -10462,6 +10666,7 @@
     else if (state === 'profiles') drawProfiles();
     else if (state === 'hangar') drawHangar();
     else if (state === 'difficulty') drawDifficulty();
+    else if (state === 'models') drawModels();
     else if (state === 'briefing') drawBrief();
     else if (state === 'settings') {
       if (fromPause) drawHUD(); else drawTitle();
@@ -10649,6 +10854,18 @@
         pendingLevelUps = 0; player.xpMult = 0; testPattern = null;
       },
       hold(on = true) { debugHold = on; },
+      // Modèles (v2.9) : model('froleur', 3) achète le modèle, met sa ligne au niveau 3 et le choisit pour la prochaine partie
+      // (start(true) ensuite) ; model() lit l'état du modèle de la partie en cours.
+      model(id, line) {
+        if (id) {
+          const m = MODEL_BY_ID[id];
+          if (m.unlock) save.meta[m.unlock] = 1;
+          if (line != null) save.meta[m.line] = line;
+          save.model = id; writeSave();
+        }
+        return player && { model: player.model, r: player.r, rush: player.rush, grazes: player.grazes, dmgMult: num(player.dmgMult),
+          wings: player.wings.map((w) => ({ x: Math.round(w.x), y: Math.round(w.y), k: num(w.k) })), honor: save.honor, runHonor, creditMult: num(creditMult) };
+      },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
       // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
