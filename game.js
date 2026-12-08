@@ -2144,6 +2144,10 @@
     t4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 3, 'trait4', t4Src('Rafale')); sfx('zap');
   }
   const torchOpen = (e) => e.tst === 'core' && !!(e.pump && e.pump.on); // le cœur n'est vulnérable que pendant qu'il aspire
+  function iris4(e) { // ouverture de l'iris : grand ouvert pile quand l'aspiration commence, refermé pile quand elle s'arrête
+    const p = e.tst === 'core' && e.pump; if (!p || p.p0 == null) return 0;
+    return ease4(clamp((p.T - p.p0 + 0.3) / 0.3, 0, 1)) * ease4(clamp((p.p1 - p.T) / 0.2, 0, 1));
+  }
   // Part de vie de la bête : cœur + modules en vie + ceux de la deuxième forme (hors surcharge : le cœur seul)
   function torchBeast(e) {
     if (e.pattern !== 'torchere' || e.over || !e.beast) return Math.max(0, e.hp) / e.maxHp;
@@ -2304,7 +2308,7 @@
   // un anneau d'éclats à trois couloirs.
   function pump4(e, p, dt, w) {
     p.T += dt;
-    const T = p.T, s = p.s, er = p.er, cx = e.x, cy = e.y, p0 = er ? 0.3 : 0.8, p1 = er ? 2.6 : 3.8;
+    const T = p.T, s = p.s, er = p.er, cx = e.x, cy = e.y, p0 = p.p0 = er ? 0.3 : 0.8, p1 = p.p1 = er ? 2.6 : 3.8;
     p.k = ease4((T - (er ? 0 : 0.3)) / 0.7) * (1 - ease4((T - p1) / 0.3));
     p.on = T > p0 && T < p1;
     if (p.on) {
@@ -7929,24 +7933,34 @@
     }
   }
   // Cœur : iris fermé (invulnérable, bouclier des modules) ou ouvert (œil qui suit le vaisseau).
-  function core4(x, y, t, open, col, rage) {
-    if (!open) {
-      pxEllipse(x, y, 6, 6, '#1c2232');
-      for (let k = 0; k < 6; k++) { const a = t * 0.6 + k * Math.PI / 3; pxLine(x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a + 1.3) * 1.5, y + Math.sin(a + 1.3) * 1.5, '#6a7690'); }
-      pxCircle(x, y, 6, '#b8c4d8');
-      fx.fillStyle = col; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
-      const r = 9 + Math.floor(t * 4) % 2; // bouclier : hexagone en pointillé
-      for (let k = 0; k < 36; k++) { if ((k + Math.floor(t * 8)) % 3 === 0) continue; const a = k / 36 * Math.PI * 2, h = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); fx.fillStyle = col; fx.fillRect(Math.round(x + Math.cos(a) * r * h), Math.round(y + Math.sin(a) * r * h), 1, 1); }
-      return;
-    }
+  // Cœur : un œil qui suit le vaisseau, derrière un iris de six lames en spirale. open : 0 fermé … 1 ouvert (ou booléen) ;
+  // en s'ouvrant, les lames tournent et dégagent un trou hexagonal. guard : bouclier en pointillé (invulnérable).
+  function core4(x, y, t, open, col, rage, guard) {
+    const ap = open === true ? 1 : !open ? 0 : clamp(open, 0, 1), R = 7, X = Math.round(x), Y = Math.round(y);
+    if (guard === undefined) guard = ap === 0;
     const [dx, dy] = lookDir(x * 2, y * 2);
-    pxEllipse(x, y, 6, 6, '#14061c');
-    pxCircle(x, y, 6, '#b8c4d8');
-    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1); } // lames rentrées
-    pxEllipse(x + dx * 1.5, y + dy * 1.5, 3, 3, rage ? NP.R : (col === NP.m ? NP.M : NP.C));
-    pxEllipse(x + dx * 1.5, y + dy * 1.5, 2, 2, col);
-    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 1.5 - 1), Math.round(y + dy * 1.5 - 1), 1, 1);
-    if (rage && Math.floor(t * 10) % 2) pxCircle(x, y, 8, NP.r);
+    pxEllipse(x, y, R, R, '#14061c'); // l'œil, dessous
+    pxEllipse(x + dx * 2, y + dy * 2, 3.5, 3.5, rage ? NP.R : (col === NP.m ? NP.M : NP.C));
+    pxEllipse(x + dx * 2, y + dy * 2, 2.5, 2.5, col);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 2 - 1), Math.round(y + dy * 2 - 1), 1, 1);
+    if (ap < 1) {
+      const hole = ap * (R + 0.5), rot = t * 0.35 + ap * 1.4, S = Math.PI / 3;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const d = Math.hypot(i, j); if (d > R - 0.4) continue;
+        const a = Math.atan2(j, i) - rot, m = ((a % S) + S) % S;
+        if (d * Math.cos(m - S / 2) < hole) continue; // le trou hexagonal
+        const sp = ((a + (R - d) * 0.6) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), b = Math.floor(sp / S), f = sp / S - b; // lames en spirale
+        const lit = Math.cos(Math.atan2(j, i) + Math.PI * 0.75) > 0.2; // lumière en haut à gauche
+        fx.fillStyle = f < 0.12 ? '#e4ecf8' : f > 0.76 ? '#10141f' : b % 2 ? (lit ? '#7c8aa6' : '#5e6a84') : (lit ? '#9aa8c2' : '#74829e');
+        fx.fillRect(X + i, Y + j, 1, 1);
+      }
+      if (ap < 0.1) { fx.fillStyle = col; fx.fillRect(X, Y, 1, 1); } // un point de lumière filtre au centre
+    }
+    pxCircle(x, y, R, '#b8c4d8');
+    if (guard) { // bouclier : hexagone en pointillé
+      const r = R + 3 + Math.floor(t * 4) % 2;
+      for (let k = 0; k < 36; k++) { if ((k + Math.floor(t * 8)) % 3 === 0) continue; const a = k / 36 * Math.PI * 2, h = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); fx.fillStyle = col; fx.fillRect(Math.round(x + Math.cos(a) * r * h), Math.round(y + Math.sin(a) * r * h), 1, 1); }
+    } else if (rage && ap > 0.5 && Math.floor(t * 10) % 2) pxCircle(x, y, R + 2, NP.r);
   }
   // Pont de la Torchère (statique, en cache) : épaisseur visible, bord rayé de chantier en diagonale, tôles rivetées, caillebotis autour du puits.
   const torchCache = {};
@@ -8211,7 +8225,7 @@
       const st = state(k); socket4(x, y, a, st, t, acc);
       if (st === 'held') drawModule4(kind, x + Math.cos(a) * 11, y + Math.sin(a) * 11, t, side, false);
     });
-    core4(cx, cy, t, m.open ?? (sc === 'p2' || sc === 'rage' || sc === 'exit'), coreCol, rage);
+    core4(cx, cy, t, m.open ?? (sc === 'p2' || sc === 'rage' || sc === 'exit'), coreCol, rage, m.guard);
     if (sc === 'p1') { // modules en vol, reliés au bouclier du cœur
       const P = [[cx - 58, cy + 52 + Math.sin(t * 1.3) * 3], [cx + 56, cy + 40 + Math.sin(t * 1.1 + 1) * 3], [cx + 8 + Math.sin(t * 0.9) * 6, cy + 78]];
       D.forEach(([kind, , , , side], k) => {
@@ -8268,7 +8282,7 @@
   function drawTorchere(e) {
     const t = e.clock || 0, cx = e.x / 2, cy = e.y / 2, blink = Math.floor(t * 8) % 2, rage = raging(e), p = e.pump;
     const broken = e.broken || {};
-    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
+    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: iris4(e), guard: !torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
       struts: () => { for (const m of mods4(e)) if (!m.away && m.depth < 0.6) strut4(cx, cy, m.x / 2, m.y / 2); } });
     if (e.flash > 0.05) pxCircle(cx, cy, 13, '#ffffff'); // le cœur touché
     if (p) {
