@@ -670,6 +670,43 @@
       desc: 'Aime le danger de près, et il le lui rend bien. Le vaisseau préféré des pilotes qui confondent esquiver et provoquer.' },
   ];
   const MODEL_BY_ID = Object.fromEntries(MODELS.map((m) => [m.id, m]));
+  // Skins : apparences d'un modèle, purement cosmétiques (aucun effet de jeu). Chaque modèle a un skin de base, possédé
+  // d'office. get : mode d'obtention ('base' : d'office ; 'cost' : acheté avec cost crédits ; 'event' : gratuit et visible
+  // seulement pendant les mois months, chaque année ; à venir : exploit). Dessin : ship (sprite de SPRITES, réacteurs et feux de SHIP_FX) et wing (ailiers de l'Hydre), ou saucer
+  // (plan de SAUCERS, Trompe-la-mort) ; color : lueur du hangar, ailier abattu ; warp : flamme du passage entre mondes.
+  // Noms et descriptions (validés avec l'utilisateur) : à changer ici seulement. Les id ne s'affichent jamais.
+  const WARP_FIRE = ['#ffffff', '#ffe14d', '#ffe14d', '#ff3fa4', '#ff3fa4', '#9a1e66'];
+  const SKINS = [
+    { id: 'delta', model: 'intercepteur', get: 'base', cost: 0, ship: 'lance', color: '#4de8ff', warp: WARP_FIRE,
+      name: 'Delta d\'usine', desc: 'La livrée réglementaire : aile delta, petit empennage, verrière blanche et une touche de rose au bout des ailes. Personne ne l\'a choisie, tout le monde la reconnaît.' },
+    { id: 'fusee', model: 'intercepteur', get: 'cost', cost: 1000, ship: 'fusee', color: '#ffa040',
+      warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
+      name: 'Vostok', desc: 'Ressorti du musée et repeint à la main. Aussi aérodynamique qu\'un phare, mais on jurerait qu\'il va planter un drapeau quelque part.' },
+    { id: 'bonhomme', model: 'intercepteur', get: 'event', months: [12], ship: 'bonhomme', color: '#d98a45',
+      warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
+      name: 'Petit Bonhomme', desc: 'Un bonhomme en pain d\'épice, sourire en glaçage et boutons en bonbon. Il sent la cannelle et le kérosène. Ne pas tremper dans le chocolat chaud.' },
+    { id: 'aile', model: 'escadrille', get: 'base', cost: 0, ship: 'chevron', wing: 'chevronAilier', color: '#7dff9b', warp: WARP_FIRE,
+      name: 'Cous tendus', desc: 'L\'aile est montée à l\'envers, et c\'est voulu. Deux pointes en avant, un feu jaune au bout de chacune : de loin, on dirait des têtes. De près aussi.' },
+    { id: 'raie', model: 'escadrille', get: 'cost', cost: 1000, ship: 'raie', wing: 'raieAilier', color: '#7a8cff',
+      warp: ['#ffffff', '#ffe14d', '#ffe14d', '#7a8cff', '#7a8cff', '#232a8c'],
+      name: 'La Pastenague', desc: 'L\'Hydre a troqué ses cous contre des nageoires. Elle ne vole plus, elle glisse, et sa petite bande suit dans son sillage comme un banc bien dressé.' },
+    { id: 'crane', model: 'froleur', get: 'base', cost: 0, saucer: 'crane', color: '#ff6bd5', warp: WARP_FIRE,
+      name: 'Vanité', desc: 'Une tête de mort sous une coupole fumée cerclée de bleu. Elle ne cache pas ses intentions, elle les affiche.' },
+    { id: 'hublots', model: 'froleur', get: 'cost', cost: 1000, saucer: 'hublots', color: '#c08cff',
+      warp: ['#ffffff', '#ffe08a', '#ffe08a', '#ffb02e', '#ffb02e', '#8a5410'],
+      name: 'Trompe-l\'œil', desc: 'Des hublots tout autour : elle voit venir le danger de partout. Ça ne l\'a jamais empêchée d\'y foncer.' },
+  ];
+  const SKIN_BY_ID = Object.fromEntries(SKINS.map((s) => [s.id, s]));
+  const baseSkin = (model) => SKINS.find((s) => s.model === model && s.get === 'base') || SKINS[0];
+  let debugDate = null; // debug.date : date forcée (événements)
+  const today = () => (debugDate ? new Date(debugDate) : new Date());
+  // Le skin existe-t-il en ce moment dans le jeu ? Un skin d'événement hors de sa période n'apparaît nulle part et ne
+  // s'applique pas (le choix du pilote est gardé pour la prochaine fois). Le futur hangar ne liste que ceux-là.
+  function skinAvailable(id, date = today()) {
+    const sk = SKIN_BY_ID[id];
+    if (!sk) return false;
+    return sk.get !== 'event' || sk.months.includes(date.getMonth() + 1);
+  }
   const HONOR_BONUS = 0.25;
   // Frôleur
   const FROLEUR_R = 7;               // rayon de la coque (Intercepteur : 11)
@@ -797,12 +834,49 @@
       model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {},
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
       mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}),
-      bwins: raw.bwins || bossWinsOf(runs) }; // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
+      bwins: raw.bwins || bossWinsOf(runs), // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
+      ...skinsFrom(raw) };
+  }
+  // Skins du pilote : skins = id des skins obtenus (les skins de base n'y sont pas, ils sont à tout le monde) ;
+  // skinOn = skin équipé par modèle. Une vieille sauvegarde (ou un skin inconnu) retombe sur le skin de base.
+  function skinsFrom(raw) {
+    const skins = (Array.isArray(raw.skins) ? raw.skins : []).filter((id, i, a) => SKIN_BY_ID[id] && !['base', 'event'].includes(SKIN_BY_ID[id].get) && a.indexOf(id) === i);
+    const skinOn = {};
+    for (const [m, id] of Object.entries(raw.skinOn && typeof raw.skinOn === 'object' ? raw.skinOn : {})) {
+      const sk = SKIN_BY_ID[id];
+      if (MODEL_BY_ID[m] && sk && sk.model === m && (skins.includes(id) || sk.get === 'event')) skinOn[m] = id; // choix d'un skin d'événement gardé d'une année à l'autre
+    }
+    return { skins, skinOn };
   }
   const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
+  // Possédé : skin de base, skin obtenu, ou skin d'événement pendant sa période (gratuit, rien à acheter).
+  const skinOwned = (id) => { const sk = SKIN_BY_ID[id]; return !!sk && (sk.get === 'base' || save.skins.includes(id) || (sk.get === 'event' && skinAvailable(id))); };
+  // Skin équipé d'un modèle (celui de base si rien d'autre n'est équipé ou possédé).
+  const skinOf = (model) => { const sk = SKIN_BY_ID[save.skinOn[model]]; return sk && sk.model === model && skinOwned(sk.id) ? sk : baseSkin(model); };
+  // Achat d'un skin (sans interface pour l'instant) : rend { ok, why } ; why : 'inconnu', 'pas en vente', 'déjà possédé', 'crédits'.
+  function buySkin(id) {
+    const sk = SKIN_BY_ID[id];
+    if (!sk) return { ok: false, why: 'inconnu' };
+    if (skinOwned(id)) return { ok: false, why: 'déjà possédé' };
+    if (sk.get !== 'cost') return { ok: false, why: 'pas en vente' };
+    if (save.credits < sk.cost) return { ok: false, why: 'crédits' };
+    save.credits -= sk.cost;
+    save.skins = [...save.skins, id];
+    writeSave();
+    return { ok: true };
+  }
+  // Équipe un skin possédé sur son modèle (vaut pour les parties suivantes : la partie en cours garde le sien).
+  function equipSkin(id) {
+    const sk = SKIN_BY_ID[id];
+    if (!sk || !skinOwned(id)) return false;
+    save.skinOn = { ...save.skinOn, [sk.model]: id };
+    if (sk.get === 'base') delete save.skinOn[sk.model];
+    writeSave();
+    return true;
+  }
   // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
   const modelBeat = (id) => !!(save.mbeat && save.mbeat[id]);           // ce modèle a vaincu le boss de la vague 40
   const lineModel = (m) => (MODELS.find((x) => x.line === m.id) || {}).id; // modèle d'une ligne propre
@@ -3550,6 +3624,7 @@
       model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
       rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
     };
+    player.skin = skinOf(player.model).id; // skin lu au décollage, gardé toute la partie
     applyPowers();
     player.hp = player.maxHp;
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = []; pops = [];
@@ -4444,7 +4519,8 @@
   }
   // Vaisseau d'un modèle sur le contexte plein écran, centré sur (x, y) ; u = taille d'un pixel du sprite
   // (2 = taille en jeu) ; wings : nombre d'ailiers de l'Hydre (positions WING_POS) ; ghost : modèle pas acheté.
-  function paintModel(id, x, y, u, wings = 2, ghost = false, spread = 1) {
+  // sk : skin dessiné (par défaut celui équipé sur ce modèle).
+  function paintModel(id, x, y, u, wings = 2, ghost = false, spread = 1, sk = skinOf(id)) {
     const one = (name, cx, cy, q) => {
       const sp = sprite(name);
       paintShip(ctx, name, Math.round(cx - sp.width * q / 2), Math.round(cy - sp.height * q / 2), q, !ghost, ghost ? 'flash' : '');
@@ -4460,14 +4536,14 @@
         ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
       }
       const q = u * 0.8, n = SAUCER_N * q;
-      ctx.drawImage(saucerSprite(performance.now() / 1000 * 1.5, 0), Math.round(x - n / 2), Math.round(y - n / 2), n, n);
+      ctx.drawImage(saucerSprite(performance.now() / 1000 * 1.5, 0, sk.saucer), Math.round(x - n / 2), Math.round(y - n / 2), n, n);
     } else if (id === 'escadrille') {
-      for (let i = 0; i < wings; i++) one('chevronAilier', x + WING_POS[i][0] * u / 2 * spread, y + 5 * u + WING_POS[i][1] * u / 4, u);
-      one('chevron', x, y, u);
-    } else one('lance', x, y, u);
+      for (let i = 0; i < wings; i++) one(sk.wing, x + WING_POS[i][0] * u / 2 * spread, y + 5 * u + WING_POS[i][1] * u / 4, u);
+      one(sk.ship, x, y, u);
+    } else one(sk.ship, x, y, u);
     ctx.restore();
   }
-  function drawModelShip(id, x, y, k = 1, ghost = false) { paintModel(id, x, y, 2 * k, 2, ghost, 0.5); }
+  function drawModelShip(id, x, y, k = 1, ghost = false, sk = skinOf(id)) { paintModel(id, x, y, 2 * k, 2, ghost, 0.5, sk); }
   // Étincelle à quatre branches (honneur)
   function sparkle(x, y, s) {
     ctx.fillRect(x - s, y - 0.75, s * 2, 1.5);
@@ -4749,6 +4825,7 @@
     Y: '#8a6a10', i: '#8a96ff', I: '#2c348a', // monde 2 : rayures du Mineur, indigo du Gardien
     n: '#e6dcc2', N: '#8c7d62', a: '#ffb02e', A: '#8a5410', // monde 3 : os, ambre des ouvrières
     h: '#7dff9b', H: '#1e7a3e', // L'Hydre (Escadrille) : vert et son ombre
+    D: '#5a2a0c', L: '#d98a45', q: '#b3123a', // skin de Noël : contour, pain d'épice, bouton en bonbon
   };
   const RECOLOR = {
     violet: { r: 'v', R: 'V' }, // Essaims du monde 2
@@ -4808,6 +4885,58 @@
       'h.hyh.h',
       '.hhHhh.',
       '..hHh..'],
+    // Skins (couleurs propres dans SHIP_PAL). Gagarine Y-1 « Fusée » : tube orange façon années 60, bande et hublot.
+    fusee: [
+      '......w......',
+      '.....owo.....',
+      '.....oOo.....',
+      '....oOOOo....',
+      '....ottto....',
+      '....oOOOo....',
+      '....oOwOo....',
+      '....oOOOo....',
+      '...ooOtOoo...',
+      '..oOoOtOoOo..',
+      '.oOo.OtO.oOo.',
+      'oOo..OtO..oOo',
+      'oO..oO.Oo..Oo',
+      't...oo.oo...t'],
+    // L'Hydre « Raie » : raie manta, deux cornes, longue queue à pointe jaune ; ses ailiers, de petites raies.
+    raie: [
+      '......s...s......',
+      '......ss.ss......',
+      '.......sws.......',
+      '.....ssSySss.....',
+      '...sssSSwSSsss...',
+      '.sssSSSnSnSSSsss.',
+      'ssSSSSSSSSSSSSSss',
+      'yssSSSSSsSSSSSssy',
+      '...sssSSSSSsss...',
+      '......ssSss......',
+      '........s........',
+      '........s........',
+      '........y........'],
+    raieAilier: [
+      '..s.s..',
+      '.ssyss.',
+      'ssSSSss',
+      '...s...'],
+    // Gagarine Y-1 « Petit Bonhomme » (Noël) : bonhomme en pain d'épice, sourire en glaçage, boutons en bonbon.
+    bonhomme: [
+      '.....DDDDD.....',
+      '....DLLLLLD....',
+      '....DLwLwLD....',
+      '....DLLLLLD....',
+      '....DLwwwLD....',
+      '.....DLLLD.....',
+      '.DDDDDLqLDDDDD.',
+      'DLwLLLLLLLLLwLD',
+      'DLwLLLLgLLLLwLD',
+      '.DDDDLLLLLDDDD.',
+      '....DLLqLLD....',
+      '...DLLLDLLLD...',
+      '..DwLwD.DwLwD..',
+      '..DDDD...DDDD..'],
     essaimA: [ // ailes levées
       '.p.........p.',
       'ppR...r...Rpp',
@@ -4938,6 +5067,12 @@
       '.................'],
     refl: ['.ooo.', 'oowoo', 'owwwo', 'oowoo', '.ooo.'], // tir renvoyé par le Nautile
   };
+  // Couleurs propres à un sprite (skins), qui priment sur la palette NP.
+  const SHIP_PAL = {
+    fusee: { o: '#ffa040', O: '#7a2a12', t: '#3affc2', w: '#ffffff' },
+    raie: { s: '#7a8cff', S: '#232a8c', n: '#0c1040', w: '#ffffff', y: '#ffe14d' },
+  };
+  SHIP_PAL.raieAilier = SHIP_PAL.raie;
   const spriteCache = new Map();
   function sprite(name, variant = '') {
     const key = name + '|' + variant;
@@ -4950,7 +5085,7 @@
       for (let i = 0; i < row.length; i++) {
         const ch = row[i];
         if (ch === '.') continue;
-        g.fillStyle = variant === 'flash' ? '#ffffff' : NP[(variant === 'burn' && BURN[ch]) || (RECOLOR[variant] && RECOLOR[variant][ch]) || ch];
+        g.fillStyle = variant === 'flash' ? '#ffffff' : (SHIP_PAL[name] && SHIP_PAL[name][ch]) || NP[(variant === 'burn' && BURN[ch]) || (RECOLOR[variant] && RECOLOR[variant][ch]) || ch];
         g.fillRect(i, j, 1, 1);
       }
     });
@@ -4959,10 +5094,15 @@
   }
   // Dessin des vaisseaux : réacteurs (colonne, largeur, ligne de départ ; par défaut sous le sprite ; couleurs du bout
   // vers la queue) et feux qui clignotent (pixels blancs une demi-période sur deux).
+  // flash : hauteur (unités logiques, au-dessus du centre) de l'éclair du canon.
   const SHIP_FX = {
-    lance: { flames: [{ x: 5, w: 2 }, { x: 8, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff3fa4', '#ff3fa4', '#9a1e66'], lights: [[0, 10], [14, 10]] },
-    chevron: { flames: [{ x: 7, w: 1, y: 11 }, { x: 9, w: 1, y: 11 }], fire: ['#ffffff', '#ffe14d', '#5dff8a', '#5dff8a', '#1e8a44'], lights: [[0, 2], [16, 2]] },
+    lance: { flames: [{ x: 5, w: 2 }, { x: 8, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff3fa4', '#ff3fa4', '#9a1e66'], lights: [[0, 10], [14, 10]], flash: 19 },
+    chevron: { flames: [{ x: 7, w: 1, y: 11 }, { x: 9, w: 1, y: 11 }], fire: ['#ffffff', '#ffe14d', '#5dff8a', '#5dff8a', '#1e8a44'], lights: [[0, 2], [16, 2]], flash: 11 },
     chevronAilier: { flames: [{ x: 3, w: 1, y: 4 }], fire: ['#ffffff', '#ffe14d', '#5dff8a', '#1e8a44'], lights: [] },
+    fusee: { flames: [{ x: 4, w: 2 }, { x: 7, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'], lights: [[0, 13], [12, 13]], flash: 19 },
+    raie: { flames: [{ x: 7, w: 1, y: 10 }, { x: 9, w: 1, y: 10 }], fire: ['#ffffff', '#ffe14d', '#7a8cff', '#7a8cff', '#232a8c'], lights: [[0, 7], [16, 7]], flash: 13 },
+    bonhomme: { flames: [{ x: 3, w: 2 }, { x: 10, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'], lights: [], flash: 19 },
+    raieAilier: { flames: [{ x: 3, w: 1, y: 4 }], fire: ['#ffffff', '#ffe14d', '#7a8cff', '#232a8c'], lights: [] },
   };
   // Vaisseau en sprite sur n'importe quel contexte g : coin haut-gauche (ox, oy), u = taille d'un pixel du sprite.
   function paintShip(g, name, ox, oy, u, flames = true, variant = '') {
@@ -5004,25 +5144,58 @@
     '.....nnAAAAAnn.....',
     '.......nnnnn.......',
   ];
-  const SAUCER_LIGHTS = 4; // feux de la jante, répartis sur le tour
-  function saucerSprite(phase, rush) {
-    const Q = 2 * Math.PI / SAUCER_LIGHTS, q = Math.floor(((phase % Q) + Q) % Q / Q * 24); // un écart entre deux feux suffit
-    const key = 'saucer|' + q + '|' + rush;
+  // Skin « Trompe-l'œil » (Hublots) : coupole d'ambre et huit ampoules sur une jante violette ; deux feux les allument tour
+  // à tour et laissent derrière eux des ampoules ambrées, d'autant plus nombreuses que l'Adrénaline monte. Contour sombre :
+  // la soucoupe se lit sur son halo bleu.
+  const HUBLOTS_MAP = [
+    '.......nnnnn.......',
+    '.....nnAAAAAnn.....',
+    '...nnAAaaaaaAAnn...',
+    '..nAAaaarrraaaAAn..',
+    '..nArraaaaaaarrAn..',
+    '.nAarraAAAAAarraAn.',
+    '.nAaaaAABBBAAaaaAn.',
+    'nAaaaAAwwbbBAAaaaAn',
+    'nAaraABwbBBBBAaraAn',
+    'nAaraABbBBBBBAaraAn',
+    'nAaraABbBBBBBAaraAn',
+    'nAaaaAABBBBBAAaaaAn',
+    '.nAaaaAABBBAAaaaAn.',
+    '.nAarraAAAAAarraAn.',
+    '..nArraaaaaaarrAn..',
+    '..nAAaaarrraaaAAn..',
+    '...nnAAaaaaaAAnn...',
+    '.....nnAAAAAnn.....',
+    '.......nnnnn.......',
+  ];
+  // Plans de soucoupe (skins de Trompe-la-mort) : lights feux sur le tour ; bulbs : nombre d'ampoules (0 : la jante entière
+  // s'allume au passage d'un feu) ; off : couleur d'une case r éteinte ; trail : traînée à l'Adrénaline pleine (radians).
+  const SAUCERS = {
+    crane: { map: SAUCER_MAP, col: SAUCER_COL, lights: 4, bulbs: 0, off: 'a', trail: 0.95 },
+    hublots: { map: HUBLOTS_MAP, lights: 2, bulbs: 8, off: 'A', trail: 2.1,
+      col: { n: '#1a0b2e', A: '#b98aff', a: '#4a2070', B: '#ffb02e', b: '#ffe08a', w: '#ffffff' } },
+  };
+  function saucerSprite(phase, rush, id = 'crane') {
+    const S = SAUCERS[id] || SAUCERS.crane;
+    const Q = 2 * Math.PI / S.lights, q = Math.floor(((phase % Q) + Q) % Q / Q * 24); // un écart entre deux feux suffit
+    const key = 'saucer|' + id + '|' + q + '|' + rush;
     let c = spriteCache.get(key);
     if (c) return c;
-    const N = SAUCER_N, C = (N - 1) / 2, K = SAUCER_COL, ph = q / 24 * Q, T = 2 * Math.PI, trail = rush / 5 * 0.95;
+    const N = SAUCER_N, C = (N - 1) / 2, K = S.col, ph = q / 24 * Q, T = 2 * Math.PI, trail = rush / 5 * S.trail;
+    const step = S.bulbs ? T / S.bulbs : 0, lit = step ? step / 2 : 0.24; // une ampoule s'allume en entier (angle arrondi)
     c = mkCanvas(N, N);
     const g = c.getContext('2d');
-    SAUCER_MAP.forEach((row, y) => {
+    S.map.forEach((row, y) => {
       for (let x = 0; x < N; x++) {
         let ch = row[x];
         if (ch === '.') continue;
-        if (ch === 'r') { // feu, puis traînée bleue derrière lui (sens horaire) quand l'Adrénaline monte
-          const a = Math.atan2(y - C, x - C);
-          ch = 'a';
-          for (let k = 0; k < SAUCER_LIGHTS; k++) {
+        if (ch === 'r') { // feu, puis traînée derrière lui (sens horaire) quand l'Adrénaline monte
+          let a = Math.atan2(y - C, x - C);
+          if (step) a = Math.round(a / step) * step;
+          ch = S.off;
+          for (let k = 0; k < S.lights; k++) {
             const da = (((k * Q + ph - a) % T) + T) % T;
-            if (da < 0.24 || da > T - 0.24) { ch = 'w'; break; }
+            if (da < lit || da > T - lit) { ch = 'w'; break; }
             if (da < trail) { ch = da < trail / 2 ? 'b' : 'B'; break; }
           }
         }
@@ -5033,7 +5206,12 @@
     return c;
   }
   // Hauteur (unités logiques, sous le centre du vaisseau) où naissent les particules du réacteur : sous le dessin du modèle.
-  function exhaustY() { return player.model === 'froleur' ? SAUCER_N + 1 : player.model === 'intercepteur' ? SPRITES.lance.length + 1 : 13; }
+  // Skin de la partie en cours (lu au décollage, player.skin).
+  const runSkin = () => SKIN_BY_ID[player.skin] || baseSkin(player.model);
+  function exhaustY() {
+    const sk = runSkin();
+    return player.model === 'froleur' ? SAUCER_N + 1 : player.model === 'intercepteur' ? sprite(sk.ship).height + 1 : sprite(sk.ship).height + 2;
+  }
   // Vaisseau du joueur ou d'un ailier sur le calque basse résolution, centré en (x, y) unités logiques.
   function drawShipFx(name, x, y, alpha = 1) {
     const s = sprite(name);
@@ -6444,9 +6622,9 @@
     }
     fx.globalAlpha = 1;
     if (w.speed > 0.1) { // flamme du réacteur qui s'allonge
-      const L = Math.round(4 + w.speed * 18), cols = ['#ffffff', NP.y, NP.y, NP.m, NP.m, NP.M];
-      const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? 5 : SPRITES.lance.length / 2;
-      const LW = SPRITES.lance[0].length, jw = player.model === 'intercepteur' ? SHIP_FX.lance.flames.map((f) => [f.x - Math.floor(LW / 2), f.w, f.y != null ? f.y - SPRITES.lance.length : 0]) : [[-1, 2, 0]];
+      const sk = runSkin(), sp = sk.ship && sprite(sk.ship), L = Math.round(4 + w.speed * 18), cols = sk.warp || WARP_FIRE;
+      const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? Math.floor(sp.height / 2) : sp.height / 2;
+      const jw = player.model === 'intercepteur' ? SHIP_FX[sk.ship].flames.map((f) => [f.x - Math.floor(sp.width / 2), f.w, f.y != null ? f.y - sp.height : 0]) : [[-1, 2, 0]];
       const oy = Math.round(player.y / 2 + half);
       for (const [col, cw, dy] of jw) for (let i = 0; i < L; i++) {
         fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
@@ -6551,6 +6729,7 @@
     player.x = clamp(player.x + clamp(best - player.x, -S * dt, S * dt), player.r, W - player.r);
   }
   let debugHold = false; // debug : simulation figée, rendu actif
+  let skinSide = null;   // debug : { model, y, u } skins d'un modèle côte à côte (drawSkinSide)
   function damagePlayer(cause) {
     if (bench && bench.invT <= 0 && player.inv <= 0) { bench.hits[cause] = (bench.hits[cause] || 0) + 1; bench.invT = 1.2; } // banc d'essai
     if (player.inv > 0 || godMode) return;
@@ -7498,11 +7677,11 @@
   }
 
   // Lance, le vaisseau du joueur : double réacteur qui crachote, feux d'aile qui clignotent.
-  function drawLance(x, y, k = 1, alpha = 1) {
+  function drawLance(x, y, k = 1, alpha = 1, name = 'lance') { // name : sprite du skin de Gagarine Y-1
     fx.globalAlpha = alpha;
-    const s = sprite('lance');
+    const s = sprite(name);
     const ox = Math.round(x / 2 - s.width * k / 2), oy = Math.round(y / 2 - s.height * k / 2);
-    paintShip(fx, 'lance', ox, oy, k); // réacteurs et feux : SHIP_FX.lance
+    paintShip(fx, name, ox, oy, k); // réacteurs et feux : SHIP_FX
     fx.globalAlpha = 1;
   }
 
@@ -9991,25 +10170,25 @@
     fx.globalAlpha = 1;
     drawRockWarnings();
     if (state !== 'gameover') {
-      const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
+      const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0, sk = runSkin();
       for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
         if (w.down > 0) {
           const f = 1 - w.down / wingBack(metaLvl('ailiers'));
           fx.globalAlpha = 0.25 + 0.35 * f;
-          fx.fillStyle = '#7dff9b';
+          fx.fillStyle = sk.color;
           for (let j = 0; j < 10; j++) if (j / 10 < f + 0.1) {
             const a = j * Math.PI / 5 - Math.PI / 2;
             fx.fillRect(Math.round(w.tx / 2 + Math.cos(a) * 4), Math.round(w.ty / 2 + Math.sin(a) * 4), 1, 1);
           }
           fx.globalAlpha = 1;
-        } else drawShipFx('chevronAilier', w.x, w.y, blink ? 0.3 : 0.9);
+        } else drawShipFx(sk.wing, w.x, w.y, blink ? 0.3 : 0.9);
       }
-      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes')))), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
-      else if (player.model === 'escadrille') drawShipFx('chevron', player.x, player.y, blink ? 0.3 : 1);
-      else drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
+      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      else if (player.model === 'escadrille') drawShipFx(sk.ship, player.x, player.y, blink ? 0.3 : 1);
+      else drawLance(player.x, player.y, 1, blink ? 0.3 : 1, sk.ship);
       if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
-        const top = player.model === 'froleur' ? 19 : player.model === 'escadrille' ? 11 : SPRITES.lance.length + 5;
+        const top = player.model === 'froleur' ? 19 : SHIP_FX[sk.ship].flash;
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
       }
       // Un hexagone par charge de bouclier, à la couleur de sa famille
@@ -10974,15 +11153,15 @@
   // Dessin d'un modèle dans le hangar, sur un fond lumineux à sa couleur ; l'Hydre avec autant d'ailiers que sa ligne
   // du hangar en donne. (x, y) : centre ; k : échelle comme drawLance (un pixel du sprite = 2k unités logiques) ;
   // alpha : modèle verrouillé.
-  function drawHangarShip(id, x, y, k = 2, alpha = 1) {
-    const md = MODEL_BY_ID[id] || MODELS[0], u = 2 * k, rad = 12 * u;
+  function drawHangarShip(id, x, y, k = 2, alpha = 1, sk = skinOf(id)) {
+    const u = 2 * k, rad = 12 * u;
     ctx.save();
     ctx.globalAlpha = alpha;
     const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
-    g.addColorStop(0, md.color + '40'); g.addColorStop(1, md.color + '00');
+    g.addColorStop(0, sk.color + '40'); g.addColorStop(1, sk.color + '00'); // lueur à la couleur du skin
     ctx.fillStyle = g;
     ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    paintModel(id, x, y, id === 'escadrille' ? u * 0.75 : u, wingCount(metaLvl('ailiers')));
+    paintModel(id, x, y, id === 'escadrille' ? u * 0.75 : u, wingCount(metaLvl('ailiers')), false, 1, sk);
     ctx.restore();
   }
 
@@ -11116,7 +11295,7 @@
       if (sub && S.h >= 80) text(sub, W / 2, S.y + 28, 10, own ? 'rgba(255,255,255,0.5)' : 'rgba(255,90,110,0.85)', 'center', '800');
       // Dessin centré entre le nom et les pastilles (hauteur du sprite + ~3 rangées de flammes), échelle selon la place.
       const top = S.y + (S.h >= 80 ? 38 : 22), room = S.y + S.h - 14 - top;
-      const sh = md.id === 'intercepteur' ? SPRITES.lance.length : 12, need = (sh + 3) * 2; // hauteur du sprite dessiné, flammes comprises
+      const sh = md.id === 'intercepteur' ? sprite(skinOf(md.id).ship).height : 12, need = (sh + 3) * 2; // hauteur du sprite dessiné, flammes comprises
       const k = room >= need * 2 ? 2 : room >= need * 1.5 ? 1.5 : 1, cy = top + (room - need * k) / 2 + sh * k;
       drawHangarShip(md.id, W / 2, cy, k, own ? 1 : 0.3);
       if (!own) drawPadlock(W / 2, cy, Math.min(16, S.h * 0.15));
@@ -11336,6 +11515,18 @@
       text(toast.text, W / 2, 26, 13, '#ffffff', 'center', '600');
       ctx.globalAlpha = 1;
     }
+    if (skinSide) drawSkinSide();
+  }
+  // Debug : skins d'un modèle côte à côte (base à gauche), par-dessus l'écran en cours (debug.skinSide).
+  function drawSkinSide() {
+    const list = SKINS.filter((s) => s.model === skinSide.model && skinAvailable(s.id)), y = skinSide.y * H, cw = W / list.length;
+    ctx.fillStyle = 'rgba(5,6,15,0.85)';
+    ctx.fillRect(0, y - 70, W, 150);
+    list.forEach((sk, i) => {
+      const x = cw * (i + 0.5);
+      paintModel(sk.model, x, y, skinSide.u, 2, false, 1, sk);
+      text(sk.name, x, y + 64, 13, sk.color, 'center', '800');
+    });
   }
 
   function formatTime(s) {
@@ -11549,6 +11740,29 @@
         return { honor: save.honor, line: save.honorLine, text: honorText(), lines: honorWrap(), model: save.model, owned: ownedModels().map((m) => m.id),
           toggles: modelsLayout().cards.map((c) => c.tog && { id: c.m.id, x: c.tog.x + c.tog.w / 2, y: c.tog.y + c.tog.h / 2 }) };
       },
+      // Skins : skin('raie') donne le skin, l'équipe sur son modèle et choisit ce modèle (start(true) ensuite) ; skin('raie', true)
+      // le met aussi tout de suite sur la partie en cours ; skin() rend l'état (possédés, équipés, skin de la partie, crédits).
+      skin(id, now = false) {
+        if (id) {
+          const sk = SKIN_BY_ID[id];
+          if (!sk) return null;
+          if (!activeProfile()) { const pid = 'p' + profiles.next++; profiles.list.push({ id: pid, name: 'Test', color: 0, created: new Date().toISOString() }); writeProfiles(); selectProfile(pid); }
+          const m = MODEL_BY_ID[sk.model];
+          if (m.unlock) save.meta[m.unlock] = 1;
+          if (sk.get === 'event') save.skinOn = { ...save.skinOn, [sk.model]: id }; // choisi même hors période (il ne s'applique pas)
+          else { if (!skinOwned(id)) save.skins = [...save.skins, id]; equipSkin(id); }
+          save.model = sk.model; writeSave();
+          if (now && player && player.model === sk.model) player.skin = id;
+        }
+        return { owned: SKINS.filter((s) => skinOwned(s.id)).map((s) => s.id), on: Object.fromEntries(MODELS.map((m) => [m.id, skinOf(m.id).id])),
+          chosen: { ...save.skinOn }, shown: SKINS.filter((s) => skinAvailable(s.id)).map((s) => s.id), run: player ? player.skin : null, credits: save.credits };
+      },
+      // date('2026-11-15') : date forcée pour les skins d'événement (lue au décollage, comme la vraie) ; date() : vraie date.
+      date(d) { debugDate = d || null; return { date: today().toISOString().slice(0, 10), events: SKINS.filter((s) => s.get === 'event').map((s) => ({ id: s.id, now: skinAvailable(s.id) })) }; },
+      buySkin: (id) => buySkin(id), equipSkin: (id) => equipSkin(id), // achat (rend { ok, why }) et équipement, sans interface
+      // skinSide('escadrille') : tous les skins du modèle côte à côte par-dessus l'écran (y : part de la hauteur, u : taille
+      // d'un pixel du sprite) ; skinSide() l'enlève.
+      skinSide(model, y = 0.3, u = 4) { skinSide = MODEL_BY_ID[model] ? { model, y, u } : null; return skinSide; },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
       // et étape forcée (1 à 10 ; null = selon la vague). ring4('B', 9)
