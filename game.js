@@ -705,7 +705,7 @@
   const wingK = () => 0.15;          // canon de chaque ailier, en part du canon du vaisseau sans bonus (le bonus d'Ailiers s'y ajoute par dmgBase)
   const wingBack = (n) => [7, 6, 6, 5, 5, 4][clamp(n, 0, 5)]; // secondes pour le retour d'un ailier abattu (un seul revient à la fois) : 7, 6, 6, 5, 5, 4
   const WING_R = 6;                          // rayon de collision d'un ailier
-  const WING_TIGHT = 0.45, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
+  const WING_TIGHT = 0.6, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
   const rushMult = () => (player.model === 'froleur' ? 1 + player.rush / 100 : 1);
   const modelOwned = (id) => { const m = MODEL_BY_ID[id]; return !!m && (!m.unlock || metaLvl(m.unlock) > 0); };
   // Déblocage des modèles (v3.0) : par des exploits, plus par les crédits. save.bwins[boss][modèle] = victoires.
@@ -6986,7 +6986,7 @@
   // Au repos la formation s'écarte (elle couvre plus large), en mouvement elle se resserre derrière le vaisseau,
   // avec un retard de WING_LAG s : en pleine esquive, les ailiers traînent encore et peuvent arrêter des tirs.
   // attack = false pendant un passage entre les mondes.
-  const WING_POS = [[-30, 10], [30, 10], [-54, 24], [54, 24]];
+  const WING_POS = [[-20, 10], [20, 10], [-36, 26], [36, 26]]; // V resserré : la formation tire dans une bande étroite, centrée sur la visée
   function updateWings(dt, attack) {
     if (!player.wings.length) return;
     const follow = 1 - Math.exp(-8 * dt);
