@@ -605,8 +605,10 @@
   // ---------------------------------------------------------------------------
   // Hangar : améliorations permanentes, achetées avec les crédits gagnés en partie.
   // desc(n) décrit l'effet total au niveau n.
-  // Coûts exponentiels (environ ×3 par niveau). Le dernier niveau de chaque amélioration à plusieurs
-  // niveaux reste verrouillé tant que le pilote n'a pas découvert l'avant-dernier boss (vague 40).
+  // Coûts exponentiels (environ ×3 par niveau). Le dernier niveau de chaque amélioration à plusieurs niveaux est verrouillé :
+  //  - tactique : tant que le pilote n'a pas découvert le boss de la vague 40 ;
+  //  - vaisseau (v3.0) : tant qu'aucun modèle n'a vaincu ce boss (lignes communes ; et ce dernier niveau ne compte, en partie,
+  //    qu'avec un modèle qui l'a vaincu : shipLvl), ou tant que le modèle de la ligne ne l'a pas vaincu (ligne propre).
   // ---------------------------------------------------------------------------
   const UNLOCK_WAVE = 40;
   const UNLOCK_LABEL = 'BOSS IV';
@@ -636,14 +638,14 @@
     { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
     // Modèles (v2.9) : chaque modèle s'achète une fois (bouton DÉBLOQUER de sa page du hangar, tab 'unlock' : jamais affiché
-    // en ligne), puis sa ligne propre remplace Canons (mêmes coûts). tab 'ship' = lignes communes à tous les modèles.
+    // en ligne), puis sa ligne propre remplace Canons (un peu plus chère, surtout les derniers niveaux : c'est l'après-hangar). tab 'ship' = lignes communes à tous les modèles.
     { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [5000],
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
-    { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [80, 250, 750, 2200, 6500], req: 'm_froleur',
+    { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [100, 320, 1000, 3200, 11000], req: 'm_froleur',
       desc: (n) => `Trompe-la-mort : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
     { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [5000],
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
-    { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [80, 250, 750, 2200, 6500], req: 'm_escadrille',
+    { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
       desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
   ];
 
@@ -737,14 +739,33 @@
     const d = raw.dstats || {};
     return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached,
       diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek },
-      model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {} }; // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
+      model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {},
+      // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
+      mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}) }; // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
   }
   const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
   const metaLvl = (id) => save.meta[id] || 0;
   // Le prochain niveau de m est-il verrouillé (dernier niveau, avant-dernier boss pas encore découvert) ?
-  const metaLocked = (m) => m.costs.length > 1 && metaLvl(m.id) === m.costs.length - 1 && save.reached < UNLOCK_WAVE;
+  const modelBeat = (id) => !!(save.mbeat && save.mbeat[id]);           // ce modèle a vaincu le boss de la vague 40
+  const lineModel = (m) => (MODELS.find((x) => x.line === m.id) || {}).id; // modèle d'une ligne propre
+  const metaLocked = (m) => {
+    if (m.costs.length < 2 || metaLvl(m.id) !== m.costs.length - 1) return false;
+    if (m.tab === 'model') return !modelBeat(lineModel(m));
+    if (m.tab === 'ship') return !MODELS.some((x) => modelBeat(x.id));
+    return save.reached < UNLOCK_WAVE;
+  };
+  // Niveau effectif d'une ligne commune du vaisseau : son dernier niveau ne compte qu'avec un modèle qui a vaincu le boss IV.
+  function shipLvl(id, model = player ? player.model : save.model) {
+    const n = metaLvl(id), m = META.find((x) => x.id === id);
+    return m && m.tab === 'ship' && m.costs.length > 1 && n === m.costs.length && !modelBeat(model) ? n - 1 : n;
+  }
+  function metaLockText(m) { // pourquoi le dernier niveau de m ne s'achète pas
+    if (m.tab === 'model') return `Dernier niveau : ${MODEL_BY_ID[lineModel(m)].name} doit d'abord vaincre le boss IV`;
+    if (m.tab === 'ship') return `Dernier niveau : un modèle doit d'abord vaincre le boss IV`;
+    return `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}`;
+  }
 
   // ---------------------------------------------------------------------------
   // Niveaux de difficulté (v2.1) : un par pilote, choisi à sa création, modifiable au hangar.
@@ -798,8 +819,8 @@
     player.missileCount = sc ? missileCount(sc.lvl) : 0;
     player.shieldLvl = sh ? shieldCap(sh.lvl) : 0;
     player.orbCount = es ? droneCount(es.lvl) : 0;
-    player.maxHp = 1 + (runDiff.hearts || 0) + metaLvl('armor') + hullHp() * lvl('hull');
-    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * metaLvl('collector')) * (md === 'froleur' ? FROLEUR_MAGNET : 1);
+    player.maxHp = 1 + (runDiff.hearts || 0) + shipLvl('armor') + hullHp() * lvl('hull');
+    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * shipLvl('collector')) * (md === 'froleur' ? FROLEUR_MAGNET : 1);
     // Duos et super-pouvoirs : éteints quand un échange casse la paire ou le trio, rallumés s'il revient.
     const n = famCount();
     player.bonusOff = {};
@@ -3064,7 +3085,7 @@
   // ---------------------------------------------------------------------------
   // Cartes : { kind: 'new' | 'level' | 'swap' | 'talent' | 'duo' | 'super' | 'mod' | 'filler', cat, fam, rar, id }.
   function rarityOdds() {
-    const f = 1 + 0.75 * metaLvl('fortune');
+    const f = 1 + 0.75 * shipLvl('fortune');
     return { E: Math.min(0.25, (0.01 + 0.004 * wave) * f), R: Math.min(0.5, (0.08 + 0.012 * wave) * f) };
   }
   function rollRarity() {
@@ -4072,7 +4093,7 @@
     }
     if (metaLocked(m)) {
       hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny');
-      showToast(`Dernier niveau : découvrez le boss de la vague ${UNLOCK_WAVE}`);
+      showToast(metaLockText(m));
       return;
     }
     if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny'); return; }
@@ -7209,7 +7230,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave === BETA_LAST_WAVE) { endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
+        if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
@@ -10901,7 +10922,9 @@
       ctx.fillRect(px + k * 11, ny - 4, 8, 8);
     }
     if (nl) {
-      const desc = !off && locked ? `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}` : m.desc(maxed ? n : n + 1);
+      const pm = hangarTab === 'ship' && MODEL_BY_ID[hangarModel], idle = pm && maxed && shipLvl(m.id, pm.id) < n; // dernier niveau inactif pour ce modèle
+      const desc = !off && locked ? (m.req && !metaLvl(m.req) ? m.desc(n + 1) : metaLockText(m))
+        : idle ? `Dernier niveau inactif : ${pm.name} n'a pas vaincu le boss IV` : m.desc(maxed ? n : n + 1);
       const lines = wrap(desc, W - 134, 12, '500');
       if (lines.length > nl) lines[nl - 1] = fit(lines[nl - 1] + ' ' + lines[nl], W - 134, 12, '500'); // trop long : coupé par fit (…)
       lines.slice(0, nl).forEach((l, k) => text(l, 22, ny + 18 + k * 15, 12, 'rgba(255,255,255,0.6)', 'left', '500'));
@@ -11299,6 +11322,7 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { x: Math.round(player.x), y: Math.round(player.y), hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
+      meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
       screen(name, model, tab) {
@@ -11315,6 +11339,8 @@
       },
       reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
       reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
+      // beat(modèle, oui) : ce modèle a-t-il vaincu le boss de la vague 40 (dernier niveau des améliorations du vaisseau) ?
+      beat(id, v = true) { if (id) { save.mbeat = { ...save.mbeat, [id]: !!v }; writeSave(); if (player) applyPowers(); } return save.mbeat; },
       god(on = true) { godMode = on; },
       // Niveau de difficulté (1 à 3), appliqué tout de suite ; surcharge forcée du boss en cours ; fin de partie de test.
       diff(n) { if (n) { save.diff = n; writeSave(); runDiff = DIFFS[n]; } return { diff: save.diff, run: runDiff.n, ...save.dstats, offer: diffOffer }; },
