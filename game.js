@@ -677,7 +677,10 @@
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 3 * n;
   const rushK = (n) => 0.03 + 0.012 * n; // dégâts par cumul d'Adrénaline (5 cumuls : +15 % sans Réflexes, +45 % au niveau 5)
-  const MAX_RUSH = 5, RUSH_HOLD = 3, RUSH_DROP = 0.5; // cumuls max ; tenus 3 s après le dernier frôlement, puis −1 toutes les 0,5 s
+  // Adrénaline : 5 cumuls au plus, qui fondent en continu, d'abord lentement puis de plus en plus vite
+  // (vitesse RUSH_ACC × temps écoulé depuis le dernier frôlement : 5 cumuls tombent en 5 s, 1 cumul en 2,2 s).
+  // Un frôlement (tir ou ennemi) ajoute un cumul et remet la vitesse de chute à zéro.
+  const MAX_RUSH = 5, RUSH_ACC = 0.4, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
   // Escadrille
   // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
@@ -3528,7 +3531,7 @@
       shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
       model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
-      rush: 0, rushT: 0, rushP: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
+      rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
     };
     applyPowers();
     player.hp = player.maxHp;
@@ -7002,22 +7005,41 @@
   function updateGraze(dt) {
     if (player.model !== 'froleur') return;
     const R = grazeR(metaLvl('reflexes'));
-    for (const b of enemyBullets) {
-      if (b.dead || b.froDone) continue;
-      const q = dist2(b, player);
-      if (q < R * R) { b.froIn = true; continue; }
-      if (!b.froIn) continue;
-      b.froDone = true;
+    const gain = () => {
       player.grazes += 1;
       player.rush = Math.min(MAX_RUSH, player.rush + 1);
-      player.rushT = player.rushP = RUSH_HOLD;
+      player.rushT = 0; // la chute repart de sa vitesse la plus lente
       if (player.superId && player.superG < 1 && !superActive()) {
         player.superG = Math.min(1, player.superG + RUSH_SUPER);
         if (player.superG >= 1) { player.superFull = true; sfx('levelUp'); vibrate(30); }
       }
       rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#4dc8ff' });
+    };
+    for (const b of enemyBullets) { // un tir qui entre dans le halo puis en ressort sans toucher
+      if (b.dead || b.froDone) continue;
+      const q = dist2(b, player);
+      if (q < R * R) { b.froIn = true; continue; }
+      if (!b.froIn) continue;
+      b.froDone = true;
+      gain();
     }
-    if (player.rush > 0 && (player.rushT -= dt) <= 0) { player.rush -= 1; player.rushT = player.rushP = player.rush > 0 ? RUSH_DROP : 0; }
+    for (const e of enemies) { // un ennemi dont le bord entre dans le halo puis en ressort sans avoir touché le vaisseau
+      if (e.dead) continue;
+      if (e.froCd > 0) e.froCd -= dt;
+      const d = Math.sqrt(dist2(e, player)), er = e.r || 0;
+      if (d < er + player.r) { e.froIn = false; e.froHit = true; continue; }
+      if (d < R + er) { if (!e.froHit) e.froIn = true; continue; }
+      e.froHit = false;
+      if (!e.froIn) continue;
+      e.froIn = false;
+      if (e.froCd > 0) continue;
+      e.froCd = GRAZE_FOE_CD;
+      gain();
+    }
+    if (player.rush > 0) {
+      player.rushT += dt;
+      player.rush = Math.max(0, player.rush - RUSH_ACC * player.rushT * dt);
+    }
     player.spin = ((player.spin || 0) + dt * (1.5 + 1.3 * player.rush)) % (2 * Math.PI); // les feux de la jante tournent avec l'Adrénaline
     player.dmgMult = player.dmgBase * rushMult();
   }
@@ -9932,7 +9954,7 @@
           fx.globalAlpha = 1;
         } else drawShipFx('chevronAilier', w.x, w.y, blink ? 0.3 : 0.9);
       }
-      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, player.rush), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(player.rush)), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
       else if (player.model === 'escadrille') drawShipFx('chevron', player.x, player.y, blink ? 0.3 : 1);
       else drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
       if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
@@ -10115,12 +10137,12 @@
       if (fill > 0) { fx.fillStyle = NP.g; fx.fillRect(x0, 20, Math.max(1, Math.round((x1 - x0) * fill)), 2); }
     }
     // Adrénaline de Trompe-la-mort, sous l'expérience, à la couleur du halo : un cran par cumul ;
-    // le dernier se vide pendant qu'il tient (3 s après un frôlement), puis les crans tombent un à un.
+    // l'Adrénaline fond en continu, donc le cran du haut se vide peu à peu.
     if (player.model === 'froleur') {
       for (let i = 0; i < MAX_RUSH; i++) {
         const x0 = 7 + i * 10;
         fx.fillStyle = 'rgba(77,200,255,0.22)'; fx.fillRect(x0, 24, 8, 2);
-        const f = i < player.rush - 1 ? 1 : i === player.rush - 1 ? clamp(player.rushT / (player.rushP || RUSH_HOLD), 0, 1) : 0;
+        const f = clamp(player.rush - i, 0, 1);
         if (f > 0) { fx.fillStyle = '#4dc8ff'; fx.fillRect(x0, 24, Math.max(1, Math.round(8 * f)), 2); }
       }
     }
@@ -10644,7 +10666,7 @@
     const stage = isBossWave(wave) ? (bossKindOf(wave) === 'boss' ? 'BOSS' : 'MINI-BOSS') : 'VAGUE ' + wave;
     text(`MONDE ${worldOf(wave)} · ${stage}`, W / 2 + 10, 22, 12, 'rgba(200,210,255,0.7)', 'center', '600');
     const fro = player.model === 'froleur', ny = fro ? 64 : 54; // Trompe-la-mort : la ligne de l'Adrénaline passe avant
-    if (fro) text(`ADRÉNALINE +${Math.round(100 * rushK(metaLvl('reflexes')) * player.rush)}\u00a0%`, 122, 50, 10, player.rush ? '#4dc8ff' : 'rgba(77,200,255,0.5)', 'left', '700');
+    if (fro) text(`ADRÉNALINE +${Math.round(100 * rushK(metaLvl('reflexes')) * player.rush)}\u00a0%`, 122, 50, 10, player.rush > 0.05 ? '#4dc8ff' : 'rgba(77,200,255,0.5)', 'left', '700');
     text('NIV ' + player.level, 14, ny, 11, NP.g, 'left', '700');
     creditText(Math.floor(runCredits * creditMult), 62, ny, 11);
     drawBossBar();
@@ -11388,8 +11410,8 @@
       credits(n) { save.credits += n; writeSave(); },
       // bwins(boss, modèle, n) : victoires sur 'eclipse' ou 'alveoles' (déblocage des modèles) ; débloque ce qui doit l'être
       bwins(boss, model, n) { if (boss) { save.bwins[boss] = { ...save.bwins[boss], [model]: n }; checkUnlocks(); writeSave(); } return { bwins: save.bwins, owned: ownedModels().map((m) => m.id) }; },
-      // rush(n, f) : Adrénaline de Trompe-la-mort à n cumuls, le dernier tenu à la part f de ses 3 s (jauge du HUD)
-      rush(n = 0, f = 1) { if (player) { player.rush = n; player.rushP = RUSH_HOLD; player.rushT = RUSH_HOLD * f; } return player && player.rush; },
+      // rush(n, t) : Adrénaline de Trompe-la-mort à n cumuls, t secondes après le dernier frôlement (jauge du HUD)
+      rush(n, t = 0) { if (player && n != null) { player.rush = n; player.rushT = t; } return player && { rush: player.rush, depuis: player.rushT }; },
       meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
