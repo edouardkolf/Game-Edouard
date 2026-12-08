@@ -4284,10 +4284,10 @@
     state = 'models';
   }
   function modelsLayout() {
-    const top = 92, bottom = H - 84, gap = 12;
-    const h = Math.min(124, (bottom - top - gap * (MODELS.length - 1)) / MODELS.length);
+    const n = MODELS.length, gap = 16, avail = H - 84 - 96 - gap * (n - 1);
+    const h = Math.min(132, avail / n), top = 96 + Math.max(0, avail - h * n) * 0.35; // grands écrans : cases un peu plus bas que le haut
     return {
-      cards: MODELS.map((m, i) => ({ m, r: { x: 20, y: top + i * (h + gap), w: W - 40, h } })),
+      cards: MODELS.map((m, i) => ({ m, r: { x: 16, y: top + i * (h + gap), w: W - 32, h } })),
       back: { x: 100, y: H - 64, w: W - 200, h: 40 },
     };
   }
@@ -4303,38 +4303,135 @@
     if (inRect(p, L.back)) { sfx('click'); state = modelsReturn; return; }
     for (const c of L.cards) if (inRect(p, c.r)) { chooseModel(c.m.id); return; }
   }
+  // Vaisseau d'un modèle, centré sur (x, y), en pleine résolution ; k = 1 : taille en jeu.
+  // Pour l'instant le sprite du vaisseau standard pour les trois (l'Escadrille avec deux ailiers en V) :
+  // les vrais designs du Frôleur et de l'Escadrille se brancheront ici. ghost : silhouette d'un modèle non acheté.
+  function drawModelShip(id, x, y, k = 1, ghost = false) {
+    const one = (sx, sy, sk) => {
+      const s = sprite('lance', ghost ? 'flash' : ''), u = 2 * sk; // 1 point du sprite = 2 unités logiques en jeu
+      const ox = Math.round(sx - s.width * u / 2), oy = Math.round(sy - s.height * u / 2);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = ghost ? 0.14 : 1;
+      if (!ghost) { // double réacteur qui crachote
+        const flame = ['#ffffff', NP.y, NP.m, NP.m, NP.M];
+        for (const col of [4, 7]) {
+          const len = 2 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < len; i++) { ctx.fillStyle = flame[i]; ctx.fillRect(ox + col * u, oy + (s.height + i) * u, 2 * u, u); }
+        }
+      }
+      ctx.drawImage(s, ox, oy, s.width * u, s.height * u);
+      ctx.restore();
+    };
+    if (id === 'escadrille') {
+      for (const side of [-1, 1]) one(x + side * 20 * k, y + 12 * k, 0.5 * k);
+      one(x, y - 5 * k, 0.85 * k);
+    } else one(x, y, k);
+  }
+  // Étincelle à quatre branches (honneur)
+  function sparkle(x, y, s) {
+    ctx.fillRect(x - s, y - 0.75, s * 2, 1.5);
+    ctx.fillRect(x - 0.75, y - s, 1.5, s * 2);
+  }
   function drawModels() {
+    const now = performance.now() / 1000, pct = Math.round(HONOR_BONUS * 100), GOLD = '#ffd166';
+    const pulse = 0.5 + 0.5 * Math.sin(now * 3.2);
     ctx.fillStyle = 'rgba(5,6,15,0.9)';
     ctx.fillRect(0, 0, W, H);
-    text('MODÈLE', W / 2, 42, 18, '#ffffff', 'center', '800');
-    text(`Le modèle à l'honneur rapporte +${Math.round(HONOR_BONUS * 100)} % de crédits`, W / 2, 68, 12, 'rgba(255,255,255,0.55)', 'center', '500');
+    text('MODÈLE', W / 2, 40, 18, '#ffffff', 'center', '800');
+    text(`Le modèle à l'honneur rapporte +${pct} % de crédits`, W / 2, 66, 12, 'rgba(255,209,102,0.8)', 'center', '600');
     const L = modelsLayout();
     for (const c of L.cards) {
       const m = c.m, r = c.r, own = modelOwned(m.id), cur = save.model === m.id && own, hon = save.honor === m.id && own;
+      // Fond et cadre : or animé pour l'honneur, couleur du modèle pour le dernier choix, pointillés gris pour un modèle à acheter.
       ctx.save();
       roundRect(r.x, r.y, r.w, r.h, 12);
-      ctx.fillStyle = cur ? m.color + '24' : 'rgba(255,255,255,0.05)';
+      if (hon) {
+        const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+        g.addColorStop(0, 'rgba(255,209,102,0.30)'); g.addColorStop(0.55, 'rgba(255,209,102,0.12)'); g.addColorStop(1, 'rgba(255,160,60,0.24)');
+        ctx.fillStyle = g;
+      } else ctx.fillStyle = cur ? m.color + '1c' : own ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)';
       ctx.fill();
-      if (cur || hon) { ctx.shadowColor = hon ? '#ffd166' : m.color; ctx.shadowBlur = 10 * scale; }
-      ctx.strokeStyle = hon ? '#ffd166' : cur ? m.color : own ? m.color + '66' : 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = cur || hon ? 2 : 1;
+      if (hon) { ctx.shadowColor = GOLD; ctx.shadowBlur = (12 + 16 * pulse) * scale; }
+      else if (cur) { ctx.shadowColor = m.color; ctx.shadowBlur = 8 * scale; }
+      ctx.strokeStyle = hon ? GOLD : cur ? m.color : own ? m.color + '55' : 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = hon ? 2.5 : cur ? 2 : 1;
+      if (!own) ctx.setLineDash([5, 4]);
       ctx.stroke();
+      if (hon) { // reflet oblique qui balaie la case
+        ctx.shadowBlur = 0;
+        ctx.clip();
+        const sx = r.x - 60 + ((now * 110) % (r.w + 200));
+        const sg = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
+        sg.addColorStop(0, 'rgba(255,240,200,0)'); sg.addColorStop(0.5, 'rgba(255,240,200,0.14)'); sg.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(sx - 30 + 20, r.y); ctx.lineTo(sx + 30 + 20, r.y); ctx.lineTo(sx + 30 - 20, r.y + r.h); ctx.lineTo(sx - 30 - 20, r.y + r.h);
+        ctx.fill();
+      }
       ctx.restore();
-      const tx = r.x + 16, tw = r.w - 28, dim = own ? m.color : 'rgba(255,255,255,0.35)';
-      text(m.name, tx, r.y + 22, 16, dim, 'left', '800');
-      if (cur) text('DERNIER CHOIX', r.x + r.w - 12, r.y + 22, 10, m.color, 'right', '800');
+      // Vaisseau, sur un socle lumineux (or à l'honneur)
+      const zx = r.x + 48, zy = r.y + r.h / 2 - 2;
+      if (own) {
+        ctx.save();
+        const rad = 34 + (hon ? 5 * pulse : 0);
+        const rg = ctx.createRadialGradient(zx, zy, 2, zx, zy, rad);
+        rg.addColorStop(0, hon ? 'rgba(255,209,102,0.5)' : m.color + '38'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg; ctx.fillRect(zx - rad, zy - rad, rad * 2, rad * 2);
+        ctx.restore();
+      }
+      drawModelShip(m.id, zx, zy + (own ? Math.sin(now * 2 + r.y) * 2 : 0), 1.5, !own);
+      if (hon) { // étincelles dorées qui tournent autour du vaisseau
+        ctx.save();
+        ctx.fillStyle = '#fff3c4'; ctx.shadowColor = GOLD; ctx.shadowBlur = 6 * scale;
+        for (let i = 0; i < 4; i++) {
+          const a = now * 1.2 + i * Math.PI / 2, tw = 0.5 + 0.5 * Math.sin(now * 5 + i * 1.7);
+          ctx.globalAlpha = 0.4 + 0.6 * tw;
+          sparkle(zx + Math.cos(a) * 33, zy + Math.sin(a) * 28, 1.5 + 2.5 * tw);
+        }
+        ctx.restore();
+      }
+      if (!own) { // cadenas sur la silhouette
+        const lx = zx, ly = zy + 2;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,90,110,0.85)'; ctx.fillStyle = 'rgba(255,90,110,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(lx, ly - 4, 5, Math.PI, 0); ctx.stroke();
+        ctx.fillRect(lx - 7, ly - 4, 14, 11);
+        ctx.fillStyle = '#05060f'; ctx.fillRect(lx - 1, ly, 2, 4);
+        ctx.restore();
+      }
+      // Textes
+      const tx = r.x + 92, tw = r.x + r.w - 12 - tx;
+      text(m.name, tx, r.y + 22, 16, own ? m.color : 'rgba(255,255,255,0.35)', 'left', '800');
+      if (cur && !hon) text('DERNIER CHOIX', r.x + r.w - 12, r.y + 22, 10, m.color, 'right', '800');
       const lines = wrap(m.desc, tw, 12, '500');
-      const room = Math.max(1, Math.floor((r.h - 50) / 15));
-      lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 44 + k * 15, 12, own ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', 'left', '500'));
+      const room = Math.max(1, Math.floor((r.h - 52) / 15));
+      lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 43 + k * 15, 12, own ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.32)', 'left', '500'));
       const by = r.y + r.h - 14;
       if (!own) {
         const u = META.find((x) => x.id === m.unlock);
         text('AU HANGAR', tx, by, 11, 'rgba(255,90,110,0.85)', 'left', '800');
-        creditText(u.costs[0], r.x + r.w - 12, by, 11, 'right', 'rgba(255,255,255,0.35)');
+        creditText(u.costs[0], r.x + r.w - 12, by, 11, 'right', 'rgba(255,255,255,0.4)');
       } else {
         const line = META.find((x) => x.id === m.line);
-        text(`${line.name} ${metaLvl(line.id)}/${line.costs.length}`, tx, by, 11, 'rgba(255,255,255,0.45)', 'left', '700');
-        if (hon) text(`À L'HONNEUR · +${Math.round(HONOR_BONUS * 100)} %`, r.x + r.w - 12, by, 11, '#ffd166', 'right', '800');
+        text(`${line.name} ${metaLvl(line.id)}/${line.costs.length}`, tx, by, 11, 'rgba(255,255,255,0.5)', 'left', '700');
+        if (cur && hon) text('DERNIER CHOIX', r.x + r.w - 12, by, 10, m.color, 'right', '800');
+      }
+      if (hon) { // ruban « À L'HONNEUR » à cheval sur le haut de la case
+        const label = `À L'HONNEUR  +${pct} %`;
+        setFont(11, '800', label);
+        const bw = Math.ceil(ctx.measureText(label).width) + 34, bh = 20, bx = r.x + r.w - bw - 14, byy = r.y - bh / 2;
+        ctx.save();
+        ctx.shadowColor = GOLD; ctx.shadowBlur = (8 + 10 * pulse) * scale;
+        roundRect(bx, byy, bw, bh, bh / 2);
+        const bg = ctx.createLinearGradient(bx, byy, bx, byy + bh);
+        bg.addColorStop(0, '#ffeab0'); bg.addColorStop(1, '#ffb23e');
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#1a1000';
+        sparkle(bx + 11, byy + bh / 2, 3.5);
+        ctx.restore();
+        text(label, bx + bw / 2 + 5, byy + bh / 2 + 0.5, 11, '#1a1000', 'center', '800');
       }
     }
     text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
@@ -11106,6 +11203,18 @@
         return player && { model: player.model, r: player.r, rush: player.rush, grazes: player.grazes, dmgMult: num(player.dmgMult),
           wings: player.wings.map((w) => ({ x: Math.round(w.x), y: Math.round(w.y), k: num(w.k), down: num(w.down) })),
           wingsUp: player.wings.filter((w) => !(w.down > 0)).length, wingsLost: player.wingsLost || 0, spread: num(player.wSpread ?? 1), honor: save.honor, runHonor, creditMult: num(creditMult) };
+      },
+      // Écran « Modèle » : models('froleur', ['intercepteur', 'froleur'], 'intercepteur') achète les modèles listés
+      // (et seulement eux), met le premier à l'honneur, le dernier en « dernier choix », puis ouvre l'écran (Retour : titre).
+      models(honor = 'intercepteur', own = MODELS.map((m) => m.id), last = null) {
+        if (!activeProfile()) { const id = 'p' + profiles.next++; profiles.list.push({ id, name: 'Test', color: 0, created: new Date().toISOString() }); writeProfiles(); selectProfile(id); }
+        for (const m of MODELS) if (m.unlock) save.meta[m.unlock] = own.includes(m.id) ? 1 : 0;
+        save.honor = honor;
+        if (last) save.model = last;
+        writeSave();
+        state = 'title';
+        openModels();
+        return { honor: save.honor, model: save.model, owned: ownedModels().map((m) => m.id) };
       },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
