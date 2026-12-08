@@ -676,7 +676,7 @@
   const FROLEUR_MAGNET = 0.7;        // collecte des cristaux
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 3 * n;
-  const rushK = (n) => 8 + 2 * n; // Adrénaline (en points de %) d'un frôlement au plus près : 8 sans Réflexes, 18 au niveau 5
+  const rushK = (n) => 5 + n; // Adrénaline (en points de %) d'un frôlement au plus près : 5 sans Réflexes, 10 au niveau 5
   // Adrénaline : un bonus de dégâts en %, de 0 à MAX_RUSH (+100 %, soit ×2). Elle se construit en frôlant et se protège :
   // elle fond lentement, à peine au début puis de plus en plus vite (vitesse RUSH_ACC × t², t depuis le dernier frôlement :
   // +100 % tombe en 15 s, +20 % en 8,8 s), et un coup reçu (cœur perdu) la vide d'un coup. Un frôlement (tir ou ennemi) remet
