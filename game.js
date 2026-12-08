@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.9';
+  const VERSION = 'v2.9.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -614,7 +614,7 @@
     { id: 'armor', tab: 'ship', name: 'Blindage', color: '#e9fdff', costs: [100, 350, 1200, 4000],
       desc: (n) => `Commence la partie avec ${n + 1 + ((DIFFS[save.diff] || {}).hearts || 0)} points de vie` }, // + les cœurs du niveau de difficulté
     { id: 'cannons', tab: 'model', name: 'Canons', color: '#ff6b6b', costs: [80, 250, 750, 2200, 6500],
-      desc: (n) => `+${10 * n} % de dégâts pour toutes les armes (Intercepteur)` },
+      desc: (n) => `+${10 * n} % de dégâts pour toutes les armes (Gagarine Y-1)` },
     { id: 'collector', tab: 'ship', name: 'Collecteur', color: '#7dff9b', costs: [60, 250, 1000],
       desc: (n) => `+${20 * n} % de rayon de collecte des cristaux` },
     { id: 'nanobots', tab: 'ship', name: 'Nanorobots', color: '#5ef2c2', costs: [900],
@@ -637,14 +637,14 @@
       desc: (n) => `+${15 * n} % de crédits gagnés` },
     // Modèles (v2.9) : chaque modèle s'achète une fois (bouton DÉBLOQUER de sa page du hangar, tab 'unlock' : jamais affiché
     // en ligne), puis sa ligne propre remplace Canons (mêmes coûts). tab 'ship' = lignes communes à tous les modèles.
-    { id: 'm_froleur', tab: 'unlock', name: 'Frôleur', color: '#ff6bd5', costs: [5000],
+    { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [5000],
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
     { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [80, 250, 750, 2200, 6500], req: 'm_froleur',
-      desc: (n) => `Frôleur : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
-    { id: 'm_escadrille', tab: 'unlock', name: 'Escadrille', color: '#7dff9b', costs: [5000],
+      desc: (n) => `Trompe-la-mort : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
+    { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [5000],
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [80, 250, 750, 2200, 6500], req: 'm_escadrille',
-      desc: (n) => `Escadrille : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
+      desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
   ];
 
   // ---------------------------------------------------------------------------
@@ -658,12 +658,14 @@
   // Un modèle « à l'honneur », tiré au hasard (uniforme) après chaque partie, rapporte HONOR_BONUS de crédits en plus.
   // ---------------------------------------------------------------------------
   const MODELS = [
-    { id: 'intercepteur', name: 'Intercepteur', color: '#4de8ff', line: 'cannons',
-      desc: 'Le vaisseau d\'origine. Polyvalent, sa ligne du hangar renforce toutes les armes.' },
-    { id: 'froleur', name: 'Frôleur', color: '#ff6bd5', unlock: 'm_froleur', line: 'reflexes',
-      desc: 'Coque plus petite. Frôler un tir ennemi donne de l\'Adrénaline : plus de dégâts. Collecte réduite.' },
-    { id: 'escadrille', name: 'Escadrille', color: '#7dff9b', unlock: 'm_escadrille', line: 'ailiers',
-      desc: 'Ton canon est affaibli, mais des ailiers volent à tes côtés et tirent le même canon que toi.' },
+    // Noms affichés (v2.9.2) : Gagarine Y-1, Trompe-la-mort (soucoupe), L'Hydre (chevron et ses ailiers). Les id restent
+    // ceux du code. Les descriptions suggèrent la mécanique sans l'expliquer : la ligne du hangar donne les chiffres.
+    { id: 'intercepteur', name: 'Gagarine Y-1', color: '#4de8ff', line: 'cannons',
+      desc: 'Le premier de la flotte. Pas d\'options, pas de pièce de rechange : il restait juste assez de budget pour la peinture. Heureusement, ce coucou est fiable comme au premier jour.' },
+    { id: 'froleur', name: 'Trompe-la-mort', color: '#ff6bd5', unlock: 'm_froleur', line: 'reflexes',
+      desc: 'Aime le danger de près, et il le lui rend bien. Le vaisseau préféré des pilotes qui confondent esquiver et provoquer.' },
+    { id: 'escadrille', name: 'L\'Hydre', color: '#7dff9b', unlock: 'm_escadrille', line: 'ailiers',
+      desc: 'Pensée pour les pilotes qui trouvent que voler seul manque franchement de bruit. Ça tire en chœur, ça sacrifie un copain en douce, et ça revient toujours à la charge.' },
   ];
   const MODEL_BY_ID = Object.fromEntries(MODELS.map((m) => [m.id, m]));
   const HONOR_BONUS = 0.25;
@@ -3460,7 +3462,7 @@
       shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
       model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
-      rush: 0, rushT: 0, grazes: 0, wings: [],                     // Frôleur : Adrénaline ; Escadrille : ailiers
+      rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
     };
     applyPowers();
     player.hp = player.maxHp;
@@ -3965,7 +3967,7 @@
   // TACTIQUE : les améliorations tactiques, indépendantes du modèle.
   // hangarModel : modèle affiché, gardé d'une visite à l'autre ; le hangar rouvre sur le modèle choisi pour
   // la prochaine partie (save.model) quand ce choix a changé depuis la dernière visite.
-  const MODEL_OF = { intercepteur: 'à l\'Intercepteur', froleur: 'au Frôleur', escadrille: 'à l\'Escadrille' };
+  const MODEL_OF = { intercepteur: 'au Gagarine Y-1', froleur: 'à Trompe-la-mort', escadrille: 'à l\'Hydre' };
   function openHangar() {
     if (!MODEL_BY_ID[hangarModel] || save.model !== hangarSeen) hangarModel = MODEL_BY_ID[save.model] ? save.model : MODELS[0].id;
     hangarSeen = save.model;
@@ -4009,7 +4011,7 @@
     else {
       // Verrouillé : bouton DÉBLOQUER, ce que fait le modèle (si la place le permet), lignes communes resserrées.
       L.unlock = { x: 40, y, w: W - 80, h: 40 }; y += 48;
-      if (H >= 600) { L.pitch = y + 8; y += 38; }
+      if (H >= 600) { L.pitch = y + 8; y += H >= 680 ? 68 : 53; } // description : 4 lignes sur les grands écrans
       const room = bottom - y - 2 * cap;
       rh = clamp((room - 72) / common.length, 20, 40);
       rh0 = Math.min(72, room - common.length * rh);
@@ -4285,7 +4287,7 @@
   }
   function modelsLayout() {
     const n = MODELS.length, gap = 16, avail = H - 84 - 96 - gap * (n - 1);
-    const h = Math.min(132, avail / n), top = 96 + Math.max(0, avail - h * n) * 0.35; // grands écrans : cases un peu plus bas que le haut
+    const h = Math.min(150, avail / n), top = 96 + Math.max(0, avail - h * n) * 0.35; // grands écrans : cases un peu plus bas que le haut
     return {
       cards: MODELS.map((m, i) => ({ m, r: { x: 16, y: top + i * (h + gap), w: W - 32, h } })),
       back: { x: 100, y: H - 64, w: W - 200, h: 40 },
@@ -4303,31 +4305,32 @@
     if (inRect(p, L.back)) { sfx('click'); state = modelsReturn; return; }
     for (const c of L.cards) if (inRect(p, c.r)) { chooseModel(c.m.id); return; }
   }
-  // Vaisseau d'un modèle, centré sur (x, y), en pleine résolution ; k = 1 : taille en jeu.
-  // Pour l'instant le sprite du vaisseau standard pour les trois (l'Escadrille avec deux ailiers en V) :
-  // les vrais designs du Frôleur et de l'Escadrille se brancheront ici. ghost : silhouette d'un modèle non acheté.
-  function drawModelShip(id, x, y, k = 1, ghost = false) {
-    const one = (sx, sy, sk) => {
-      const s = sprite('lance', ghost ? 'flash' : ''), u = 2 * sk; // 1 point du sprite = 2 unités logiques en jeu
-      const ox = Math.round(sx - s.width * u / 2), oy = Math.round(sy - s.height * u / 2);
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = ghost ? 0.14 : 1;
-      if (!ghost) { // double réacteur qui crachote
-        const flame = ['#ffffff', NP.y, NP.m, NP.m, NP.M];
-        for (const col of [4, 7]) {
-          const len = 2 + Math.floor(Math.random() * 3);
-          for (let i = 0; i < len; i++) { ctx.fillStyle = flame[i]; ctx.fillRect(ox + col * u, oy + (s.height + i) * u, 2 * u, u); }
-        }
-      }
-      ctx.drawImage(s, ox, oy, s.width * u, s.height * u);
-      ctx.restore();
+  // Vaisseau d'un modèle sur le contexte plein écran, centré sur (x, y) ; u = taille d'un pixel du sprite
+  // (2 = taille en jeu) ; wings : nombre d'ailiers de l'Hydre (positions WING_POS) ; ghost : modèle pas acheté.
+  function paintModel(id, x, y, u, wings = 2, ghost = false, spread = 1) {
+    const one = (name, cx, cy, q) => {
+      const sp = sprite(name);
+      paintShip(ctx, name, Math.round(cx - sp.width * q / 2), Math.round(cy - sp.height * q / 2), q, !ghost, ghost ? 'flash' : '');
     };
-    if (id === 'escadrille') {
-      for (const side of [-1, 1]) one(x + side * 20 * k, y + 12 * k, 0.5 * k);
-      one(x, y - 5 * k, 0.85 * k);
-    } else one(x, y, k);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (ghost) ctx.globalAlpha *= 0.14;
+    if (id === 'froleur') { // la soucoupe tourne doucement, dans son halo
+      const R = 12 * u;
+      if (!ghost) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, 'rgba(77,200,255,0.18)'); g.addColorStop(0.9, 'rgba(77,200,255,0.3)'); g.addColorStop(1, 'rgba(77,200,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      }
+      const q = u * 0.8, n = SAUCER_N * q;
+      ctx.drawImage(saucerSprite(performance.now() / 1000 * 1.5, 0), Math.round(x - n / 2), Math.round(y - n / 2), n, n);
+    } else if (id === 'escadrille') {
+      for (let i = 0; i < wings; i++) one('chevronAilier', x + WING_POS[i][0] * u / 2 * spread, y + 4 * u + WING_POS[i][1] * u / 4, u);
+      one('chevron', x, y, u);
+    } else one('lance', x, y, u);
+    ctx.restore();
   }
+  function drawModelShip(id, x, y, k = 1, ghost = false) { paintModel(id, x, y, 2 * k, 2, ghost, 0.5); }
   // Étincelle à quatre branches (honneur)
   function sparkle(x, y, s) {
     ctx.fillRect(x - s, y - 0.75, s * 2, 1.5);
@@ -4405,8 +4408,9 @@
       text(m.name, tx, r.y + 22, 16, own ? m.color : 'rgba(255,255,255,0.35)', 'left', '800');
       if (cur && !hon) text('DERNIER CHOIX', r.x + r.w - 12, r.y + 22, 10, m.color, 'right', '800');
       const lines = wrap(m.desc, tw, 12, '500');
-      const room = Math.max(1, Math.floor((r.h - 52) / 15));
-      lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 43 + k * 15, 12, own ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.32)', 'left', '500'));
+      const room = Math.max(1, Math.floor((r.h - 58) / 14)); // petits écrans : la fin de la description est coupée (…)
+      if (lines.length > room) lines[room - 1] = fit(lines.slice(room - 1).join(' '), tw, 12, '500');
+      lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 42 + k * 14, 12, own ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.32)', 'left', '500'));
       const by = r.y + r.h - 14;
       if (!own) {
         const u = META.find((x) => x.id === m.unlock);
@@ -4586,6 +4590,7 @@
     k: '#14061c', p: '#ffd0e6', b: '#8ec5ff', B: '#2a5aa0', t: '#3affc2', d: '#2a1530', e: '#17472a',
     Y: '#8a6a10', i: '#8a96ff', I: '#2c348a', // monde 2 : rayures du Mineur, indigo du Gardien
     n: '#e6dcc2', N: '#8c7d62', a: '#ffb02e', A: '#8a5410', // monde 3 : os, ambre des ouvrières
+    h: '#7dff9b', H: '#1e7a3e', // L'Hydre (Escadrille) : vert et son ombre
   };
   const RECOLOR = {
     violet: { r: 'v', R: 'V' }, // Essaims du monde 2
@@ -4623,6 +4628,22 @@
       'cCc.cCmCc.cCc',
       'mc..cC.Cc..cm',
       '....cc.cc....'],
+    // L'Hydre (modèle Escadrille) : une aile volante en V, comme la formation qu'elle mène ; ses ailiers, des petits chevrons.
+    chevron: [
+      '.......w.......',
+      '......hwh......',
+      '.....hhyhh.....',
+      '....hhHwHhh....',
+      '...hhH.y.Hhh...',
+      '..hhH.hwh.Hhh..',
+      '.hhH..hHh..Hhh.',
+      'hhH....h....Hhh',
+      'yh...........hy'],
+    chevronAilier: [
+      '...w...',
+      '..hyh..',
+      '.hH.Hh.',
+      'hH...Hh'],
     essaimA: [ // ailes levées
       '.p.........p.',
       'ppR...r...Rpp',
@@ -4771,6 +4792,78 @@
     });
     spriteCache.set(key, c);
     return c;
+  }
+  // Dessin des vaisseaux : réacteurs (colonne, largeur, ligne de départ ; par défaut sous le sprite ; couleurs du bout
+  // vers la queue) et feux qui clignotent (pixels blancs une demi-période sur deux).
+  const SHIP_FX = {
+    lance: { flames: [{ x: 4, w: 2 }, { x: 7, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff3fa4', '#ff3fa4', '#9a1e66'], lights: [[0, 10], [12, 10]] },
+    chevron: { flames: [{ x: 7, w: 1, y: 8 }], fire: ['#ffffff', '#ffe14d', '#5dff8a', '#5dff8a', '#1e8a44'], lights: [[0, 8], [14, 8]] },
+    chevronAilier: { flames: [{ x: 3, w: 1, y: 3 }], fire: ['#ffffff', '#ffe14d', '#5dff8a', '#1e8a44'], lights: [] },
+  };
+  // Vaisseau en sprite sur n'importe quel contexte g : coin haut-gauche (ox, oy), u = taille d'un pixel du sprite.
+  function paintShip(g, name, ox, oy, u, flames = true, variant = '') {
+    const s = sprite(name, variant), d = SHIP_FX[name];
+    if (flames) for (const f of d.flames) {
+      const len = Math.max(1, d.fire.length - 3 + Math.floor(Math.random() * 3)), y0 = f.y != null ? f.y : s.height;
+      for (let i = 0; i < len; i++) { g.fillStyle = d.fire[i]; g.fillRect(ox + f.x * u, oy + (y0 + i) * u, f.w * u, u); }
+    }
+    g.drawImage(s, ox, oy, s.width * u, s.height * u);
+    if (flames && Math.floor(performance.now() / 320) % 2) {
+      g.fillStyle = '#ffffff';
+      for (const [lx, ly] of d.lights) g.fillRect(ox + lx * u, oy + ly * u, u, u);
+    }
+  }
+  // Trompe-la-mort (modèle Frôleur) : soucoupe vue du dessus, rose et bleu, de SAUCER_N pixels de côté.
+  // Cœur sombre cerclé de blanc = la coque qui prend les coups ; verrière bleue à l'avant ; quatre feux sur la jante,
+  // qui tournent d'autant plus vite que l'Adrénaline monte (player.spin) et laissent une traînée bleue.
+  const SAUCER_N = 19;
+  const SAUCER_COL = { A: '#ff6bd5', Ad: '#73305f', core: '#381730', B: '#4dc8ff', Bp: '#a6e4ff', w: '#ffffff', nuit: '#280a26' };
+  function saucerSprite(phase, rush) {
+    const Q = Math.PI / 2, q = Math.floor(((phase % Q) + Q) % Q / Q * 24); // 4 feux : un quart de tour suffit
+    const key = 'saucer|' + q + '|' + rush;
+    let c = spriteCache.get(key);
+    if (c) return c;
+    const N = SAUCER_N, C = (N - 1) / 2, K = SAUCER_COL, ph = q / 24 * Q, trail = rush / MAX_RUSH * 0.95, T = 2 * Math.PI;
+    c = mkCanvas(N, N);
+    const g = c.getContext('2d');
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x - C, dy = y - C, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      let col = null;
+      if (d <= 2.6) col = K.core;
+      else if (d <= 3.8) col = K.w;
+      else if (d <= 4.6) col = K.A;
+      else if (d <= 6.4) {
+        col = K.Ad;
+        for (let k = 0; k < 4; k++) {
+          const da = (((k * Q + ph - a) % T) + T) % T; // retard derrière le feu (sens horaire)
+          if (da < 0.24 || da > T - 0.24) { col = K.w; break; }
+          if (trail && da < trail) { col = da < trail / 2 ? K.Bp : K.B; break; }
+        }
+      } else if (d <= 7.3) col = K.A;
+      else if (d <= 8.1) col = K.B;
+      else if (d <= 9.0) col = K.nuit;
+      if (!col) continue;
+      if (d > 4.6 && d <= 7.3 && a > -2.25 && a < -0.9) col = d < 6 ? K.B : K.Bp; // verrière à l'avant
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+    }
+    spriteCache.set(key, c);
+    return c;
+  }
+  // Vaisseau du joueur ou d'un ailier sur le calque basse résolution, centré en (x, y) unités logiques.
+  function drawShipFx(name, x, y, alpha = 1) {
+    const s = sprite(name);
+    fx.globalAlpha = alpha;
+    paintShip(fx, name, Math.round(x / 2 - s.width / 2), Math.round(y / 2 - s.height / 2), 1);
+    fx.globalAlpha = 1;
+  }
+  // Halo de Trompe-la-mort : la zone de frôlement, constante, dessinée sous les tirs ennemis.
+  function drawSaucerHalo() {
+    const R = grazeR(metaLvl('reflexes')) / 2, cx = player.x / 2, cy = player.y / 2;
+    const g = fx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, 'rgba(77,200,255,0.10)'); g.addColorStop(0.88, 'rgba(77,200,255,0.17)');
+    g.addColorStop(0.96, 'rgba(77,200,255,0.26)'); g.addColorStop(1, 'rgba(77,200,255,0)'); // le calque lumineux du jeu l'avive
+    fx.fillStyle = g;
+    fx.fillRect(cx - R, cy - R, R * 2, R * 2);
   }
   // Rotation exacte par quarts de tour (les sardines ont 8 directions : 2 dessins × 4 rotations).
   function rotated(name, variant, q) {
@@ -6159,9 +6252,10 @@
     }
     fx.globalAlpha = 1;
     if (w.speed > 0.1) { // flamme du réacteur qui s'allonge
-      const s = sprite('lance'), ox = Math.round(player.x / 2 - s.width / 2), oy = Math.round(player.y / 2 + s.height / 2);
       const L = Math.round(4 + w.speed * 18), cols = ['#ffffff', NP.y, NP.y, NP.m, NP.m, NP.M];
-      for (const col of [4, 7]) for (let i = 0; i < L; i++) {
+      const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? 4 : 6;
+      const oy = Math.round(player.y / 2 + half), jets = player.model === 'intercepteur' ? [-2, 1] : [-1];
+      for (const col of jets) for (let i = 0; i < L; i++) {
         fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
         fx.fillRect(ox + col, oy + i, 2, 1);
       }
@@ -6783,9 +6877,10 @@
         player.superG = Math.min(1, player.superG + RUSH_SUPER);
         if (player.superG >= 1) { player.superFull = true; sfx('levelUp'); vibrate(30); }
       }
-      rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#ff6bd5' });
+      rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#4dc8ff' });
     }
     if (player.rush > 0 && (player.rushT -= dt) <= 0) { player.rush -= 1; player.rushT = player.rush > 0 ? RUSH_DROP : 0; }
+    player.spin = ((player.spin || 0) + dt * (1.5 + 1.3 * player.rush)) % (2 * Math.PI); // les feux de la jante tournent avec l'Adrénaline
     player.dmgMult = player.dmgBase * rushMult();
   }
 
@@ -9658,6 +9753,7 @@
     if (mockD) drawMockD();
     if (mockS) drawMockS();
     if (threats.length || tShots.length) drawThreats();
+    if (player && player.model === 'froleur' && state !== 'gameover') drawSaucerHalo(); // sous les tirs ennemis : ils restent lisibles
     for (const b of enemyBullets) {
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -9696,27 +9792,15 @@
             fx.fillRect(Math.round(w.tx / 2 + Math.cos(a) * 4), Math.round(w.ty / 2 + Math.sin(a) * 4), 1, 1);
           }
           fx.globalAlpha = 1;
-        } else drawLance(w.x, w.y, 0.5, blink ? 0.3 : 0.9);
+        } else drawShipFx('chevronAilier', w.x, w.y, blink ? 0.3 : 0.9);
       }
-      drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
-      if (player.model === 'froleur') { // Frôleur : la vraie coque (point blanc) et l'Adrénaline (anneau rose)
-        const cx = Math.round(player.x / 2), cy = Math.round(player.y / 2);
-        fx.fillStyle = '#ffffff'; fx.fillRect(cx - 1, cy, 2, 2);
-        fx.fillStyle = '#ff6bd5'; fx.fillRect(cx - 1, cy - 1, 2, 1); fx.fillRect(cx - 1, cy + 2, 2, 1);
-        if (player.rush > 0) {
-          const R = 9 + player.rush * 0.5;
-          fx.globalAlpha = 0.25 + 0.06 * player.rush;
-          fx.fillStyle = '#ff6bd5';
-          for (let j = 0; j < player.rush * 3; j++) {
-            const a = performance.now() / 300 + j * Math.PI * 2 / (MAX_RUSH * 3);
-            fx.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R), 1, 1);
-          }
-          fx.globalAlpha = 1;
-        }
-      }
+      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, player.rush), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      else if (player.model === 'escadrille') drawShipFx('chevron', player.x, player.y, blink ? 0.3 : 1);
+      else drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
       if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
-        fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - 17) / 2) - 1, 2, 2);
+        const top = player.model === 'froleur' ? 19 : player.model === 'escadrille' ? 9 : 17;
+        fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
       }
       // Un hexagone par charge de bouclier, à la couleur de sa famille
       const sh = player.slots.shield;
@@ -10663,31 +10747,18 @@
     text('Caro Asercion, sbed), CC BY 3.0 · polices OFL · musique Gemini', W / 2, cy + 14, 10, 'rgba(255,255,255,0.35)', 'center', '500');
   }
 
-  // Dessin d'un modèle dans le hangar (provisoire : le sprite Lance pour tous ; à remplacer par les vrais designs).
-  // (x, y) : centre ; k : échelle comme drawLance (un pixel du sprite = 2k unités logiques) ; alpha : modèle verrouillé.
+  // Dessin d'un modèle dans le hangar, sur un fond lumineux à sa couleur ; l'Hydre avec autant d'ailiers que sa ligne
+  // du hangar en donne. (x, y) : centre ; k : échelle comme drawLance (un pixel du sprite = 2k unités logiques) ;
+  // alpha : modèle verrouillé.
   function drawHangarShip(id, x, y, k = 2, alpha = 1) {
-    const md = MODEL_BY_ID[id] || MODELS[0], s = sprite('lance'), u = 2 * k;
+    const md = MODEL_BY_ID[id] || MODELS[0], u = 2 * k, rad = 12 * u;
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = alpha;
-    const g = ctx.createRadialGradient(x, y, 2, x, y, s.height * u);
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
     g.addColorStop(0, md.color + '40'); g.addColorStop(1, md.color + '00');
     ctx.fillStyle = g;
-    ctx.fillRect(x - s.height * u, y - s.height * u, s.height * u * 2, s.height * u * 2);
-    const flame = ['#ffffff', NP.y, NP.m, NP.m, NP.M];
-    const one = (cx, cy, q) => {
-      const ox = Math.round(cx - s.width * q / 2), oy = Math.round(cy - s.height * q / 2);
-      for (const col of [4, 7]) {
-        const len = 2 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < len; i++) { ctx.fillStyle = flame[i]; ctx.fillRect(ox + col * q, oy + (s.height + i) * q, 2 * q, q); }
-      }
-      ctx.drawImage(s, ox, oy, s.width * q, s.height * q);
-    };
-    if (id === 'escadrille') { // ses ailiers, autant qu'au niveau actuel de la ligne Ailiers
-      const n = wingCount(metaLvl('ailiers'));
-      for (let i = 0; i < n; i++) one(x + WING_POS[i][0] * u / 2, y + WING_POS[i][1] * u / 4, u * 0.6);
-    }
-    one(x, y, id === 'froleur' ? u * 0.75 : u); // le Frôleur a la coque plus petite
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    paintModel(id, x, y, id === 'escadrille' ? u * 0.75 : u, wingCount(metaLvl('ailiers')));
     ctx.restore();
   }
 
@@ -10838,8 +10909,9 @@
       }
       if (L.pitch) {
         const lines = wrap(md.desc, W - 48, 12, '500');
-        if (lines.length > 2) lines[1] = fit(lines[1] + ' ' + lines[2], W - 48, 12, '500');
-        lines.slice(0, 2).forEach((l, i) => text(l, W / 2, L.pitch + i * 15, 12, 'rgba(255,255,255,0.7)', 'center', '500'));
+        const nl = H >= 680 ? 4 : 3;
+        if (lines.length > nl) lines[nl - 1] = fit(lines.slice(nl - 1).join(' '), W - 48, 12, '500');
+        lines.slice(0, nl).forEach((l, i) => text(l, W / 2, L.pitch + i * 15, 12, 'rgba(255,255,255,0.7)', 'center', '500'));
       }
       hangarCaption(`PROPRE ${MODEL_OF[md.id] || md.name}`.toUpperCase(), L.capOwn, own ? md.color : 'rgba(255,255,255,0.4)');
       hangarCaption('COMMUNES À TOUS LES MODÈLES', L.capCommon, 'rgba(255,255,255,0.45)');
