@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.7.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.7.1';
+  const VERSION = 'v2.8.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -704,7 +704,7 @@
   const DIFFS = [
     null,
     { n: 1, name: 'Pilote de poussette', color: '#7dff9b', hp: 0.6, shot: 0.5, sig: 2, warn: 1.4,
-      hearts: 2, healMini: 2, healBoss: 3, hull: 2, // v2.7.1
+      hearts: 2, healMini: 2, healBoss: 3, hull: 2, // v2.8.1
       desc: 'Un niveau qui convient aux enfants… ou à ceux qui pilotent avec des moufles.' },
     { n: 2, name: 'Capitaine de canapé', color: '#4de8ff', hp: 1, shot: 1, sig: 1, warn: 1,
       desc: 'Ni tout à fait débutant, ni vraiment doué.' },
@@ -1483,7 +1483,7 @@
     // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
     miniboss: { 1: 530, 2: 2900, 3: 6450, 4: 9750 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
     // Broyeuse (4) : PV du Squale × 1,5 (v2.6.1 : un cran au-dessus du monde 3) ; ses sondes (2 × 2 segments, au fond la moitié du temps) et leurs blocs font l'escalade.
-    // Torchère (4) : référence de ses PV (voir TORCH_MOD_HP, TORCH_PHASE_HP) : 15 600 pour la bête au niveau 2.
+    // Torchère (4) : base de calcul (14 000 au niveau 2) ; ses 6 modules valent 2 000 chacun, ses 2 ouvertures du cœur 2 000 (bête : 16 000).
     boss: { 1: 2400, 2: 6450, 3: 12650, 4: 14000 },
   };
   const ESCORT_HP = 45;
@@ -2120,13 +2120,14 @@
   // mobiles (grue, découpe, raffinerie) sur des bras d'acier. Les modules tournent autour d'elle comme un carrousel :
   // celui qui attaque passe devant, côté vaisseau, et lance sa signature (Banquise, Coupe, Dégazage) ; dans les creux
   // (rotation, annonces, pauses), la torchère crache des boules de gaz en ligne droite.
-  // Phase modules : le cœur est fermé, invulnérable. Un module détruit : les autres plongent dans l'anneau, le cœur
-  // s'ouvre (Pompage : il aspire le vaisseau et la glace en suspension, avec des salves visées) jusqu'à un tiers de
-  // sa vie, puis se referme et les modules restants remontent. Au dernier module détruit : rage (rouge), Éruption
-  // (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
+  // Deux phases. Phase 1 : le cœur est fermé, invulnérable, tant qu'il reste un module ; quand les trois sont détruits,
+  // le cœur s'ouvre (Pompage : il aspire le vaisseau et la glace en suspension, avec des salves visées) jusqu'à la
+  // moitié de sa vie. Phase 2 (rouge) : trois modules neufs, chacun enchaîne sa signature deux fois ; quand ils sont
+  // tous détruits, le cœur s'ouvre en Éruption (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 0.1, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (1 400 au niveau 2, doublés en v2.6.1), une ouverture du cœur (1 200)
+  // Le cœur n'est vulnérable que pendant qu'il aspire ; chaque aspiration fait entrer de la glace par les bords, annoncée.
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 2000 / 14000, TORCH_PHASE_HP = 2000 / 14000; // parts de BOSS_HP : un module (2 000 au niveau 2), une ouverture du cœur (2 000)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
@@ -2162,7 +2163,7 @@
     if (!e || e.dead) { m.dead = true; return; }
     const [tx, ty] = modPos4(e, m);
     if (m.out < 1) { m.out = Math.min(1, m.out + dt / 0.9); const k = ease4(m.out); m.x = m.dock[0] + (tx - m.dock[0]) * k; m.y = m.dock[1] + (ty - m.dock[1]) * k; }
-    else { m.x = tx; m.y = ty; }
+    else { const k = Math.min(1, dt * 5); m.x += (tx - m.x) * k; m.y += (ty - m.y) * k; } // glisse : le carrousel se resserre quand un module tombe
     if (m.leaving) { m.depth = Math.min(1, m.depth + dt); if (m.depth >= 1) { m.leaving = false; m.away = true; } }
     if (m.rising) { m.depth = Math.max(0, m.depth - dt); if (m.depth <= 0) m.rising = false; }
     m.hidden = m.away || m.depth > 0.3;
@@ -2184,6 +2185,11 @@
     const ox = m.x + 14, oy = m.y - 12, a = Math.atan2(player.y - oy, player.x - ox), k = m.rafale % 2 ? 2 : -2;
     t4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 3, 'trait4', t4Src('Rafale')); sfx('zap');
   }
+  const torchOpen = (e) => e.tst === 'core' && !!(e.pump && e.pump.on); // le cœur n'est vulnérable que pendant qu'il aspire
+  function iris4(e) { // ouverture de l'iris : grand ouvert pile quand l'aspiration commence, refermé pile quand elle s'arrête
+    const p = e.tst === 'core' && e.pump; if (!p || p.p0 == null) return 0;
+    return ease4(clamp((p.T - p.p0 + 0.3) / 0.3, 0, 1)) * ease4(clamp((p.p1 - p.T) / 0.2, 0, 1));
+  }
   // Part de vie de la bête : cœur + modules en vie + ceux de la deuxième forme (hors surcharge : le cœur seul)
   function torchBeast(e) {
     if (e.pattern !== 'torchere' || e.over || !e.beast) return Math.max(0, e.hp) / e.maxHp;
@@ -2191,12 +2197,19 @@
     for (const m of mods4(e)) if (!m.over4) left += Math.max(0, m.hp);
     return left / e.beast;
   }
-  function torchModDead(e, m) { // un module détruit : les autres plongent dans l'anneau, le cœur va s'ouvrir
+  function torchModDead(e, m) { // un module détruit : le carrousel se resserre ; le dernier ouvre le cœur
     if (m.over4 || e.dead) return;
     e.kills4 = (e.kills4 || 0) + 1; (e.broken = e.broken || {})[m.kind] = true;
-    if (e.atk) { e.atk = null; e.beam = null; }
-    for (const o of front4(e)) if (o !== m) o.leaving = true;
-    e.tst = 'leave'; e.tT = 0;
+    const list = front4(e).filter((o) => o !== m), n0 = list.length + 1;
+    if (!list.length) { e.atk = null; e.beam = null; e.tst = 'leave'; e.tT = 0; }
+    else {
+      // celui qui attaque garde l'avant ; sinon, le plus proche de l'avant le prend
+      const keep = e.atk && e.atk.m !== m && e.atk.m;
+      if (e.atk && e.atk.m === m) { e.atk = null; e.beam = null; e.gapT = sigCd(0.6); }
+      let f = keep;
+      if (!f) { const old = [...list, m].sort((a, b) => a.slot - b.slot); f = list.reduce((b, o) => (Math.abs(angDiff((old.indexOf(o) - e.rot) * Math.PI * 2 / n0, 0)) < Math.abs(angDiff((old.indexOf(b) - e.rot) * Math.PI * 2 / n0, 0)) ? o : b), list[0]); }
+      e.rot = e.rotFrom = e.rotTo = list.indexOf(f);
+    }
     shake = Math.max(shake, 8); sfx('bigExplode'); vibrate([60, 40, 90]);
     rings.push({ x: m.x, y: m.y, r: 8, max: 70, life: 0.35, color: MODC[m.kind] });
   }
@@ -2212,9 +2225,9 @@
     e.x = W / 2;
     e.clock = (e.clock || 0) + dt;
     if (!e.tst) {
-      // Deux formes de 3 modules ; chaque module détruit ouvre le cœur pour un sixième de sa vie. La bête (barre de vie)
-      // compte les modules : la première forme en vaut la moitié.
-      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 6 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
+      // Deux phases de 3 modules ; les trois détruits, le cœur s'ouvre pour la moitié de sa vie. La bête (barre de vie)
+      // compte les modules : la première phase en vaut la moitié.
+      const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 2 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
       e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
     }
     e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
@@ -2238,20 +2251,20 @@
           if (a.done) { e.atk = null; e.beam = null; e.gapT = sigCd(0.4 + 0.2 * (front4(e).length - 1)); }
         }
       }
-    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.maxHp * (6 - e.kills4) / 6; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
+    } else if (e.tst === 'leave') { if (e.tT > 1.1) { e.tst = 'core'; e.tT = 0; e.floor = e.form === 1 ? e.maxHp / 2 : 0; e.pump = null; e.pumpCd = 0.5; rings.push({ x: e.x, y: e.y, r: 10, max: 60, life: 0.3, color: NP.c }); } }
     else if (e.tst === 'core') {
-      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // un sixième de sa vie : le cœur se referme, les modules remontent
+      if (e.floor > 0 && e.hp <= e.floor + 0.5) { // la moitié de sa vie : le cœur se referme, la deuxième phase arrive
         e.hp = e.floor; e.pump = null; e.tst = 'close'; e.tT = 0; sfx('charge');
         rings.push({ x: e.x, y: e.y, r: 40, max: 10, life: 0.4, color: '#ffffff' });
       } else if (!e.pump) { quiet = true; if ((e.pumpCd -= dt) <= 0) e.pump = { T: 0, s: {}, er: rage }; }
       else { pump4(e, e.pump, dt, w); if (e.pump.done) { e.pump = null; e.pumpCd = sigCd(rage ? 1.0 : 1.3); } }
     } else if (e.tst === 'close') {
-      if (e.tT > 0.7 && e.form === 1 && e.kills4 >= 3) { // la moitié de la bête : deuxième forme, rouge, avec trois modules neufs
-        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.lastSlot = -1; spawnModules4(e);
+      if (e.tT > 0.7) { // la moitié de la bête : deuxième phase, rouge, avec trois modules neufs
+        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = e.rotFrom = e.rotTo = 0; e.lastSlot = -1; spawnModules4(e);
         shake = Math.max(shake, 12); sfx('siren'); vibrate([80, 40, 80, 40, 160]); e.flash = 0.4;
         rings.push({ x: e.x, y: e.y, r: 20, max: 140, life: 0.5, color: '#ff2a4a' });
-      } else if (e.tT > 0.7) { e.tst = 'return'; e.tT = 0; e.rot = 0; e.lastSlot = -1; for (const m of mods4(e)) if (!m.over4) { m.away = false; m.rising = true; m.depth = 1; } }
-    } else if (e.tst === 'return') { if (e.tT > 1.1) { e.tst = 'mods'; e.gapT = 0.5; } }
+      }
+    }
     // la torchère crache dans les creux : éventail de 3 boules de gaz visées, en ligne droite
     if (quiet && e.regen <= 0) {
       if ((e.flareCd -= dt) <= 0) {
@@ -2337,7 +2350,7 @@
   // un anneau d'éclats à trois couloirs.
   function pump4(e, p, dt, w) {
     p.T += dt;
-    const T = p.T, s = p.s, er = p.er, cx = e.x, cy = e.y, p0 = er ? 0.3 : 0.8, p1 = er ? 2.6 : 3.8;
+    const T = p.T, s = p.s, er = p.er, cx = e.x, cy = e.y, p0 = p.p0 = er ? 0.3 : 0.8, p1 = p.p1 = er ? 2.6 : 3.8;
     p.k = ease4((T - (er ? 0 : 0.3)) / 0.7) * (1 - ease4((T - p1) / 0.3));
     p.on = T > p0 && T < p1;
     if (p.on) {
@@ -2346,6 +2359,8 @@
       if ((p.vt = (p.vt || 0) - dt) <= 0) { const k = clamp((480 - d) / 400, 0, 1) * Math.min(1, p.k * 1.2); p.vt = 0.42 - 0.3 * k; vibrate(Math.round(22 + 38 * k)); } // plus serré près du puits
     }
     if (Math.hypot(player.x - cx, player.y - cy) < 74) { damagePlayer(t4Src('Aspiration')); t4Move(0, 30); }
+    edgeIce4(p, dt, w);
+    if (er && T >= 0.5 && !s.caram) { s.caram = 1; startThreat('collision'); } // deuxième phase : deux blocs se percutent sur le vaisseau, débris en cercle
     for (const tf of er ? [0.8, 1.4, 2.0] : [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
       s['f' + tf] = 1; const a = Math.atan2(player.y - cy, player.x - cx);
       for (const o of er ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.15, 0, 0.15]) t4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 4, er ? 'rouge4' : 'cyan4', t4Src(er ? 'Éruption' : 'Pompage'));
@@ -2360,6 +2375,45 @@
       }
     }
     if (T > (er ? 5.6 : 5.2)) p.done = true;
+  }
+
+  // Glace des bords : pendant l'aspiration, un point d'entrée annoncé par bord (gauche, droite, bas ; deux par bord en
+  // deuxième phase), à hauteur du vaisseau pour le premier ; puis une file de glaçons y entre, que le puits aspire.
+  const T4_EDGE = { n: 3, every: 0.22, v: 170 };
+  function edgeIce4(p, dt, w) {
+    const s = p.s, er = p.er;
+    if (!s.edges) {
+      s.edges = [];
+      for (const side of ['L', 'R', 'B']) {
+        const lo = side === 'B' ? 30 : TORCH_Y + 50, hi = side === 'B' ? W - 30 : H - 60, own = side === 'B' ? player.x : player.y;
+        const a = clamp(own + rand(-35, 35), lo, hi);
+        s.edges.push({ side, pos: a, t0: er ? 0 : 0.4, tw: (er ? 0.6 : 0.8) * w, out: 0, nt: 0 });
+        if (er) { // le second, loin du premier sur le même bord
+          let b = null; for (let i = 0; i < 20 && b == null; i++) { const c = rand(lo, hi); if (Math.abs(c - a) > (hi - lo) * 0.35) b = c; }
+          s.edges.push({ side, pos: b ?? (a > (lo + hi) / 2 ? lo : hi), t0: 0.15, tw: 0.6 * w, out: 0, nt: 0 });
+        }
+      }
+      sfx('charge');
+    }
+    for (const g of s.edges) {
+      if (p.T < g.t0 + g.tw || g.out >= T4_EDGE.n || (g.nt -= dt) > 0) continue;
+      g.nt = T4_EDGE.every; g.out++;
+      const v = T4_EDGE.v, j = rand(-6, 6);
+      const [x, y, vx, vy] = g.side === 'L' ? [-12, g.pos + j, v, 0] : g.side === 'R' ? [W + 12, g.pos + j, -v, 0] : [g.pos + j, H + 12, 0, -v];
+      const c = spawnIce(g.out === 1 ? 'mid' : 'small', x, y, vx, vy); c.float = true; c.pulled = 0.3;
+      if (g.out === 1) sfx('whoosh');
+    }
+  }
+  function edgeWarn4(g, T, blink) { // bord annoncé : bande clignotante et chevrons qui avancent vers l'intérieur
+    const p = g.pos / 2, col = blink ? '#ffffff' : '#9fd8ff';
+    const [ex, ey, ux, uy] = g.side === 'L' ? [0, p, 1, 0] : g.side === 'R' ? [PW - 1, p, -1, 0] : [p, PH - 1, 0, -1], nx = -uy, ny = ux;
+    fx.fillStyle = col;
+    for (let i = -12; i <= 12; i++) for (let d = 0; d < 2; d++) fx.fillRect(Math.round(ex + nx * i + ux * d), Math.round(ey + ny * i + uy * d), 1, 1);
+    for (let k = 0; k < 3; k++) {
+      const d = 5 + k * 6 + ((T * 14) % 6);
+      fx.fillStyle = k === 2 - Math.floor(T * 6) % 3 ? '#ffffff' : '#9fd8ff';
+      for (let j = -3; j <= 3; j++) fx.fillRect(Math.round(ex + ux * (d - Math.abs(j)) + nx * j), Math.round(ey + uy * (d - Math.abs(j)) + ny * j), 1, 1);
+    }
   }
 
   // Bloc lancé : suit sa ligne brisée à vitesse constante (le robot du banc d'essai lit vx/vy).
@@ -2834,7 +2888,7 @@
 
   function killEnemy(e) {
     if (e.dead) return;
-    if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : un tiers de sa vie, le cœur se referme
+    if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : la moitié de sa vie, le cœur se referme
     e.killed = true; // banc d'essai : tué (et non sorti de l'écran)
     if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
     if (e.boss && runDiff.over && !e.over) { startSurcharge(e); return; } // niveau 3 : il se relève une fois
@@ -6648,7 +6702,7 @@
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
     for (const p of enemies) if (p.type === 'pince' && !p.dead && p.owner) p.owner.guarded = true; // Cuirassé en surcharge
-    for (const b of enemies) if (b.pattern === 'torchere' && !b.dead && b.tst !== 'core') b.guarded = true; // Torchère : cœur fermé
+    for (const b of enemies) if (b.pattern === 'torchere' && !b.dead && !torchOpen(b)) b.guarded = true; // Torchère : cœur fermé hors aspiration
 
     // Minuteurs des effets d'état
     for (const e of enemies) {
@@ -8023,11 +8077,14 @@
         }
       } else if (h.id === 'comet') drawComet(h, t, blink);
     }
-    for (const b of tShots) { // éclat de glace : gros, avec un halo bleu pour bien se voir sur l'anneau
-      const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
-      pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
-    }
+    for (const b of tShots) debris4(b);
+  }
+  // Éclat de glace : gros, avec un halo bleu pour bien se voir sur l'anneau. Depuis la v2.8, tous les petits tirs
+  // clairs du monde 4 (copeaux de la Broyeuse, éclats de la grue et de l'Éruption) sont dessinés ainsi.
+  function debris4(b) {
+    const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+    fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
+    pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
   }
   // ----- Maquettes v2.6.1 : menaces par les côtés et par derrière (monde 4), dessin seul : debug.mockS(id, f, x, y) -----
   // Vagues : 'convoi' (train de glace sur une bande de l'anneau), 'patineur' (glisse le long d'un bord, tire en travers),
@@ -8333,24 +8390,34 @@
     }
   }
   // Cœur : iris fermé (invulnérable, bouclier des modules) ou ouvert (œil qui suit le vaisseau).
-  function core4(x, y, t, open, col, rage) {
-    if (!open) {
-      pxEllipse(x, y, 6, 6, '#1c2232');
-      for (let k = 0; k < 6; k++) { const a = t * 0.6 + k * Math.PI / 3; pxLine(x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a + 1.3) * 1.5, y + Math.sin(a + 1.3) * 1.5, '#6a7690'); }
-      pxCircle(x, y, 6, '#b8c4d8');
-      fx.fillStyle = col; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
-      const r = 9 + Math.floor(t * 4) % 2; // bouclier : hexagone en pointillé
-      for (let k = 0; k < 36; k++) { if ((k + Math.floor(t * 8)) % 3 === 0) continue; const a = k / 36 * Math.PI * 2, h = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); fx.fillStyle = col; fx.fillRect(Math.round(x + Math.cos(a) * r * h), Math.round(y + Math.sin(a) * r * h), 1, 1); }
-      return;
-    }
+  // Cœur : un œil qui suit le vaisseau, derrière un iris de six lames en spirale. open : 0 fermé … 1 ouvert (ou booléen) ;
+  // en s'ouvrant, les lames tournent et dégagent un trou hexagonal. guard : bouclier en pointillé (invulnérable).
+  function core4(x, y, t, open, col, rage, guard) {
+    const ap = open === true ? 1 : !open ? 0 : clamp(open, 0, 1), R = 7, X = Math.round(x), Y = Math.round(y);
+    if (guard === undefined) guard = ap === 0;
     const [dx, dy] = lookDir(x * 2, y * 2);
-    pxEllipse(x, y, 6, 6, '#14061c');
-    pxCircle(x, y, 6, '#b8c4d8');
-    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1); } // lames rentrées
-    pxEllipse(x + dx * 1.5, y + dy * 1.5, 3, 3, rage ? NP.R : (col === NP.m ? NP.M : NP.C));
-    pxEllipse(x + dx * 1.5, y + dy * 1.5, 2, 2, col);
-    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 1.5 - 1), Math.round(y + dy * 1.5 - 1), 1, 1);
-    if (rage && Math.floor(t * 10) % 2) pxCircle(x, y, 8, NP.r);
+    pxEllipse(x, y, R, R, '#14061c'); // l'œil, dessous
+    pxEllipse(x + dx * 2, y + dy * 2, 3.5, 3.5, rage ? NP.R : (col === NP.m ? NP.M : NP.C));
+    pxEllipse(x + dx * 2, y + dy * 2, 2.5, 2.5, col);
+    fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x + dx * 2 - 1), Math.round(y + dy * 2 - 1), 1, 1);
+    if (ap < 1) {
+      const hole = ap * (R + 0.5), rot = t * 0.35 + ap * 1.4, S = Math.PI / 3;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const d = Math.hypot(i, j); if (d > R - 0.4) continue;
+        const a = Math.atan2(j, i) - rot, m = ((a % S) + S) % S;
+        if (d * Math.cos(m - S / 2) < hole) continue; // le trou hexagonal
+        const sp = ((a + (R - d) * 0.6) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), b = Math.floor(sp / S), f = sp / S - b; // lames en spirale
+        const lit = Math.cos(Math.atan2(j, i) + Math.PI * 0.75) > 0.2; // lumière en haut à gauche
+        fx.fillStyle = f < 0.12 ? '#e4ecf8' : f > 0.76 ? '#10141f' : b % 2 ? (lit ? '#7c8aa6' : '#5e6a84') : (lit ? '#9aa8c2' : '#74829e');
+        fx.fillRect(X + i, Y + j, 1, 1);
+      }
+      if (ap < 0.1) { fx.fillStyle = col; fx.fillRect(X, Y, 1, 1); } // un point de lumière filtre au centre
+    }
+    pxCircle(x, y, R, '#b8c4d8');
+    if (guard) { // bouclier : hexagone en pointillé
+      const r = R + 3 + Math.floor(t * 4) % 2;
+      for (let k = 0; k < 36; k++) { if ((k + Math.floor(t * 8)) % 3 === 0) continue; const a = k / 36 * Math.PI * 2, h = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); fx.fillStyle = col; fx.fillRect(Math.round(x + Math.cos(a) * r * h), Math.round(y + Math.sin(a) * r * h), 1, 1); }
+    } else if (rage && ap > 0.5 && Math.floor(t * 10) % 2) pxCircle(x, y, R + 2, NP.r);
   }
   // Pont de la Torchère (statique, en cache) : épaisseur visible, bord rayé de chantier en diagonale, tôles rivetées, caillebotis autour du puits.
   const torchCache = {};
@@ -8615,7 +8682,7 @@
       const st = state(k); socket4(x, y, a, st, t, acc);
       if (st === 'held') drawModule4(kind, x + Math.cos(a) * 11, y + Math.sin(a) * 11, t, side, false);
     });
-    core4(cx, cy, t, m.open ?? (sc === 'p2' || sc === 'rage' || sc === 'exit'), coreCol, rage);
+    core4(cx, cy, t, m.open ?? (sc === 'p2' || sc === 'rage' || sc === 'exit'), coreCol, rage, m.guard);
     if (sc === 'p1') { // modules en vol, reliés au bouclier du cœur
       const P = [[cx - 58, cy + 52 + Math.sin(t * 1.3) * 3], [cx + 56, cy + 40 + Math.sin(t * 1.1 + 1) * 3], [cx + 8 + Math.sin(t * 0.9) * 6, cy + 78]];
       D.forEach(([kind, , , , side], k) => {
@@ -8672,13 +8739,14 @@
   function drawTorchere(e) {
     const t = e.clock || 0, cx = e.x / 2, cy = e.y / 2, blink = Math.floor(t * 8) % 2, rage = raging(e), p = e.pump;
     const broken = e.broken || {};
-    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: e.tst === 'core', sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
+    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: iris4(e), guard: !torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
       struts: () => { for (const m of mods4(e)) if (!m.away && m.depth < 0.6) strut4(cx, cy, m.x / 2, m.y / 2); } });
     if (e.flash > 0.05) pxCircle(cx, cy, 13, '#ffffff'); // le cœur touché
     if (p) {
       const cols = p.er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
       if (p.k > 0.02) suction4(cx, cy, t, p.k, cols);
       for (let i = 0; i < 4; i++) { const a = t * (2 + (p.k || 0) * 8) + i * Math.PI / 2; fx.fillStyle = rage ? NP.r : NP.c; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); }
+      if (p.s.edges) for (const g of p.s.edges) if (p.T >= g.t0 && p.T < g.t0 + g.tw) edgeWarn4(g, p.T, blink); // glace des bords, annoncée
       if (p.er && p.s.lanes && !p.s.burst) { // les trois couloirs de l'Éruption, annoncés
         pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
         for (const a of p.s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
@@ -8743,15 +8811,12 @@
     else if (b.kind === 'brandon') { // boule de gaz de la torchère
       for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); }
       pxEllipse(x, y, 3, 3, cold ? NP.b : '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
-    } else if (b.kind === 'eclat4') { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1); fx.fillStyle = cold ? NP.b : '#d8f2ff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+    } else if (b.kind === 'eclat4' || b.kind === 'eru4') debris4(b); // éclats de la grue et de l'Éruption : halo bleu, lisibles
     else if (b.kind === 'trait4') { pxLine(x - ux * 5, y - uy * 5, x, y, cold ? NP.b : '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
     else if (b.kind === 'banq') { // éclat de la Banquise : glaçon moyen qui tourne, traînée bleue
       b.fr = (b.fr || 0) + (b.spin || 0) / 60;
       pxLine(x - ux * 7, y - uy * 7, x, y, '#3e7eb0');
       blit(iceFrame('mid', b.sh || 0, ((Math.floor(b.fr) % 16) + 16) % 16, false, false), b.x, b.y, 1);
-    } else { // éclat chauffé de l'Éruption
-      for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#ff7a9a' : NP.R; fx.fillRect(Math.round(x - ux * j * 2), Math.round(y - uy * j * 2), 1, 1); }
-      fx.fillStyle = cold ? NP.b : '#ffd0e6'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
     }
   }
   function drawBullet4(b) {
@@ -8764,12 +8829,8 @@
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(x - ux * k * 3), Math.round(y - uy * k * 3), 2, 2); }
       blit(iceFrame(b.sz, 1, Math.floor(performance.now() / 50) % 16, false, false), b.x, b.y, b.sz === 'big' ? 1.4 : 1.3);
-    } else if (b.kind === 'copeau') { // copeau de glace : éclat clair, petite traînée
-      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1);
-      fx.fillStyle = b.slowed < 1 ? NP.b : '#d8f2ff'; fx.fillRect(x - 1, y - 1, 2, 2);
-      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
-    } else { // pierre de fronde : orange chauffé, avec sa traînée courbe
+    } else if (b.kind === 'copeau') debris4(b); // copeau de glace : halo bleu, comme les débris du Carambolage
+    else { // pierre de fronde : orange chauffé, avec sa traînée courbe
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 3 ? '#ff6a1a' : '#7a1e10'; fx.fillRect(Math.round(x - ux * k * 1.3), Math.round(y - uy * k * 1.3), 1, 1); }
       pxEllipse(x, y, 1.5, 1.5, b.slowed < 1 ? NP.b : '#ffb43a');
@@ -9431,7 +9492,10 @@
       fx.fillRect(7, 43, Math.round(w * f), 3);
       fx.fillStyle = '#06041a';
       for (let x = 7 + 10; x < 7 + w; x += 10) fx.fillRect(x, 43, 1, 3);
-      if (e.pattern === 'torchere' && !e.over) for (let k = 1; k < 6; k++) { fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * k / 6), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); } // un cran par module et ouverture du cœur ; la moitié : deuxième forme
+      if (e.pattern === 'torchere' && !e.over && e.beast) { // un cran par module, un à l'ouverture du cœur ; le grand, à la moitié : deuxième phase
+        let left = e.beast; const steps = [e.modHp, e.modHp, e.modHp, e.maxHp / 2, e.modHp, e.modHp, e.modHp];
+        steps.forEach((v, k) => { left -= v; fx.fillStyle = '#ffffff'; fx.fillRect(7 + Math.round(w * left / e.beast), k === 3 ? 41 : 42, 1, k === 3 ? 7 : 5); });
+      }
       if (e.burn > 0) bossBurnFlame(7 + Math.round(w * f), 45); // le boss brûle : flamme au bout de sa vie
       if (e.fis > 0) fisBar(e, 7, 47, w); // Fissure du boss, juste sous sa vie
     }
