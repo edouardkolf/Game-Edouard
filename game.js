@@ -687,6 +687,9 @@
   // la chute à zéro et rapporte selon la zone du halo la plus proche atteinte : cœur (rayon grazeR) +3 %, anneau du milieu
   // (jusqu'à 1,5 fois) 2/3, bord (jusqu'à 2 fois) 1/3. Réflexes ouvre les zones : le cœur seul, l'anneau au niveau 1, le bord au niveau 3.
   const RUSH_ACC = 3 * 100 / 12 ** 3, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  // Près d'un boss (mini-boss compris), pas besoin d'en ressortir : tant que son bord reste dans le halo sans toucher le vaisseau,
+  // il compte comme un frôlement de la zone la plus proche toutes les GRAZE_BOSS_T s (au cœur : +6 % par seconde).
+  const GRAZE_BOSS_T = 0.5;
   const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, part de RUSH_GAIN] : +3 / +2 / +1 %
   const grazeZones = (n) => GRAZE_ZONES.slice(0, 1 + (n >= 1) + (n >= 3));
   const grazeGain = (d, R, zones) => { for (const [k, v] of zones) if (d < R * k) return v; return 0; };
@@ -7049,6 +7052,12 @@
       if (e.dead) continue;
       if (e.froCd > 0) e.froCd -= dt;
       const d = Math.sqrt(dist2(e, player)), er = e.r || 0;
+      if (e.boss) { // coller au boss : un frôlement toutes les GRAZE_BOSS_T s tant qu'on reste dans sa zone
+        const v = d < er + player.r ? 0 : grazeGain(d - er, R, zones);
+        if (!v) { e.froT = 0; continue; }
+        if ((e.froT = (e.froT || 0) + dt) >= GRAZE_BOSS_T) { e.froT -= GRAZE_BOSS_T; gain(v); }
+        continue;
+      }
       if (d < er + player.r) { e.froMin = null; e.froHit = true; continue; }
       if (d < Rmax + er) { if (!e.froHit) e.froMin = Math.min(e.froMin ?? Infinity, d - er); continue; }
       e.froHit = false;
