@@ -642,7 +642,7 @@
     { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
     { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [100, 320, 1000, 3200, 11000], req: 'm_froleur',
-      desc: (n) => `Trompe-la-mort : ${grazeZones(n).length} zone${grazeZones(n).length > 1 ? 's' : ''} de frôlement${n ? ` (+${pct(grazeR(n) / GRAZE_BASE - 1)})` : ''}, +${rushK(n)}\u00a0% d'Adrénaline au plus près` },
+      desc: (n) => `Trompe-la-mort : ${grazeZones(n).length} zone${grazeZones(n).length > 1 ? 's' : ''} de frôlement${n ? ` (+${pct(grazeR(n) / GRAZE_BASE - 1)})` : ''}, Adrénaline jusqu'à +${rushCap(n)}\u00a0%` },
     { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
@@ -653,7 +653,7 @@
   // Modèles de vaisseau (v2.9), à la manière des aspects de Hades : choisis avant la partie.
   // Intercepteur : le vaisseau d'origine (sa ligne du hangar : Canons).
   // Frôleur : coque plus petite ; un tir ou un ennemi qui passe tout près sans toucher donne de l'Adrénaline
-  //   (bonus de dégâts de toutes les armes, en %, jusqu'à MAX_RUSH = +100 %, soit ×2) et charge le super-pouvoir.
+  //   (bonus de dégâts de toutes les armes, en %, jusqu'à rushCap : +50 %, +100 % soit ×2 au dernier niveau de Réflexes) et charge le super-pouvoir.
   //   Contrepartie : collecte des cristaux réduite. Sa ligne : Réflexes.
   // Escadrille : canon du vaisseau à ESC_CANON ; des ailiers tirent le même canon (même famille, même forme).
   //   Sa ligne : Ailiers.
@@ -676,14 +676,16 @@
   const FROLEUR_MAGNET = 0.7;        // collecte des cristaux
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 1.5 * n; // rayon du cœur du halo (l'anneau et le bord en sont des multiples : GRAZE_ZONES)
-  const rushK = (n) => 3 + n; // Adrénaline (en points de %) d'un frôlement au plus près : 3 sans Réflexes, 8 au niveau 5
-  // Adrénaline : un bonus de dégâts en %, de 0 à MAX_RUSH (+100 %, soit ×2). Elle se construit en frôlant et se protège :
+  // Réflexes ne renforce pas les frôlements : il élargit le halo (grazeR), ouvre des zones plus faibles (grazeZones) et relève le plafond.
+  const RUSH_GAIN = 3; // Adrénaline (en points de %) d'un frôlement au plus près, à tout niveau
+  const rushCap = (n) => 50 + 10 * n; // plafond de l'Adrénaline : +50 % sans Réflexes, +100 % (×2) au niveau 5
+  // Adrénaline : un bonus de dégâts en %, de 0 à rushCap. Elle se construit en frôlant et se protège :
   // elle fond lentement, à peine au début puis de plus en plus vite (vitesse RUSH_ACC × t², t depuis le dernier frôlement :
   // +100 % tombe en 12 s, +20 % en 7 s), et un coup reçu (cœur perdu) la vide d'un coup. Un frôlement (tir ou ennemi) remet
-  // la chute à zéro et rapporte selon la zone du halo la plus proche atteinte : cœur (rayon grazeR) rushK, anneau du milieu
+  // la chute à zéro et rapporte selon la zone du halo la plus proche atteinte : cœur (rayon grazeR) +3 %, anneau du milieu
   // (jusqu'à 1,5 fois) 2/3, bord (jusqu'à 2 fois) 1/3. Réflexes ouvre les zones : le cœur seul, l'anneau au niveau 1, le bord au niveau 3.
-  const MAX_RUSH = 100, RUSH_ACC = 3 * 100 / 12 ** 3, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
-  const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, part de rushK]
+  const RUSH_ACC = 3 * 100 / 12 ** 3, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, part de RUSH_GAIN] : +3 / +2 / +1 %
   const grazeZones = (n) => GRAZE_ZONES.slice(0, 1 + (n >= 1) + (n >= 3));
   const grazeGain = (d, R, zones) => { for (const [k, v] of zones) if (d < R * k) return v; return 0; };
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
@@ -7021,7 +7023,7 @@
     const zones = grazeZones(metaLvl('reflexes')), Rmax = R * zones[zones.length - 1][0];
     const gain = (v) => {
       player.grazes += 1;
-      player.rush = Math.min(MAX_RUSH, player.rush + rushK(metaLvl('reflexes')) * v);
+      player.rush = Math.min(rushCap(metaLvl('reflexes')), player.rush + RUSH_GAIN * v);
       player.rushT = 0; // la chute repart de sa vitesse la plus lente
       if (player.superId && player.superG < 1 && !superActive()) {
         player.superG = Math.min(1, player.superG + RUSH_SUPER * v);
@@ -9969,7 +9971,7 @@
           fx.globalAlpha = 1;
         } else drawShipFx('chevronAilier', w.x, w.y, blink ? 0.3 : 0.9);
       }
-      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(player.rush / 20)), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes')))), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
       else if (player.model === 'escadrille') drawShipFx('chevron', player.x, player.y, blink ? 0.3 : 1);
       else drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
       if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
@@ -10154,7 +10156,7 @@
     // Adrénaline de Trompe-la-mort, sous l'expérience, à la couleur du halo : une barre de 0 à +100 % (pleine : ×2),
     // avec un repère tous les 25 %.
     if (player.model === 'froleur') {
-      const w = 50, f = player.rush / MAX_RUSH;
+      const w = 50, f = player.rush / rushCap(metaLvl('reflexes'));
       fx.fillStyle = 'rgba(77,200,255,0.22)'; fx.fillRect(7, 24, w, 2);
       if (f > 0) { fx.fillStyle = f >= 0.995 ? '#ffffff' : '#4dc8ff'; fx.fillRect(7, 24, Math.max(1, Math.round(w * f)), 2); }
       fx.fillStyle = '#06041a';
@@ -10680,7 +10682,8 @@
     const stage = isBossWave(wave) ? (bossKindOf(wave) === 'boss' ? 'BOSS' : 'MINI-BOSS') : 'VAGUE ' + wave;
     text(`MONDE ${worldOf(wave)} · ${stage}`, W / 2 + 10, 22, 12, 'rgba(200,210,255,0.7)', 'center', '600');
     const fro = player.model === 'froleur', ny = fro ? 64 : 54; // Trompe-la-mort : la ligne de l'Adrénaline passe avant
-    if (fro) text(player.rush >= MAX_RUSH - 0.5 ? 'ADRÉNALINE ×2' : `ADRÉNALINE +${Math.round(player.rush)}\u00a0%`, 122, 50, 10, player.rush >= 1 ? '#4dc8ff' : 'rgba(77,200,255,0.5)', 'left', '700');
+    const cap = rushCap(metaLvl('reflexes')), top = player.rush >= cap - 0.5; // barre pleine : le plafond du niveau de Réflexes
+    if (fro) text(top && cap >= 100 ? 'ADRÉNALINE ×2' : `ADRÉNALINE +${Math.round(player.rush)}\u00a0%${top ? ' MAX' : ''}`, 122, 50, 10, player.rush >= 1 ? '#4dc8ff' : 'rgba(77,200,255,0.5)', 'left', '700');
     text('NIV ' + player.level, 14, ny, 11, NP.g, 'left', '700');
     creditText(Math.floor(runCredits * creditMult), 62, ny, 11);
     drawBossBar();
