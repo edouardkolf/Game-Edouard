@@ -1,5 +1,5 @@
 'use strict';
-// Nébuleuse — v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
   const VERSION = 'v2.8';
   const canvas = document.getElementById('game');
@@ -2356,6 +2356,7 @@
     }
     if (Math.hypot(player.x - cx, player.y - cy) < 74) { damagePlayer(t4Src('Aspiration')); t4Move(0, 30); }
     edgeIce4(p, dt, w);
+    if (er && T >= 0.5 && !s.caram) { s.caram = 1; startThreat('collision'); } // deuxième phase : deux blocs se percutent sur le vaisseau, débris en cercle
     for (const tf of er ? [0.8, 1.4, 2.0] : [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
       s['f' + tf] = 1; const a = Math.atan2(player.y - cy, player.x - cx);
       for (const o of er ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.15, 0, 0.15]) t4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 4, er ? 'rouge4' : 'cyan4', t4Src(er ? 'Éruption' : 'Pompage'));
@@ -8066,11 +8067,14 @@
         }
       } else if (h.id === 'comet') drawComet(h, t, blink);
     }
-    for (const b of tShots) { // éclat de glace : gros, avec un halo bleu pour bien se voir sur l'anneau
-      const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
-      pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
-    }
+    for (const b of tShots) debris4(b);
+  }
+  // Éclat de glace : gros, avec un halo bleu pour bien se voir sur l'anneau. Depuis la v2.8, tous les petits tirs
+  // clairs du monde 4 (copeaux de la Broyeuse, éclats de la grue et de l'Éruption) sont dessinés ainsi.
+  function debris4(b) {
+    const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+    fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
+    pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
   }
   // ----- Maquettes v2.6.1 : menaces par les côtés et par derrière (monde 4), dessin seul : debug.mockS(id, f, x, y) -----
   // Vagues : 'convoi' (train de glace sur une bande de l'anneau), 'patineur' (glisse le long d'un bord, tire en travers),
@@ -8797,15 +8801,12 @@
     else if (b.kind === 'brandon') { // boule de gaz de la torchère
       for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); }
       pxEllipse(x, y, 3, 3, cold ? NP.b : '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
-    } else if (b.kind === 'eclat4') { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1); fx.fillStyle = cold ? NP.b : '#d8f2ff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+    } else if (b.kind === 'eclat4' || b.kind === 'eru4') debris4(b); // éclats de la grue et de l'Éruption : halo bleu, lisibles
     else if (b.kind === 'trait4') { pxLine(x - ux * 5, y - uy * 5, x, y, cold ? NP.b : '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
     else if (b.kind === 'banq') { // éclat de la Banquise : glaçon moyen qui tourne, traînée bleue
       b.fr = (b.fr || 0) + (b.spin || 0) / 60;
       pxLine(x - ux * 7, y - uy * 7, x, y, '#3e7eb0');
       blit(iceFrame('mid', b.sh || 0, ((Math.floor(b.fr) % 16) + 16) % 16, false, false), b.x, b.y, 1);
-    } else { // éclat chauffé de l'Éruption
-      for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#ff7a9a' : NP.R; fx.fillRect(Math.round(x - ux * j * 2), Math.round(y - uy * j * 2), 1, 1); }
-      fx.fillStyle = cold ? NP.b : '#ffd0e6'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
     }
   }
   function drawBullet4(b) {
@@ -8818,12 +8819,8 @@
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(x - ux * k * 3), Math.round(y - uy * k * 3), 2, 2); }
       blit(iceFrame(b.sz, 1, Math.floor(performance.now() / 50) % 16, false, false), b.x, b.y, b.sz === 'big' ? 1.4 : 1.3);
-    } else if (b.kind === 'copeau') { // copeau de glace : éclat clair, petite traînée
-      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(x - ux * 2), Math.round(y - uy * 2), 1, 1);
-      fx.fillStyle = b.slowed < 1 ? NP.b : '#d8f2ff'; fx.fillRect(x - 1, y - 1, 2, 2);
-      fx.fillStyle = '#ffffff'; fx.fillRect(x, y - 1, 1, 1);
-    } else { // pierre de fronde : orange chauffé, avec sa traînée courbe
+    } else if (b.kind === 'copeau') debris4(b); // copeau de glace : halo bleu, comme les débris du Carambolage
+    else { // pierre de fronde : orange chauffé, avec sa traînée courbe
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       for (let k = 1; k <= 4; k++) { fx.fillStyle = k < 3 ? '#ff6a1a' : '#7a1e10'; fx.fillRect(Math.round(x - ux * k * 1.3), Math.round(y - uy * k * 1.3), 1, 1); }
       pxEllipse(x, y, 1.5, 1.5, b.slowed < 1 ? NP.b : '#ffb43a');
