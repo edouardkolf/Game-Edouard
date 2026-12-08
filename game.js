@@ -677,10 +677,14 @@
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 3 * n;
   const rushK = (n) => 0.03 + 0.012 * n; // dégâts par cumul d'Adrénaline (5 cumuls : +15 % sans Réflexes, +45 % au niveau 5)
-  // Adrénaline : 5 cumuls au plus, qui fondent en continu, d'abord lentement puis de plus en plus vite
-  // (vitesse RUSH_ACC × temps écoulé depuis le dernier frôlement : 5 cumuls tombent en 5 s, 1 cumul en 2,2 s).
-  // Un frôlement (tir ou ennemi) ajoute un cumul et remet la vitesse de chute à zéro.
-  const MAX_RUSH = 5, RUSH_ACC = 0.4, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  // Adrénaline : 5 cumuls au plus, qui fondent en continu, à peine au début puis de plus en plus vite
+  // (vitesse RUSH_ACC × t², t depuis le dernier frôlement : 5 cumuls tombent en 5 s, 1 cumul en 2,9 s).
+  // Un frôlement (tir ou ennemi) remet la chute à zéro et rapporte selon la zone du halo la plus proche atteinte :
+  // cœur (rayon grazeR) 1 cumul, anneau du milieu (jusqu'à 1,5 fois) 2/3, bord (jusqu'à 2 fois) 1/3.
+  // Sans Réflexes, un cumul vaut +3 % de dégâts : +3 / +2 / +1 %.
+  const MAX_RUSH = 5, RUSH_ACC = 0.12, GRAZE_FOE_CD = 1.5; // un même ennemi ne recompte qu'après 1,5 s
+  const GRAZE_ZONES = [[1, 1], [1.5, 2 / 3], [2, 1 / 3]];  // [rayon en part de grazeR, cumuls]
+  const grazeGain = (d, R) => { for (const [k, v] of GRAZE_ZONES) if (d < R * k) return v; return 0; };
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
   // Escadrille
   // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
@@ -4998,13 +5002,17 @@
     fx.globalAlpha = 1;
   }
   // Halo de Trompe-la-mort : la zone de frôlement, constante, dessinée sous les tirs ennemis.
-  function drawSaucerHalo() {
-    const R = grazeR(metaLvl('reflexes')) / 2, cx = player.x / 2, cy = player.y / 2;
-    const g = fx.createRadialGradient(cx, cy, 0, cx, cy, R);
-    g.addColorStop(0, 'rgba(77,200,255,0.10)'); g.addColorStop(0.88, 'rgba(77,200,255,0.17)');
-    g.addColorStop(0.96, 'rgba(77,200,255,0.26)'); g.addColorStop(1, 'rgba(77,200,255,0)'); // le calque lumineux du jeu l'avive
+  function drawSaucerHalo() { // trois zones : le cœur au bleu franc, l'anneau du milieu plus transparent, le bord à peine visible
+    const R = grazeR(metaLvl('reflexes')) / 2, M = R * GRAZE_ZONES[GRAZE_ZONES.length - 1][0], cx = player.x / 2, cy = player.y / 2;
+    const k1 = R / M, k2 = R * GRAZE_ZONES[1][0] / M;
+    const g = fx.createRadialGradient(cx, cy, 0, cx, cy, M);
+    g.addColorStop(0, 'rgba(77,200,255,0.10)'); g.addColorStop(k1 * 0.88, 'rgba(77,200,255,0.17)');
+    g.addColorStop(k1 * 0.97, 'rgba(77,200,255,0.26)'); g.addColorStop(k1, 'rgba(77,200,255,0.26)'); // le calque lumineux du jeu l'avive
+    g.addColorStop(k1 + 0.005, 'rgba(77,200,255,0.06)'); g.addColorStop(k2 * 0.97, 'rgba(77,200,255,0.09)');
+    g.addColorStop(k2, 'rgba(77,200,255,0.12)');
+    g.addColorStop(k2 + 0.005, 'rgba(77,200,255,0.025)'); g.addColorStop(0.97, 'rgba(77,200,255,0.045)'); g.addColorStop(1, 'rgba(77,200,255,0)');
     fx.fillStyle = g;
-    fx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    fx.fillRect(cx - M, cy - M, M * 2, M * 2);
   }
   // Rotation exacte par quarts de tour (les sardines ont 8 directions : 2 dessins × 4 rotations).
   function rotated(name, variant, q) {
@@ -7005,40 +7013,42 @@
   function updateGraze(dt) {
     if (player.model !== 'froleur') return;
     const R = grazeR(metaLvl('reflexes'));
-    const gain = () => {
+    const Rmax = R * GRAZE_ZONES[GRAZE_ZONES.length - 1][0];
+    const gain = (v) => {
       player.grazes += 1;
-      player.rush = Math.min(MAX_RUSH, player.rush + 1);
+      player.rush = Math.min(MAX_RUSH, player.rush + v);
       player.rushT = 0; // la chute repart de sa vitesse la plus lente
       if (player.superId && player.superG < 1 && !superActive()) {
-        player.superG = Math.min(1, player.superG + RUSH_SUPER);
+        player.superG = Math.min(1, player.superG + RUSH_SUPER * v);
         if (player.superG >= 1) { player.superFull = true; sfx('levelUp'); vibrate(30); }
       }
-      rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#4dc8ff' });
+      rings.push({ x: player.x, y: player.y, r: 6, max: R * (0.5 + 0.5 * v), life: 0.22, color: v < 0.5 ? 'rgba(77,200,255,0.5)' : '#4dc8ff' });
     };
-    for (const b of enemyBullets) { // un tir qui entre dans le halo puis en ressort sans toucher
+    for (const b of enemyBullets) { // un tir qui entre dans le halo puis en ressort sans toucher ; compte la zone la plus proche atteinte
       if (b.dead || b.froDone) continue;
-      const q = dist2(b, player);
-      if (q < R * R) { b.froIn = true; continue; }
-      if (!b.froIn) continue;
+      const d = Math.sqrt(dist2(b, player));
+      if (d < Rmax) { b.froMin = Math.min(b.froMin ?? Infinity, d); continue; }
+      if (b.froMin == null) continue;
       b.froDone = true;
-      gain();
+      gain(grazeGain(b.froMin, R));
     }
     for (const e of enemies) { // un ennemi dont le bord entre dans le halo puis en ressort sans avoir touché le vaisseau
       if (e.dead) continue;
       if (e.froCd > 0) e.froCd -= dt;
       const d = Math.sqrt(dist2(e, player)), er = e.r || 0;
-      if (d < er + player.r) { e.froIn = false; e.froHit = true; continue; }
-      if (d < R + er) { if (!e.froHit) e.froIn = true; continue; }
+      if (d < er + player.r) { e.froMin = null; e.froHit = true; continue; }
+      if (d < Rmax + er) { if (!e.froHit) e.froMin = Math.min(e.froMin ?? Infinity, d - er); continue; }
       e.froHit = false;
-      if (!e.froIn) continue;
-      e.froIn = false;
+      if (e.froMin == null) continue;
+      const v = grazeGain(e.froMin, R);
+      e.froMin = null;
       if (e.froCd > 0) continue;
       e.froCd = GRAZE_FOE_CD;
-      gain();
+      gain(v);
     }
     if (player.rush > 0) {
       player.rushT += dt;
-      player.rush = Math.max(0, player.rush - RUSH_ACC * player.rushT * dt);
+      player.rush = Math.max(0, player.rush - RUSH_ACC * player.rushT * player.rushT * dt);
     }
     player.spin = ((player.spin || 0) + dt * (1.5 + 1.3 * player.rush)) % (2 * Math.PI); // les feux de la jante tournent avec l'Adrénaline
     player.dmgMult = player.dmgBase * rushMult();
