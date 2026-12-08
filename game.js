@@ -7966,12 +7966,7 @@
     fx.globalAlpha = 1;
   }
   function drawCometBody(x, y, hist, sc, dim) { // dim : 0 dans le plan du jeu, 1 dans le décor (plus sombre, sans éclat)
-    const TR = dim > 0.5 ? ['#d8f2ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'] : ['#ffffff', '#d8f2ff', '#d8f2ff', '#9fe8ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'];
-    cometTail(x, y, hist, sc, dim);
-    for (let i = hist.length - 1; i >= 0; i--) {
-      const [hx, hy] = hist[i], w = Math.max(1, Math.round((3 - i * 0.15) * sc));
-      fx.fillStyle = TR[Math.min(TR.length - 1, Math.floor(i / 1.8))]; fx.fillRect(Math.round(hx / 2 - w / 2), Math.round(hy / 2 - w / 2), w, w);
-    }
+    cometTail(x, y, hist, sc, dim); // plus de points blancs dans la queue (retour du joueur) : la traîne seule
     const X = x / 2, Y = y / 2;
     if (dim > 0.5) { pxEllipse(X, Y, 3.5 * sc, 3.5 * sc, '#3e7eb0'); pxEllipse(X, Y, 2.4 * sc, 2.4 * sc, '#9fe8ff'); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); return; }
     pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
