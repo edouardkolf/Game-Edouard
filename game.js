@@ -1901,6 +1901,8 @@
       // Rage : les autres alvéoles s'allument dès que la première salve tire, annoncées 1,5 s
       // (1 s à l'origine, 2 s en v2.2.4, trop long en jeu) : le temps de se replacer, sans temps mort.
       // v2.9 : 1,2 s d'écart entre les deux salves (1,5 s avant), 1 s au niveau 3 « Geek galactique ».
+      // 1 s est le MINIMUM : déjà éprouvé en prod, jouable pour un joueur de niveau 3. Ne pas descendre en dessous,
+      // le niveau 4 « Pourfendeur de pulsars » garde la même valeur (sa difficulté vient d'ailleurs).
       const w2 = sigWarn(runDiff.n >= 3 ? 1 : 1.2);
       e.queue = rage ? [{ t: w1, parity: 1 - p, warn: w2 }] : [];
       // Écart entre deux attaques : 4,6 s à l'origine (3,8 s en rage), 5,8 s (4,8 s) en v2.1, 5,2 s (4,4 s) en v2.2.3.
