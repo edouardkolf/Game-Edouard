@@ -1,171 +1,171 @@
 {
- "intercepteur": {
+ "froleur": {
   "boss": {
    "0|plasma seul|toile": {
-    "dps": 15.740146594500638,
-    "hits": 4.333333333333333,
-    "grazes": 0,
+    "dps": 13.892029149346813,
+    "hits": 6,
+    "grazes": 16,
     "up": 1,
     "lost": 0
    },
    "0|plasma seul|alveoles": {
-    "dps": 15.435618889916789,
-    "hits": 2.3333333333333335,
-    "grazes": 0,
+    "dps": 19.254913845354757,
+    "hits": 2,
+    "grazes": 40,
     "up": 1,
     "lost": 0
    },
    "0|glace seul|toile": {
-    "dps": 10.036295830009445,
-    "hits": 5.333333333333333,
-    "grazes": 0,
+    "dps": 8.553081741144414,
+    "hits": 5,
+    "grazes": 16,
     "up": 1,
     "lost": 0
    },
    "0|glace seul|alveoles": {
-    "dps": 15.108834419771249,
-    "hits": 2,
-    "grazes": 0,
+    "dps": 15.84497895994636,
+    "hits": 1,
+    "grazes": 26,
     "up": 1,
     "lost": 0
    },
    "0|foudre seul|toile": {
-    "dps": 17.247602390323213,
-    "hits": 4.333333333333333,
-    "grazes": 0,
+    "dps": 15.000655050439198,
+    "hits": 4,
+    "grazes": 13,
     "up": 1,
     "lost": 0
    },
    "0|foudre seul|alveoles": {
-    "dps": 14.334910404253302,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 16.924778761062175,
+    "hits": 1,
+    "grazes": 42,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|toile": {
-    "dps": 22.501113594493983,
-    "hits": 4.333333333333333,
-    "grazes": 0,
+    "dps": 22.533144683750407,
+    "hits": 4,
+    "grazes": 14,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|alveoles": {
-    "dps": 18.48961536422367,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 27.740659225489033,
+    "hits": 2,
+    "grazes": 40,
     "up": 1,
     "lost": 0
    },
    "0|laser complet|toile": {
-    "dps": 35.26124249327369,
-    "hits": 5,
-    "grazes": 0,
+    "dps": 33.359855994991754,
+    "hits": 4,
+    "grazes": 14,
     "up": 1,
     "lost": 0
    },
    "0|laser complet|alveoles": {
-    "dps": 30.130458668276006,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 38.91652192220739,
+    "hits": 2,
+    "grazes": 34,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|toile": {
-    "dps": 26.643945630859008,
-    "hits": 4,
-    "grazes": 0,
+    "dps": 21.55059477021474,
+    "hits": 5,
+    "grazes": 2,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|alveoles": {
-    "dps": 31.63893619808718,
-    "hits": 3,
-    "grazes": 0,
+    "dps": 32.359491680859946,
+    "hits": 2,
+    "grazes": 23,
     "up": 1,
     "lost": 0
    },
    "5|plasma seul|toile": {
-    "dps": 23.54680564140014,
-    "hits": 3.3333333333333335,
-    "grazes": 0,
+    "dps": 26.31648201268448,
+    "hits": 4,
+    "grazes": 41,
     "up": 1,
     "lost": 0
    },
    "5|plasma seul|alveoles": {
-    "dps": 23.35323009733089,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 33.43944872399472,
+    "hits": 1,
+    "grazes": 63,
     "up": 1,
     "lost": 0
    },
    "5|glace seul|toile": {
-    "dps": 15.098946513299373,
-    "hits": 5,
-    "grazes": 0,
+    "dps": 16.212498362373815,
+    "hits": 6,
+    "grazes": 36,
     "up": 1,
     "lost": 0
    },
    "5|glace seul|alveoles": {
-    "dps": 22.730302818864146,
-    "hits": 2,
-    "grazes": 0,
+    "dps": 27.566998552568105,
+    "hits": 1,
+    "grazes": 47,
     "up": 1,
     "lost": 0
    },
    "5|foudre seul|toile": {
-    "dps": 25.912170219782354,
-    "hits": 3.3333333333333335,
-    "grazes": 0,
+    "dps": 28.422548555187277,
+    "hits": 5,
+    "grazes": 40,
     "up": 1,
     "lost": 0
    },
    "5|foudre seul|alveoles": {
-    "dps": 21.09243362061203,
+    "dps": 27.653135761244016,
     "hits": 2,
-    "grazes": 0,
+    "grazes": 61,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|toile": {
-    "dps": 32.82636323096617,
-    "hits": 3,
-    "grazes": 0,
+    "dps": 42.28350582994935,
+    "hits": 5,
+    "grazes": 38,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|alveoles": {
-    "dps": 27.758567286648148,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 46.648010386694175,
+    "hits": 2,
+    "grazes": 60,
     "up": 1,
     "lost": 0
    },
    "5|laser complet|toile": {
-    "dps": 51.3207353748237,
-    "hits": 4.666666666666667,
-    "grazes": 0,
+    "dps": 56.64327454868028,
+    "hits": 5,
+    "grazes": 29,
     "up": 1,
     "lost": 0
    },
    "5|laser complet|alveoles": {
-    "dps": 45.61252621966995,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 68.75180925813855,
+    "hits": 1,
+    "grazes": 46,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|toile": {
-    "dps": 40.29974163464153,
-    "hits": 4.333333333333333,
-    "grazes": 0,
+    "dps": 35.98873624927668,
+    "hits": 5,
+    "grazes": 13,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|alveoles": {
-    "dps": 47.57974356286949,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
+    "dps": 56.072317568453535,
+    "hits": 2,
+    "grazes": 42,
     "up": 1,
     "lost": 0
    }
@@ -173,237 +173,237 @@
   "wave": {
    "0|laser seul|13": {
     "hits": 0,
-    "kills": 17.333333333333332,
-    "escaped": 34,
-    "grazes": 0,
+    "kills": 16,
+    "escaped": 35,
+    "grazes": 11,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|24": {
     "hits": 0,
-    "kills": 4.666666666666667,
-    "escaped": 41.333333333333336,
-    "grazes": 0,
+    "kills": 10,
+    "escaped": 35,
+    "grazes": 23,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|13": {
     "hits": 0,
-    "kills": 33.666666666666664,
-    "escaped": 11.333333333333334,
-    "grazes": 0,
+    "kills": 33,
+    "escaped": 20,
+    "grazes": 11,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|24": {
-    "hits": 0.3333333333333333,
-    "kills": 9,
-    "escaped": 30.666666666666668,
-    "grazes": 0,
+    "hits": 0,
+    "kills": 8,
+    "escaped": 24,
+    "grazes": 20,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|13": {
     "hits": 0,
-    "kills": 31.666666666666668,
-    "escaped": 18.333333333333332,
-    "grazes": 0,
+    "kills": 21,
+    "escaped": 30,
+    "grazes": 24,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|24": {
     "hits": 0,
-    "kills": 11,
-    "escaped": 29.333333333333332,
-    "grazes": 0,
+    "kills": 6,
+    "escaped": 40,
+    "grazes": 30,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|13": {
-    "hits": 0,
-    "kills": 42,
-    "escaped": 6.333333333333333,
-    "grazes": 0,
+    "hits": 1,
+    "kills": 32,
+    "escaped": 7,
+    "grazes": 12,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|24": {
     "hits": 0,
-    "kills": 11,
-    "escaped": 27.666666666666668,
-    "grazes": 0,
+    "kills": 5,
+    "escaped": 30,
+    "grazes": 34,
     "up": 1,
     "lost": 0
    }
   }
  },
- "froleur": {
+ "intercepteur": {
   "boss": {
    "0|plasma seul|toile": {
-    "dps": 16.91783688831197,
-    "hits": 4,
-    "grazes": 14.666666666666666,
+    "dps": 15.822784810126498,
+    "hits": 6,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|plasma seul|alveoles": {
-    "dps": 18.979400219984743,
-    "hits": 1.3333333333333333,
-    "grazes": 28.666666666666668,
+    "dps": 15.81946809904373,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|glace seul|toile": {
-    "dps": 10.550765779366813,
-    "hits": 5,
-    "grazes": 15.333333333333334,
+    "dps": 10.054760781847856,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|glace seul|alveoles": {
-    "dps": 17.038914706975092,
-    "hits": 1,
-    "grazes": 20.666666666666668,
+    "dps": 15.06616009432755,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|foudre seul|toile": {
-    "dps": 18.414164340438585,
-    "hits": 4.666666666666667,
-    "grazes": 13.333333333333334,
+    "dps": 17.260579064588406,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|foudre seul|alveoles": {
-    "dps": 16.859219166683342,
-    "hits": 2.3333333333333335,
-    "grazes": 30.333333333333332,
+    "dps": 14.094337264053008,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|toile": {
-    "dps": 27.359273330713464,
-    "hits": 4.666666666666667,
-    "grazes": 11.666666666666666,
+    "dps": 21.94641552749722,
+    "hits": 3,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|alveoles": {
-    "dps": 28.287261452465298,
-    "hits": 2.3333333333333335,
-    "grazes": 30.333333333333332,
+    "dps": 18.79994759596512,
+    "hits": 3,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|laser complet|toile": {
-    "dps": 40.90531063698205,
-    "hits": 4.333333333333333,
-    "grazes": 13,
+    "dps": 35.21922882933089,
+    "hits": 5,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|laser complet|alveoles": {
-    "dps": 41.485023132016174,
+    "dps": 29.969081079192964,
     "hits": 3,
-    "grazes": 24.666666666666668,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|toile": {
-    "dps": 26.807033992703925,
-    "hits": 4.666666666666667,
-    "grazes": 3.6666666666666665,
+    "dps": 26.810621611664327,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|alveoles": {
-    "dps": 34.562333844136994,
-    "hits": 2.3333333333333335,
-    "grazes": 18.666666666666668,
+    "dps": 32.04116006105646,
+    "hits": 3,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma seul|toile": {
-    "dps": 22.09664863316188,
-    "hits": 4.333333333333333,
-    "grazes": 24.333333333333332,
+    "dps": 23.61456832176063,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma seul|alveoles": {
-    "dps": 23.918669831597466,
-    "hits": 1.6666666666666667,
-    "grazes": 31,
+    "dps": 22.664745185379257,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|glace seul|toile": {
-    "dps": 13.801326543241041,
-    "hits": 5.666666666666667,
-    "grazes": 24.333333333333332,
+    "dps": 14.967499144714228,
+    "hits": 5,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|glace seul|alveoles": {
-    "dps": 20.72934344340528,
-    "hits": 1,
-    "grazes": 21.333333333333332,
+    "dps": 22.730039742240557,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|foudre seul|toile": {
-    "dps": 23.74748578092897,
+    "dps": 25.990712478151035,
     "hits": 4,
-    "grazes": 22.666666666666668,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|foudre seul|alveoles": {
-    "dps": 20.352305714703164,
-    "hits": 2,
-    "grazes": 29.666666666666668,
+    "dps": 22.206791740907562,
+    "hits": 3,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|toile": {
-    "dps": 35.5191777485548,
-    "hits": 3.3333333333333335,
-    "grazes": 22.666666666666668,
+    "dps": 32.447345078873745,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|alveoles": {
-    "dps": 34.97947754704611,
-    "hits": 2.3333333333333335,
-    "grazes": 31,
+    "dps": 27.09370456848326,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser complet|toile": {
-    "dps": 52.031451640901246,
-    "hits": 4,
-    "grazes": 20,
+    "dps": 52.53565977156709,
+    "hits": 6,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser complet|alveoles": {
-    "dps": 51.770371727101974,
-    "hits": 2.3333333333333335,
-    "grazes": 25.333333333333332,
+    "dps": 45.758987315122255,
+    "hits": 2,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|toile": {
-    "dps": 29.97939208730804,
-    "hits": 5.666666666666667,
-    "grazes": 3.6666666666666665,
+    "dps": 39.87051950102682,
+    "hits": 4,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|alveoles": {
-    "dps": 39.709295226492685,
-    "hits": 2,
-    "grazes": 18,
+    "dps": 47.99468407063392,
+    "hits": 3,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    }
@@ -411,65 +411,65 @@
   "wave": {
    "0|laser seul|13": {
     "hits": 0,
-    "kills": 22,
-    "escaped": 24,
-    "grazes": 0.3333333333333333,
+    "kills": 15,
+    "escaped": 30,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|laser seul|24": {
-    "hits": 0.3333333333333333,
-    "kills": 4.333333333333333,
-    "escaped": 39,
-    "grazes": 3.3333333333333335,
+    "hits": 0,
+    "kills": 6,
+    "escaped": 25,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|13": {
     "hits": 0,
-    "kills": 36,
-    "escaped": 10.666666666666666,
-    "grazes": 0.3333333333333333,
+    "kills": 27,
+    "escaped": 9,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "0|plasma complet|24": {
-    "hits": 0.3333333333333333,
-    "kills": 11.666666666666666,
-    "escaped": 36.666666666666664,
-    "grazes": 3.3333333333333335,
+    "hits": 1,
+    "kills": 7,
+    "escaped": 32,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|13": {
-    "hits": 0.3333333333333333,
-    "kills": 20.333333333333332,
-    "escaped": 27,
-    "grazes": 1.6666666666666667,
+    "hits": 0,
+    "kills": 29,
+    "escaped": 22,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|laser seul|24": {
     "hits": 0,
-    "kills": 12.333333333333334,
-    "escaped": 28.333333333333332,
-    "grazes": 7.666666666666667,
+    "kills": 10,
+    "escaped": 28,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|13": {
     "hits": 0,
-    "kills": 36.666666666666664,
-    "escaped": 11.666666666666666,
-    "grazes": 2,
+    "kills": 51,
+    "escaped": 7,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    },
    "5|plasma complet|24": {
-    "hits": 0,
-    "kills": 10.333333333333334,
-    "escaped": 31,
-    "grazes": 3.6666666666666665,
+    "hits": 1,
+    "kills": 27,
+    "escaped": 25,
+    "grazes": 0,
     "up": 1,
     "lost": 0
    }
@@ -478,238 +478,238 @@
  "escadrille": {
   "boss": {
    "0|plasma seul|toile": {
-    "dps": 14.226036731655304,
-    "hits": 4,
-    "grazes": 0,
-    "up": 0.37777777777777777,
-    "lost": 10
-   },
-   "0|plasma seul|alveoles": {
-    "dps": 13.944405342281426,
-    "hits": 3,
-    "grazes": 0,
-    "up": 0.4222222222222222,
-    "lost": 9.666666666666666
-   },
-   "0|glace seul|toile": {
-    "dps": 9.531073026841641,
+    "dps": 13.370030261922034,
     "hits": 5,
     "grazes": 0,
-    "up": 0.43333333333333335,
-    "lost": 9
+    "up": 0.23333333333333334,
+    "lost": 5
    },
-   "0|glace seul|alveoles": {
-    "dps": 12.925100388124749,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
-    "up": 0.5,
-    "lost": 8.333333333333334
-   },
-   "0|foudre seul|toile": {
-    "dps": 16.084489935441237,
-    "hits": 4,
-    "grazes": 0,
-    "up": 0.4222222222222222,
-    "lost": 9
-   },
-   "0|foudre seul|alveoles": {
-    "dps": 14.116090380067531,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
-    "up": 0.4666666666666666,
-    "lost": 9.333333333333334
-   },
-   "0|laser seul|toile": {
-    "dps": 19.94187271160941,
-    "hits": 4,
-    "grazes": 0,
-    "up": 0.4222222222222222,
-    "lost": 9
-   },
-   "0|laser seul|alveoles": {
-    "dps": 16.854160868192885,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
-    "up": 0.4444444444444445,
-    "lost": 9.333333333333334
-   },
-   "0|laser complet|toile": {
-    "dps": 33.37213575594209,
-    "hits": 4.666666666666667,
-    "grazes": 0,
-    "up": 0.4666666666666666,
-    "lost": 8
-   },
-   "0|laser complet|alveoles": {
-    "dps": 29.57525446336442,
+   "0|plasma seul|alveoles": {
+    "dps": 12.348024316109516,
     "hits": 3,
     "grazes": 0,
-    "up": 0.4777777777777778,
-    "lost": 8.666666666666666
+    "up": 0.26666666666666666,
+    "lost": 5
+   },
+   "0|glace seul|toile": {
+    "dps": 8.482903183545222,
+    "hits": 5,
+    "grazes": 0,
+    "up": 0.23333333333333334,
+    "lost": 5
+   },
+   "0|glace seul|alveoles": {
+    "dps": 12.609720948513312,
+    "hits": 2,
+    "grazes": 0,
+    "up": 0.43333333333333335,
+    "lost": 5
+   },
+   "0|foudre seul|toile": {
+    "dps": 14.705882352941575,
+    "hits": 3,
+    "grazes": 0,
+    "up": 0.26666666666666666,
+    "lost": 5
+   },
+   "0|foudre seul|alveoles": {
+    "dps": 13.60424946102528,
+    "hits": 3,
+    "grazes": 0,
+    "up": 0.4,
+    "lost": 5
+   },
+   "0|laser seul|toile": {
+    "dps": 17.65407190022053,
+    "hits": 2,
+    "grazes": 0,
+    "up": 0.2,
+    "lost": 5
+   },
+   "0|laser seul|alveoles": {
+    "dps": 16.179321909553195,
+    "hits": 3,
+    "grazes": 0,
+    "up": 0.3333333333333333,
+    "lost": 5
+   },
+   "0|laser complet|toile": {
+    "dps": 32.16297654919495,
+    "hits": 5,
+    "grazes": 0,
+    "up": 0.3,
+    "lost": 5
+   },
+   "0|laser complet|alveoles": {
+    "dps": 28.279955323515313,
+    "hits": 2,
+    "grazes": 0,
+    "up": 0.4,
+    "lost": 5
    },
    "0|plasma complet|toile": {
-    "dps": 28.445166364452547,
-    "hits": 4.666666666666667,
+    "dps": 28.028500491387987,
+    "hits": 4,
     "grazes": 0,
-    "up": 0.8666666666666667,
+    "up": 0.8,
     "lost": 2
    },
    "0|plasma complet|alveoles": {
-    "dps": 33.501453376217725,
+    "dps": 32.63243769572932,
     "hits": 3,
     "grazes": 0,
-    "up": 0.8111111111111112,
-    "lost": 3.3333333333333335
+    "up": 0.6333333333333333,
+    "lost": 3
    },
    "5|plasma seul|toile": {
-    "dps": 22.718098907940114,
-    "hits": 3.6666666666666665,
+    "dps": 17.62085680597405,
+    "hits": 4,
     "grazes": 0,
-    "up": 0.6888888888888888,
-    "lost": 18.666666666666668
+    "up": 0.2833333333333333,
+    "lost": 9
    },
    "5|plasma seul|alveoles": {
-    "dps": 24.07085522776475,
+    "dps": 19.141970155483552,
     "hits": 3,
     "grazes": 0,
-    "up": 0.7000000000000001,
-    "lost": 16
+    "up": 0.38333333333333336,
+    "lost": 9
    },
    "5|glace seul|toile": {
-    "dps": 15.34987998133572,
+    "dps": 10.85583451760609,
     "hits": 5,
     "grazes": 0,
-    "up": 0.6111111111111112,
-    "lost": 18.666666666666668
+    "up": 0.23333333333333334,
+    "lost": 10
    },
    "5|glace seul|alveoles": {
-    "dps": 17.064204964552278,
-    "hits": 2.3333333333333335,
-    "grazes": 0,
-    "up": 0.7888888888888888,
-    "lost": 10.666666666666666
-   },
-   "5|foudre seul|toile": {
-    "dps": 25.646912624532945,
-    "hits": 3.6666666666666665,
-    "grazes": 0,
-    "up": 0.6888888888888888,
-    "lost": 18.666666666666668
-   },
-   "5|foudre seul|alveoles": {
-    "dps": 23.35274925216201,
-    "hits": 2.3333333333333335,
-    "grazes": 0,
-    "up": 0.6833333333333332,
-    "lost": 16
-   },
-   "5|laser seul|toile": {
-    "dps": 25.845585733358632,
-    "hits": 2.6666666666666665,
-    "grazes": 0,
-    "up": 0.6999999999999998,
-    "lost": 18
-   },
-   "5|laser seul|alveoles": {
-    "dps": 26.69825274049465,
+    "dps": 14.446154648857172,
     "hits": 3,
     "grazes": 0,
-    "up": 0.6888888888888888,
-    "lost": 17
+    "up": 0.6666666666666666,
+    "lost": 8
+   },
+   "5|foudre seul|toile": {
+    "dps": 18.996462727630043,
+    "hits": 4,
+    "grazes": 0,
+    "up": 0.26666666666666666,
+    "lost": 9
+   },
+   "5|foudre seul|alveoles": {
+    "dps": 18.39194406761969,
+    "hits": 3,
+    "grazes": 0,
+    "up": 0.38333333333333336,
+    "lost": 9
+   },
+   "5|laser seul|toile": {
+    "dps": 21.1575748048001,
+    "hits": 4,
+    "grazes": 0,
+    "up": 0.23333333333333334,
+    "lost": 10
+   },
+   "5|laser seul|alveoles": {
+    "dps": 21.89655756877222,
+    "hits": 3,
+    "grazes": 0,
+    "up": 0.453125,
+    "lost": 9
    },
    "5|laser complet|toile": {
-    "dps": 40.002097234732524,
-    "hits": 4.333333333333333,
+    "dps": 36.55181448971611,
+    "hits": 5,
     "grazes": 0,
-    "up": 0.7444444444444445,
-    "lost": 15.333333333333334
+    "up": 0.36666666666666664,
+    "lost": 9
    },
    "5|laser complet|alveoles": {
-    "dps": 39.27027381108359,
-    "hits": 2.6666666666666665,
+    "dps": 34.291890475566746,
+    "hits": 2,
     "grazes": 0,
-    "up": 0.6722222222222222,
-    "lost": 17.333333333333332
+    "up": 0.4166666666666667,
+    "lost": 10
    },
    "5|plasma complet|toile": {
-    "dps": 43.37565104948954,
-    "hits": 4.333333333333333,
+    "dps": 43.04497547740861,
+    "hits": 2,
     "grazes": 0,
-    "up": 0.8555555555555556,
-    "lost": 7
+    "up": 0.75,
+    "lost": 8
    },
    "5|plasma complet|alveoles": {
-    "dps": 49.00949457526834,
-    "hits": 2.6666666666666665,
+    "dps": 44.18430982077385,
+    "hits": 3,
     "grazes": 0,
-    "up": 0.8555555555555555,
-    "lost": 7.333333333333333
+    "up": 0.7,
+    "lost": 7
    }
   },
   "wave": {
    "0|laser seul|13": {
-    "hits": 0.3333333333333333,
-    "kills": 23.666666666666668,
-    "escaped": 30.333333333333332,
+    "hits": 1,
+    "kills": 27,
+    "escaped": 34,
     "grazes": 0,
-    "up": 0.75,
-    "lost": 4.333333333333333
+    "up": 0.32142857142857145,
+    "lost": 5
    },
    "0|laser seul|24": {
-    "hits": 0.3333333333333333,
-    "kills": 7,
-    "escaped": 30.333333333333332,
+    "hits": 0,
+    "kills": 3,
+    "escaped": 34,
     "grazes": 0,
-    "up": 0.5238095238095238,
-    "lost": 6.666666666666667
+    "up": 0.39285714285714285,
+    "lost": 4
    },
    "0|plasma complet|13": {
     "hits": 0,
-    "kills": 48.333333333333336,
-    "escaped": 11.666666666666666,
+    "kills": 34,
+    "escaped": 15,
     "grazes": 0,
-    "up": 0.7857142857142857,
+    "up": 0.4642857142857143,
     "lost": 3
    },
    "0|plasma complet|24": {
-    "hits": 0.3333333333333333,
-    "kills": 15.333333333333334,
-    "escaped": 29.333333333333332,
+    "hits": 0,
+    "kills": 7,
+    "escaped": 36,
     "grazes": 0,
-    "up": 0.5952380952380952,
-    "lost": 6
+    "up": 0.6785714285714286,
+    "lost": 3
    },
    "5|laser seul|13": {
-    "hits": 0,
-    "kills": 53,
-    "escaped": 8.333333333333334,
+    "hits": 1,
+    "kills": 25,
+    "escaped": 17,
     "grazes": 0,
-    "up": 0.8928571428571429,
-    "lost": 4.666666666666667
+    "up": 0.48214285714285715,
+    "lost": 7
    },
    "5|laser seul|24": {
     "hits": 0,
-    "kills": 19,
-    "escaped": 25.333333333333332,
+    "kills": 5,
+    "escaped": 42,
     "grazes": 0,
-    "up": 0.7261904761904763,
-    "lost": 12
+    "up": 0.44642857142857145,
+    "lost": 6
    },
    "5|plasma complet|13": {
-    "hits": 0.3333333333333333,
-    "kills": 49.666666666666664,
-    "escaped": 7,
+    "hits": 0,
+    "kills": 53,
+    "escaped": 5,
     "grazes": 0,
-    "up": 0.9702380952380952,
-    "lost": 2.3333333333333335
+    "up": 0.9642857142857143,
+    "lost": 2
    },
    "5|plasma complet|24": {
-    "hits": 0.3333333333333333,
-    "kills": 19,
+    "hits": 0,
+    "kills": 35,
     "escaped": 23,
     "grazes": 0,
-    "up": 0.7797619047619048,
-    "lost": 9.666666666666666
+    "up": 0.4642857142857143,
+    "lost": 6
    }
   }
  }
