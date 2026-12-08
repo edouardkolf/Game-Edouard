@@ -1478,7 +1478,7 @@
     // Mondes 2 et 3 : valeurs de la courbe de robustesse, fixées (à recaler après essais).
     miniboss: { 1: 530, 2: 2900, 3: 6450, 4: 6500 }, // Méduse : 800 → 530 en v1.3.1 (trop sac à PV)
     // Broyeuse (4) : PV du Squale ; ses sondes (2 × 2 segments, au fond la moitié du temps) et leurs blocs font l'escalade.
-    // Torchère (4) : base de calcul (14 000 au niveau 2) ; ses 6 modules valent 1 000 chacun, ses 2 ouvertures du cœur 1 200 (bête : 8 400).
+    // Torchère (4) : base de calcul (14 000 au niveau 2) ; ses 6 modules valent 2 000 chacun, ses 2 ouvertures du cœur 2 000 (bête : 16 000).
     boss: { 1: 2400, 2: 6450, 3: 12650, 4: 14000 },
   };
   const ESCORT_HP = 45;
@@ -2084,7 +2084,7 @@
   // tous détruits, le cœur s'ouvre en Éruption (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 1000 / 14000, TORCH_PHASE_HP = 1200 / 14000; // parts de BOSS_HP : un module (1 000 au niveau 2), une ouverture du cœur (1 200)
+  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 2000 / 14000, TORCH_PHASE_HP = 2000 / 14000; // parts de BOSS_HP : un module (2 000 au niveau 2), une ouverture du cœur (2 000)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
