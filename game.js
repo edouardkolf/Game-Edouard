@@ -646,7 +646,7 @@
     { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
-      desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
+      desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, un retour toutes les ${secs(WING_BACK)}` },
   ];
 
   // ---------------------------------------------------------------------------
@@ -691,11 +691,12 @@
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
   // Escadrille
   // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
-  // par le bas au bout de wingDown s. La formation se resserre quand le vaisseau bouge (avec un peu de retard).
+  // par le bas au bout de WING_BACK s. Les ailiers abattus reviennent un par un, dans l'ordre de leur chute (4 abattus : 20 s
+  // pour revoir toute la formation). La formation se resserre quand le vaisseau bouge (avec un peu de retard).
   const ESC_CANON = 0.75;            // canon du vaisseau
   const wingCount = (n) => 2 + (n >= 2) + (n >= 4);
   const wingK = (n) => 0.22 * (1 + 0.1 * n); // canon de chaque ailier, en part du canon de l'Intercepteur
-  const wingDown = (n) => 4 - 0.3 * n;       // secondes avant le retour d'un ailier abattu
+  const WING_BACK = 5;                       // secondes pour le retour d'un ailier abattu, à tout niveau (un seul revient à la fois)
   const WING_R = 6;                          // rayon de collision d'un ailier
   const WING_TIGHT = 0.45, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
   const rushMult = () => (player.model === 'froleur' ? 1 + player.rush / 100 : 1);
@@ -6984,14 +6985,16 @@
     player.wPrev = { x: player.x, y: player.y };
     const want = 1 - (1 - WING_TIGHT) * clamp((v - 40) / 200, 0, 1); // 40 par seconde : repos ; 240 : pleine vitesse
     player.wSpread = (player.wSpread ?? 1) + (want - (player.wSpread ?? 1)) * (1 - Math.exp(-dt / WING_LAG));
-    const k = player.wSpread, back = wingDown(metaLvl('ailiers'));
+    const k = player.wSpread, back = WING_BACK;
+    // un seul ailier abattu revient à la fois : le premier tombé ; les autres attendent leur tour
+    const next = player.wings.filter((w) => w.down > 0).sort((a, b) => a.downAt - b.downAt)[0];
     player.wings.forEach((w, i) => {
       const [ox, oy] = WING_POS[i % WING_POS.length];
       const tx = clamp(player.x + ox * k, 6, W - 6), ty = clamp(player.y + oy * (0.6 + 0.4 * k), 60, H - 8);
       w.tx = tx; w.ty = ty;
       w.beamCols = null;
       if (w.down > 0) { // abattu : un nouvel ailier arrive du bas de l'écran à la fin du délai
-        w.down -= dt;
+        if (w === next) w.down -= dt;
         if (w.down <= 0) { w.down = 0; w.x = tx; w.y = H + 20; w.fireCd = 0.3; }
         return;
       }
@@ -7006,7 +7009,7 @@
         if (hitBy && hitBy.type !== 'gunner' && hitBy.type !== 'asteroid' && hitBy.type !== 'glacon' && hitBy.type !== 'berger') killEnemy(hitBy);
       }
       if (hitBy) {
-        w.down = back; w.lost = (w.lost || 0) + 1; player.wingsLost = (player.wingsLost || 0) + 1;
+        w.down = back; w.downAt = runTime; w.lost = (w.lost || 0) + 1; player.wingsLost = (player.wingsLost || 0) + 1;
         explode(w.x, w.y, '#7dff9b', 12, 160);
         sfx('shield'); vibrate(20);
         return;
@@ -9961,7 +9964,7 @@
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
       for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
         if (w.down > 0) {
-          const f = 1 - w.down / wingDown(metaLvl('ailiers'));
+          const f = 1 - w.down / WING_BACK;
           fx.globalAlpha = 0.25 + 0.35 * f;
           fx.fillStyle = '#7dff9b';
           for (let j = 0; j < 10; j++) if (j / 10 < f + 0.1) {
@@ -11429,6 +11432,8 @@
       bwins(boss, model, n) { if (boss) { save.bwins[boss] = { ...save.bwins[boss], [model]: n }; checkUnlocks(); writeSave(); } return { bwins: save.bwins, owned: ownedModels().map((m) => m.id) }; },
       // rush(n, t) : Adrénaline de Trompe-la-mort à +n %, t secondes après le dernier frôlement (jauge du HUD)
       rush(n, t = 0) { if (player && n != null) { player.rush = n; player.rushT = t; } return player && { rush: player.rush, depuis: player.rushT }; },
+      // wingsDown() : abat tous les ailiers de l'Hydre (ils reviennent un par un) ; rend le nombre d'ailiers en vol
+      wingsDown() { if (player) player.wings.forEach((w, i) => { w.down = WING_BACK; w.downAt = runTime + i * 1e-3; }); return player && player.wings.filter((w) => !(w.down > 0)).length; },
       meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
