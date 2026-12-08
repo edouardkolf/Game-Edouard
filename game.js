@@ -3528,7 +3528,7 @@
       shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
       model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
-      rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
+      rush: 0, rushT: 0, rushP: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
     };
     applyPowers();
     player.hp = player.maxHp;
@@ -7010,14 +7010,14 @@
       b.froDone = true;
       player.grazes += 1;
       player.rush = Math.min(MAX_RUSH, player.rush + 1);
-      player.rushT = RUSH_HOLD;
+      player.rushT = player.rushP = RUSH_HOLD;
       if (player.superId && player.superG < 1 && !superActive()) {
         player.superG = Math.min(1, player.superG + RUSH_SUPER);
         if (player.superG >= 1) { player.superFull = true; sfx('levelUp'); vibrate(30); }
       }
       rings.push({ x: player.x, y: player.y, r: 6, max: R * 0.8, life: 0.22, color: '#4dc8ff' });
     }
-    if (player.rush > 0 && (player.rushT -= dt) <= 0) { player.rush -= 1; player.rushT = player.rush > 0 ? RUSH_DROP : 0; }
+    if (player.rush > 0 && (player.rushT -= dt) <= 0) { player.rush -= 1; player.rushT = player.rushP = player.rush > 0 ? RUSH_DROP : 0; }
     player.spin = ((player.spin || 0) + dt * (1.5 + 1.3 * player.rush)) % (2 * Math.PI); // les feux de la jante tournent avec l'Adrénaline
     player.dmgMult = player.dmgBase * rushMult();
   }
@@ -10114,6 +10114,16 @@
       const fill = clamp(ratio - i, 0, 1);
       if (fill > 0) { fx.fillStyle = NP.g; fx.fillRect(x0, 20, Math.max(1, Math.round((x1 - x0) * fill)), 2); }
     }
+    // Adrénaline de Trompe-la-mort, sous l'expérience, à la couleur du halo : un cran par cumul ;
+    // le dernier se vide pendant qu'il tient (3 s après un frôlement), puis les crans tombent un à un.
+    if (player.model === 'froleur') {
+      for (let i = 0; i < MAX_RUSH; i++) {
+        const x0 = 7 + i * 10;
+        fx.fillStyle = 'rgba(77,200,255,0.22)'; fx.fillRect(x0, 24, 8, 2);
+        const f = i < player.rush - 1 ? 1 : i === player.rush - 1 ? clamp(player.rushT / (player.rushP || RUSH_HOLD), 0, 1) : 0;
+        if (f > 0) { fx.fillStyle = '#4dc8ff'; fx.fillRect(x0, 24, Math.max(1, Math.round(8 * f)), 2); }
+      }
+    }
     // Points de vie : cœurs
     for (let i = 0; i < player.maxHp; i++) {
       const s = sprite(i < player.hp ? 'heart' : 'heartE');
@@ -10633,8 +10643,10 @@
     text(String(score), 14, 22, 20, '#ffffff', 'left', '800');
     const stage = isBossWave(wave) ? (bossKindOf(wave) === 'boss' ? 'BOSS' : 'MINI-BOSS') : 'VAGUE ' + wave;
     text(`MONDE ${worldOf(wave)} · ${stage}`, W / 2 + 10, 22, 12, 'rgba(200,210,255,0.7)', 'center', '600');
-    text('NIV ' + player.level, 14, 54, 11, NP.g, 'left', '700');
-    creditText(Math.floor(runCredits * creditMult), 62, 54, 11);
+    const fro = player.model === 'froleur', ny = fro ? 64 : 54; // Trompe-la-mort : la ligne de l'Adrénaline passe avant
+    if (fro) text(`ADRÉNALINE +${Math.round(100 * rushK(metaLvl('reflexes')) * player.rush)}\u00a0%`, 122, 50, 10, player.rush ? '#4dc8ff' : 'rgba(77,200,255,0.5)', 'left', '700');
+    text('NIV ' + player.level, 14, ny, 11, NP.g, 'left', '700');
+    creditText(Math.floor(runCredits * creditMult), 62, ny, 11);
     drawBossBar();
     drawSuperGauge();
   }
@@ -11376,6 +11388,8 @@
       credits(n) { save.credits += n; writeSave(); },
       // bwins(boss, modèle, n) : victoires sur 'eclipse' ou 'alveoles' (déblocage des modèles) ; débloque ce qui doit l'être
       bwins(boss, model, n) { if (boss) { save.bwins[boss] = { ...save.bwins[boss], [model]: n }; checkUnlocks(); writeSave(); } return { bwins: save.bwins, owned: ownedModels().map((m) => m.id) }; },
+      // rush(n, f) : Adrénaline de Trompe-la-mort à n cumuls, le dernier tenu à la part f de ses 3 s (jauge du HUD)
+      rush(n = 0, f = 1) { if (player) { player.rush = n; player.rushP = RUSH_HOLD; player.rushT = RUSH_HOLD * f; } return player && player.rush; },
       meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
