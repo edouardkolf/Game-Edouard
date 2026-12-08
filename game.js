@@ -2084,6 +2084,7 @@
   // tous détruits, le cœur s'ouvre en Éruption (aspiration, salves de 5, puis anneau d'éclats à trois couloirs) jusqu'à la mort.
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
+  // Le cœur n'est vulnérable que pendant qu'il aspire ; chaque aspiration fait entrer de la glace par les bords, annoncée.
   const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 2000 / 14000, TORCH_PHASE_HP = 2000 / 14000; // parts de BOSS_HP : un module (2 000 au niveau 2), une ouverture du cœur (2 000)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -2142,6 +2143,7 @@
     const ox = m.x + 14, oy = m.y - 12, a = Math.atan2(player.y - oy, player.x - ox), k = m.rafale % 2 ? 2 : -2;
     t4Shot(ox - Math.sin(a) * k, oy + Math.cos(a) * k, a, 360, 3, 'trait4', t4Src('Rafale')); sfx('zap');
   }
+  const torchOpen = (e) => e.tst === 'core' && !!(e.pump && e.pump.on); // le cœur n'est vulnérable que pendant qu'il aspire
   // Part de vie de la bête : cœur + modules en vie + ceux de la deuxième forme (hors surcharge : le cœur seul)
   function torchBeast(e) {
     if (e.pattern !== 'torchere' || e.over || !e.beast) return Math.max(0, e.hp) / e.maxHp;
@@ -2311,6 +2313,7 @@
       if ((p.vt = (p.vt || 0) - dt) <= 0) { const k = clamp((480 - d) / 400, 0, 1) * Math.min(1, p.k * 1.2); p.vt = 0.42 - 0.3 * k; vibrate(Math.round(22 + 38 * k)); } // plus serré près du puits
     }
     if (Math.hypot(player.x - cx, player.y - cy) < 74) { damagePlayer(t4Src('Aspiration')); t4Move(0, 30); }
+    edgeIce4(p, dt, w);
     for (const tf of er ? [0.8, 1.4, 2.0] : [1.2, 2.0, 2.8, 3.6]) if (T >= tf && !s['f' + tf]) {
       s['f' + tf] = 1; const a = Math.atan2(player.y - cy, player.x - cx);
       for (const o of er ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.15, 0, 0.15]) t4Shot(cx + Math.cos(a + o) * 18, cy + Math.sin(a + o) * 18, a + o, 260, 4, er ? 'rouge4' : 'cyan4', t4Src(er ? 'Éruption' : 'Pompage'));
@@ -2325,6 +2328,45 @@
       }
     }
     if (T > (er ? 5.6 : 5.2)) p.done = true;
+  }
+
+  // Glace des bords : pendant l'aspiration, un point d'entrée annoncé par bord (gauche, droite, bas ; deux par bord en
+  // deuxième phase), à hauteur du vaisseau pour le premier ; puis une file de glaçons y entre, que le puits aspire.
+  const T4_EDGE = { n: 3, every: 0.22, v: 170 };
+  function edgeIce4(p, dt, w) {
+    const s = p.s, er = p.er;
+    if (!s.edges) {
+      s.edges = [];
+      for (const side of ['L', 'R', 'B']) {
+        const lo = side === 'B' ? 30 : TORCH_Y + 50, hi = side === 'B' ? W - 30 : H - 60, own = side === 'B' ? player.x : player.y;
+        const a = clamp(own + rand(-35, 35), lo, hi);
+        s.edges.push({ side, pos: a, t0: er ? 0 : 0.4, tw: (er ? 0.6 : 0.8) * w, out: 0, nt: 0 });
+        if (er) { // le second, loin du premier sur le même bord
+          let b = null; for (let i = 0; i < 20 && b == null; i++) { const c = rand(lo, hi); if (Math.abs(c - a) > (hi - lo) * 0.35) b = c; }
+          s.edges.push({ side, pos: b ?? (a > (lo + hi) / 2 ? lo : hi), t0: 0.15, tw: 0.6 * w, out: 0, nt: 0 });
+        }
+      }
+      sfx('charge');
+    }
+    for (const g of s.edges) {
+      if (p.T < g.t0 + g.tw || g.out >= T4_EDGE.n || (g.nt -= dt) > 0) continue;
+      g.nt = T4_EDGE.every; g.out++;
+      const v = T4_EDGE.v, j = rand(-6, 6);
+      const [x, y, vx, vy] = g.side === 'L' ? [-12, g.pos + j, v, 0] : g.side === 'R' ? [W + 12, g.pos + j, -v, 0] : [g.pos + j, H + 12, 0, -v];
+      const c = spawnIce(g.out === 1 ? 'mid' : 'small', x, y, vx, vy); c.float = true; c.pulled = 0.3;
+      if (g.out === 1) sfx('whoosh');
+    }
+  }
+  function edgeWarn4(g, T, blink) { // bord annoncé : bande clignotante et chevrons qui avancent vers l'intérieur
+    const p = g.pos / 2, col = blink ? '#ffffff' : '#9fd8ff';
+    const [ex, ey, ux, uy] = g.side === 'L' ? [0, p, 1, 0] : g.side === 'R' ? [PW - 1, p, -1, 0] : [p, PH - 1, 0, -1], nx = -uy, ny = ux;
+    fx.fillStyle = col;
+    for (let i = -12; i <= 12; i++) for (let d = 0; d < 2; d++) fx.fillRect(Math.round(ex + nx * i + ux * d), Math.round(ey + ny * i + uy * d), 1, 1);
+    for (let k = 0; k < 3; k++) {
+      const d = 5 + k * 6 + ((T * 14) % 6);
+      fx.fillStyle = k === 2 - Math.floor(T * 6) % 3 ? '#ffffff' : '#9fd8ff';
+      for (let j = -3; j <= 3; j++) fx.fillRect(Math.round(ex + ux * (d - Math.abs(j)) + nx * j), Math.round(ey + uy * (d - Math.abs(j)) + ny * j), 1, 1);
+    }
   }
 
   // Bloc lancé : suit sa ligne brisée à vitesse constante (le robot du banc d'essai lit vx/vy).
@@ -6606,7 +6648,7 @@
     for (const e of enemies) { e.guarded = false; if (e.guardHit > 0) e.guardHit -= dt; }
     for (const g of enemies) if (g.type === 'gardien' && !g.dead) for (const o of g.links) if (!o.dead) o.guarded = true;
     for (const p of enemies) if (p.type === 'pince' && !p.dead && p.owner) p.owner.guarded = true; // Cuirassé en surcharge
-    for (const b of enemies) if (b.pattern === 'torchere' && !b.dead && b.tst !== 'core') b.guarded = true; // Torchère : cœur fermé
+    for (const b of enemies) if (b.pattern === 'torchere' && !b.dead && !torchOpen(b)) b.guarded = true; // Torchère : cœur fermé hors aspiration
 
     // Minuteurs des effets d'état
     for (const e of enemies) {
@@ -8226,13 +8268,14 @@
   function drawTorchere(e) {
     const t = e.clock || 0, cx = e.x / 2, cy = e.y / 2, blink = Math.floor(t * 8) % 2, rage = raging(e), p = e.pump;
     const broken = e.broken || {};
-    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: e.tst === 'core', sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
+    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
       struts: () => { for (const m of mods4(e)) if (!m.away && m.depth < 0.6) strut4(cx, cy, m.x / 2, m.y / 2); } });
     if (e.flash > 0.05) pxCircle(cx, cy, 13, '#ffffff'); // le cœur touché
     if (p) {
       const cols = p.er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
       if (p.k > 0.02) suction4(cx, cy, t, p.k, cols);
       for (let i = 0; i < 4; i++) { const a = t * (2 + (p.k || 0) * 8) + i * Math.PI / 2; fx.fillStyle = rage ? NP.r : NP.c; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); }
+      if (p.s.edges) for (const g of p.s.edges) if (p.T >= g.t0 && p.T < g.t0 + g.tw) edgeWarn4(g, p.T, blink); // glace des bords, annoncée
       if (p.er && p.s.lanes && !p.s.burst) { // les trois couloirs de l'Éruption, annoncés
         pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
         for (const a of p.s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
