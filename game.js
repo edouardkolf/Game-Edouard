@@ -4292,7 +4292,7 @@
     };
   }
   function chooseModel(id) {
-    if (!modelOwned(id)) { sfx('deny'); showToast('Ce modèle s\'achète au hangar, onglet Modèles'); return; }
+    if (!modelOwned(id)) { sfx('deny'); showToast('Ce modèle se débloque au hangar'); return; }
     sfx('click');
     save.model = id;
     writeSave();
