@@ -643,7 +643,7 @@
     { id: 'm_escadrille', tab: 'model', name: 'Escadrille', color: '#7dff9b', costs: [5000],
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [80, 250, 750, 2200, 6500], req: 'm_escadrille',
-      desc: (n) => `Escadrille : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon` },
+      desc: (n) => `Escadrille : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
   ];
 
   // ---------------------------------------------------------------------------
@@ -675,9 +675,14 @@
   const MAX_RUSH = 5, RUSH_HOLD = 3, RUSH_DROP = 0.5; // cumuls max ; tenus 3 s après le dernier frôlement, puis −1 toutes les 0,5 s
   const RUSH_SUPER = 1 / 90;          // jauge du super-pouvoir par frôlement
   // Escadrille
-  const ESC_CANON = 0.6;             // canon du vaisseau
+  // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
+  // par le bas au bout de wingDown s. La formation se resserre quand le vaisseau bouge (avec un peu de retard).
+  const ESC_CANON = 0.75;            // canon du vaisseau
   const wingCount = (n) => 2 + (n >= 2) + (n >= 4);
-  const wingK = (n) => 0.27 * (1 + 0.06 * n); // canon de chaque ailier, en part du canon de l'Intercepteur
+  const wingK = (n) => 0.22 * (1 + 0.1 * n); // canon de chaque ailier, en part du canon de l'Intercepteur
+  const wingDown = (n) => 4 - 0.3 * n;       // secondes avant le retour d'un ailier abattu
+  const WING_R = 6;                          // rayon de collision d'un ailier
+  const WING_TIGHT = 0.45, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
   const rushMult = () => (player.model === 'froleur' ? 1 + rushK(metaLvl('reflexes')) * player.rush : 1);
   const modelOwned = (id) => { const m = MODEL_BY_ID[id]; return !!m && (!m.unlock || metaLvl(m.unlock) > 0); };
   const ownedModels = () => MODELS.filter((m) => modelOwned(m.id));
@@ -781,7 +786,7 @@
     player.r = md === 'froleur' ? FROLEUR_R : 11;
     player.canonK = md === 'escadrille' ? ESC_CANON : 1;
     const nw = md === 'escadrille' ? wingCount(metaLvl('ailiers')) : 0;
-    while (player.wings.length < nw) player.wings.push({ x: player.x, y: player.y + 10, fireCd: 0.05 * player.wings.length, k: 1, wing: true });
+    while (player.wings.length < nw) player.wings.push({ x: player.x, y: player.y + 10, fireCd: 0.05 * player.wings.length, k: 1, r: WING_R, down: 0, wing: true });
     player.wings.length = nw;
     for (const w of player.wings) w.k = wingK(metaLvl('ailiers'));
     const cn = player.slots.canon, sc = player.slots.second, sh = player.slots.shield, es = player.slots.escort;
@@ -6550,17 +6555,44 @@
   }
 
   // Escadrille : les ailiers suivent le vaisseau en formation (en V, un peu en retrait) et tirent son canon.
+  // Au repos la formation s'écarte (elle couvre plus large), en mouvement elle se resserre derrière le vaisseau,
+  // avec un retard de WING_LAG s : en pleine esquive, les ailiers traînent encore et peuvent arrêter des tirs.
   // attack = false pendant un passage entre les mondes.
   const WING_POS = [[-30, 10], [30, 10], [-54, 24], [54, 24]];
   function updateWings(dt, attack) {
-    const follow = 1 - Math.exp(-12 * dt);
+    if (!player.wings.length) return;
+    const follow = 1 - Math.exp(-8 * dt);
+    const v = player.wPrev && dt > 0 ? Math.hypot(player.x - player.wPrev.x, player.y - player.wPrev.y) / dt : 0;
+    player.wPrev = { x: player.x, y: player.y };
+    const want = 1 - (1 - WING_TIGHT) * clamp((v - 40) / 200, 0, 1); // 40 par seconde : repos ; 240 : pleine vitesse
+    player.wSpread = (player.wSpread ?? 1) + (want - (player.wSpread ?? 1)) * (1 - Math.exp(-dt / WING_LAG));
+    const k = player.wSpread, back = wingDown(metaLvl('ailiers'));
     player.wings.forEach((w, i) => {
       const [ox, oy] = WING_POS[i % WING_POS.length];
-      const tx = clamp(player.x + ox, 6, W - 6), ty = clamp(player.y + oy, 60, H - 8);
+      const tx = clamp(player.x + ox * k, 6, W - 6), ty = clamp(player.y + oy * (0.6 + 0.4 * k), 60, H - 8);
+      w.tx = tx; w.ty = ty;
+      w.beamCols = null;
+      if (w.down > 0) { // abattu : un nouvel ailier arrive du bas de l'écran à la fin du délai
+        w.down -= dt;
+        if (w.down <= 0) { w.down = 0; w.x = tx; w.y = H + 20; w.fireCd = 0.3; }
+        return;
+      }
       w.x += (tx - w.x) * follow; w.y += (ty - w.y) * follow;
       w.fireCd -= dt;
-      w.beamCols = null;
       if (!attack) return;
+      // Sacrifice : il arrête le tir ennemi (ou l'ennemi) qui le touche, et tombe
+      let hitBy = enemyBullets.find((b) => !b.dead && !b.solid && hit(b, w));
+      if (hitBy) hitBy.dead = true;
+      else {
+        hitBy = enemies.find((e) => !e.dead && !e.hidden && !e.boss && hit(e, w));
+        if (hitBy && hitBy.type !== 'gunner' && hitBy.type !== 'asteroid' && hitBy.type !== 'glacon' && hitBy.type !== 'berger') killEnemy(hitBy);
+      }
+      if (hitBy) {
+        w.down = back; w.lost = (w.lost || 0) + 1; player.wingsLost = (player.wingsLost || 0) + 1;
+        explode(w.x, w.y, '#7dff9b', 12, 160);
+        sfx('shield'); vibrate(20);
+        return;
+      }
       if (player.slots.canon) updateCanon(player.slots.canon, dt, w);
       else if (w.fireCd <= 0) { w.fireCd += player.fireRate; fire(w); }
     });
@@ -9486,7 +9518,18 @@
     drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0;
-      for (const w of player.wings) drawLance(w.x, w.y, 0.6, blink ? 0.3 : 0.9); // Escadrille : ailiers
+      for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
+        if (w.down > 0) {
+          const f = 1 - w.down / wingDown(metaLvl('ailiers'));
+          fx.globalAlpha = 0.25 + 0.35 * f;
+          fx.fillStyle = '#7dff9b';
+          for (let j = 0; j < 10; j++) if (j / 10 < f + 0.1) {
+            const a = j * Math.PI / 5 - Math.PI / 2;
+            fx.fillRect(Math.round(w.tx / 2 + Math.cos(a) * 4), Math.round(w.ty / 2 + Math.sin(a) * 4), 1, 1);
+          }
+          fx.globalAlpha = 1;
+        } else drawLance(w.x, w.y, 0.5, blink ? 0.3 : 0.9);
+      }
       drawLance(player.x, player.y, 1, blink ? 0.3 : 1);
       if (player.model === 'froleur') { // Frôleur : la vraie coque (point blanc) et l'Adrénaline (anneau rose)
         const cx = Math.round(player.x / 2), cy = Math.round(player.y / 2);
@@ -10864,7 +10907,8 @@
           save.model = id; writeSave();
         }
         return player && { model: player.model, r: player.r, rush: player.rush, grazes: player.grazes, dmgMult: num(player.dmgMult),
-          wings: player.wings.map((w) => ({ x: Math.round(w.x), y: Math.round(w.y), k: num(w.k) })), honor: save.honor, runHonor, creditMult: num(creditMult) };
+          wings: player.wings.map((w) => ({ x: Math.round(w.x), y: Math.round(w.y), k: num(w.k), down: num(w.down) })),
+          wingsUp: player.wings.filter((w) => !(w.down > 0)).length, wingsLost: player.wingsLost || 0, spread: num(player.wSpread ?? 1), honor: save.honor, runHonor, creditMult: num(creditMult) };
       },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)

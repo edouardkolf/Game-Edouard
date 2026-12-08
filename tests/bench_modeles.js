@@ -54,29 +54,33 @@ async function bossRun(pg, model, line, build, pattern) {
   await setup(pg, model, line, build);
   await pg.evaluate(({ p, bot }) => { const D = window.nebuleuse.debug; D.bossTest(p); D.move(180, 330); D.bench(true, bot); D.turbo(8); }, { p: pattern, bot: 'dodge' });
   let t0 = null, hp0 = 0, last = null;
+  const up = []; // part des ailiers en vol à chaque relevé (Escadrille)
   for (let k = 0; k < 400; k++) {
     await sleep(250);
     const s = await pg.evaluate(() => { const D = window.nebuleuse.debug, b = D.boss(), n = D.bench(); return { b, t: n.t, hits: Object.values(n.hits).reduce((a, x) => a + x, 0), m: D.model() }; });
     if (!s.b) { if (t0 != null) { last = { ...last, dead: true }; break; } continue; }
     if (t0 == null) { if (s.b.entered) { t0 = s.t; hp0 = s.b.hp; } continue; }
-    last = { hp: s.b.hp, t: s.t, hits: s.hits, grazes: s.m.grazes };
+    up.push(s.m.wings.length ? s.m.wingsUp / s.m.wings.length : 1);
+    last = { hp: s.b.hp, t: s.t, hits: s.hits, grazes: s.m.grazes, lost: s.m.wingsLost };
     if (s.t - t0 >= BOSS_T) break;
   }
   if (!last) return null;
   const dmg = last.dead ? hp0 : hp0 - last.hp; // boss mort : tout ce qui restait à son entrée
-  return { dps: dmg / Math.max(1, last.t - t0), hits: last.hits, grazes: last.grazes, dead: !!last.dead };
+  return { dps: dmg / Math.max(1, last.t - t0), hits: last.hits, grazes: last.grazes, dead: !!last.dead, up: avg(up, (x) => x), lost: last.lost };
 }
 
 async function waveRun(pg, model, line, build, n) {
   await setup(pg, model, line, build);
   await pg.evaluate(({ n, bot }) => { const D = window.nebuleuse.debug; D.wave(n); D.bench(true, bot); D.turbo(8); }, { n, bot: 'dodge' });
   let s;
+  const up = [];
   for (let k = 0; k < 400; k++) {
     await sleep(250);
+    if (s) up.push(s.m.wings.length ? s.m.wingsUp / s.m.wings.length : 1);
     s = await pg.evaluate(() => { const D = window.nebuleuse.debug, n = D.bench(); return { t: n.t, hits: Object.values(n.hits).reduce((a, x) => a + x, 0), kills: n.kills, escaped: n.escaped, m: D.model() }; });
     if (s.t >= WAVE_T) break;
   }
-  return { hits: s.hits, kills: s.kills, escaped: s.escaped, grazes: s.m.grazes, rush: s.m.rush };
+  return { hits: s.hits, kills: s.kills, escaped: s.escaped, grazes: s.m.grazes, rush: s.m.rush, up: avg(up, (x) => x), lost: s.m.wingsLost };
 }
 
 const avg = (xs, f) => xs.length ? xs.reduce((a, x) => a + f(x), 0) / xs.length : NaN;
@@ -94,14 +98,14 @@ async function runModel(browser, url, model) {
       for (const pat of BOSSES) {
         const rs = [];
         for (let i = 0; i < REPS; i++) { const r = await bossRun(pg, model, line, build, pat); if (r) rs.push(r); }
-        out.boss[`${line}|${bn}|${pat}`] = { dps: avg(rs, (r) => r.dps), hits: avg(rs, (r) => r.hits), grazes: avg(rs, (r) => r.grazes) };
+        out.boss[`${line}|${bn}|${pat}`] = { dps: avg(rs, (r) => r.dps), hits: avg(rs, (r) => r.hits), grazes: avg(rs, (r) => r.grazes), up: avg(rs, (r) => r.up), lost: avg(rs, (r) => r.lost) };
       }
     }
     for (const bn of WAVE_BUILDS) {
       for (const n of WAVES) {
         const rs = [];
         for (let i = 0; i < REPS; i++) rs.push(await waveRun(pg, model, line, BUILDS[bn], n));
-        out.wave[`${line}|${bn}|${n}`] = { hits: avg(rs, (r) => r.hits), kills: avg(rs, (r) => r.kills), escaped: avg(rs, (r) => r.escaped), grazes: avg(rs, (r) => r.grazes) };
+        out.wave[`${line}|${bn}|${n}`] = { hits: avg(rs, (r) => r.hits), kills: avg(rs, (r) => r.kills), escaped: avg(rs, (r) => r.escaped), grazes: avg(rs, (r) => r.grazes), up: avg(rs, (r) => r.up), lost: avg(rs, (r) => r.lost) };
       }
     }
     console.log(`[${model}] ligne ${line} : fini`);
@@ -137,6 +141,9 @@ async function runModel(browser, url, model) {
       console.log([bn, n, ...MODELS.map((m) => { const w = res[m].wave[k]; return `${r1(w.hits)} · ${r1(w.kills)} · ${r1(w.escaped)} · ${r1(w.grazes)}`; })].join(' | '));
     }
   }
+  const esc = res.escadrille;
+  if (esc) console.log('\nEscadrille : ailiers en vol (part du temps) et abattus, boss', `${Math.round(100 * avg(Object.values(esc.boss), (x) => x.up))} % · ${r1(avg(Object.values(esc.boss), (x) => x.lost))}`,
+    '; vagues', `${Math.round(100 * avg(Object.values(esc.wave), (x) => x.up))} % · ${r1(avg(Object.values(esc.wave), (x) => x.lost))}`);
   console.log('\nCoups reçus sur boss (moyenne de tous les builds) :', MODELS.map((m) => `${m} ${r1(avg(Object.values(res[m].boss), (x) => x.hits))}`).join(', '));
   fs.writeFileSync(path.join(__dirname, 'bench_modeles.json'), JSON.stringify(res, null, 1));
 })();
