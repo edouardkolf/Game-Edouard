@@ -646,7 +646,7 @@
     { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
-      desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, un retour toutes les ${secs(wingBack(n))}` },
+      desc: (n) => `L'Hydre : ${wingCount(n)} ailiers, +${10 * n}\u00a0% de dégâts, un retour toutes les ${secs(wingBack(n))}` },
   ];
 
   // ---------------------------------------------------------------------------
@@ -698,9 +698,11 @@
   // Les ailiers se sacrifient : un tir ou un ennemi qui les touche est arrêté, l'ailier tombe, un nouveau revient
   // par le bas au bout de wingBack(n) s. Les ailiers abattus reviennent un par un, dans l'ordre de leur chute (4 abattus au niveau 5 : 16 s
   // pour revoir toute la formation). La formation se resserre quand le vaisseau bouge (avec un peu de retard).
-  const ESC_CANON = 0.75;            // canon du vaisseau
+  // Équilibrée autour de 2 ailiers : canon du vaisseau 65 % + 2 × 15 % = 95 % de Gagarine Y-1 au même niveau ; chaque ailier
+  // en plus ajoute 15 % (3 : 110 %, 4 : 125 %), sans ailier 65 %. Ailiers suit Canons : +10 % par niveau à toutes les armes.
+  const ESC_CANON = 0.65;            // canon du vaisseau
   const wingCount = (n) => 2 + (n >= 2) + (n >= 4);
-  const wingK = (n) => 0.22 * (1 + 0.1 * n); // canon de chaque ailier, en part du canon de l'Intercepteur
+  const wingK = () => 0.15;          // canon de chaque ailier, en part du canon du vaisseau sans bonus (le bonus d'Ailiers s'y ajoute par dmgBase)
   const wingBack = (n) => [7, 6, 6, 5, 5, 4][clamp(n, 0, 5)]; // secondes pour le retour d'un ailier abattu (un seul revient à la fois) : 7, 6, 6, 5, 5, 4
   const WING_R = 6;                          // rayon de collision d'un ailier
   const WING_TIGHT = 0.45, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
@@ -860,7 +862,8 @@
     // Canons (hangar) ne renforce que Gagarine Y-1 ; Trompe-la-mort a sa base (80 %, qui suit Réflexes) et son Adrénaline.
     const md = player.model;
     player.dmgBase = (1 + 0.3 * lvl('power')) * (md === 'intercepteur' ? 1 + 0.1 * metaLvl('cannons')
-      : md === 'froleur' ? FROLEUR_BASE * (1 + 0.1 * metaLvl('reflexes')) : 1);
+      : md === 'froleur' ? FROLEUR_BASE * (1 + 0.1 * metaLvl('reflexes'))
+      : md === 'escadrille' ? 1 + 0.1 * metaLvl('ailiers') : 1);
     player.dmgMult = player.dmgBase * rushMult();
     player.r = md === 'froleur' ? FROLEUR_R : 11;
     player.canonK = md === 'escadrille' ? ESC_CANON : 1;
