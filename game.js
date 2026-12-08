@@ -637,13 +637,13 @@
       desc: (n) => `+${10 * n} % d'expérience` },
     { id: 'prospect', tab: 'tactic', name: 'Prospection', color: '#ffd166', costs: [150, 600, 2400],
       desc: (n) => `+${15 * n} % de crédits gagnés` },
-    // Modèles (v2.9) : chaque modèle s'achète une fois (bouton DÉBLOQUER de sa page du hangar, tab 'unlock' : jamais affiché
+    // Modèles (v2.9) : chaque modèle se débloque une fois (v3.0 : par un exploit, voir MODEL_UNLOCK ; tab 'unlock' : jamais affiché
     // en ligne), puis sa ligne propre remplace Canons (un peu plus chère, surtout les derniers niveaux : c'est l'après-hangar). tab 'ship' = lignes communes à tous les modèles.
-    { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [5000],
+    { id: 'm_froleur', tab: 'unlock', name: 'Trompe-la-mort', color: '#ff6bd5', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : petite coque, frôler un tir ennemi donne de l\'Adrénaline (dégâts)' },
     { id: 'reflexes', tab: 'model', name: 'Réflexes', color: '#ff6bd5', costs: [100, 320, 1000, 3200, 11000], req: 'm_froleur',
       desc: (n) => `Trompe-la-mort : frôlement ${pct(grazeR(n) / GRAZE_BASE - 1)} plus large, ${pct(rushK(n))} de dégâts par Adrénaline` },
-    { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [5000],
+    { id: 'm_escadrille', tab: 'unlock', name: 'L\'Hydre', color: '#7dff9b', costs: [0], // débloqué par un exploit (MODEL_UNLOCK)
       desc: () => 'Modèle : canon affaibli, mais 2 ailiers tirent le même canon que toi' },
     { id: 'ailiers', tab: 'model', name: 'Ailiers', color: '#7dff9b', costs: [100, 320, 1000, 3200, 11000], req: 'm_escadrille',
       desc: (n) => `L'Hydre : ${wingCount(n)} ailiers à ${pct(wingK(n))} de ton canon, de retour en ${secs(wingDown(n))}` },
@@ -664,10 +664,10 @@
     // ceux du code. Les descriptions suggèrent la mécanique sans l'expliquer : la ligne du hangar donne les chiffres.
     { id: 'intercepteur', name: 'Gagarine Y-1', color: '#4de8ff', line: 'cannons',
       desc: 'Le premier de la flotte. Pas d\'options, pas de pièce de rechange : il restait juste assez de budget pour la peinture. Heureusement, ce coucou est fiable comme au premier jour.' },
-    { id: 'froleur', name: 'Trompe-la-mort', color: '#ff6bd5', unlock: 'm_froleur', line: 'reflexes',
-      desc: 'Aime le danger de près, et il le lui rend bien. Le vaisseau préféré des pilotes qui confondent esquiver et provoquer.' },
     { id: 'escadrille', name: 'L\'Hydre', color: '#7dff9b', unlock: 'm_escadrille', line: 'ailiers',
       desc: 'Pensée pour les pilotes qui trouvent que voler seul manque franchement de bruit. Ça tire en chœur, ça sacrifie un copain en douce, et ça revient toujours à la charge.' },
+    { id: 'froleur', name: 'Trompe-la-mort', color: '#ff6bd5', unlock: 'm_froleur', line: 'reflexes',
+      desc: 'Aime le danger de près, et il le lui rend bien. Le vaisseau préféré des pilotes qui confondent esquiver et provoquer.' },
   ];
   const MODEL_BY_ID = Object.fromEntries(MODELS.map((m) => [m.id, m]));
   const HONOR_BONUS = 0.25;
@@ -690,6 +690,31 @@
   const WING_TIGHT = 0.45, WING_LAG = 0.35;  // écart de la formation en mouvement (part de l'écart au repos), retard (s)
   const rushMult = () => (player.model === 'froleur' ? 1 + rushK(metaLvl('reflexes')) * player.rush : 1);
   const modelOwned = (id) => { const m = MODEL_BY_ID[id]; return !!m && (!m.unlock || metaLvl(m.unlock) > 0); };
+  // Déblocage des modèles (v3.0) : par des exploits, plus par les crédits. save.bwins[boss][modèle] = victoires.
+  // L'Hydre : vaincre l'Éclipse (boss du monde 2) deux fois, avec n'importe quel modèle.
+  // Trompe-la-mort, la plus délicate à piloter, en dernier : vaincre la Reine (boss du monde 3) avec Gagarine Y-1 et avec l'Hydre.
+  const MODEL_UNLOCK = {
+    escadrille: { boss: 'eclipse', need: 2 },
+    froleur: { boss: 'alveoles', with: ['intercepteur', 'escadrille'] },
+  };
+  const bossWins = (boss, model) => { const b = (save.bwins || {})[boss] || {}; return model ? b[model] || 0 : Object.values(b).reduce((a, x) => a + x, 0); };
+  // Avancement : { done, n, of, text (phrase), short (case de l'écran Modèle) }
+  function unlockInfo(id) {
+    const u = MODEL_UNLOCK[id];
+    if (!u) return { done: true, n: 0, of: 0, text: '', short: '' };
+    if (u.need) {
+      const n = Math.min(u.need, bossWins(u.boss));
+      return { done: n >= u.need, n, of: u.need, text: `Vaincre l'Éclipse ${u.need} fois (${n}/${u.need})`, short: `ÉCLIPSE ${n}/${u.need}` };
+    }
+    const ok = u.with.map((m) => bossWins(u.boss, m) > 0), n = ok.filter(Boolean).length;
+    const names = u.with.map((m, i) => `${MODEL_BY_ID[m].name.replace(/^L'/, 'l\'')}${ok[i] ? ' (fait)' : ''}`);
+    return { done: n >= u.with.length, n, of: u.with.length, text: `Vaincre la Reine avec ${names.join(' et avec ')}`, short: `REINE ${n}/${u.with.length}` };
+  }
+  function checkUnlocks() { // rend les modèles débloqués à l'instant
+    const now = [];
+    for (const m of MODELS) if (m.unlock && !modelOwned(m.id) && unlockInfo(m.id).done) { save.meta[m.unlock] = 1; now.push(m); }
+    return now;
+  }
   const ownedModels = () => MODELS.filter((m) => modelOwned(m.id));
 
   // ---------------------------------------------------------------------------
@@ -730,6 +755,18 @@
   };
 
   // reached : vague la plus loin atteinte par le pilote (reconstituée depuis le journal pour les anciennes sauvegardes).
+  // Victoires sur l'Éclipse (vague 20) et la Reine (vague 30) retrouvées dans le journal (sauvegardes d'avant la v3.0).
+  function bossWinsOf(runs) {
+    const w = { eclipse: {}, alveoles: {} };
+    for (const r of Array.isArray(runs) ? runs : []) {
+      if (!r) continue;
+      const m = r.model || 'intercepteur';
+      const won = (n) => (Array.isArray(r.bossFights) && r.bossFights.length ? r.bossFights.some((b) => b.wave === n && b.killed) : (r.wave || 0) > n || !!r.beta);
+      if (won(20)) w.eclipse[m] = (w.eclipse[m] || 0) + 1;
+      if (won(30)) w.alveoles[m] = (w.alveoles[m] || 0) + 1;
+    }
+    return w;
+  }
   const maxWaveOf = (runs) => (Array.isArray(runs) ? runs.reduce((a, r) => Math.max(a, (r && r.wave) || 0), 0) : 0);
   const DIFF_DEFAULT = 2; // niveau 2 = le jeu d'avant la v2.1 : les pilotes existants y restent
   // diff : niveau de difficulté du pilote ; dstats : défaites de suite dans le monde 1, fins de jeu par niveau, niveau 3 débloqué.
@@ -741,7 +778,8 @@
       diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek },
       model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {},
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
-      mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}) }; // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
+      mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}),
+      bwins: raw.bwins || bossWinsOf(runs) }; // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
   }
   const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
@@ -2574,6 +2612,13 @@
 
   function bossKilled(e) {
     activeBoss = null;
+    if (e.pattern === 'eclipse' || e.pattern === 'alveoles') { // déblocage des modèles
+      const b = (save.bwins = save.bwins || {})[e.pattern] = save.bwins[e.pattern] || {};
+      b[player.model] = (b[player.model] || 0) + 1;
+      const now = checkUnlocks();
+      writeSave();
+      if (now.length) { showToast(`Nouveau modèle débloqué : ${now.map((m) => m.name).join(', ')} !`); sfx('levelUp'); }
+    }
     defeatBanner = { name: e.name, fem: e.fem, color: e.def.color, t: DEFEAT_BANNER };
     hazards = []; bossFx = [];
     for (const x of enemies) if ((x.type === 'escort' || x.type === 'pince' || x.type === 'remora' || x.type === 'sonde' || x.type === 'module4') && !x.dead) killEnemy(x);
@@ -3671,7 +3716,7 @@
     state = 'briefing';
   }
   // Décoller : choix du modèle d'abord, dès que le pilote en possède plusieurs.
-  const launch = () => (ownedModels().length > 1 ? openModels() : openBrief('depart'));
+  const launch = () => { if (checkUnlocks().length) writeSave(); return ownedModels().length > 1 ? openModels() : openBrief('depart'); };
 
   function updateBrief(dt) {
     const b = brief;
@@ -3990,6 +4035,7 @@
   // la prochaine partie (save.model) quand ce choix a changé depuis la dernière visite.
   const MODEL_OF = { intercepteur: 'au Gagarine Y-1', froleur: 'à Trompe-la-mort', escadrille: 'à l\'Hydre' };
   function openHangar() {
+    if (checkUnlocks().length) writeSave(); // exploits déjà accomplis (anciennes sauvegardes)
     if (!MODEL_BY_ID[hangarModel] || save.model !== hangarSeen) hangarModel = MODEL_BY_ID[save.model] ? save.model : MODELS[0].id;
     hangarSeen = save.model;
     state = 'hangar';
@@ -4030,8 +4076,8 @@
     let rh0, rh;
     if (own) rh0 = rh = Math.min(72, (bottom - y - 2 * cap) / (1 + common.length));
     else {
-      // Verrouillé : bouton DÉBLOQUER puis la description du modèle, seule (ni ligne propre, ni lignes communes).
-      L.unlock = { x: 40, y, w: W - 80, h: 40 }; y += 48;
+      // Verrouillé : la condition de déblocage (un exploit) puis la description du modèle, seule (ni ligne propre, ni lignes communes).
+      L.unlock = { x: 24, y, w: W - 48, h: 64 }; y += 72; // condition de déblocage et avancement
       L.pitch = y + 16;
       return L;
     }
@@ -4048,7 +4094,7 @@
     else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
     else if (L.prev && inRect(p, L.prev)) { sfx('click'); hangarShift(-1); }
     else if (L.next && inRect(p, L.next)) { sfx('click'); hangarShift(1); }
-    else if (L.unlock && inRect(p, L.unlock)) unlockModel(L.model);
+    else if (L.unlock && inRect(p, L.unlock)) { sfx('deny'); showToast(unlockInfo(L.model.id).text); }
     else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
     else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
@@ -4065,23 +4111,6 @@
   }
 
   // Achat d'un modèle (entrée m_* de META, un seul niveau).
-  function unlockModel(md) {
-    const u = META.find((x) => x.id === md.unlock);
-    if (!u || metaLvl(u.id)) return;
-    const cost = u.costs[0];
-    if (save.credits < cost) {
-      hangarFlash = { id: u.id, ok: false, t: 0.5 }; sfx('deny');
-      showToast(`Pas assez de crédits : il en manque ${cost - save.credits}`);
-      return;
-    }
-    sfx('buy');
-    save.credits -= cost;
-    save.meta[u.id] = 1;
-    writeSave();
-    hangarFlash = { id: md.line, ok: true, t: 0.6 };
-    showToast(`Modèle ${md.name} débloqué !`);
-  }
-
   function buy(m) {
     const n = metaLvl(m.id);
     if (n >= m.costs.length) return;
@@ -4381,7 +4410,7 @@
     return { cards, msg, back: { x: 100, y: H - 64, w: W - 200, h: 40 } };
   }
   function chooseModel(id) {
-    if (!modelOwned(id)) { sfx('deny'); showToast('Ce modèle se débloque au hangar'); return; }
+    if (!modelOwned(id)) { sfx('deny'); showToast(unlockInfo(id).text); return; }
     sfx('click');
     save.model = id;
     writeSave();
@@ -4524,9 +4553,7 @@
       }
       const by = r.y + r.h - 14;
       if (!own) {
-        const u = META.find((x) => x.id === m.unlock);
-        text('AU HANGAR', tx, by, 11, 'rgba(255,90,110,0.85)', 'left', '800');
-        creditText(u.costs[0], r.x + r.w - 12, by, 11, 'right', 'rgba(255,255,255,0.4)');
+        text(unlockInfo(m.id).short, tx, by, 11, 'rgba(255,90,110,0.85)', 'left', '800');
       } else {
         const line = META.find((x) => x.id === m.line);
         text(`${line.name} ${metaLvl(line.id)}/${line.costs.length}`, tx, by, 11, 'rgba(255,255,255,0.5)', 'left', '700');
@@ -11012,13 +11039,16 @@
       });
       drawHangarArrow(L.prev, -1);
       drawHangarArrow(L.next, 1);
-      if (L.unlock) {
-        const u = META.find((x) => x.id === md.unlock), cost = u.costs[0], ok = save.credits >= cost, r = L.unlock;
-        const fail = hangarFlash && hangarFlash.id === u.id && !hangarFlash.ok;
-        button(r, '', 15, fail ? 'rgba(255,90,110,0.25)' : ok ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)',
-          fail ? '#ff5a6e' : ok ? '#ffd166' : 'rgba(255,255,255,0.3)');
-        text('DÉBLOQUER', r.x + 18, r.y + r.h / 2, 15, ok ? '#ffd166' : 'rgba(255,255,255,0.55)', 'left', '800');
-        creditText(cost, r.x + r.w - 18, r.y + r.h / 2, 15, 'right', ok ? '#ffd166' : 'rgba(255,255,255,0.4)');
+      if (L.unlock) { // condition de déblocage : un exploit, avec son avancement (pastilles)
+        const r = L.unlock, u = unlockInfo(md.id);
+        button(r, '', 15, 'rgba(255,90,110,0.08)', 'rgba(255,90,110,0.5)');
+        text('POUR LE DÉBLOQUER', r.x + 16, r.y + 16, 11, 'rgba(255,90,110,0.9)', 'left', '800');
+        for (let k = 0; k < u.of; k++) {
+          ctx.fillStyle = k < u.n ? md.color : 'rgba(255,255,255,0.18)';
+          ctx.fillRect(r.x + r.w - 16 - (u.of - k) * 13 + 3, r.y + 12, 9, 9);
+        }
+        const ul = wrap(u.text, r.w - 32, 13, '600').slice(0, 2); // la condition de la Reine tient sur deux lignes
+        ul.forEach((l, i) => text(l, r.x + 16, r.y + (ul.length > 1 ? 34 : 39) + i * 16, 13, 'rgba(255,255,255,0.85)', 'left', '600'));
       }
       if (L.pitch) { // modèle verrouillé : sa description en entier, à la place des lignes du hangar
         wrap(md.desc, W - 64, 14, '500').forEach((l, i) => text(l, W / 2, L.pitch + i * 19, 14, 'rgba(255,255,255,0.8)', 'center', '500'));
@@ -11322,6 +11352,8 @@
       boss: () => activeBoss && { kind: activeBoss.type, pattern: activeBoss.pattern, phase: activeBoss.phase, y: Math.round(activeBoss.y), entered: !!activeBoss.entered, hzP: hazards.map((h) => (h.warn > 0 ? 1 - h.warn / h.warnMax : -1 - (h.fireMax - h.fire))), x: Math.round(activeBoss.x), hz: hazards.map((h) => (h.warn > 0 ? 'warn' : 'fire')).join(','), escorts: enemies.filter((x) => x.type === 'escort' && !x.dead).length, hp: Math.round(activeBoss.hp), maxHp: activeBoss.maxHp },
       player: () => player && { x: Math.round(player.x), y: Math.round(player.y), hp: player.hp, maxHp: player.maxHp, shield: player.shieldCharges, wave },
       credits(n) { save.credits += n; writeSave(); },
+      // bwins(boss, modèle, n) : victoires sur 'eclipse' ou 'alveoles' (déblocage des modèles) ; débloque ce qui doit l'être
+      bwins(boss, model, n) { if (boss) { save.bwins[boss] = { ...save.bwins[boss], [model]: n }; checkUnlocks(); writeSave(); } return { bwins: save.bwins, owned: ownedModels().map((m) => m.id) }; },
       meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
