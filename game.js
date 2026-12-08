@@ -654,7 +654,7 @@
   // Intercepteur : le vaisseau d'origine (sa ligne du hangar : Canons).
   // Frôleur : coque plus petite ; un tir ou un ennemi qui passe tout près sans toucher donne de l'Adrénaline
   //   (bonus de dégâts de toutes les armes, en %, jusqu'à rushCap : +50 %, +100 % soit ×2 au dernier niveau de Réflexes) et charge le super-pouvoir.
-  //   Contrepartie : collecte des cristaux réduite. Sa ligne : Réflexes.
+  //   Contrepartie : dégâts de base à 80 % (FROLEUR_BASE), un coup reçu vide l'Adrénaline. Sa ligne : Réflexes.
   // Escadrille : canon du vaisseau à ESC_CANON ; des ailiers tirent le même canon (même famille, même forme).
   //   Sa ligne : Ailiers.
   // Un modèle « à l'honneur », tiré au hasard (uniforme) après chaque partie, rapporte HONOR_BONUS de crédits en plus.
@@ -673,7 +673,9 @@
   const HONOR_BONUS = 0.25;
   // Frôleur
   const FROLEUR_R = 7;               // rayon de la coque (Intercepteur : 11)
-  const FROLEUR_MAGNET = 0.7;        // collecte des cristaux
+  // Dégâts de base : 80 % de ceux de Gagarine Y-1 au même niveau de ligne propre (Réflexes suit Canons : +10 % par niveau).
+  // Sans Adrénaline, Trompe-la-mort tape moins fort ; l'équilibre est à +25 %, la jauge pleine donne de ×1,2 à ×1,6.
+  const FROLEUR_BASE = 0.8;
   const GRAZE_BASE = 30;             // frôlement : distance au centre du vaisseau
   const grazeR = (n) => GRAZE_BASE + 1.5 * n; // rayon du cœur du halo (l'anneau et le bord en sont des multiples : GRAZE_ZONES)
   // Réflexes ne renforce pas les frôlements : il élargit le halo (grazeR), ouvre des zones plus faibles (grazeZones) et relève le plafond.
@@ -852,9 +854,10 @@
 
   function applyPowers() {
     player.fireRate = 0.16 / (1 + 0.2 * lvl('rate'));
-    // Canons (hangar) ne renforce que l'Intercepteur ; le Frôleur y ajoute son Adrénaline.
+    // Canons (hangar) ne renforce que Gagarine Y-1 ; Trompe-la-mort a sa base (80 %, qui suit Réflexes) et son Adrénaline.
     const md = player.model;
-    player.dmgBase = (1 + 0.3 * lvl('power')) * (md === 'intercepteur' ? 1 + 0.1 * metaLvl('cannons') : 1);
+    player.dmgBase = (1 + 0.3 * lvl('power')) * (md === 'intercepteur' ? 1 + 0.1 * metaLvl('cannons')
+      : md === 'froleur' ? FROLEUR_BASE * (1 + 0.1 * metaLvl('reflexes')) : 1);
     player.dmgMult = player.dmgBase * rushMult();
     player.r = md === 'froleur' ? FROLEUR_R : 11;
     player.canonK = md === 'escadrille' ? ESC_CANON : 1;
@@ -869,7 +872,7 @@
     player.shieldLvl = sh ? shieldCap(sh.lvl) : 0;
     player.orbCount = es ? droneCount(es.lvl) : 0;
     player.maxHp = 1 + (runDiff.hearts || 0) + shipLvl('armor') + hullHp() * lvl('hull');
-    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * shipLvl('collector')) * (md === 'froleur' ? FROLEUR_MAGNET : 1);
+    player.magnet = 75 * (1 + 0.7 * lvl('magnet')) * (1 + 0.2 * shipLvl('collector'));
     // Duos et super-pouvoirs : éteints quand un échange casse la paire ou le trio, rallumés s'il revient.
     const n = famCount();
     player.bonusOff = {};
