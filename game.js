@@ -6594,7 +6594,7 @@
     updateRibs(dt);
     updateFlesh(dt);
     if (worldOf(wave) === 4) updateIce4(dt);
-    if (threats.length || tShots.length || threatAuto || impacts4.length) { updateThreats(dt); if (state !== 'playing') return; }
+    if (threats.length || tShots.length || threatAuto || impacts4.length || divers4.length) { updateThreats(dt); if (state !== 'playing') return; }
     if (bench) {
       bench.t += dt; bench.invT -= dt;
       for (const b of enemyBullets) if (!b.bc) { b.bc = 1; bench.shots++; }
@@ -7787,6 +7787,7 @@
   function updateThreats(dt) {
     threatHitCd = Math.max(0, threatHitCd - dt);
     for (const m of impacts4) m.t += dt;
+    if (divers4.length) updateDivers4(dt);
     impacts4 = impacts4.filter((m) => m.t < IMPACT4_T);
     if (threatAuto) { threatAuto.cd -= dt; if (threatAuto.cd <= 0) { threatAuto.cd = THREAT_P[threatAuto.id]; startThreat(threatAuto.id); } }
     const shotK = runDiff.shot;
@@ -7799,8 +7800,8 @@
           h.done = true;
           const [cx, cy] = h.C;
           if ((cx - player.x) ** 2 + (cy - player.y) ** 2 < (34 + player.r) ** 2) threatHit(THREAT_SRC.collision);
-          const n = 12, a0 = rand(0, 6.28);
-          for (let k = 0; k < n; k++) { const a = a0 + k * 6.2832 / n + rand(-0.12, 0.12), sp = rand(190, 250); tShot(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp, 4, 'debris', THREAT_SRC.collision, 1.6); }
+          const n = 24, a0 = rand(0, 6.28); // éclats doublés (v2.6.1, à la demande), sur deux vitesses pour ne pas former un simple cercle
+          for (let k = 0; k < n; k++) { const a = a0 + k * 6.2832 / n + rand(-0.08, 0.08), sp = (k % 2 ? rand(150, 190) : rand(220, 260)); tShot(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp, 5, 'debris', THREAT_SRC.collision, 1.8); }
           explode(cx, cy, '#d8f2ff', 26, 220); rings.push({ x: cx, y: cy, r: 8, max: 52, life: 0.35, color: '#d8f2ff' });
           shake = Math.max(shake, 9); sfx('blast'); vibrate(60);
         }
@@ -7879,30 +7880,36 @@
     if (hit(e, player) && player.inv <= 0) { threatHit(THREAT_SRC.satellite); killEnemy(e); }
   }
   // Comète : un bloc de glace sur une orbite qui suit l'anneau (cercle centré sur la géante, à peine elliptique).
-  // Elle arrive par derrière (bas ou bord droit de l'écran), passe par la position du vaisseau au début de l'annonce,
-  // puis sort de l'écran ou plonge dans la géante : impact dans le décor, point bleu → blanc → jaune → orange → vert.
-  let impacts4 = [];
-  const IMPACT4_T = 3.4, COMET_V = 640;
+  // Elle arrive par derrière (bas ou bord droit de l'écran) et passe par la position du vaisseau au début de l'annonce.
+  // Certaines plongent ensuite vers la géante, qui est dans le décor : elles quittent d'abord le plan du jeu,
+  //   'dessous'   : elle s'enfonce sous l'anneau (rapetisse, s'assombrit, ralentit, devient inoffensive) puis descend lentement ;
+  //   'horsecran' : elle sort de l'écran, et 0,5 s plus tard on la voit, petite et lente, plonger sous nous vers la géante.
+  // Impact dans le décor : point bleu → blanc → jaune → orange → il redevient vert.
+  let impacts4 = [], divers4 = [], cometDive = 'dessous';
+  const IMPACT4_T = 3.4, COMET_V = 640, COMET_VBG = 105, COMET_U1 = 0.3;
   const giant4 = () => ({ x: (PW + RING4.dx) * 2, y: PH * RING4.cy * 2, r: RING4.Rp * 2 });
+  const smooth01 = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   function cometR(c, a) { // rayon de l'orbite à l'angle a : u < 0 avant le vaisseau, u > 0 après
     const u = c.s * (a - c.th0);
     if (u <= 0) return c.R * (1 + 0.05 * u);
-    if (!c.plunge) return c.R * (1 + 0.12 * u);
-    const k = Math.min(1, u / c.plunge), e = k * k * (3 - 2 * k);
-    return c.R + (c.G.r * 0.8 - c.R) * e;
+    if (!c.plunge || c.mode !== 'dessous' || u <= COMET_U1) return c.R * (1 + 0.12 * u);
+    const r1 = c.R * (1 + 0.12 * COMET_U1); // à partir de là, la spirale se resserre doucement vers la géante
+    return r1 + (c.G.r * 0.8 - r1) * smooth01((u - COMET_U1) / (c.plunge - COMET_U1));
   }
   const cometXY = (c, a) => { const r = cometR(c, a); return [c.G.x + Math.cos(a) * r, c.G.y + Math.sin(a) * r]; };
+  const visible4 = (G, x, y) => x > G.x - G.r + 16 && x < W - 14 && y > 80 && y < H - 50; // sur la partie visible de la géante
   function cometPlan(pPlunge) {
     const G = giant4(), px = player.x, py = player.y;
     const R = Math.hypot(px - G.x, py - G.y), th0 = Math.atan2(py - G.y, px - G.x);
     const s = Math.cos(th0) < 0 ? 1 : -1; // sens qui la fait remonter l'écran au passage du vaisseau
-    const c = { id: 'comet', t: 0, G, R, th0, s, plunge: 0, warn: sigWarn(0.5), hist: [], fly: false };
+    const c = { id: 'comet', t: 0, G, R, th0, s, plunge: 0, mode: cometDive, warn: sigWarn(0.5), hist: [], fly: false, sink: 0 };
     let a = th0;
     for (let k = 0; k < 600; k++) { a -= s * 0.01; const [x, y] = cometXY(c, a); if (x < -24 || x > W + 24 || y < -24 || y > H + 24) break; }
     c.a0 = a; c.a = a;
-    if (Math.random() < pPlunge) for (let d = 0.35; d <= 1.2; d += 0.05) { // l'impact doit tomber sur la partie visible de la géante
-      const b = th0 + s * d, ix = G.x + Math.cos(b) * G.r * 0.8, iy = G.y + Math.sin(b) * G.r * 0.8;
-      if (ix > G.x - G.r + 16 && ix < W - 14 && iy > 80 && iy < H - 50) { c.plunge = d; break; }
+    if (Math.random() < pPlunge) {
+      if (c.mode === 'dessous') {
+        for (let d = COMET_U1 + 0.75; d <= COMET_U1 + 2.4; d += 0.05) { const b = th0 + s * d, ix = G.x + Math.cos(b) * G.r * 0.8, iy = G.y + Math.sin(b) * G.r * 0.8; if (visible4(G, ix, iy)) { c.plunge = d; break; } }
+      } else c.plunge = 1;
     }
     c.path = []; // annonce : l'arc, de l'entrée à un peu après le vaisseau
     for (let b = a; c.s * (b - th0) <= 0.12; b += s * 0.02) c.path.push(cometXY(c, b));
@@ -7911,14 +7918,48 @@
   function updateComet(c, dt) {
     if (c.t < c.warn) return;
     if (!c.fly) { c.fly = true; sfx('whoosh'); }
+    const u0 = c.s * (c.a - c.th0), sinking = c.plunge && c.mode === 'dessous' && u0 > COMET_U1;
+    if (sinking) c.sink += dt;
+    const v = sinking ? COMET_VBG + (COMET_V - COMET_VBG) * Math.exp(-c.sink / 0.3) : COMET_V; // ralentit en s'enfonçant
     const [x0, y0] = cometXY(c, c.a);
-    c.a += c.s * COMET_V * dt / cometR(c, c.a);
+    c.a += c.s * v * dt / cometR(c, c.a);
     const [x, y] = cometXY(c, c.a), u = c.s * (c.a - c.th0);
     c.hist.unshift([x0, y0]); if (c.hist.length > 18) c.hist.pop();
-    c.x = x; c.y = y; c.k = c.plunge && u > 0 ? Math.min(1, u / c.plunge) : 0;
-    if (c.k < 0.5 && (x - player.x) ** 2 + (y - player.y) ** 2 < (9 + player.r) ** 2) threatHit(THREAT_SRC.comete);
-    if (c.plunge && u >= c.plunge) { c.done = true; impacts4.push({ x, y, t: 0 }); sfx('thump'); return; }
-    if (u > 0.2 && (x < -40 || x > W + 40 || y < -40 || y > H + 40)) c.done = true;
+    c.x = x; c.y = y; c.depth = Math.min(1, c.sink / 0.8); // 0 : dans le plan du jeu ; 1 : sous l'anneau, dans le décor
+    if (c.depth < 0.3 && (x - player.x) ** 2 + (y - player.y) ** 2 < (9 + player.r) ** 2) threatHit(THREAT_SRC.comete);
+    if (c.plunge && c.mode === 'dessous' && u >= c.plunge) { c.done = true; impacts4.push({ x, y, t: 0 }); sfx('thump'); return; }
+    if (u > 0.2 && (x < -40 || x > W + 40 || y < -40 || y > H + 40)) {
+      c.done = true;
+      if (c.plunge && c.mode === 'horsecran') { // on la revoit 0,5 s plus tard, sous nous, qui plonge vers la géante
+        const G = c.G, b = Math.PI + rand(-0.4, 0.4), I = [G.x + Math.cos(b) * G.r * 0.8, G.y + Math.sin(b) * G.r * 0.8];
+        if (!visible4(G, I[0], I[1])) { I[0] = clamp(I[0], G.x - G.r + 20, W - 18); I[1] = clamp(I[1], 90, H - 60); }
+        const S = [clamp(x, 4, W - 4), clamp(y, 4, H - 4)], L = Math.hypot(I[0] - S[0], I[1] - S[1]);
+        const C = [(S[0] + I[0]) / 2 - (I[1] - S[1]) * 0.35 * c.s, (S[1] + I[1]) / 2 + (I[0] - S[0]) * 0.35 * c.s]; // courbe douce
+        divers4.push({ t: -0.5, S, C, I, dur: Math.max(1.6, L / COMET_VBG), hist: [] });
+      }
+    }
+  }
+  function updateDivers4(dt) {
+    for (const d of divers4) {
+      d.t += dt;
+      if (d.t < 0) continue;
+      const e = smooth01(d.t / d.dur) * 0.85 + (d.t / d.dur) * 0.15, q = 1 - e; // lente, régulière
+      const x = q * q * d.S[0] + 2 * q * e * d.C[0] + e * e * d.I[0], y = q * q * d.S[1] + 2 * q * e * d.C[1] + e * e * d.I[1];
+      if (d.x != null) { d.hist.unshift([d.x, d.y]); if (d.hist.length > 14) d.hist.pop(); }
+      d.x = x; d.y = y; d.k = Math.min(1, d.t / d.dur);
+      if (d.t >= d.dur) { d.done = true; impacts4.push({ x: d.I[0], y: d.I[1], t: 0 }); sfx('thump'); }
+    }
+    divers4 = divers4.filter((d) => !d.done);
+  }
+  function drawCometBody(x, y, hist, sc, dim) { // dim : 0 dans le plan du jeu, 1 dans le décor (plus sombre, sans éclat)
+    const TR = dim > 0.5 ? ['#d8f2ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'] : ['#ffffff', '#d8f2ff', '#d8f2ff', '#9fe8ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'];
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const [hx, hy] = hist[i], w = Math.max(1, Math.round((3 - i * 0.15) * sc));
+      fx.fillStyle = TR[Math.min(TR.length - 1, Math.floor(i / 1.8))]; fx.fillRect(Math.round(hx / 2 - w / 2), Math.round(hy / 2 - w / 2), w, w);
+    }
+    const X = x / 2, Y = y / 2;
+    if (dim > 0.5) { pxEllipse(X, Y, 3.5 * sc, 3.5 * sc, '#3e7eb0'); pxEllipse(X, Y, 2.4 * sc, 2.4 * sc, '#9fe8ff'); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); return; }
+    pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
   }
   function drawComet(c, t, blink) {
     if (!c.fly) { // annonce : l'arc en pointillé, une lueur de glace au bord par où elle entre, la cible sur le vaisseau
@@ -7929,15 +7970,12 @@
       const [vx, vy] = cometXY(c, c.th0); viseur(vx, vy, blink ? '#ffffff' : '#9fe8ff');
       return;
     }
-    const sc = 1 - 0.55 * (c.k || 0), X = c.x / 2, Y = c.y / 2;
-    const TR = ['#ffffff', '#d8f2ff', '#d8f2ff', '#9fe8ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'];
-    for (let i = c.hist.length - 1; i >= 0; i--) { // traînée qui suit la courbe
-      const [hx, hy] = c.hist[i], w = Math.max(1, Math.round((3 - i * 0.15) * sc));
-      fx.fillStyle = TR[Math.min(TR.length - 1, Math.floor(i / 1.8))]; fx.fillRect(Math.round(hx / 2 - w / 2), Math.round(hy / 2 - w / 2), w, w);
-    }
-    pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
+    if (c.depth > 0.5) return; // sous l'anneau : dessinée avec le décor (drawImpacts4)
+    drawCometBody(c.x, c.y, c.hist, 1 - 0.5 * c.depth, 0);
   }
-  function drawImpacts4() { // impact sur la géante : point bleu, flash blanc, jaune, orange, puis il redevient vert
+  function drawImpacts4() { // décor : comètes qui plongent sous nous, puis impact sur la géante
+    for (const c of threats) if (c.id === 'comet' && c.fly && c.depth > 0.5) drawCometBody(c.x, c.y, c.hist, 0.75 - 0.4 * smooth01((c.depth - 0.5) * 2 + c.sink / 3), 1);
+    for (const d of divers4) if (d.t >= 0 && d.x != null) drawCometBody(d.x, d.y, d.hist, 0.85 - 0.4 * d.k, 1);
     for (const m of impacts4) {
       const X = m.x / 2, Y = m.y / 2, t = m.t;
       let col, r;
@@ -7995,7 +8033,10 @@
       const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       if (b.kind === 'rasant') { for (let k = 0; k < 14; k++) { fx.fillStyle = k < 2 ? '#ffffff' : k < 6 ? '#9fe8ff' : '#2a4a70'; fx.fillRect(X - Math.round(ux * k * 2), Y, 2, k < 3 ? 2 : 1); } }
       else if (b.kind === 'bolt') { fx.fillStyle = '#ff6a1a'; fx.fillRect(Math.round(X - ux * 2), Math.round(Y - uy * 2), 1, 1); pxEllipse(X, Y, 1.5, 1.5, '#ffb02e'); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 1); }
-      else { fx.fillStyle = '#3e7eb0'; fx.fillRect(Math.round(X - ux * 2), Math.round(Y - uy * 2), 1, 1); fx.fillStyle = '#d8f2ff'; fx.fillRect(X - 1, Y - 1, 2, 2); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 1); }
+      else { // éclat de glace : plus gros, avec un halo bleu pour bien se voir sur l'anneau
+        fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
+        pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
+      }
     }
   }
   function drawBille(e, variant) {
@@ -9188,7 +9229,7 @@
       dot(2.5, 0, '#ffffff', 2);
       dot(3.5, 0, '#ffffff');
     }
-    if (impacts4.length) drawImpacts4();
+    if (impacts4.length || divers4.length || threats.length) drawImpacts4();
     drawHazards();
     drawBossFx();
     drawGardienLinks();
@@ -10601,7 +10642,8 @@
       // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
       // Prototypes v2.6.1 : menaces du monde 4 venues d'ailleurs que de devant. threat(id) une fois, threat(id, true) en boucle,
       // threat() arrête tout ; threatHits(true) remet le compteur de coups à zéro. Ids : 'collision', 'rasant', 'breche', 'comete', 'bille', 'satellite'
-      threat(id, loop = false) { if (!id) { threats = []; tShots = []; impacts4 = []; threatAuto = null; return true; } if (!THREAT_P[id]) return false; threatAuto = loop ? { id, cd: THREAT_P[id] } : threatAuto; startThreat(id); return true; },
+      threat(id, loop = false) { if (!id) { threats = []; tShots = []; impacts4 = []; divers4 = []; threatAuto = null; return true; } if (!THREAT_P[id]) return false; threatAuto = loop ? { id, cd: THREAT_P[id] } : threatAuto; startThreat(id); return true; },
+      threatOpt(o = {}) { if (o.dive) cometDive = o.dive; return { dive: cometDive }; }, // comètes qui plongent : 'dessous' | 'horsecran'
       threatHits(reset) { const n = threatHits; if (reset) threatHits = 0; return n; },
       threatIds: () => THREAT_IDS.slice(),
       mockS(id, f = 0.3, o = {}) { if (o.x != null) { player.x = o.x; player.y = o.y; } mockS = id ? { id, f, ...o } : null; setupMockS(); return !!mockS; },
