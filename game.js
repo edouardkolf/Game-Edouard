@@ -11270,6 +11270,28 @@
     requestAnimationFrame(frame);
   }
 
+  // Pilote d'essai, pour tester sur téléphone sans console : adresse terminée par ?essai=min ou ?essai=max.
+  // Crée (ou reprend) le pilote « Essai min » / « Essai max » : tous les modèles débloqués, améliorations du hangar
+  // toutes à 0 (min) ou toutes au maximum avec le boss IV vaincu par chaque modèle (max). Remis à zéro à chaque ouverture du lien.
+  (function essai() {
+    let mode = null;
+    try { mode = new URLSearchParams(location.search).get('essai'); } catch (e) { return; }
+    if (mode !== 'min' && mode !== 'max') return;
+    const name = 'Essai ' + mode;
+    let p = profiles.list.find((q) => q.name === name);
+    if (!p) {
+      if (profiles.list.length >= MAX_PROFILES) return;
+      p = { id: 'p' + profiles.next++, name, color: mode === 'max' ? 1 : 0, created: new Date().toISOString() };
+      profiles.list.push(p);
+    }
+    selectProfile(p.id);
+    const meta = {};
+    for (const m of META) meta[m.id] = m.tab === 'unlock' ? 1 : mode === 'max' ? m.costs.length : 0;
+    save.meta = meta;
+    save.mbeat = mode === 'max' ? Object.fromEntries(MODELS.map((m) => [m.id, true])) : {};
+    writeSave();
+    state = 'title';
+  })();
   resize();
   refreshProfileInfo();
   if (document.fonts) ['16px "Press Start 2P"', '16px "Jersey 10"'].forEach((f) => document.fonts.load(f).catch(() => {}));
