@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v2.9.3';
+  const VERSION = 'v2.9.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -4009,12 +4009,10 @@
     let rh0, rh;
     if (own) rh0 = rh = Math.min(72, (bottom - y - 2 * cap) / (1 + common.length));
     else {
-      // Verrouillé : bouton DÉBLOQUER, ce que fait le modèle (si la place le permet), lignes communes resserrées.
+      // Verrouillé : bouton DÉBLOQUER puis la description du modèle, seule (ni ligne propre, ni lignes communes).
       L.unlock = { x: 40, y, w: W - 80, h: 40 }; y += 48;
-      if (H >= 600) { L.pitch = y + 8; y += H >= 680 ? 68 : 53; } // description : 4 lignes sur les grands écrans
-      const room = bottom - y - 2 * cap;
-      rh = clamp((room - 72) / common.length, 20, 40);
-      rh0 = Math.min(72, room - common.length * rh);
+      L.pitch = y + 16;
+      return L;
     }
     L.capOwn = y + cap / 2; y += cap;
     L.rows.push(row(META.find((m) => m.id === md.line), y, rh0, { own: true })); y += rh0;
@@ -4278,6 +4276,7 @@
   // de la partie suivante (revenir en arrière ne le change pas).
   // ---------------------------------------------------------------------------
   let modelsReturn = 'title';
+  let modelsOpen = null; // case dont la description est dépliée (petits écrans)
   // Phrase du modèle à l'honneur, tirée avec lui (jamais deux fois de suite la même). m : N nom en début de phrase,
   // n nom en cours de phrase (« l'Hydre »), e accord féminin, il pronom ; p : le bonus (« +25 % »).
   const HONOR_LINES = [
@@ -4322,7 +4321,8 @@
     // Espaces insécables : « +25 % », guillemets, et devant : ? ! (jamais en début de ligne)
     return t.replace(/ %/g, '\u00a0%').replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»').replace(/ ([:?!])/g, '\u00a0$1');
   }
-  function honorWrap() { return save.honor ? wrap(honorText(), W - 40, 12, '600') : []; }
+  const HONOR_FS = 14; // phrase du modèle à l'honneur : sous sa case, dans un cartouche doré
+  function honorWrap() { return save.honor && modelOwned(save.honor) ? wrap(honorText(), W - 76, HONOR_FS, '700') : []; }
   function openModels() {
     const own = ownedModels();
     if (!save.honor || !modelOwned(save.honor)) {
@@ -4332,16 +4332,32 @@
       writeSave();
     }
     modelsReturn = state === 'models' ? modelsReturn : state;
+    modelsOpen = null;
     drag = null;
     state = 'models';
   }
   function modelsLayout() {
-    const n = MODELS.length, gap = 16, top0 = 84 + 15 * Math.max(1, honorWrap().length), avail = H - 84 - top0 - gap * (n - 1);
-    const h = Math.min(150, avail / n), top = top0 + Math.max(0, avail - h * n) * 0.35; // grands écrans : cases un peu plus bas que le haut
-    return {
-      cards: MODELS.map((m, i) => ({ m, r: { x: 16, y: top + i * (h + gap), w: W - 32, h } })),
-      back: { x: 100, y: H - 64, w: W - 200, h: 40 },
-    };
+    const lines = honorWrap(), msgH = lines.length ? 16 + (HONOR_FS + 4) * lines.length : 0;
+    const n = MODELS.length, gap = 16, top0 = 76, avail = H - 84 - top0 - gap * (n - 1) - msgH;
+    let h = Math.min(150, avail / n);
+    // Description : lignes à la largeur du texte ; une case dépliée prend la hauteur qu'il lui faut, les autres se serrent.
+    const TW = W - 32 - 104, need = (m) => 58 + 14 * wrap(m.desc, TW, 12, '500').length;
+    const open = MODELS.find((m) => m.id === modelsOpen && need(m) > h);
+    const hOpen = open ? Math.min(need(open), avail - (n - 1) * 64) : 0;
+    const hOf = (m) => (open ? (m === open ? hOpen : (avail - hOpen) / (n - 1)) : h);
+    const top = top0 + (open ? 0 : Math.max(0, avail - h * n) * 0.35); // grands écrans : cases un peu plus bas que le haut
+    let y = top, msg = null;
+    const cards = MODELS.map((m) => {
+      const ch = hOf(m), r = { x: 16, y, w: W - 32, h: ch };
+      const nl = wrap(m.desc, TW, 12, '500').length, room = Math.max(1, Math.floor((ch - 58) / 14));
+      const cut = nl > room, isOpen = m === open;
+      const tog = cut || isOpen ? { x: r.x + r.w - 40, y: r.y + 42 + (Math.min(nl, room) - 1) * 14 - 12, w: 34, h: 24, open: isOpen } : null;
+      y += ch;
+      if (lines.length && m.id === save.honor) { msg = { x: 30, y: y - 1, w: W - 60, h: msgH, lines }; y += msgH; } // accroché sous la case
+      y += gap;
+      return { m, r, tog };
+    });
+    return { cards, msg, back: { x: 100, y: H - 64, w: W - 200, h: 40 } };
   }
   function chooseModel(id) {
     if (!modelOwned(id)) { sfx('deny'); showToast('Ce modèle se débloque au hangar'); return; }
@@ -4353,6 +4369,7 @@
   function modelsTap(p) {
     const L = modelsLayout();
     if (inRect(p, L.back)) { sfx('click'); state = modelsReturn; return; }
+    for (const c of L.cards) if (c.tog && inRect(p, c.tog)) { sfx('click'); modelsOpen = c.tog.open ? null : c.m.id; return; }
     for (const c of L.cards) if (inRect(p, c.r)) { chooseModel(c.m.id); return; }
   }
   // Vaisseau d'un modèle sur le contexte plein écran, centré sur (x, y) ; u = taille d'un pixel du sprite
@@ -4392,8 +4409,22 @@
     ctx.fillStyle = 'rgba(5,6,15,0.9)';
     ctx.fillRect(0, 0, W, H);
     text('MODÈLE', W / 2, 40, 18, '#ffffff', 'center', '800');
-    honorWrap().forEach((l, i) => text(l, W / 2, 64 + i * 15, 12, 'rgba(255,209,102,0.8)', 'center', '600'));
     const L = modelsLayout();
+    if (L.msg) { // la phrase du modèle à l'honneur, dans un cartouche doré accroché sous sa case
+      const r = L.msg;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y);
+      ctx.lineTo(r.x + r.w, r.y + r.h - 10); ctx.quadraticCurveTo(r.x + r.w, r.y + r.h, r.x + r.w - 10, r.y + r.h);
+      ctx.lineTo(r.x + 10, r.y + r.h); ctx.quadraticCurveTo(r.x, r.y + r.h, r.x, r.y + r.h - 10); ctx.closePath();
+      const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+      g.addColorStop(0, 'rgba(255,209,102,0.30)'); g.addColorStop(1, 'rgba(255,160,60,0.16)');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.shadowColor = GOLD; ctx.shadowBlur = (6 + 8 * pulse) * scale;
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+      r.lines.forEach((l, i) => text(l, W / 2, r.y + 8 + (HONOR_FS + 4) * (i + 0.5), HONOR_FS, '#ffe7a8', 'center', '700'));
+    }
     for (const c of L.cards) {
       const m = c.m, r = c.r, own = modelOwned(m.id), cur = save.model === m.id && own, hon = save.honor === m.id && own;
       // Fond et cadre : or animé pour l'honneur, couleur du modèle pour le dernier choix, pointillés gris pour un modèle à acheter.
@@ -4458,9 +4489,18 @@
       text(m.name, tx, r.y + 22, 16, own ? m.color : 'rgba(255,255,255,0.35)', 'left', '800');
       if (cur && !hon) text('DERNIER CHOIX', r.x + r.w - 12, r.y + 22, 10, m.color, 'right', '800');
       const lines = wrap(m.desc, tw, 12, '500');
-      const room = Math.max(1, Math.floor((r.h - 58) / 14)); // petits écrans : la fin de la description est coupée (…)
-      if (lines.length > room) lines[room - 1] = fit(lines.slice(room - 1).join(' '), tw, 12, '500');
+      const room = Math.max(1, Math.floor((r.h - 58) / 14)); // petits écrans : la fin est coupée (…), un chevron la déplie
+      if (lines.length > room) lines[room - 1] = fit(lines.slice(room - 1).join(' '), tw - 34, 12, '500');
       lines.slice(0, room).forEach((l, k) => text(l, tx, r.y + 42 + k * 14, 12, own ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.32)', 'left', '500'));
+      if (c.tog) { // chevron : vers le bas pour déplier, vers le haut pour replier
+        const t = c.tog, cx = t.x + t.w / 2, cy = t.y + t.h / 2, d = t.open ? -1 : 1;
+        ctx.save();
+        roundRect(t.x + 4, t.y + 3, t.w - 8, t.h - 6, 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+        ctx.strokeStyle = own ? m.color : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cx - 5, cy - 2.5 * d); ctx.lineTo(cx, cy + 2.5 * d); ctx.lineTo(cx + 5, cy - 2.5 * d); ctx.stroke();
+        ctx.restore();
+      }
       const by = r.y + r.h - 14;
       if (!own) {
         const u = META.find((x) => x.id === m.unlock);
@@ -10957,14 +10997,12 @@
         text('DÉBLOQUER', r.x + 18, r.y + r.h / 2, 15, ok ? '#ffd166' : 'rgba(255,255,255,0.55)', 'left', '800');
         creditText(cost, r.x + r.w - 18, r.y + r.h / 2, 15, 'right', ok ? '#ffd166' : 'rgba(255,255,255,0.4)');
       }
-      if (L.pitch) {
-        const lines = wrap(md.desc, W - 48, 12, '500');
-        const nl = H >= 680 ? 4 : 3;
-        if (lines.length > nl) lines[nl - 1] = fit(lines.slice(nl - 1).join(' '), W - 48, 12, '500');
-        lines.slice(0, nl).forEach((l, i) => text(l, W / 2, L.pitch + i * 15, 12, 'rgba(255,255,255,0.7)', 'center', '500'));
+      if (L.pitch) { // modèle verrouillé : sa description en entier, à la place des lignes du hangar
+        wrap(md.desc, W - 64, 14, '500').forEach((l, i) => text(l, W / 2, L.pitch + i * 19, 14, 'rgba(255,255,255,0.8)', 'center', '500'));
+      } else {
+        hangarCaption(`PROPRE ${MODEL_OF[md.id] || md.name}`.toUpperCase(), L.capOwn, own ? md.color : 'rgba(255,255,255,0.4)');
+        hangarCaption('COMMUNES À TOUS LES MODÈLES', L.capCommon, 'rgba(255,255,255,0.45)');
       }
-      hangarCaption(`PROPRE ${MODEL_OF[md.id] || md.name}`.toUpperCase(), L.capOwn, own ? md.color : 'rgba(255,255,255,0.4)');
-      hangarCaption('COMMUNES À TOUS LES MODÈLES', L.capCommon, 'rgba(255,255,255,0.45)');
     }
     for (const row of L.rows) drawMetaRow(row, L.model && !L.own);
     text('Exporter', L.exp.x + L.exp.w / 2, L.exp.y + L.exp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
@@ -11337,7 +11375,8 @@
         writeSave();
         state = 'title';
         openModels();
-        return { honor: save.honor, line: save.honorLine, text: honorText(), lines: honorWrap(), model: save.model, owned: ownedModels().map((m) => m.id) };
+        return { honor: save.honor, line: save.honorLine, text: honorText(), lines: honorWrap(), model: save.model, owned: ownedModels().map((m) => m.id),
+          toggles: modelsLayout().cards.map((c) => c.tog && { id: c.m.id, x: c.tog.x + c.tog.w / 2, y: c.tog.y + c.tog.h / 2 }) };
       },
       planetT(t) { nebula.planetT = t; }, // fond du monde 2 : avance la descente de la planète
       // Maquette du monde 4 : variante du trou noir ('A' en face de la géante, 'B' au-dessus de son croissant)
