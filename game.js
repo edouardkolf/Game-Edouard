@@ -7951,8 +7951,23 @@
     }
     divers4 = divers4.filter((d) => !d.done);
   }
+  function cometTail(x, y, hist, sc, dim) { // traîne : voile bleu transparent, large à la tête, effilé vers l'arrière
+    const n = Math.min(hist.length, 12); if (n < 2) return;
+    const P = [[x / 2, y / 2]]; for (let i = 0; i < n; i++) P.push([hist[i][0] / 2, hist[i][1] / 2]);
+    for (const [col, k, a] of [['#3e7eb0', 1, 0.3], ['#76b8e4', 0.5, 0.28]]) {
+      const L = [], R = [];
+      for (let i = 0; i <= n; i++) {
+        const p = P[i], q = P[Math.min(n, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1;
+        const w = 4.5 * sc * k * (1 - i / n) ** 0.8;
+        L.push([p[0] - dy / m * w, p[1] + dx / m * w]); R.push([p[0] + dy / m * w, p[1] - dx / m * w]);
+      }
+      fx.globalAlpha = a * (dim > 0.5 ? 0.75 : 1); pxFillPoly(L.concat(R.reverse()), col);
+    }
+    fx.globalAlpha = 1;
+  }
   function drawCometBody(x, y, hist, sc, dim) { // dim : 0 dans le plan du jeu, 1 dans le décor (plus sombre, sans éclat)
     const TR = dim > 0.5 ? ['#d8f2ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'] : ['#ffffff', '#d8f2ff', '#d8f2ff', '#9fe8ff', '#9fe8ff', '#76b8e4', '#76b8e4', '#3e7eb0', '#3e7eb0', '#2a4a70'];
+    cometTail(x, y, hist, sc, dim);
     for (let i = hist.length - 1; i >= 0; i--) {
       const [hx, hy] = hist[i], w = Math.max(1, Math.round((3 - i * 0.15) * sc));
       fx.fillStyle = TR[Math.min(TR.length - 1, Math.floor(i / 1.8))]; fx.fillRect(Math.round(hx / 2 - w / 2), Math.round(hy / 2 - w / 2), w, w);
