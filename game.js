@@ -3999,6 +3999,7 @@
     if (state === 'profiles') { profilesTap(p); return; }
     if (state === 'difficulty') { difficultyTap(p); return; }
     if (state === 'models') { modelsTap(p); return; }
+    if (state === 'atelier') { atelierTap(p); return; }
     if (state === 'title') {
       const b = titleButtons();
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
@@ -4070,6 +4071,11 @@
       if (ev.key === 'Escape') state = modelsReturn;
       else if (ev.key === 'Enter' || ev.key === ' ') chooseModel(modelOwned(save.model) ? save.model : 'intercepteur');
       else if (MODELS[Number(ev.key) - 1]) chooseModel(MODELS[Number(ev.key) - 1].id);
+      return;
+    }
+    if (state === 'atelier') { // atelier peinture : skin précédent / suivant, Échap pour revenir au hangar
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { sfx('click'); atelierShift(ev.key === 'ArrowLeft' ? -1 : 1); }
+      else if (ev.key === 'Escape') closeAtelier();
       return;
     }
     if (state === 'hangar' && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { // hangar : modèle précédent / suivant
@@ -4164,6 +4170,11 @@
     const top = 130, sh = clamp(Math.round(H * 0.155), 64, 124), cap = 14;
     L.model = md; L.own = own;
     L.ship = { x: 56, y: top, w: W - 112, h: sh };
+    if (own) { // pastille sous le nom : skin équipé, entrée de l'atelier peinture (le dessin du vaisseau l'ouvre aussi)
+      setFont(12, '600', skinOf(md.id).name);
+      const w = Math.min(W - 124, ctx.measureText(skinOf(md.id).name).width + 96);
+      L.paint = { x: W / 2 - w / 2, y: top + 21, w, h: 18 };
+    }
     L.prev = { x: 4, y: top + sh / 2 - 30, w: 50, h: 60 };
     L.next = { x: W - 54, y: top + sh / 2 - 30, w: 50, h: 60 };
     let y = top + sh + 6;
@@ -4190,6 +4201,7 @@
     else if (L.prev && inRect(p, L.prev)) { sfx('click'); hangarShift(-1); }
     else if (L.next && inRect(p, L.next)) { sfx('click'); hangarShift(1); }
     else if (L.unlock && inRect(p, L.unlock)) { sfx('deny'); showToast(unlockInfo(L.model.id).text); }
+    else if (L.paint && (inRect(p, L.paint) || inRect(p, L.ship))) { sfx('click'); openAtelier(L.model.id); }
     else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
     else if (inRect(p, L.play)) { sfx('click'); launch(); }
     else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
@@ -4226,6 +4238,64 @@
     save.meta[m.id] = n + 1;
     writeSave();
     hangarFlash = { id: m.id, ok: true, t: 0.5 };
+  }
+
+  // Atelier peinture : écran plein, ouvert depuis la page d'un modèle possédé (onglet VAISSEAU, en touchant le dessin
+  // ou la pastille du skin). Un skin par page (flèches ← →), en grand et en vol. Acheter et équiper sont deux gestes
+  // séparés ; l'achat se fait en deux temps (ACHETER, puis CONFIRMER qui se remplit pendant BUY_DELAY avant de répondre).
+  // Seuls les skins disponibles en ce moment apparaissent (skinAvailable : Noël n'existe qu'en décembre).
+  const BUY_DELAY = 900;
+  let atelierModel = null, atelierSkin = null, buyArmed = null, buyArmedAt = 0;
+  const atelierList = (model) => SKINS.filter((sk) => sk.model === model && skinAvailable(sk.id));
+  function openAtelier(model) {
+    atelierModel = model;
+    atelierSkin = skinOf(model).id;
+    buyArmed = null;
+    state = 'atelier';
+  }
+  function atelierShift(d) {
+    const list = atelierList(atelierModel), i = list.findIndex((sk) => sk.id === atelierSkin);
+    atelierSkin = list[(Math.max(0, i) + d + list.length) % list.length].id;
+    buyArmed = null;
+  }
+  // État du skin regardé : 'eq' équipé, 'own' possédé, 'buy' achetable, 'poor' crédits insuffisants.
+  function skinState(sk) {
+    if (skinOwned(sk.id)) return skinOf(sk.model).id === sk.id ? 'eq' : 'own';
+    if (sk.get === 'cost') return save.credits >= sk.cost ? 'buy' : 'poor';
+    return 'none'; // exploits à venir
+  }
+  // Skin d'événement : « OFFERT JUSQU'AU 31 DÉC. » (dernier jour de la suite de mois en cours).
+  const MONTHS_FR = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
+  function eventEnd(sk) {
+    const d = today();
+    let m = d.getMonth() + 1, y = d.getFullYear(), n = 0;
+    while (n++ < 12 && sk.months.includes(m % 12 + 1)) { if (m === 12) y++; m = m % 12 + 1; }
+    return `${new Date(y, m, 0).getDate()} ${MONTHS_FR[m - 1]}`;
+  }
+  function atelierLayout() {
+    const top = 62, sh = clamp(Math.round(H * 0.36), 170, 300);
+    return { close: { x: 6, y: 8, w: 48, h: 44 }, stage: { x: 0, y: top, w: W, h: sh },
+      prev: { x: 4, y: top + sh / 2 - 40, w: 50, h: 80 }, next: { x: W - 54, y: top + sh / 2 - 40, w: 50, h: 80 },
+      dots: top + sh + 10, info: top + sh + 36, act: { x: 40, y: H - 116, w: W - 80, h: 50 }, back: { x: W / 2 - 60, y: H - 58, w: 120, h: 44 } };
+  }
+  function closeAtelier() { buyArmed = null; hangarModel = atelierModel; state = 'hangar'; }
+  function atelierTap(p) {
+    const K = atelierLayout(), sk = SKIN_BY_ID[atelierSkin];
+    if (inRect(p, K.close) || inRect(p, K.back)) { sfx('click'); closeAtelier(); return; }
+    if (inRect(p, K.prev)) { sfx('click'); atelierShift(-1); return; }
+    if (inRect(p, K.next)) { sfx('click'); atelierShift(1); return; }
+    if (!inRect(p, K.act)) { buyArmed = null; return; } // toucher ailleurs annule un achat en attente
+    const st = skinState(sk);
+    if (st === 'own') { sfx('click'); equipSkin(sk.id); }
+    else if (st === 'poor') { sfx('deny'); vibrate(20); } // le bouton dit déjà ce qui manque
+    else if (st === 'buy') {
+      if (buyArmed !== sk.id) { buyArmed = sk.id; buyArmedAt = performance.now(); sfx('click'); }
+      else if (performance.now() - buyArmedAt >= BUY_DELAY) {
+        buyArmed = null;
+        if (buySkin(sk.id).ok) { sfx('buy'); vibrate(30); }
+        else sfx('deny');
+      }
+    }
   }
 
   function showToast(text) { toast = { text, t: 2.5 }; }
@@ -7432,7 +7502,7 @@
     nebula.y += 10 * dt;
     nebula.planetT = (nebula.planetT || 0) + dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
-    if (state === 'profiles' || state === 'title' || state === 'hangar' || state === 'models' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
+    if (state === 'profiles' || state === 'title' || state === 'hangar' || state === 'atelier' || state === 'models' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
     if (audio.ctx) {
       const ml = musicLevel();
       if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
@@ -11291,8 +11361,8 @@
       const md = L.model, own = L.own, S = L.ship;
       // Page du modèle : nom, marque du prochain départ, dessin (cadenas s'il n'est pas acheté), position parmi les modèles.
       text(md.name.toUpperCase(), W / 2, S.y + 12, 16, own ? md.color : 'rgba(255,255,255,0.5)', 'center', '800');
-      const sub = !own ? 'VERROUILLÉ' : save.model === md.id ? 'PROCHAINE PARTIE' : '';
-      if (sub && S.h >= 80) text(sub, W / 2, S.y + 28, 10, own ? 'rgba(255,255,255,0.5)' : 'rgba(255,90,110,0.85)', 'center', '800');
+      if (!own && S.h >= 80) text('VERROUILLÉ', W / 2, S.y + 28, 10, 'rgba(255,90,110,0.85)', 'center', '800');
+      if (L.paint) drawPaintPill(L.paint, md);
       // Dessin centré entre le nom et les pastilles (hauteur du sprite + ~3 rangées de flammes), échelle selon la place.
       const top = S.y + (S.h >= 80 ? 38 : 22), room = S.y + S.h - 14 - top;
       const sh = md.id === 'intercepteur' ? sprite(skinOf(md.id).ship).height : 12, need = (sh + 3) * 2; // hauteur du sprite dessiné, flammes comprises
@@ -11328,6 +11398,119 @@
     text('Importer', L.imp.x + L.imp.w / 2, L.imp.y + L.imp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
     button(L.play, 'JOUER', 20, '#4de8ff', '#05060f');
     text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+  }
+
+  // Pastille de la page VAISSEAU : nom du skin équipé, puis ATELIER et un chevron.
+  function drawPaintPill(r, md) {
+    ctx.save();
+    roundRect(r.x, r.y, r.w, r.h, 5);
+    ctx.fillStyle = md.color + '1f'; ctx.fill();
+    ctx.strokeStyle = md.color + '77'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    text(fit(skinOf(md.id).name, r.w - 96, 12, '600'), r.x + 10, r.y + r.h / 2, 12, 'rgba(255,255,255,0.85)', 'left', '600');
+    text('ATELIER', r.x + r.w - 22, r.y + r.h / 2, 10, md.color, 'right', '800');
+    ctx.save();
+    ctx.strokeStyle = md.color; ctx.lineWidth = 2;
+    const ax = r.x + r.w - 11, ay = r.y + r.h / 2;
+    ctx.beginPath(); ctx.moveTo(ax - 3, ay - 4); ctx.lineTo(ax + 1, ay); ctx.lineTo(ax - 3, ay + 4); ctx.stroke();
+    ctx.restore();
+  }
+  function drawCheck(x, y, s, color) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'square';
+    ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.3, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.stroke();
+    ctx.restore();
+  }
+  function drawAtelier() {
+    const md = MODEL_BY_ID[atelierModel], list = atelierList(md.id), K = atelierLayout(), now = performance.now() / 1000;
+    if (!list.some((x) => x.id === atelierSkin)) atelierSkin = skinOf(md.id).id; // le skin regardé a disparu (fin d'événement)
+    const sk = SKIN_BY_ID[atelierSkin], st = skinState(sk), owned = st === 'eq' || st === 'own';
+    ctx.fillStyle = 'rgba(5,6,15,0.92)'; ctx.fillRect(0, 0, W, H);
+    // En-tête : retour, titre, modèle, crédits
+    ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    const bx = K.close.x + 20, by = K.close.y + K.close.h / 2;
+    ctx.beginPath(); ctx.moveTo(bx + 5, by - 10); ctx.lineTo(bx - 5, by); ctx.lineTo(bx + 5, by + 10); ctx.stroke(); ctx.restore();
+    text('ATELIER PEINTURE', W / 2, 24, 16, '#ffffff', 'center', '800');
+    text(md.name.toUpperCase(), W / 2, 44, 11, md.color, 'center', '800');
+    creditText(save.credits, W - 14, 30, 13, 'right');
+    // Scène : étoiles qui défilent, lueur à la couleur du skin, le vaisseau en vol
+    const r = K.stage;
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = md.color + '33'; ctx.fillRect(0, r.y, W, 1); ctx.fillRect(0, r.y + r.h - 1, W, 1);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    for (let i = 0; i < 26; i++) {
+      const sx = r.x + ((i * 97.3) % r.w), sp = 30 + (i * 37) % 60, sy = r.y + ((i * 53.7 + now * sp) % r.h);
+      ctx.fillStyle = `rgba(200,220,255,${0.15 + (i % 3) * 0.12})`;
+      ctx.fillRect(Math.round(sx), Math.round(sy), 1 + (i % 3 === 0), 2 + (i % 3 === 0) * 2);
+    }
+    const u = Math.min(6, r.h / 34), cx = r.x + r.w / 2, cy = r.y + r.h / 2, rad = Math.min(r.h * 0.55, 18 * u);
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
+    g.addColorStop(0, sk.color + '40'); g.addColorStop(1, sk.color + '00');
+    ctx.fillStyle = g; ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    ctx.globalAlpha = owned ? 1 : 0.85;
+    const q = md.id === 'escadrille' ? u * 0.75 : md.id === 'froleur' ? u * 0.85 : u;
+    paintModel(md.id, cx + Math.sin(now * 1.3) * 3, cy + Math.sin(now * 2) * 2 - u * 1.5, q, 2, false, md.id === 'escadrille' ? 0.7 : 1, sk);
+    ctx.restore();
+    if (list.length > 1) { drawHangarArrow(K.prev, -1); drawHangarArrow(K.next, 1); }
+    // Pastilles de position : pleine = possédé (couleur du modèle si équipé), contour doré = en vente
+    list.forEach((x, i) => {
+      const s2 = skinState(x), px = W / 2 + (i - (list.length - 1) / 2) * 14, py = K.dots;
+      if (x === sk) { ctx.fillStyle = '#ffffff'; ctx.fillRect(px - 4, py - 4, 8, 8); }
+      else if (s2 === 'eq' || s2 === 'own') { ctx.fillStyle = s2 === 'eq' ? md.color : md.color + '88'; ctx.fillRect(px - 3, py - 3, 6, 6); }
+      else { ctx.strokeStyle = s2 === 'buy' ? 'rgba(255,209,102,0.7)' : 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; ctx.strokeRect(px - 2.5, py - 2.5, 5, 5); }
+    });
+    // Fiche : nom, étiquettes, description
+    text(sk.name, W / 2, K.info, 19, md.color, 'center', '700');
+    const tags = [];
+    if (st === 'eq') tags.push(['ÉQUIPÉ', md.color]); else if (st === 'own') tags.push(['POSSÉDÉ', 'rgba(255,255,255,0.6)']);
+    if (sk.get === 'base') tags.push(['DE SÉRIE', 'rgba(255,255,255,0.6)']);
+    if (sk.get === 'event') tags.push([`OFFERT JUSQU'AU ${eventEnd(sk)}`, '#ff8a8a']);
+    let yy = K.info + 20;
+    if (tags.length) {
+      setFont(10, '800');
+      const tw = tags.reduce((a, [t]) => a + ctx.measureText(t).width, 0) + 16 * (tags.length - 1);
+      let tx = W / 2 - tw / 2;
+      tags.forEach(([t, c], i) => {
+        if (i) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(tx + 6, yy - 1, 3, 3); tx += 16; }
+        setFont(10, '800'); const ww = ctx.measureText(t).width;
+        text(t, tx, yy, 10, c, 'left', '800'); tx += ww;
+      });
+      yy += 18;
+    }
+    const maxL = Math.max(2, Math.floor((K.act.y - 16 - yy) / 15)), lines = wrap(sk.desc, W - 48, 13, '500');
+    if (lines.length > maxL) lines[maxL - 1] = fit(lines.slice(maxL - 1).join(' '), W - 48, 13, '500');
+    lines.slice(0, maxL).forEach((l, i) => text(l, W / 2, yy + 2 + i * 15, 13, 'rgba(255,255,255,0.72)', 'center', '500'));
+    // Action : ÉQUIPÉ (rien à faire), ÉQUIPER, ACHETER → CONFIRMER, IL MANQUE
+    const a = K.act, ay = a.y + a.h / 2;
+    if (st === 'eq') {
+      button(a, '', 16, 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.25)');
+      text('ÉQUIPÉ', a.x + a.w / 2 + 10, ay, 14, md.color, 'center', '800');
+      drawCheck(a.x + a.w / 2 - 44, ay, 5, md.color);
+    } else if (st === 'own') button(a, 'ÉQUIPER', 16, md.color, '#05060f');
+    else if (st === 'buy') {
+      const t = buyArmed === sk.id ? Math.min(1, (performance.now() - buyArmedAt) / BUY_DELAY) : -1;
+      if (t < 0) {
+        button(a, '', 16, 'rgba(255,209,102,0.16)', '#ffd166');
+        text('ACHETER', a.x + 20, ay, 14, '#ffd166', 'left', '800');
+        creditText(sk.cost, a.x + a.w - 18, ay, 15, 'right');
+      } else if (t < 1) {
+        button(a, '', 16, 'rgba(255,209,102,0.10)', 'rgba(255,209,102,0.55)');
+        ctx.save(); roundRect(a.x, a.y, a.w, a.h, 12); ctx.clip();
+        ctx.fillStyle = 'rgba(255,209,102,0.3)'; ctx.fillRect(a.x, a.y, a.w * t, a.h); ctx.restore();
+        text('CONFIRMER ?', a.x + 20, ay, 14, 'rgba(255,230,160,0.8)', 'left', '800');
+        creditText(sk.cost, a.x + a.w - 18, ay, 15, 'right', 'rgba(255,230,160,0.8)');
+      } else {
+        button(a, '', 16, '#ffd166', '#05060f');
+        text('CONFIRMER', a.x + 20, ay, 14, '#05060f', 'left', '800');
+        creditText(sk.cost, a.x + a.w - 18, ay, 15, 'right', '#05060f');
+      }
+    } else if (st === 'poor') {
+      button(a, '', 16, 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.18)');
+      text('IL MANQUE', a.x + 20, ay, 13, 'rgba(255,255,255,0.5)', 'left', '800');
+      creditText(sk.cost - save.credits, a.x + a.w - 18, ay, 15, 'right', 'rgba(255,209,102,0.55)');
+    }
+    text('Retour', W / 2, K.back.y + K.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
 
   function drawGameover() {
@@ -11426,7 +11609,7 @@
     const fromPause = state === 'settings' && settingsReturn === 'paused';
     const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     const onTitle = state === 'title' || (state === 'settings' && !fromPause);
-    const hudOn = player && !onTitle && !['hangar', 'briefing', 'difficulty', 'profiles', 'models'].includes(state);
+    const hudOn = player && !onTitle && !['hangar', 'atelier', 'briefing', 'difficulty', 'profiles', 'models'].includes(state);
 
     // 1. Calques basse résolution : fond, puis premier plan (tout ce qui brille)
     drawBackground();
@@ -11467,6 +11650,7 @@
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
     else if (state === 'hangar') drawHangar();
+    else if (state === 'atelier') drawAtelier();
     else if (state === 'difficulty') drawDifficulty();
     else if (state === 'models') drawModels();
     else if (state === 'briefing') drawBrief();
@@ -11666,11 +11850,19 @@
           openHangar();
           if (MODEL_BY_ID[model]) hangarModel = model;
           if (tab) hangarTab = tab;
+        } else if (name === 'atelier') { // screen('atelier', modèle, skin) : atelier peinture sur ce skin
+          openAtelier(MODEL_BY_ID[model] ? model : save.model);
+          if (SKIN_BY_ID[tab] && SKIN_BY_ID[tab].model === atelierModel) atelierSkin = tab;
         } else if (name) state = name;
+        if (state === 'atelier') {
+          const K = atelierLayout(), sk = SKIN_BY_ID[atelierSkin];
+          return { state, model: atelierModel, skin: atelierSkin, list: atelierList(atelierModel).map((x) => x.id), etat: skinState(sk),
+            armed: buyArmed, credits: save.credits, prev: K.prev, next: K.next, act: K.act, back: K.back, close: K.close };
+        }
         if (state !== 'hangar') return { state };
         const L = hangarLayout(); // zones à toucher (rangées : id de la ligne et bouton d'achat)
         return { state, hangarTab, hangarModel, own: modelOwned(hangarModel), credits: save.credits,
-          prev: L.prev, next: L.next, unlock: L.unlock, tabShip: L.tabShip, tabTactic: L.tabTactic, play: L.play,
+          prev: L.prev, next: L.next, unlock: L.unlock, paint: L.paint, ship: L.ship, tabShip: L.tabShip, tabTactic: L.tabTactic, play: L.play,
           rows: L.rows.map((r) => ({ id: r.item.id, lvl: metaLvl(r.item.id), y: Math.round(r.y), h: Math.round(r.h), btn: r.btn })) };
       },
       reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
