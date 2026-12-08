@@ -1,5 +1,5 @@
 // Service worker : réseau d'abord (pour recevoir les mises à jour), cache en secours (pour jouer hors ligne).
-const CACHE = 'nebuleuse-v3.0.1';
+const CACHE = 'nebuleuse-v3.0.2';
 const ASSETS = [
   './',
   './index.html',
@@ -29,7 +29,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  const network = fetch(req).then((res) => {
+  // no-cache : on redemande toujours au serveur (réponse 304 si rien n'a changé), sinon le cache HTTP du navigateur
+  // garde l'ancien game.js jusqu'à 10 minutes après une mise en ligne. Les requêtes partielles (audio) restent telles quelles.
+  const network = (req.headers.has('range') ? fetch(req) : fetch(req.url, { cache: 'no-cache' })).then((res) => {
     if (res.status === 200) { // pas de réponse partielle (206) en cache
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));
