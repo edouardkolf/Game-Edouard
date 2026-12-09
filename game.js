@@ -681,7 +681,7 @@
   const SKINS = [
     { id: 'delta', model: 'intercepteur', get: 'base', cost: 0, ship: 'lance', color: '#4de8ff', warp: WARP_FIRE,
       name: 'Delta d\'usine', desc: 'La livrée réglementaire : aile delta, petit empennage, verrière blanche et une touche de rose au bout des ailes. Personne ne l\'a choisie, tout le monde la reconnaît.' },
-    { id: 'fusee', model: 'intercepteur', get: 'cost', cost: 1000, ship: 'fusee', color: '#ffa040',
+    { id: 'fusee', model: 'intercepteur', get: 'cost', cost: 1000, ship: 'fusee', color: '#e8343c',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
       name: 'Vostok', desc: 'Ressorti du musée et repeint à la main. Aussi aérodynamique qu\'un phare, mais on jurerait qu\'il va planter un drapeau quelque part.' },
     { id: 'bonhomme', model: 'intercepteur', get: 'event', months: [12], ship: 'bonhomme', color: '#d98a45',
@@ -4980,22 +4980,22 @@
       'h.hyh.h',
       '.hhHhh.',
       '..hHh..'],
-    // Skins (couleurs propres dans SHIP_PAL). Gagarine Y-1 « Fusée » : tube orange façon années 60, bande et hublot.
+    // Skins (couleurs propres dans SHIP_PAL). Gagarine Y-1 « Fusée » (Vostok) : fusée d'autrefois, tôle grise, nez et ailerons rouges, un hublot.
     fusee: [
       '......w......',
-      '.....owo.....',
-      '.....oOo.....',
+      '.....rwr.....',
+      '.....rRr.....',
+      '....rRRRr....',
+      '....oRRRo....',
       '....oOOOo....',
-      '....ottto....',
+      '....oObOo....',
       '....oOOOo....',
-      '....oOwOo....',
-      '....oOOOo....',
-      '...ooOtOoo...',
-      '..oOoOtOoOo..',
-      '.oOo.OtO.oOo.',
-      'oOo..OtO..oOo',
-      'oO..oO.Oo..Oo',
-      't...oo.oo...t'],
+      '...roOOOor...',
+      '..rRoOOOoRr..',
+      '.rRr.OOO.rRr.',
+      'rRr..OOO..rRr',
+      'rR..oO.Oo..Rr',
+      'r...oo.oo...r'],
     // L'Hydre « Raie » : raie manta, deux cornes, longue queue à pointe jaune ; ses ailiers, de petites raies.
     raie: [
       '......s...s......',
@@ -5164,7 +5164,7 @@
   };
   // Couleurs propres à un sprite (skins), qui priment sur la palette NP.
   const SHIP_PAL = {
-    fusee: { o: '#ffa040', O: '#7a2a12', t: '#3affc2', w: '#ffffff' },
+    fusee: { o: '#c9ced6', O: '#6b717c', r: '#e8343c', R: '#8a1420', b: '#7fd6ff', w: '#ffffff' }, // tôle grise, nez et ailerons rouges, un hublot
     raie: { s: '#7a8cff', S: '#232a8c', n: '#0c1040', w: '#ffffff', y: '#ffe14d' },
   };
   SHIP_PAL.raieAilier = SHIP_PAL.raie;
