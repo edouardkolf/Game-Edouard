@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v3.0.4';
+  const VERSION = 'v3.0.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -607,8 +607,10 @@
   // desc(n) décrit l'effet total au niveau n.
   // Coûts exponentiels (environ ×3 par niveau). Le dernier niveau de chaque amélioration à plusieurs niveaux est verrouillé :
   //  - tactique : tant que le pilote n'a pas découvert le boss de la vague 40 ;
-  //  - vaisseau (v3.0) : tant qu'aucun modèle n'a vaincu ce boss (lignes communes ; et ce dernier niveau ne compte, en partie,
-  //    qu'avec un modèle qui l'a vaincu : shipLvl), ou tant que le modèle de la ligne ne l'a pas vaincu (ligne propre).
+  //  - vaisseau (v3.0) : tant que le modèle de la page ne l'a pas vaincu (ligne propre comme équipement ; en partie, ce dernier
+  //    niveau de l'équipement ne compte qu'avec un modèle qui l'a vaincu : shipLvl, pour les niveaux achetés avant la v3.0.5).
+  // Équipement (tab 'ship' : Blindage, Collecteur, Nanorobots, Fortune) : chaque modèle a le sien, à remonter une fois par
+  // vaisseau (v3.0.5) ; niveaux dans save.ship[modèle]. Les autres lignes (tactique, lignes propres, modèles) : save.meta.
   // ---------------------------------------------------------------------------
   const UNLOCK_WAVE = 40;
   const UNLOCK_LABEL = 'BOSS IV';
@@ -824,12 +826,26 @@
   }
   const maxWaveOf = (runs) => (Array.isArray(runs) ? runs.reduce((a, r) => Math.max(a, (r && r.wave) || 0), 0) : 0);
   const DIFF_DEFAULT = 2; // niveau 2 = le jeu d'avant la v2.1 : les pilotes existants y restent
+  // Équipement par modèle (v3.0.5) : jusqu'à la v3.0.4, ses niveaux étaient communs à tous les modèles (dans meta). Ils restent
+  // à Gagarine Y-1 ; L'Hydre et Trompe-la-mort repartent de zéro (décision de l'utilisateur).
+  const GEAR = META.filter((m) => m.tab === 'ship').map((m) => m.id);
+  function shipFrom(raw) {
+    const ship = {};
+    for (const md of MODELS) {
+      const src = raw.ship ? (raw.ship[md.id] || {}) : md.id === 'intercepteur' ? (raw.meta || {}) : {};
+      ship[md.id] = {};
+      for (const id of GEAR) if (src[id] > 0) ship[md.id][id] = src[id];
+    }
+    return ship;
+  }
   // diff : niveau de difficulté du pilote ; dstats : défaites de suite dans le monde 1, fins de jeu par niveau, niveau 3 débloqué.
   function saveFrom(raw, runs) {
     raw = raw || {};
+    const meta = { ...(raw.meta || {}) };
+    for (const id of GEAR) delete meta[id];
     const reached = Math.max(raw.reached || 0, maxWaveOf(runs));
     const d = raw.dstats || {};
-    return { credits: raw.credits || 0, earned: raw.earned || 0, meta: raw.meta || {}, reached,
+    return { credits: raw.credits || 0, earned: raw.earned || 0, meta, ship: shipFrom(raw), reached,
       diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek },
       model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {},
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
@@ -851,7 +867,15 @@
   const loadSave = () => saveFrom(pstore.get('save', null), pstore.get('runs', []));
   let save = loadSave();
   const writeSave = () => pstore.set('save', save);
-  const metaLvl = (id) => save.meta[id] || 0;
+  // Niveau d'une ligne du hangar ; pour l'équipement, celui d'un modèle : par défaut le modèle de la page du hangar, sinon celui
+  // de la partie (ou du prochain départ).
+  const gearModel = () => (state === 'hangar' && hangarModel) || (player ? player.model : save.model);
+  const metaLvl = (id, model) => (GEAR.includes(id) ? (save.ship[model || gearModel()] || {})[id] : save.meta[id]) || 0;
+  function setMetaLvl(id, n, model) {
+    if (!GEAR.includes(id)) { save.meta[id] = n; return; }
+    const m = model || gearModel();
+    save.ship[m] = { ...save.ship[m], [id]: n };
+  }
   // Possédé : skin de base, skin obtenu, ou skin d'événement pendant sa période (gratuit, rien à acheter).
   const skinOwned = (id) => { const sk = SKIN_BY_ID[id]; return !!sk && (sk.get === 'base' || save.skins.includes(id) || (sk.get === 'event' && skinAvailable(id))); };
   // Skin équipé d'un modèle (celui de base si rien d'autre n'est équipé ou possédé).
@@ -883,17 +907,17 @@
   const metaLocked = (m) => {
     if (m.costs.length < 2 || metaLvl(m.id) !== m.costs.length - 1) return false;
     if (m.tab === 'model') return !modelBeat(lineModel(m));
-    if (m.tab === 'ship') return !MODELS.some((x) => modelBeat(x.id));
+    if (m.tab === 'ship') return !modelBeat(gearModel());
     return save.reached < UNLOCK_WAVE;
   };
   // Niveau effectif d'une ligne commune du vaisseau : son dernier niveau ne compte qu'avec un modèle qui a vaincu le boss IV.
   function shipLvl(id, model = player ? player.model : save.model) {
-    const n = metaLvl(id), m = META.find((x) => x.id === id);
+    const n = metaLvl(id, model), m = META.find((x) => x.id === id);
     return m && m.tab === 'ship' && m.costs.length > 1 && n === m.costs.length && !modelBeat(model) ? n - 1 : n;
   }
   function metaLockText(m) { // pourquoi le dernier niveau de m ne s'achète pas
     if (m.tab === 'model') return `Dernier niveau : ${MODEL_BY_ID[lineModel(m)].name} doit d'abord vaincre le boss IV`;
-    if (m.tab === 'ship') return `Dernier niveau : un modèle doit d'abord vaincre le boss IV`;
+    if (m.tab === 'ship') return `Dernier niveau : ${MODEL_BY_ID[gearModel()].name} doit d'abord vaincre le boss IV`;
     return `Dernier niveau : se débloque en découvrant le boss de la vague ${UNLOCK_WAVE}`;
   }
 
@@ -3675,7 +3699,7 @@
       date: new Date().toISOString(), version: VERSION, diff: runDiff.n, model: player.model, honor: runHonor, grazes: player.grazes,
       score, wave, level: player.level, duration: Math.round(runTime), kills, cause,
       build: buildRecord(), picks: runPicks,
-      credits: earned, meta: { ...save.meta }, banished: [...banished], rerolls: rerollsUsed,
+      credits: earned, meta: { ...save.meta, ...save.ship[player.model] }, banished: [...banished], rerolls: rerollsUsed,
       bossFights,
       taps: { ...tapStats }, // doubles taps (voulus ou non) et super-pouvoirs libérés
     };
@@ -4135,6 +4159,7 @@
   // hangarModel : modèle affiché, gardé d'une visite à l'autre ; le hangar rouvre sur le modèle choisi pour
   // la prochaine partie (save.model) quand ce choix a changé depuis la dernière visite.
   const MODEL_OF = { intercepteur: 'au Gagarine Y-1', froleur: 'à Trompe-la-mort', escadrille: 'à l\'Hydre' };
+  const MODEL_DE = { intercepteur: 'du Gagarine Y-1', froleur: 'de Trompe-la-mort', escadrille: 'de l\'Hydre' };
   function openHangar() {
     if (checkUnlocks().length) writeSave(); // exploits déjà accomplis (anciennes sauvegardes)
     if (!MODEL_BY_ID[hangarModel] || save.model !== hangarSeen) hangarModel = MODEL_BY_ID[save.model] ? save.model : MODELS[0].id;
@@ -4235,7 +4260,7 @@
     if (save.credits < cost) { hangarFlash = { id: m.id, ok: false, t: 0.4 }; sfx('deny'); return; }
     sfx('buy');
     save.credits -= cost;
-    save.meta[m.id] = n + 1;
+    setMetaLvl(m.id, n + 1);
     writeSave();
     hangarFlash = { id: m.id, ok: true, t: 0.5 };
   }
@@ -4313,13 +4338,13 @@
     for (const p of profiles.list) {
       const s = store.get(p.id + '.save', {}) || {};
       const runs = store.get(p.id + '.runs', []);
-      const meta = s.meta || {};
+      const sv = saveFrom(s, runs), lv = (m) => Math.min(GEAR.includes(m.id) ? MODELS.reduce((a, md) => a + (sv.ship[md.id][m.id] || 0), 0) : sv.meta[m.id] || 0, m.costs.length * (GEAR.includes(m.id) ? MODELS.length : 1));
       profileInfo[p.id] = {
         best: store.get(p.id + '.best', 0),
         credits: s.credits || 0,
         runs: runs.length,
         maxWave: runs.reduce((a, r) => Math.max(a, r.wave || 0), 0),
-        hangar: META.reduce((a, m) => a + Math.min(meta[m.id] || 0, m.costs.length), 0),
+        hangar: META.reduce((a, m) => a + lv(m), 0),
       };
     }
   }
@@ -7605,7 +7630,7 @@
             player.hp = Math.min(player.maxHp, player.hp + heal);
             msgs.push(`Réparation : +${player.hp - before} PV`);
           }
-          if (metaLvl('nanobots') && player.hp < player.maxHp) {
+          if (shipLvl('nanobots') && player.hp < player.maxHp) {
             player.hp += 1;
             msgs.push('Nanorobots : +1 PV');
           }
@@ -11390,7 +11415,7 @@
         wrap(md.desc, W - 64, 14, '500').forEach((l, i) => text(l, W / 2, L.pitch + i * 19, 14, 'rgba(255,255,255,0.8)', 'center', '500'));
       } else {
         hangarCaption(`PROPRE ${MODEL_OF[md.id] || md.name}`.toUpperCase(), L.capOwn, own ? md.color : 'rgba(255,255,255,0.4)');
-        hangarCaption('COMMUNES À TOUS LES MODÈLES', L.capCommon, 'rgba(255,255,255,0.45)');
+        hangarCaption(`ÉQUIPEMENT ${MODEL_DE[md.id] || md.name}`.toUpperCase(), L.capCommon, 'rgba(255,255,255,0.45)');
       }
     }
     for (const row of L.rows) drawMetaRow(row, L.model && !L.own);
@@ -11750,6 +11775,8 @@
     const meta = {};
     for (const m of META) meta[m.id] = m.tab === 'unlock' ? 1 : mode === 'max' ? m.costs.length : 0;
     save.meta = meta;
+    save.ship = shipFrom({ ship: Object.fromEntries(MODELS.map((md) => [md.id, meta])) });
+    for (const id of GEAR) delete save.meta[id];
     save.mbeat = mode === 'max' ? Object.fromEntries(MODELS.map((m) => [m.id, true])) : {};
     writeSave();
     state = 'title';
@@ -11842,7 +11869,8 @@
       rush(n, t = 0) { if (player && n != null) { player.rush = n; player.rushT = t; } return player && { rush: player.rush, depuis: player.rushT }; },
       // wingsDown() : abat tous les ailiers de l'Hydre (ils reviennent un par un) ; rend le nombre d'ailiers en vol
       wingsDown() { if (player) player.wings.forEach((w, i) => { w.down = wingBack(metaLvl('ailiers')); w.downAt = runTime + i * 1e-3; }); return player && player.wings.filter((w) => !(w.down > 0)).length; },
-      meta(id, n) { if (id) { save.meta[id] = n; writeSave(); } return { ...save.meta }; }, // niveau d'une ligne du hangar
+      // niveau d'une ligne du hangar ; équipement : modèle (sinon celui de la page du hangar ou de la partie)
+      meta(id, n, model) { if (id) { setMetaLvl(id, n, model); writeSave(); } return { ...save.meta, ship: save.ship }; },
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
       screen(name, model, tab) {
