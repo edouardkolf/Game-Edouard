@@ -687,16 +687,25 @@
     { id: 'bonhomme', model: 'intercepteur', get: 'event', months: [12], ship: 'bonhomme', color: '#d98a45',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
       name: 'Petit Bonhomme', desc: 'Un bonhomme en pain d\'épice, sourire en glaçage et boutons en bonbon. Il sent la cannelle et le kérosène. Ne pas tremper dans le chocolat chaud.' },
+    { id: 'papier', model: 'intercepteur', get: 'cost', cost: 2500, ship: 'papier', color: '#9cc0ee',
+      warp: ['#ffffff', '#dceaff', '#dceaff', '#a9c6ec', '#a9c6ec', '#5a76a0'],
+      name: 'Copie double', desc: 'Plié en douce pendant un contrôle de maths. Il vole mieux qu\'il n\'a été noté, et la marge rouge ne l\'a jamais arrêté.' },
     { id: 'aile', model: 'escadrille', get: 'base', cost: 0, ship: 'chevron', wing: 'chevronAilier', color: '#7dff9b', warp: WARP_FIRE,
       name: 'Cous tendus', desc: 'L\'aile est montée à l\'envers, et c\'est voulu. Deux pointes en avant, un feu jaune au bout de chacune : de loin, on dirait des têtes. De près aussi.' },
     { id: 'raie', model: 'escadrille', get: 'cost', cost: 1000, ship: 'raie', wing: 'raieAilier', color: '#7a8cff',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#7a8cff', '#7a8cff', '#232a8c'],
       name: 'La Pastenague', desc: 'L\'Hydre a troqué ses cous contre des nageoires. Elle ne vole plus, elle glisse, et sa petite bande suit dans son sillage comme un banc bien dressé.' },
+    { id: 'oies', model: 'escadrille', get: 'cost', cost: 2500, ship: 'oie', wing: 'oieAilier', color: '#dccfb6',
+      warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
+      name: 'Vol d\'oies', desc: 'Elles volent en V depuis des millénaires et ne demandent leur chemin à personne. Celle de tête crie le plus fort, les autres suivent en râlant.' },
     { id: 'crane', model: 'froleur', get: 'base', cost: 0, saucer: 'crane', color: '#ff6bd5', warp: WARP_FIRE,
       name: 'Vanité', desc: 'Une tête de mort sous une coupole fumée cerclée de bleu. Elle ne cache pas ses intentions, elle les affiche.' },
-    { id: 'hublots', model: 'froleur', get: 'cost', cost: 1000, saucer: 'hublots', color: '#c08cff',
+    { id: 'hublots', model: 'froleur', get: 'cost', cost: 1000, saucer: 'hublots', color: '#ffd27a',
       warp: ['#ffffff', '#ffe08a', '#ffe08a', '#ffb02e', '#ffb02e', '#8a5410'],
-      name: 'Trompe-l\'œil', desc: 'Des hublots tout autour : elle voit venir le danger de partout. Ça ne l\'a jamais empêchée d\'y foncer.' },
+      name: 'Trompe-l\'œil', desc: 'De loin, un œuf au plat. De près, il est déjà trop tard.' },
+    { id: 'vinyle', model: 'froleur', get: 'cost', cost: 2500, saucer: 'vinyle', color: '#ff7a1a',
+      warp: ['#ffffff', '#ffd0a0', '#ffd0a0', '#ff7a1a', '#ff7a1a', '#8a3a08'],
+      name: 'Face B', desc: 'Face A : esquiver. Face B : esquiver aussi. Elle tourne plus vite quand ça chauffe, et ça grésille un peu.' },
   ];
   const SKIN_BY_ID = Object.fromEntries(SKINS.map((s) => [s.id, s]));
   const baseSkin = (model) => SKINS.find((s) => s.model === model && s.get === 'base') || SKINS[0];
@@ -5032,6 +5041,47 @@
       '...DLLLDLLLD...',
       '..DwLwD.DwLwD..',
       '..DDDD...DDDD..'],
+    // Gagarine Y-1 « Copie double » : avion en papier plié vu de dessus (fléchette), pli central, deux rabats du corps
+    // et deux ailes ; papier quadrillé bleu pâle de cahier, aile gauche au jour, aile droite à l'ombre, marge rouge.
+    papier: [
+      '.......p.......',
+      '.......q.......',
+      '......oko......',
+      '.....oqkQo.....',
+      '.....oqkQo.....',
+      '.....oqkQo.....',
+      '....ofikjFo....',
+      '...ogfqkQFho...',
+      '...ogfqkQFho...',
+      '...ofiikjjFo...',
+      '..opfqqkQQFPo..',
+      '.ompfqqkQQFPPo.',
+      '.omgfiikjjFhho.',
+      '.ompfqqkQQFPPo.',
+      'oooooqqkQQooooo',
+      '.....ookoo.....'],
+    // L'Hydre « Vol d'oies » : oie sauvage ailes déployées vue de dessus (cou et tête noirs, joues blanches, dos gris-brun,
+    // couvertures claires, croupion blanc), bouts d'ailes relevés pour laisser la place aux ailiers ; ses ailiers, de petites
+    // oies : la formation fait un V migrateur.
+    oie: [
+      '........k........',
+      '.......wkw.......',
+      '.......wkw.......',
+      '........k........',
+      'dl......k......ld',
+      'dbllll.lkl.llllbd',
+      '.dbbbbllBllbbbbd.',
+      '..dBBBbbBbbBBBd..',
+      '......bbBbb......',
+      '.......bBb.......',
+      '.......wkw.......',
+      '........k........'],
+    oieAilier: [
+      '...k...',
+      '..wkw..',
+      'dlbBbld',
+      '.dbBbd.',
+      '...k...'],
     essaimA: [ // ailes levées
       '.p.........p.',
       'ppR...r...Rpp',
@@ -5166,8 +5216,13 @@
   const SHIP_PAL = {
     fusee: { o: '#c9ced6', O: '#6b717c', r: '#e8343c', R: '#8a1420', b: '#7fd6ff', w: '#ffffff' }, // tôle grise, nez et ailerons rouges, un hublot
     raie: { s: '#7a8cff', S: '#232a8c', n: '#0c1040', w: '#ffffff', y: '#ffe14d' },
+    // papier blanc cassé (au jour / à l'ombre), rabats du corps, plis, quadrillage bleu pâle, marge rouge, pli central
+    papier: { p: '#faf6ec', P: '#dcd5c6', q: '#ece6d9', Q: '#c4bcac', i: '#b8cdea', j: '#93a7c4', f: '#a69e8e', F: '#8e8676',
+      g: '#bdd4f2', h: '#9db4d6', m: '#e8343c', k: '#6e6878', o: '#7a7e92' },
+    oie: { k: '#45454f', w: '#f4f4f0', l: '#dccfb6', b: '#8e7c66', B: '#5c4c3e', d: '#5a4c40' }, // cou noir, joues blanches, dos gris-brun
   };
   SHIP_PAL.raieAilier = SHIP_PAL.raie;
+  SHIP_PAL.oieAilier = SHIP_PAL.oie;
   const spriteCache = new Map();
   function sprite(name, variant = '') {
     const key = name + '|' + variant;
@@ -5198,6 +5253,9 @@
     raie: { flames: [{ x: 7, w: 1, y: 10 }, { x: 9, w: 1, y: 10 }], fire: ['#ffffff', '#ffe14d', '#7a8cff', '#7a8cff', '#232a8c'], lights: [[0, 7], [16, 7]], flash: 13 },
     bonhomme: { flames: [{ x: 3, w: 2 }, { x: 10, w: 2 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'], lights: [], flash: 19 },
     raieAilier: { flames: [{ x: 3, w: 1, y: 4 }], fire: ['#ffffff', '#ffe14d', '#7a8cff', '#232a8c'], lights: [] },
+    papier: { flames: [{ x: 7, w: 1 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e', '#a84a08'], lights: [], flash: 21 }, // une petite flamme sous le pli
+    oie: { flames: [{ x: 8, w: 1 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e', '#a84a08'], lights: [], flash: 12 },
+    oieAilier: { flames: [{ x: 3, w: 1, y: 5 }], fire: ['#ffffff', '#ffe14d', '#ff9a1e'], lights: [] },
   };
   // Vaisseau en sprite sur n'importe quel contexte g : coin haut-gauche (ox, oy), u = taille d'un pixel du sprite.
   function paintShip(g, name, ox, oy, u, flames = true, variant = '') {
@@ -5239,9 +5297,9 @@
     '.....nnAAAAAnn.....',
     '.......nnnnn.......',
   ];
-  // Skin « Trompe-l'œil » (Hublots) : coupole d'ambre et huit ampoules sur une jante violette ; deux feux les allument tour
-  // à tour et laissent derrière eux des ampoules ambrées, d'autant plus nombreuses que l'Adrénaline monte. Contour sombre :
-  // la soucoupe se lit sur son halo bleu.
+  // Skin « Trompe-l'œil » (Hublots) : un œuf au plat. Jaune d'ambre au centre, blanc crème tout autour, où huit hublots
+  // font de petites bulles ; deux feux les allument tour à tour et laissent derrière eux des bulles dorées, d'autant plus
+  // nombreuses que l'Adrénaline monte. Bord grillé brun : le blanc reste net sous la lueur du jeu et sur son halo bleu.
   const HUBLOTS_MAP = [
     '.......nnnnn.......',
     '.....nnAAAAAnn.....',
@@ -5263,12 +5321,37 @@
     '.....nnAAAAAnn.....',
     '.......nnnnn.......',
   ];
+  // Skin « Face B » (Vinyle) : disque noir vu de dessus, tranche gris-bleu, deux sillons gris-bleu (r) où glissent deux
+  // reflets opposés, plus vite avec l'Adrénaline, étiquette orange percée au centre.
+  const VINYLE_MAP = [
+    '.......eeeee.......',
+    '.....eevvrvvee.....',
+    '...eevrrrrrrrvee...',
+    '..evrrvvvvvvvrrve..',
+    '..errvvrrrrrvvrre..',
+    '.evrvrrvvvvvrrvrve.',
+    '.ervvrvvooovvrvvre.',
+    'evrvrvvoOOOovvrvrve',
+    'evrvrvoOOOOOovrvrve',
+    'errvrvoOOnOOovrvrre',
+    'evrvrvoOOOOOovrvrve',
+    'evrvrvvoOOOovvrvrve',
+    '.ervvrvvooovvrvvre.',
+    '.evrvrrvvvvvrrvrve.',
+    '..errvvrrrrrvvrre..',
+    '..evrrvvvvvvvrrve..',
+    '...eevrrrrrrrvee...',
+    '.....eevvrvvee.....',
+    '.......eeeee.......',
+  ];
   // Plans de soucoupe (skins de Trompe-la-mort) : lights feux sur le tour ; bulbs : nombre d'ampoules (0 : la jante entière
   // s'allume au passage d'un feu) ; off : couleur d'une case r éteinte ; trail : traînée à l'Adrénaline pleine (radians).
   const SAUCERS = {
     crane: { map: SAUCER_MAP, col: SAUCER_COL, lights: 4, bulbs: 0, off: 'a', trail: 0.95 },
     hublots: { map: HUBLOTS_MAP, lights: 2, bulbs: 8, off: 'A', trail: 2.1,
-      col: { n: '#1a0b2e', A: '#b98aff', a: '#4a2070', B: '#ffb02e', b: '#ffe08a', w: '#ffffff' } },
+      col: { n: '#6a3e1a', A: '#ecdcb8', a: '#fbf4e6', B: '#ffb02e', b: '#ffe08a', w: '#ffffff' } },
+    vinyle: { map: VINYLE_MAP, lights: 2, bulbs: 0, off: 'g', trail: 1.6,
+      col: { e: '#7a869e', v: '#141420', g: '#3a4560', o: '#d0500c', O: '#ff7a1a', n: '#000000', B: '#7f8fb2', b: '#c8d4ec', w: '#ffffff' } },
   };
   function saucerSprite(phase, rush, id = 'crane') {
     const S = SAUCERS[id] || SAUCERS.crane;
