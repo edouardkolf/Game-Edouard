@@ -3097,7 +3097,7 @@
   function applyFissure(e, n) {
     if (e.dead || e.guarded) return;
     e.fis = Math.min(fisCap(), e.fis + n);
-    e.fisT = 3; e.fisAt = performance.now() / 1000; // fisAt : étincelle du cumul sur la barre
+    e.fisT = 3;
     superAdd('laser', n); // Rayon de la mort : chaque cumul de Fissure charge la jauge
   }
   const fisCap = () => (has('focal') ? 20 : 10);
@@ -9082,68 +9082,7 @@
   // ----- Effets d'état lisibles sur l'ennemi (v1.3.3) -----
   // Fissure (Laser) : une barre verte sous la barre de vie, 1 pixel au premier cumul, pleine au maximum
   // (10 cumuls, 20 avec Focalisation) ; blanche qui pulse au maximum ; clignote dans la dernière 0,8 s avant de s'effacer.
-  let fisStyle = 'old'; // maquette : 'old' (barre lisse), 'A' (fêlure lumineuse), 'B' (verre brisé)
-  // Pseudo-aléa stable par ennemi : la fêlure garde le même tracé d'une image à l'autre.
-  const fisRnd = (s, i) => { const v = Math.sin(s * 7.31 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
-  // Tracé de la fêlure : rangée de chaque colonne (0 en haut), marche au hasard d'une rangée par paliers de 1 à 3 pixels.
-  // 2 rangées sur les ennemis, 3 sur la barre du boss.
-  function fisPath(e, w, nr) {
-    if (!e.fisSeed) e.fisSeed = 1 + Math.random() * 999;
-    if (e.fisPath && e.fisPath.length === w && e.fisNr === nr) return e.fisPath;
-    const rows = []; let r = nr - 1, run = 0;
-    for (let i = 0; i < w; i++) {
-      if (run <= 0) {
-        const u = fisRnd(e.fisSeed, i + 1);
-        r = r === 0 ? 1 : r === nr - 1 ? r - 1 : r + (u < 0.5 ? -1 : 1);
-        run = 1 + Math.floor(fisRnd(e.fisSeed, i + 300) * 3);
-      }
-      rows.push(r); run--;
-    }
-    e.fisNr = nr;
-    return (e.fisPath = rows);
-  }
-  function fisCrack(e, x, y, w) {
-    const t = performance.now() / 1000, cap = has('focal') ? 20 : 10;
-    const fade = e.fisT < 0.8, max = e.fis >= cap, len = Math.max(1, Math.round(w * Math.min(1, e.fis / cap)));
-    const nr = w >= 60 ? 3 : 2, rows = fisPath(e, w, nr), fresh = t - (e.fisAt || 0) < 0.12, base = y + nr - 1;
-    const seg = w / cap, branchy = seg >= 3; // une branche par cumul si la barre est assez large (boss)
-    const pulse = max && Math.sin(t * 10) > 0;
-    const dim = fade ? NP.e : NP.G;
-    if (fisStyle === 'A') {
-      // Fêlure lumineuse : un rail discret d'une rangée, la fêlure verte y avance en zigzag ; pointe blanche, étincelle à chaque cumul
-      fx.fillStyle = NP.e; fx.fillRect(x + len, base, w - len, 1);
-      const c = fade ? NP.G : pulse ? '#ffffff' : NP.g;
-      for (let i = 0; i < len; i++) {
-        if (i && rows[i] !== rows[i - 1]) P1(x + i - 1, y + rows[i], dim); // marche du zigzag
-        P1(x + i, y + rows[i], c);
-      }
-      if (branchy) for (let k = 1; k * seg < len; k++) {
-        const bx = Math.round(k * seg), up = rows[bx] <= (nr - 1) / 2, l = 2 + Math.floor(fisRnd(e.fisSeed, 50 + k) * 2), dx = fisRnd(e.fisSeed, 80 + k) < 0.5 ? 1 : -1;
-        for (let j = 1; j <= l; j++) P1(x + bx + dx * (j >> 1), up ? y - j : y + nr - 1 + j, dim);
-      }
-      if (!fade) {
-        P1(x + len - 1, y + rows[len - 1], '#ffffff');
-        if (fresh && len < w) P1(x + len, y + rows[len - 1] + (rows[len - 1] ? -1 : 1), '#ffffff'); // étincelle du cumul
-      }
-    } else {
-      // Verre brisé : barre verte, fendue d'une fêlure sombre et d'éclats qui se multiplient avec les cumuls
-      fx.fillStyle = NP.e; fx.fillRect(x + len, base, w - len, 1);
-      fx.fillStyle = fade ? NP.G : NP.g; fx.fillRect(x, y, len, nr);
-      const c = pulse ? '#ffffff' : NP.k;
-      for (let i = 0; i < len; i++) {
-        if (fisRnd(e.fisSeed, 200 + i) < 0.7) P1(x + i, y + rows[i], c);
-        if (i && rows[i] !== rows[i - 1]) P1(x + i - 1, y + rows[i], c);
-      }
-      if (branchy) for (let k = 1; k * seg < len; k++) {
-        const bx = Math.round(k * seg), up = fisRnd(e.fisSeed, 50 + k) < 0.5;
-        P1(x + bx, up ? y - 1 : y + nr, dim);
-        if (fisRnd(e.fisSeed, 60 + k) < 0.6) P1(x + bx + 1, up ? y - 2 : y + nr + 1, dim);
-      }
-      if (!fade && len < w) { fx.fillStyle = fresh ? '#ffffff' : NP.G; fx.fillRect(x + len, y, 1, nr); } // front de la cassure
-    }
-  }
   function fisBar(e, x, y, w) {
-    if (fisStyle !== 'old') return fisCrack(e, x, y, w);
     const t = performance.now() / 1000;
     if (e.fisT < 0.8 && Math.sin(t * 18) < 0) return; // ~3 Hz, sur une petite surface (photosensibilité)
     const cap = has('focal') ? 20 : 10;
@@ -13181,7 +13120,6 @@
       draft: () => choices.map(cardKey),
       fx: () => ({ beams: beams.length, fields: fields.length, lines: lines.length, stasis, frozen: enemies.filter((e) => e.frozen > 0).length, fissured: enemies.filter((e) => e.fis > 0).length, burning: enemies.filter((e) => e.burn > 0).length }),
       // Pose Brûlure (sans dégâts) et Fissure sur tous les ennemis, pour voir les signaux : afflict(2, 5)
-      fisStyle(v) { if (v) fisStyle = v; return fisStyle; }, // barre de Fissure : 'old', 'A' fêlure lumineuse, 'B' verre brisé
       afflict(burn = 2, fis = 5) { for (const e of enemies) if (!e.dead) { if (burn) { e.burn = burn; e.burnDps = 0; } if (fis) { e.fis = fis; e.fisT = 3; } } },
       setChoices(list) { choices = list; },
       // Super-pouvoir : remplir la jauge (0 à 1), le libérer, état ; compteurs de doubles taps.
