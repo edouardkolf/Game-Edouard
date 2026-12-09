@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées par toute leur bande comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.1';
+  const VERSION = 'v4.0.2';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -9387,8 +9387,10 @@
     drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
   }
   // ----- Menaces naturelles du monde 4 (v2.7) : elles viennent d'ailleurs que de devant, avec une annonce courte -----
-  // Carambolage : deux gros blocs entrent par les côtés et se percutent sur le vaisseau (cible rouge), puis 24 éclats.
-  // Comète : deux comètes de glace arrivent par derrière en suivant l'anneau, sur un arc qui passe par le vaisseau ;
+  // Carambolage : deux gros blocs entrent par les côtés et se percutent sur le vaisseau (cible rouge), puis 24 éclats
+  //   sur deux vitesses au niveau Geek galactique, un seul disque de 12 en dessous (v4.0.2).
+  // Comète : deux comètes de glace arrivent par derrière en suivant l'anneau, sur un arc qui passe par le vaisseau
+  //   (annoncé par toute la bande balayée, v4.0.2) ;
   //   certaines plongent ensuite dans la géante (impact dans le décor).
   // Programmées à chaque vague, réparties sur le temps d'apparition des ennemis (donc pas moins nombreuses avec un bon build) :
   //   comètes dès la vague 31, carambolages dès la 33, de plus en plus nombreux jusqu'à la 39.
@@ -9441,8 +9443,9 @@
           h.done = true;
           const [cx, cy] = h.C;
           if ((cx - player.x) ** 2 + (cy - player.y) ** 2 < (34 + player.r) ** 2) threatHit(THREAT_SRC.collision);
-          const n = 24, a0 = rand(0, 6.28); // sur deux vitesses pour ne pas former un simple cercle
-          for (let k = 0; k < n; k++) { const a = a0 + k * 6.2832 / n + rand(-0.08, 0.08), sp = (k % 2 ? rand(150, 190) : rand(220, 260)); tShot(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp, 5, 'debris', THREAT_SRC.collision, 1.8); }
+          // Geek galactique : 24 éclats sur deux vitesses (double éjection) ; en dessous (v4.0.2), un seul disque de 12 éclats
+          const two = runDiff.n >= 3, n = two ? 24 : 12, a0 = rand(0, 6.28);
+          for (let k = 0; k < n; k++) { const a = a0 + k * 6.2832 / n + rand(-0.08, 0.08), sp = (two && k % 2 ? rand(150, 190) : rand(220, 260)); tShot(cx, cy, Math.cos(a) * sp, Math.sin(a) * sp, 5, 'debris', THREAT_SRC.collision, 1.8); }
           explode(cx, cy, '#d8f2ff', 26, 220); rings.push({ x: cx, y: cy, r: 8, max: 52, life: 0.35, color: '#d8f2ff' });
           shake = Math.max(shake, 9); sfx('blast'); vibrate(60);
         }
@@ -9495,8 +9498,15 @@
         for (let d = COMET_U1 + 0.75; d <= COMET_U1 + 2.4; d += 0.05) { const b = th0 + s * d, ix = G.x + Math.cos(b) * G.r * 0.8, iy = G.y + Math.sin(b) * G.r * 0.8; if (visible4(G, ix, iy)) { c.plunge = d; break; } }
       } else c.plunge = 1;
     }
-    c.path = []; // annonce : l'arc, de l'entrée à un peu après le vaisseau
-    for (let b = a; c.s * (b - th0) <= 0.12; b += s * 0.02) c.path.push(cometXY(c, b));
+    // Annonce (v4.0.2) : toute la bande que la comète va balayer, de son entrée à sa sortie de l'écran
+    //   (ou jusqu'à ce qu'elle s'enfonce sous l'anneau), comme la colonne de la Lamproie.
+    c.path = [];
+    for (let b = a, k = 0; k < 800; k++, b += s * 0.015) {
+      const u = s * (b - th0), [x, y] = cometXY(c, b);
+      c.path.push([x, y]);
+      if (c.plunge && c.mode === 'dessous' && u > COMET_U1 + 0.04) break;
+      if (u > 0 && (x < -30 || x > W + 30 || y < -30 || y > H + 30)) break;
+    }
     return c;
   }
   function updateComet(c, dt) {
@@ -9555,10 +9565,29 @@
     if (dim > 0.5) { pxEllipse(X, Y, 3.5 * sc, 3.5 * sc, '#3e7eb0'); pxEllipse(X, Y, 2.4 * sc, 2.4 * sc, '#9fe8ff'); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); return; }
     pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
   }
+  // Bande de la comète, dessinée comme la colonne de la Lamproie : trame de glace qui se densifie, bords en tirets,
+  // jauge blanche qui court le long de la trajectoire jusqu'au départ.
+  const COMET_BAND = 30;
+  function cometBand(c, k, blink) {
+    const P = c.path, n = P.length; if (n < 2) return;
+    const L = [], R = [], hw = COMET_BAND / 2;
+    for (let i = 0; i < n; i++) {
+      const q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1;
+      L.push([(P[i][0] - dy / m * hw) / 2, (P[i][1] + dx / m * hw) / 2]); R.push([(P[i][0] + dy / m * hw) / 2, (P[i][1] - dx / m * hw) / 2]);
+    }
+    fx.globalAlpha = 0.55;
+    pxFillPoly(L.concat(R.slice().reverse()), ditherPattern('#9fe8ff', 3 + Math.floor(k * 5)));
+    fx.globalAlpha = 0.75 + 0.25 * k;
+    const phase = Math.floor((c.warn - c.t) * 20), col = blink ? '#ffffff' : '#9fe8ff';
+    for (const E of [L, R]) for (let i = 0; i + 1 < n; i++) pxLine(E[i][0], E[i][1], E[i + 1][0], E[i + 1][1], col, 3, phase);
+    const g = Math.floor((n - 1) * k); // jauge : de l'entrée vers la sortie
+    for (let i = 0; i < g; i++) pxLine(P[i][0] / 2, P[i][1] / 2, P[i + 1][0] / 2, P[i + 1][1] / 2, '#ffffff');
+    fx.globalAlpha = 1;
+  }
   function drawComet(c, t, blink) {
     if (!c.fly) { // annonce : l'arc en pointillé, une lueur de glace au bord par où elle entre, la cible sur le vaisseau
       const k = c.t / c.warn, [ex, ey] = cometXY(c, c.a0), X = clamp(ex, 0, W) / 2, Y = clamp(ey, 0, H) / 2;
-      dotted(c.path, blink ? '#ffffff' : '#9fe8ff', t, 5);
+      cometBand(c, k, blink);
       const rr = 4 + 8 * k;
       pxEllipse(X, Y, rr + 2, rr + 2, '#2a4a70'); pxEllipse(X, Y, rr, rr, blink ? '#9fe8ff' : '#3e7eb0'); pxEllipse(X, Y, rr * 0.5, rr * 0.5, '#ffffff');
       const [vx, vy] = cometXY(c, c.th0); viseur(vx, vy, blink ? '#ffffff' : '#9fe8ff');
