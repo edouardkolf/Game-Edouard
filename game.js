@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v3.0.5';
+  const VERSION = 'v4.0';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -681,29 +681,29 @@
   const SKINS = [
     { id: 'delta', model: 'intercepteur', get: 'base', cost: 0, ship: 'lance', color: '#4de8ff', warp: WARP_FIRE,
       name: 'Delta d\'usine', desc: 'La livrée réglementaire : aile delta, petit empennage, verrière blanche et une touche de rose au bout des ailes. Personne ne l\'a choisie, tout le monde la reconnaît.' },
-    { id: 'fusee', model: 'intercepteur', get: 'cost', cost: 1000, ship: 'fusee', color: '#e8343c',
+    { id: 'fusee', model: 'intercepteur', get: 'cost', cost: 1000, ship: 'fusee', color: '#e8343c', since: '2026-12-09',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
       name: 'Vostok', desc: 'Ressorti du musée et repeint à la main. Aussi aérodynamique qu\'un phare, mais on jurerait qu\'il va planter un drapeau quelque part.' },
     { id: 'bonhomme', model: 'intercepteur', get: 'event', months: [12], ship: 'bonhomme', color: '#d98a45',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
       name: 'Petit Bonhomme', desc: 'Un bonhomme en pain d\'épice, sourire en glaçage et boutons en bonbon. Il sent la cannelle et le kérosène. Ne pas tremper dans le chocolat chaud.' },
-    { id: 'papier', model: 'intercepteur', get: 'cost', cost: 2500, ship: 'papier', color: '#9cc0ee',
+    { id: 'papier', model: 'intercepteur', get: 'cost', cost: 2500, ship: 'papier', color: '#9cc0ee', since: '2026-12-09',
       warp: ['#ffffff', '#dceaff', '#dceaff', '#a9c6ec', '#a9c6ec', '#5a76a0'],
       name: 'Copie double', desc: 'Plié en douce pendant un contrôle de maths. Il vole mieux qu\'il n\'a été noté, et la marge rouge ne l\'a jamais arrêté.' },
     { id: 'aile', model: 'escadrille', get: 'base', cost: 0, ship: 'chevron', wing: 'chevronAilier', color: '#7dff9b', warp: WARP_FIRE,
       name: 'Cous tendus', desc: 'L\'aile est montée à l\'envers, et c\'est voulu. Deux pointes en avant, un feu jaune au bout de chacune : de loin, on dirait des têtes. De près aussi.' },
-    { id: 'raie', model: 'escadrille', get: 'cost', cost: 1000, ship: 'raie', wing: 'raieAilier', color: '#7a8cff',
+    { id: 'raie', model: 'escadrille', get: 'cost', cost: 1000, ship: 'raie', wing: 'raieAilier', color: '#7a8cff', since: '2026-12-09',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#7a8cff', '#7a8cff', '#232a8c'],
       name: 'La Pastenague', desc: 'L\'Hydre a troqué ses cous contre des nageoires. Elle ne vole plus, elle glisse, et sa petite bande suit dans son sillage comme un banc bien dressé.' },
-    { id: 'oies', model: 'escadrille', get: 'cost', cost: 2500, ship: 'oie', wing: 'oieAilier', color: '#dccfb6',
+    { id: 'oies', model: 'escadrille', get: 'cost', cost: 2500, ship: 'oie', wing: 'oieAilier', color: '#dccfb6', since: '2026-12-09',
       warp: ['#ffffff', '#ffe14d', '#ffe14d', '#ff9a1e', '#ff9a1e', '#a84a08'],
       name: 'Vol d\'oies', desc: 'Elles volent en V depuis des millénaires et ne demandent leur chemin à personne. Celle de tête crie le plus fort, les autres suivent en râlant.' },
     { id: 'crane', model: 'froleur', get: 'base', cost: 0, saucer: 'crane', color: '#ff6bd5', warp: WARP_FIRE,
       name: 'Vanité', desc: 'Une tête de mort sous une coupole fumée cerclée de bleu. Elle ne cache pas ses intentions, elle les affiche.' },
-    { id: 'hublots', model: 'froleur', get: 'cost', cost: 1000, saucer: 'hublots', color: '#ffd27a',
+    { id: 'hublots', model: 'froleur', get: 'cost', cost: 1000, saucer: 'hublots', color: '#ffd27a', since: '2026-12-09',
       warp: ['#ffffff', '#ffe08a', '#ffe08a', '#ffb02e', '#ffb02e', '#8a5410'],
       name: 'Trompe-l\'œil', desc: 'De loin, un œuf au plat. De près, il est déjà trop tard.' },
-    { id: 'vinyle', model: 'froleur', get: 'cost', cost: 2500, saucer: 'vinyle', color: '#ff7a1a',
+    { id: 'vinyle', model: 'froleur', get: 'cost', cost: 2500, saucer: 'vinyle', color: '#ff7a1a', since: '2026-12-09',
       warp: ['#ffffff', '#ffd0a0', '#ffd0a0', '#ff7a1a', '#ff7a1a', '#8a3a08'],
       name: 'Face B', desc: 'Face A : esquiver. Face B : esquiver aussi. Elle tourne plus vite quand ça chauffe, et ça grésille un peu.' },
   ];
@@ -717,6 +717,16 @@
     const sk = SKIN_BY_ID[id];
     if (!sk) return false;
     return sk.get !== 'event' || sk.months.includes(date.getMonth() + 1);
+  }
+  // Skin « À LA UNE » : une promotion, pas un bonus. Un seul à la fois : un skin d'événement dans sa
+  // période passe avant un skin sorti depuis moins de NEW_SKIN_DAYS jours (since : date de sortie) ; sinon aucun.
+  // Montré par la pastille « À LA UNE » de la porte de l'atelier peinture (qui s'ouvre sur lui s'il se peint ici).
+  const NEW_SKIN_DAYS = 14;
+  function skinPromo(date = today()) {
+    const ev = SKINS.find((sk) => sk.get === 'event' && skinAvailable(sk.id, date));
+    if (ev) return ev;
+    const fresh = SKINS.filter((sk) => sk.since && (date - new Date(sk.since)) / 864e5 >= 0 && (date - new Date(sk.since)) / 864e5 < NEW_SKIN_DAYS);
+    return fresh.sort((a, b) => (a.since < b.since ? 1 : -1))[0] || null;
   }
   const HONOR_BONUS = 0.25;
   // Frôleur
@@ -857,6 +867,9 @@
     return { credits: raw.credits || 0, earned: raw.earned || 0, meta, ship: shipFrom(raw), reached,
       diff: clamp(raw.diff || DIFF_DEFAULT, 1, 3), dstats: { w1: d.w1 || 0, ends: d.ends || {}, geek: !!d.geek },
       model: raw.model || 'intercepteur', honor: raw.honor || null, honorLine: raw.honorLine ?? null, mruns: raw.mruns || {},
+      // nruns : parties jouées sur toute la carrière (v4.0) ; une sauvegarde d'avant le reprend une fois du plus grand
+      // des deux comptes qu'elle a : parties par modèle, longueur du journal des parties
+      nruns: raw.nruns >= 0 ? raw.nruns : Math.max(Object.values(raw.mruns || {}).reduce((a, n) => a + (+n || 0), 0), Array.isArray(runs) ? runs.filter(Boolean).length : 0),
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
       mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}),
       bwins: raw.bwins || bossWinsOf(runs), // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
@@ -3611,7 +3624,7 @@
   // ---------------------------------------------------------------------------
   // État du jeu
   // ---------------------------------------------------------------------------
-  let state = 'profiles'; // profiles | difficulty | title | hangar | settings | briefing | playing | levelup | paused | gameover
+  let state = 'profiles'; // profiles | difficulty | title | hub | hangar | atelier | stats | settings | briefing | playing | levelup | paused | gameover
   let player = null;
   let bullets = [], enemyBullets = [], enemies = [], particles = [], gems = [], missiles = [], rings = [], pops = [];
   let fields = [], beams = [], lines = [], stasis = 0;
@@ -3701,6 +3714,7 @@
     save.credits += earned;
     save.earned += earned;
     save.mruns[player.model] = (save.mruns[player.model] || 0) + 1;
+    save.nruns += 1;
     save.honor = null; // nouveau modèle à l'honneur (et nouvelle phrase) à la prochaine partie
     writeSave();
     trackDifficulty(cause, beta);
@@ -3715,7 +3729,7 @@
     if (beta) lastRun.beta = true;
     const runs = pstore.get('runs', []);
     runs.push(lastRun);
-    pstore.set('runs', runs.slice(-200)); // journal local des parties, pour analyse plus tard
+    pstore.set('runs', runs.slice(-STATS_KEEP)); // journal local des parties (Journal de bord, analyse)
     rockWarnings = [];
     if (beta) { sfx('world'); vibrate([60, 40, 60]); return; }
     explode(player.x, player.y, '#4de8ff', 40, 260);
@@ -3961,9 +3975,13 @@
     return { x: (ev.clientX - rect.left) / rect.width * W, y: (ev.clientY - rect.top) / rect.height * H };
   }
 
+  // Écran de départ (v4.0) : un gros DÉCOLLAGE et le HANGAR ; le reste (pilote, niveau, réglages,
+  // sauvegarde) en plus discret, en haut et en bas.
   function titleButtons() {
-    const y = Math.min(H * 0.62, H - 220);
-    return { play: { x: 60, y, w: W - 120, h: 54 }, hangar: { x: 60, y: y + 68, w: W - 120, h: 48 } };
+    const y = Math.min(H * 0.6, H - 236);
+    return { play: { x: 40, y, w: W - 80, h: 64 }, hangar: { x: 64, y: y + 76, w: W - 128, h: 48 },
+      diff: { x: W / 2 - 90, y: H * 0.24 + (best > 0 ? 72 : 52), w: 180, h: 26 },
+      exp: { x: 8, y: H - 70, w: 96, h: 44 }, imp: { x: W - 104, y: H - 70, w: 96, h: 44 } };
   }
   const pilotBtn = () => ({ x: W / 2 - 110, y: 16, w: 220, h: 40 });
   function gameoverButtons() {
@@ -3972,7 +3990,8 @@
 
   // Écran de réglages : deux curseurs de volume indépendants + vibrations.
   let settingsReturn = 'title', sliderDrag = null;
-  const titleSettingsBtn = () => ({ x: W / 2 - 80, y: H - 70, w: 160, h: 40 });
+  const titleSettingsBtn = () => ({ x: W / 2 - 70, y: H - 68, w: 140, h: 40 });
+  const pilot0 = () => !!activeProfile();
   const pauseSettingsBtn = () => ({ x: W / 2 - 80, y: pauseButtons().resume.y - 56, w: 160, h: 40 });
   function settingsLayout() {
     return {
@@ -4032,13 +4051,18 @@
     if (state === 'profiles') { profilesTap(p); return; }
     if (state === 'difficulty') { difficultyTap(p); return; }
     if (state === 'models') { modelsTap(p); return; }
-    if (state === 'atelier') { atelierTap(p); return; }
+    if (state === 'atelier') { atelierDown(p, ev); return; }
+    if (state === 'stats') { statsTap(p); return; }
+    if (state === 'hub') { hubDown(p, ev); return; }
     if (state === 'title') {
       const b = titleButtons();
       if (inRect(p, pilotBtn())) { sfx('click'); openProfiles(); return; }
       if (inRect(p, titleSettingsBtn())) { sfx('click'); openSettings('title'); return; }
       if (inRect(p, b.play)) { sfx('click'); launch(); }
       else if (inRect(p, b.hangar)) { sfx('click'); openHangar(); }
+      else if (pilot0() && inRect(p, b.diff)) { sfx('click'); openDifficulty('title'); return; }
+      else if (inRect(p, b.exp)) { exportSave(); return; }
+      else if (inRect(p, b.imp)) { importSave(); return; }
       if (state !== 'playing') return;
     }
     else if (state === 'hangar') { hangarTap(p); return; }
@@ -4071,6 +4095,7 @@
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (sliderDrag && state === 'settings') { setSlider(sliderDrag, toLogical(ev).x); return; }
+    if (hubDrag && state === 'hub' && ev.pointerId === hubDrag.id) { hubDrag.dx = toLogical(ev).x - hubDrag.sx; return; }
     if (!drag || ev.pointerId !== drag.id || state !== 'playing') return;
     const p = toLogical(ev);
     const sens = 1.25;
@@ -4085,10 +4110,12 @@
       sliderDrag = null;
       writeSettings();
     }
+    if (hubDrag) { if (state === 'hub') hubUp(ev, toLogical(ev)); else hubDrag = null; }
+    if (atelierDrag) { if (state === 'atelier') atelierUp(ev, toLogical(ev)); else atelierDrag = null; }
     tapEnd(ev, toLogical(ev));
     endDrag(ev);
   });
-  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointercancel', (ev) => { hubDrag = null; atelierDrag = null; endDrag(ev); });
 
   window.addEventListener('keydown', (ev) => {
     initAudio();
@@ -4106,22 +4133,33 @@
       else if (MODELS[Number(ev.key) - 1]) chooseModel(MODELS[Number(ev.key) - 1].id);
       return;
     }
-    if (state === 'atelier') { // atelier peinture : skin précédent / suivant, Échap pour revenir au hangar
-      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { sfx('click'); atelierShift(ev.key === 'ArrowLeft' ? -1 : 1); }
+    if (state === 'stats') { if (ev.key === 'Escape') openHangar(); return; }
+    if (state === 'atelier') { // atelier peinture : skin ← →, modèle ↑ ↓ (ou Tab), Échap pour revenir au couloir
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') atelierShift(ev.key === 'ArrowLeft' ? -1 : 1);
+      else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') atelierModelShift(ev.key === 'ArrowUp' ? -1 : 1);
+      else if (ev.key === 'Tab') { ev.preventDefault(); atelierModelShift(ev.shiftKey ? -1 : 1); }
       else if (ev.key === 'Escape') closeAtelier();
       return;
     }
-    if (state === 'hangar' && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { // hangar : modèle précédent / suivant
-      sfx('click'); hangarShift(ev.key === 'ArrowLeft' ? -1 : 1); return;
+    if (state === 'hub') { // couloir du hangar : porte précédente / suivante, Entrée ouvre la porte, Échap revient au titre
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') hubShift(ev.key === 'ArrowLeft' ? -1 : 1);
+      else if (ev.key === 'Enter' || ev.key === ' ') { sfx('click'); openDoor(HUB_DOORS[hubIdx()].id); }
+      else if (ev.key === 'Escape') state = 'title';
+      return;
+    }
+    if (state === 'hangar') { // salles du hangar : modèle précédent / suivant (atelier mécanique), Échap revient au couloir
+      if (hangarTab === 'ship' && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { sfx('click'); hangarShift(ev.key === 'ArrowLeft' ? -1 : 1); }
+      else if (ev.key === 'Escape') closeRoom();
+      return;
     }
     if (ev.key === ' ' && state === 'playing' && player) triggerSuper(); // super-pouvoir au clavier
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (state === 'briefing') briefTap();
-      else if (state === 'title' || state === 'hangar' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0 && !diffOffer)) launch();
+      else if (state === 'title' || (state === 'gameover' && gameoverDelay <= 0 && debriefWait <= 0 && !diffOffer)) launch();
       else if (state === 'paused') state = 'playing';
     }
     if (ev.key === 'Escape' && state === 'settings') { writeSettings(); state = settingsReturn; return; }
-    if (ev.key === 'Escape' && state === 'difficulty' && diffReturn === 'hangar') { state = 'hangar'; return; }
+    if (ev.key === 'Escape' && state === 'difficulty' && diffReturn !== 'create') { state = 'title'; return; }
     if (ev.key === 'Escape' && state === 'gameover' && diffOffer) { diffOffer = null; return; }
     if ((ev.key === 'Enter' || ev.key === 'Escape') && state === 'profiles') {
       if (deleteArmed) { if (ev.key === 'Escape') deleteArmed = null; return; }
@@ -4169,12 +4207,22 @@
   // la prochaine partie (save.model) quand ce choix a changé depuis la dernière visite.
   const MODEL_OF = { intercepteur: 'au Gagarine Y-1', froleur: 'à Trompe-la-mort', escadrille: 'à l\'Hydre' };
   const MODEL_DE = { intercepteur: 'du Gagarine Y-1', froleur: 'de Trompe-la-mort', escadrille: 'de l\'Hydre' };
+  // Hub (v4.0) : openHangar ouvre le couloir de portes (état 'hub', sur la dernière porte regardée) ; les deux
+  // anciens onglets sont devenus deux salles (état 'hangar' : hangarTab 'ship' = Atelier mécanique, 'tactic' = Salle tactique).
   function openHangar() {
     if (checkUnlocks().length) writeSave(); // exploits déjà accomplis (anciennes sauvegardes)
+    hubPos = hubDoor; hubDrag = null;
+    if (!hubBay) initHubBay();
+    state = 'hub';
+  }
+  function openRoom(tab) {
     if (!MODEL_BY_ID[hangarModel] || save.model !== hangarSeen) hangarModel = MODEL_BY_ID[save.model] ? save.model : MODELS[0].id;
     hangarSeen = save.model;
+    hangarTab = tab;
+    hangarFlash = null;
     state = 'hangar';
   }
+  function closeRoom() { hangarFlash = null; openHangar(); }
   function hangarShift(d) {
     const i = MODELS.findIndex((m) => m.id === hangarModel);
     hangarModel = MODELS[(Math.max(0, i) + d + MODELS.length) % MODELS.length].id;
@@ -4182,33 +4230,21 @@
     hangarFlash = null;
   }
   function hangarLayout() {
-    const bottom = H - 124;
-    const L = {
-      rows: [],
-      diff: { x: 16, y: 50, w: W - 32, h: 32 },
-      tabShip: { x: 16, y: 90, w: (W - 32) / 2, h: 34 },
-      tabTactic: { x: W / 2, y: 90, w: (W - 32) / 2, h: 34 },
-      exp: { x: 8, y: H - 58, w: 104, h: 44 }, // sauvegarde : exporter, Retour, importer sur la même ligne
-      imp: { x: W - 112, y: H - 58, w: 104, h: 44 },
-      play: { x: 40, y: H - 116, w: W - 80, h: 50 },
-      back: { x: W / 2 - 60, y: H - 58, w: 120, h: 44 },
-    };
+    const back = { x: W / 2 - 90, y: H - 56, w: 180, h: 44 }, bottom = back.y - 8;
+    const L = { rows: [], close: { x: 6, y: 2, w: 48, h: 44 }, back }; // salle : ‹ en haut, ‹ HANGAR en bas
     const row = (m, y, h, extra) => ({ item: m, y, h, btn: { x: W - 100, y: y + (h - Math.min(36, h - 4)) / 2, w: 84, h: Math.min(36, h - 4) }, ...extra });
     if (hangarTab === 'tactic') {
-      const items = META.filter((m) => m.tab === 'tactic'), top = 136;
+      const items = META.filter((m) => m.tab === 'tactic'), top = 62;
       const rh = Math.min(72, (bottom - top) / items.length);
       L.rows = items.map((m, i) => row(m, top + i * rh, rh));
       return L;
     }
     const md = MODEL_BY_ID[hangarModel] || MODELS[0], own = modelOwned(md.id);
-    const top = 130, sh = clamp(Math.round(H * 0.155), 64, 124), cap = 14;
+    // modèle possédé : nom puis dessin, sans pastille (l'atelier peinture ne s'ouvre que par sa porte) ; la place gagnée
+    // revient aux lignes
+    const top = 52, sh = clamp(Math.round(H * 0.19), 88, 150) - (own ? 12 : 0), cap = 14;
     L.model = md; L.own = own;
     L.ship = { x: 56, y: top, w: W - 112, h: sh };
-    if (own) { // pastille sous le nom : skin équipé, entrée de l'atelier peinture (le dessin du vaisseau l'ouvre aussi)
-      setFont(12, '600', skinOf(md.id).name);
-      const w = Math.min(W - 124, ctx.measureText(skinOf(md.id).name).width + 96);
-      L.paint = { x: W / 2 - w / 2, y: top + 21, w, h: 18 };
-    }
     L.prev = { x: 4, y: top + sh / 2 - 30, w: 50, h: 60 };
     L.next = { x: W - 54, y: top + sh / 2 - 30, w: 50, h: 60 };
     let y = top + sh + 6;
@@ -4230,17 +4266,10 @@
 
   function hangarTap(p) {
     const L = hangarLayout();
-    if (inRect(p, L.tabShip)) { sfx('click'); hangarTab = 'ship'; }
-    else if (inRect(p, L.tabTactic)) { sfx('click'); hangarTab = 'tactic'; }
+    if (inRect(p, L.close) || inRect(p, L.back)) { sfx('click'); closeRoom(); }
     else if (L.prev && inRect(p, L.prev)) { sfx('click'); hangarShift(-1); }
     else if (L.next && inRect(p, L.next)) { sfx('click'); hangarShift(1); }
     else if (L.unlock && inRect(p, L.unlock)) { sfx('deny'); showToast(unlockInfo(L.model.id).text); }
-    else if (L.paint && (inRect(p, L.paint) || inRect(p, L.ship))) { sfx('click'); openAtelier(L.model.id); }
-    else if (inRect(p, L.diff)) { sfx('click'); openDifficulty('hangar'); }
-    else if (inRect(p, L.play)) { sfx('click'); launch(); }
-    else if (inRect(p, L.back)) { sfx('click'); state = 'title'; }
-    else if (inRect(p, L.exp)) exportSave();
-    else if (inRect(p, L.imp)) importSave();
     else for (const r of L.rows) {
       if (L.model && !L.own) { // page d'un modèle verrouillé : rien ne s'achète ici avant le déblocage
         if (inRect(p, { x: 0, y: r.y, w: W, h: r.h })) {
@@ -4274,23 +4303,39 @@
     hangarFlash = { id: m.id, ok: true, t: 0.5 };
   }
 
-  // Atelier peinture : écran plein, ouvert depuis la page d'un modèle possédé (onglet VAISSEAU, en touchant le dessin
-  // ou la pastille du skin). Un skin par page (flèches ← →), en grand et en vol. Acheter et équiper sont deux gestes
-  // séparés ; l'achat se fait en deux temps (ACHETER, puis CONFIRMER qui se remplit pendant BUY_DELAY avant de répondre).
-  // Seuls les skins disponibles en ce moment apparaissent (skinAvailable : Noël n'existe qu'en décembre).
+  // Atelier peinture : une salle du hangar, ouverte seulement par sa porte du couloir (sur le modèle du prochain départ)
+  // ou par la pastille À LA UNE de cette porte (sur le skin promu). En haut, le sélecteur de modèle (trois vignettes : le
+  // modèle avec son skin équipé ; un modèle pas encore débloqué est grisé, sous cadenas) ; en dessous, un skin par page,
+  // seulement ceux du modèle choisi (flèches, ← →, glissé), en grand et en vol. Changer de modèle repart sur son skin
+  // équipé (↑ ↓ ou Tab au clavier). Acheter et équiper sont deux gestes séparés ; l'achat se fait en deux temps
+  // (ACHETER, puis CONFIRMER qui se remplit pendant BUY_DELAY avant de répondre). Seuls les skins disponibles en ce
+  // moment apparaissent (skinAvailable : Noël n'existe qu'en décembre). Échap ou ‹ HANGAR : retour au couloir, sur la porte.
   const BUY_DELAY = 900;
-  let atelierModel = null, atelierSkin = null, buyArmed = null, buyArmedAt = 0;
+  let atelierModel = null, atelierSkin = null, buyArmed = null, buyArmedAt = 0, atelierDrag = null;
   const atelierList = (model) => SKINS.filter((sk) => sk.model === model && skinAvailable(sk.id));
-  function openAtelier(model) {
-    atelierModel = model;
-    atelierSkin = skinOf(model).id;
-    buyArmed = null;
+  // skin : skin montré d'abord (sinon le skin équipé du modèle).
+  function openAtelier(model, skin = null) {
+    atelierModel = modelOwned(model) ? model : 'intercepteur';
+    atelierSkin = SKIN_BY_ID[skin] && SKIN_BY_ID[skin].model === atelierModel && skinAvailable(skin) ? skin : skinOf(atelierModel).id;
+    buyArmed = null; atelierDrag = null;
     state = 'atelier';
   }
+  // Skin précédent / suivant, parmi ceux du modèle choisi.
   function atelierShift(d) {
     const list = atelierList(atelierModel), i = list.findIndex((sk) => sk.id === atelierSkin);
+    if (list.length < 2) return;
     atelierSkin = list[(Math.max(0, i) + d + list.length) % list.length].id;
-    buyArmed = null;
+    buyArmed = null; sfx('click');
+  }
+  // Choix du modèle (sélecteur) : repart sur son skin équipé.
+  function atelierPick(id) {
+    if (!modelOwned(id)) { sfx('deny'); showToast(unlockInfo(id).text); return; }
+    if (id !== atelierModel) { atelierModel = id; atelierSkin = skinOf(id).id; buyArmed = null; }
+    sfx('click');
+  }
+  function atelierModelShift(d) {
+    const own = ownedModels(), i = own.findIndex((m) => m.id === atelierModel);
+    if (own.length > 1) atelierPick(own[(Math.max(0, i) + d + own.length) % own.length].id);
   }
   // État du skin regardé : 'eq' équipé, 'own' possédé, 'buy' achetable, 'poor' crédits insuffisants.
   function skinState(sk) {
@@ -4307,17 +4352,46 @@
     return `${new Date(y, m, 0).getDate()} ${MONTHS_FR[m - 1]}`;
   }
   function atelierLayout() {
-    const top = 62, sh = clamp(Math.round(H * 0.36), 170, 300);
-    return { close: { x: 6, y: 8, w: 48, h: 44 }, stage: { x: 0, y: top, w: W, h: sh },
+    const th = H >= 600 ? 54 : 46, gap = 6, tw = (W - 24 - 2 * gap) / MODELS.length, ty = 52; // sélecteur de modèle
+    const tabs = MODELS.map((m, i) => ({ id: m.id, x: 12 + i * (tw + gap), y: ty, w: tw, h: th }));
+    const top = ty + th + 8, sh = clamp(Math.round(H * 0.3), 140, 260);
+    return { close: { x: 6, y: 8, w: 48, h: 44 }, tabs, stage: { x: 0, y: top, w: W, h: sh },
       prev: { x: 4, y: top + sh / 2 - 40, w: 50, h: 80 }, next: { x: W - 54, y: top + sh / 2 - 40, w: 50, h: 80 },
-      dots: top + sh + 10, info: top + sh + 36, act: { x: 40, y: H - 116, w: W - 80, h: 50 }, back: { x: W / 2 - 60, y: H - 58, w: 120, h: 44 } };
+      dots: top + sh + 10, info: top + sh + 36, act: { x: 40, y: H - 116, w: W - 80, h: 50 },
+      back: { x: W / 2 - 90, y: H - 56, w: 180, h: 44 } };
   }
-  function closeAtelier() { buyArmed = null; hangarModel = atelierModel; state = 'hangar'; }
+  // Retour au couloir, sur la porte de l'atelier peinture.
+  function closeAtelier() {
+    buyArmed = null; atelierDrag = null;
+    const pi = HUB_DOORS.findIndex((d) => d.id === 'paint');
+    if (hubIdx() !== pi) { hubDoor += pi - hubIdx(); hubPos = hubDoor; }
+    openHangar();
+  }
+  // Appui dans l'atelier : sur la scène (hors flèches), on attend de savoir si c'est un glissé ; ailleurs, tout de suite.
+  function atelierDown(p, ev) {
+    const K = atelierLayout();
+    if (inRect(p, K.stage) && !inRect(p, K.prev) && !inRect(p, K.next)) {
+      atelierDrag = { id: ev.pointerId, sx: p.x };
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      return;
+    }
+    atelierTap(p);
+  }
+  function atelierUp(ev, p) {
+    const d = atelierDrag;
+    atelierDrag = null;
+    if (!d || d.id !== ev.pointerId) return;
+    const dx = p.x - d.sx;
+    if (Math.abs(dx) > 36) atelierShift(dx < 0 ? 1 : -1);
+    else buyArmed = null; // toucher ailleurs annule un achat en attente
+  }
   function atelierTap(p) {
     const K = atelierLayout(), sk = SKIN_BY_ID[atelierSkin];
     if (inRect(p, K.close) || inRect(p, K.back)) { sfx('click'); closeAtelier(); return; }
-    if (inRect(p, K.prev)) { sfx('click'); atelierShift(-1); return; }
-    if (inRect(p, K.next)) { sfx('click'); atelierShift(1); return; }
+    const tab = K.tabs.find((t) => inRect(p, t));
+    if (tab) { atelierPick(tab.id); return; }
+    if (inRect(p, K.prev)) { atelierShift(-1); return; }
+    if (inRect(p, K.next)) { atelierShift(1); return; }
     if (!inRect(p, K.act)) { buyArmed = null; return; } // toucher ailleurs annule un achat en attente
     const st = skinState(sk);
     if (st === 'own') { sfx('click'); equipSkin(sk.id); }
@@ -4330,6 +4404,401 @@
         else sfx('deny');
       }
     }
+  }
+
+  // Journal de bord : la salle des stats du pilote (porte du hangar). Le journal des parties ne garde que les
+  // STATS_KEEP dernières ; le nombre de parties (save.nruns) et la vague la plus loin (save.reached) courent sur toute
+  // la carrière, le reste (temps de vol, vaisseau préféré, boss, armes) est calculé sur ces dernières parties (hubStats).
+  // Données : { pilot, color, runs, recent (parties du journal prises en compte), time (s), far (vague),
+  // models: { id: parties }, skins: { modèle: skin } (absent : skin équipé), bosses: { pattern: [victoires, défaites] }
+  // (absent : jamais affronté), weapons: { cat: { fam: [choisie, proposée] } } }.
+  const STATS_KEEP = 100;
+  let statsData = null;
+  // Boss dans l'ordre de rencontre : mini-boss puis boss de chaque monde (noms et couleurs comme à l'écran d'alerte).
+  function statsBosses() {
+    const out = [];
+    for (let i = 1; i <= 4; i++) for (const kind of ['miniboss', 'boss']) {
+      const id = BOSS_PATTERNS[kind][i], named = BOSS_NAMES[id];
+      out.push({ id, name: named ? named.name : ENEMY[kind].name, color: (named && named.color) || ENEMY[kind].color });
+    }
+    return out;
+  }
+  // Lignes de boss montrées : ceux déjà rencontrés, puis seulement le prochain en « ??? », puis « + N à découvrir ».
+  function statsBossRows(d) {
+    const all = statsBosses(), unmet = all.filter((b) => !d.bosses[b.id]);
+    const rows = all.filter((b) => d.bosses[b.id]).map((b) => ({ b, rec: d.bosses[b.id] }));
+    if (unmet.length) rows.push({ b: unmet[0], rec: null });
+    if (unmet.length > 1) rows.push({ more: unmet.length - 1 });
+    return rows;
+  }
+  function openStats(data) { statsData = data; state = 'stats'; }
+  const statsRecent = (d) => (d.recent != null ? d.recent : Math.min(d.runs, STATS_KEEP)); // parties du journal comptées
+  // Données du journal, tirées de la sauvegarde et du journal des parties (ses STATS_KEEP dernières).
+  function hubStats() {
+    const p = activeProfile(), color = p ? profileColor(p) : '#4de8ff';
+    const all = pstore.get('runs', []), runs = (Array.isArray(all) ? all : []).filter((r) => r && typeof r === 'object').slice(-STATS_KEEP);
+    const d = { pilot: p ? p.name : 'Pilote', color, runs: Math.max(save.nruns || 0, runs.length), recent: runs.length,
+      time: runs.reduce((a, r) => a + (+r.duration || 0), 0), far: save.reached || 0, models: {}, bosses: {}, weapons: {} };
+    for (const m of ownedModels()) d.models[m.id] = 0; // une barre par modèle possédé
+    for (const r of runs) {
+      const m = MODEL_BY_ID[r.model] ? r.model : 'intercepteur';
+      d.models[m] = (d.models[m] || 0) + 1;
+      for (const b of Array.isArray(r.bossFights) ? r.bossFights : []) {
+        if (!b || !(b.wave > 0)) continue;
+        const id = (BOSS_PATTERNS[b.wave % 10 === 0 ? 'boss' : 'miniboss'] || {})[worldOf(b.wave)];
+        if (!id) continue;
+        const rec = d.bosses[id] || (d.bosses[id] = [0, 0]);
+        rec[b.killed ? 0 : 1] += 1;
+      }
+      for (const pk of Array.isArray(r.picks) ? r.picks : []) for (const k of (pk && Array.isArray(pk.offered) ? pk.offered : [])) {
+        const [cat, fam] = String(k).split('.');
+        if (!CAT_BY_ID[cat] || !FAM_BY_ID[fam]) continue;
+        const w = (d.weapons[cat] = d.weapons[cat] || {}), rec = (w[fam] = w[fam] || [0, 0]);
+        rec[1] += 1; if (pk.picked === k) rec[0] += 1;
+      }
+    }
+    if (!Object.keys(d.models).length) d.models[save.model || 'intercepteur'] = 0;
+    return d;
+  }
+  // Hauteurs comprimées entre 540 (ratio 1,5) et 640 ; au-delà, la place en plus va aux respirations entre les blocs.
+  function statsLayout(d = statsData) {
+    const t = clamp((H - 540) / 100, 0, 1), lp = (a, b) => a + (b - a) * t;
+    const back = { x: W / 2 - 90, h: Math.round(lp(38, 44)), w: 180 };
+    back.y = H - back.h - Math.round(lp(8, 14));
+    const L = { close: { x: 6, y: 2, w: 48, h: 44 }, back, title: lp(20, 24), pilot: lp(38, 43) };
+    const note = d.runs > statsRecent(d), cap = lp(16, 18);
+    const nb = statsBossRows(d).length;
+    const parts = { tiles: lp(40, 46), note: note ? lp(16, 20) : 0, ship: lp(70, 80), boss: nb * lp(16.5, 20), arms: 4 * lp(30, 34) };
+    let y = lp(48, 56);
+    const used = parts.tiles + parts.note + 3 * cap + parts.ship + parts.boss + parts.arms;
+    const gap = clamp((back.y - 6 - y - used) / 4, 0, 18);
+    y += Math.max(0, (back.y - 6 - y - used - 4 * gap) / 2); // très grands écrans : le reste de la place, moitié en haut
+    L.tiles = { y, h: parts.tiles }; y += parts.tiles;
+    if (note) { L.note = y + parts.note * 0.55; y += parts.note; }
+    y += gap;
+    L.capShip = y + cap / 2; y += cap; L.ship = { y, h: parts.ship }; y += parts.ship + gap;
+    L.capBoss = y + cap / 2; y += cap; L.boss = { y, rh: parts.boss / nb }; y += parts.boss + gap;
+    L.capArms = y + cap / 2; y += cap; L.arms = { y, rh: parts.arms / 4 }; y += parts.arms;
+    L.end = y;
+    return L;
+  }
+  function statsTap(p) {
+    const L = statsLayout();
+    if (inRect(p, L.close) || inRect(p, L.back)) { sfx('click'); openHangar(); }
+  }
+  // Temps de vol : « 14 min », « 9 h 12 ».
+  function flightTime(s) {
+    const m = Math.round(s / 60);
+    return m < 60 ? [[String(m), 1], [' min', 0]] : [[String(Math.floor(m / 60)), 1], [' h ', 0], [String(m % 60).padStart(2, '0'), 1]];
+  }
+
+  // ---------------------------------------------------------------------------
+  // HUB DU HANGAR (v4.0) : le hangar est un lieu. Un couloir de portes sous une grande baie vitrée (concept C, choisi
+  // par l'utilisateur pour la baie animée). Une porte par écran, on glisse le long du mur (flèches, ← →, glissé du doigt) ;
+  // les portes voisines dépassent sur les côtés. Toucher une porte ouvre sa salle ; le retour ramène sur la même porte.
+  // Baie : étoiles, la planète lointaine qui tourne (jour, nuit), attaques de la base (un vaisseau de la flotte abat un
+  // ennemi ; plus de départs de la flotte, décision de l'utilisateur), easter eggs (HUB_EGGS : une période, puis une chance par minute passée au hangar).
+  // Saisons (today(), forçable par debug.date) : en décembre, guirlandes sur les frontons et, rarement, le traîneau
+  // (ni neige ni sapin : le décollage se fait dans l'espace, décision de l'utilisateur).
+  // ---------------------------------------------------------------------------
+  const HUB_DOORS = [
+    { id: 'meca', name: 'ATELIER MÉCANIQUE', short: 'MÉCA', color: '#4de8ff' },
+    { id: 'tactic', name: 'SALLE TACTIQUE', short: 'TACT.', color: '#ffd166' },
+    { id: 'paint', name: 'ATELIER PEINTURE', short: 'PEINT.', color: '#ff6bd5' },
+    { id: 'journal', name: 'JOURNAL DE BORD', short: 'JOURN.', color: '#7dff9b' },
+  ];
+  // Traîneau du père Noël : en décembre, une chance par minute passée dans le couloir du hangar, soit un passage toutes
+  // les SLEIGH_EVERY minutes en moyenne (il part dès qu'aucune attaque n'est en cours). debug.hubFlight le force.
+  const SLEIGH_EVERY = 15;
+  const HUB_EGGS = [{ id: 'traineau', months: [12], perMin: 1 / SLEIGH_EVERY, dur: 7 }];
+  const HUB_PEEK = 34;     // largeur visible des portes voisines
+  // Carrousel infini : hubDoor est un entier sans borne, la porte regardée est hubDoor modulo le nombre de portes
+  // (hubIdx) ; hubPos le suit en continu, si bien que le passage Journal → Méca glisse comme les autres.
+  let hubDoor = 0, hubPos = 0, hubDrag = null, hubBay = null;
+  const hubMod = (i) => ((i % HUB_DOORS.length) + HUB_DOORS.length) % HUB_DOORS.length;
+  const hubIdx = () => hubMod(hubDoor);
+  const hubSeason = () => (today().getMonth() === 11 ? 'noel' : null);
+
+  function hubLayout() {
+    const bay = { x: 15, y: 55, w: W - 30, h: Math.round(clamp(H * 0.35, 170, 300)) };
+    const play = { x: 40, y: H - 116, w: W - 80, h: 50 }, back = { x: W / 2 - 60, y: H - 60, w: 120, h: 44 };
+    const top0 = bay.y + bay.h + BAY_BAND + 10, bot0 = play.y - 26, fr = 22;
+    const dh = Math.round(Math.min(250, bot0 - top0 - fr - 6)), dw = Math.round(clamp(dh * 1.15, 150, 210));
+    const top = Math.round(top0 + (bot0 - top0 - fr - 6 - dh) / 2);
+    const door = { x: W / 2 - dw / 2, y: top + fr + 6, w: dw, h: dh };
+    return { bay, play, back, door, fr: { y: top, h: fr }, step: dw / 2 + W / 2 - HUB_PEEK, floor: door.y + door.h, dots: door.y + door.h + 13,
+      hit: { x: door.x, y: top, w: dw, h: door.y + dh - top }, zone: { y0: bay.y + bay.h, y1: play.y - 4 },
+      prev: { x: 0, y: top, w: HUB_PEEK + 12, h: door.y + dh - top }, next: { x: W - HUB_PEEK - 12, y: top, w: HUB_PEEK + 12, h: door.y + dh - top } };
+  }
+  // Le tour de la planète : SUN_TURN s ; champ de vision de la baie : SUN_F (distance focale en largeurs de baie, 0,5 = 90°).
+  // Les étoiles glissent à la même vitesse angulaire que le soleil (STAR_DRIFT en découle).
+  const SUN_TURN = 120, SUN_F = 0.5;
+  const STAR_DRIFT = SUN_F * Math.PI * 2 / SUN_TURN; // part de la largeur de la baie par seconde : la vitesse du soleil (traversée en ~38 s)
+  function initHubBay() {
+    hubBay = { flights: [], stars: [], eggClock: 0, eggDue: null, raid: null, raidIn: rand(RAID_MIN, RAID_MAX) };
+    for (let i = 0; i < 150; i++) hubBay.stars.push({ x: Math.random(), y: Math.random(), s: Math.random() < 0.12 ? 2 : 1,
+      a: Math.random() < 0.1 ? 0.85 : 0.2 + Math.random() * 0.55, v: STAR_DRIFT * (0.85 + Math.random() * 0.3), tw: 1 + Math.random() * 3, ph: Math.random() * 6 });
+    return hubBay;
+  }
+  // Passage d'un easter egg dans la baie : celui tiré (voir updateHub) ou celui forcé (debug : 'traineau').
+  // Plus de départs de la flotte ni de skin à la une dans la baie (décisions de l'utilisateur) : seules les attaques
+  // et le traîneau y passent ; la pastille de la porte de l'atelier peinture montre le skin à la une.
+  function spawnHubFlight(force) {
+    const B = hubBay || initHubBay();
+    if (force === 'traineau') B.raid = null;
+    const egg = HUB_EGGS.find((e) => e.id === (force || (!B.raid && B.eggDue)));
+    if (!egg) return;
+    B.eggDue = null; B.flights.push({ kind: 'egg', id: egg.id, t: 0, dur: egg.dur, y0: rand(0.16, 0.26), trail: [], spark: 0 });
+  }
+  // Position d'un départ dans la baie r (centre, échelle, opacité de l'étiquette).
+  function hubFlightPos(f, r) {
+    const s = clamp(f.t / f.dur, 0, 1);
+    const u = r.h >= 220 ? 3 : 2.5;
+    return { x: -60 * u + (W + 80 * u) * s, y: r.y + r.h * f.y0 + Math.sin(f.t * 2.6) * 5 - s * r.h * 0.08, u };
+  }
+  // ----- La base attaquée : un ennemi ordinaire d'un monde déjà exploré traverse la baie, poursuivi par un vaisseau
+  // de la flotte qui l'abat toujours avant qu'il sorte. Une attaque à la fois, jamais pendant le traîneau ;
+  // entre deux attaques (de la fin de l'une au début de la suivante), un tirage uniforme de RAID_MIN à RAID_MAX secondes.
+  const RAID_MIN = 10, RAID_MAX = 25;
+  const RAID_K = 0.75; // échelle de la scène dans la baie (1 : taille du jeu)
+  // Ennemis ordinaires par monde ([type, blindage de l'Essaim]) : ni boss, ni escorteurs, ni mines, rochers ou blocs de glace,
+  // ni le Banc (un poisson seul ne dit rien).
+  const RAID_TYPES = {
+    1: [['drone'], ['chaser'], ['gunner']],
+    2: [['grappe'], ['mineur'], ['gardien'], ['drone', 'violet']],
+    3: [['lamproie'], ['nautile'], ['drone', 'ambre']],
+    4: [['berger'], ['bulle'], ['frondeur']],
+  };
+  // Mondes déjà explorés : le monde n si le pilote a atteint sa première vague (le monde 1 toujours).
+  const raidWorlds = () => Object.keys(RAID_TYPES).map(Number).filter((n) => n === 1 || (save.reached || 0) > 10 * (n - 1));
+  // Monde tiré avec un poids 2^-(n-1) (le monde 1 deux fois plus souvent que le 2…), normalisé sur les mondes permis.
+  function raidWorld() {
+    const ws = raidWorlds(), tot = ws.reduce((a, n) => a + 2 ** -(n - 1), 0);
+    let x = Math.random() * tot;
+    for (const n of ws) { x -= 2 ** -(n - 1); if (x < 0) return n; }
+    return ws[ws.length - 1];
+  }
+  // Bords d'entrée, tirés uniformément : l'ennemi entre par ce bord de la vitre et traverse vers le bord opposé.
+  const RAID_SIDES = { gauche: [1, 0], droite: [-1, 0], haut: [0, 1], bas: [0, -1] };
+  // Position dans la scène à l'abscisse de course s (depuis le bord d'entrée) et l'écart latéral q.
+  function raidAt(R, s, q) {
+    const [dx, dy] = R.dir;
+    if (dx) return { x: dx > 0 ? s : R.VW - s, y: q };
+    return { x: q, y: dy > 0 ? s : R.VH - s };
+  }
+  function startRaid(force, sideForce, modelForce) {
+    const B = hubBay || initHubBay(), L = hubLayout(), r = L.bay;
+    const VW = r.w / RAID_K, VH = r.h / RAID_K, sides = Object.keys(RAID_SIDES);
+    const side = RAID_SIDES[sideForce] ? sideForce : sides[Math.floor(Math.random() * sides.length)], dir = RAID_SIDES[side];
+    let world = raidWorld(), pick;
+    if (force && ENEMY[force]) { pick = [force]; world = +(Object.keys(RAID_TYPES).find((n) => RAID_TYPES[n].some((t) => t[0] === force)) || 1); }
+    else { if (force && RAID_TYPES[force]) world = +force; const list = RAID_TYPES[world]; pick = list[Math.floor(Math.random() * list.length)]; }
+    const def = ENEMY[pick[0]], hp = 5 + Math.floor(Math.random() * 3);
+    const len = dir[0] ? VW : VH, wid = dir[0] ? VH : VW; // longueur de la traversée, largeur de la vitre en travers
+    const vert = !dir[0];
+    const e = { type: pick[0], def, r: def.r, x: 0, y: 0, t: rand(0, 10),
+      hp, maxHp: hp, flash: 0, burn: 0, frozen: 0, fis: 0, charge: 0, drops: 0, alertT: -9, open: 0.4, swell: -1, aim: 0, armA: 0, path: null,
+      dir: vert ? dir[1] : 1, curl: vert ? 0 : -dir[0] * 1.3, // la Lamproie : la queue suit, quel que soit le sens
+      armored: pick[1] || '', dead: false };
+    const fleet = ownedModels(), md = fleet.find((m) => m.id === modelForce) || fleet[Math.floor(Math.random() * fleet.length)];
+    const R = { world, side, dir, gap: clamp(len * 0.22, 55, 90), VW, VH, len, wid, e, s: -def.r - 12, q0: wid * rand(0.32, 0.68), spd: len / rand(4.4, 5), zig: rand(2.4, 3.4), jink: 0, jq: 0,
+      ship: { model: md.id, sk: skinOf(md.id), s: -40, q: 0, x: 0, y: 0, vx: 0, vy: 0, a: Math.atan2(dir[1], dir[0]) + Math.PI / 2 },
+      t: 0, fireCd: 0.5, shots: [], parts: [], pops: [], rings: [], killed: false, out: false, veer: Math.random() < 0.5 ? 1 : -1 };
+    Object.assign(e, raidAt(R, R.s, R.q0));
+    R.ship.q = R.q0 + rand(-25, 25); Object.assign(R.ship, raidAt(R, R.ship.s, R.ship.q));
+    B.raid = R;
+    B.flights = B.flights.filter((f) => f.kind !== 'egg'); // jamais avec le traîneau
+    return R;
+  }
+  function raidKill(R) {
+    const e = R.e;
+    e.dead = true; R.killed = true;
+    raidFx(R, () => {
+      explode(e.x, e.y, e.def.color, 24, 170); explode(e.x, e.y, NP.y, 10, 130); explode(e.x, e.y, '#ffffff', 8, 110);
+      rings.push({ x: e.x, y: e.y, r: 4, max: 34, life: 0.3, color: e.def.color });
+    }); // muette : aucun son pour les attaques de la baie (décision de l'utilisateur)
+  }
+  // Fait tourner le code du jeu (explosions, dessins) sur la scène de l'attaque : ses propres particules, éclats et
+  // anneaux ; le « joueur » que les ennemis regardent est le vaisseau qui les poursuit ; fx : calque de la scène si donné.
+  function raidFx(R, fn, g) {
+    const keep = [particles, pops, rings, player, fx];
+    particles = R.parts; pops = R.pops; rings = R.rings; player = { x: R.ship.x, y: R.ship.y }; if (g) fx = g;
+    try { fn(); } finally { R.parts = particles; R.pops = pops; R.rings = rings; [particles, pops, rings, player, fx] = keep; }
+  }
+  function updateRaid(R, dt) {
+    const e = R.e, S = R.ship, [dx, dy] = R.dir;
+    R.t += dt;
+    if (!e.dead) {
+      e.t += dt; e.flash = Math.max(0, e.flash - dt); e.armA = e.t * 2.4;
+      // il fuit : traversée, zigzag léger en travers, et un écart brusque de temps en temps
+      R.jink -= dt;
+      if (R.jink <= 0) { R.jq = clamp(R.jq + rand(-40, 40), -45, 45); R.jink = rand(0.5, 1.1); }
+      R.s += R.spd * dt;
+      const q = clamp(R.q0 + R.jq * Math.min(1, R.t) + Math.sin(e.t * R.zig) * 14, 30, R.wid - 30);
+      R.q = R.q == null ? q : R.q + (q - R.q) * Math.min(1, dt * 6);
+      Object.assign(e, raidAt(R, R.s, R.q));
+      if (R.s > R.len * 0.84) raidKill(R); // le vaisseau gagne toujours : dernier tir avant la sortie
+    }
+    // le vaisseau : se cale derrière l'ennemi (même bord d'entrée), puis file vers l'avant en virant, cible abattue
+    let tx, ty;
+    if (!e.dead) { const T = raidAt(R, R.s - R.gap, R.q + Math.sin(R.t * 1.7) * 10); tx = T.x; ty = T.y; }
+    else { const T = raidAt(R, R.len + 160, R.q + R.veer * 140); tx = T.x; ty = T.y; }
+    const k = e.dead ? 1.8 : 2.8, fx0 = e.dead ? 0 : dx * R.spd, fy0 = e.dead ? 0 : dy * R.spd; // il suit la cible à sa vitesse
+    S.vx += (clamp(fx0 + (tx - S.x) * k, -440, 440) - S.vx) * Math.min(1, dt * 5);
+    S.vy += (clamp(fy0 + (ty - S.y) * k, -440, 440) - S.vy) * Math.min(1, dt * 5);
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    // orienté dans le sens de sa course (le dessin a le nez en haut)
+    const sp = Math.hypot(S.vx, S.vy), want = sp > 20 ? Math.atan2(S.vy, S.vx) + Math.PI / 2 : S.a;
+    let da = want - S.a; da = Math.atan2(Math.sin(da), Math.cos(da)); S.a += da * Math.min(1, dt * 8);
+    // tirs du canon, droit devant le nez, en visant un peu en avant de la cible
+    R.fireCd -= dt;
+    const onScreen = S.x > 4 && S.x < R.VW - 4 && S.y > 4 && S.y < R.VH - 4;
+    if (!e.dead && onScreen && R.fireCd <= 0 && Math.hypot(e.x - S.x, e.y - S.y) < 260) {
+      R.fireCd = 0.2;
+      const nx = Math.sin(S.a), ny = -Math.cos(S.a), bs = 520;
+      const lead = Math.hypot(e.x - S.x, e.y - S.y) / bs, ax = e.x + dx * R.spd * lead - S.x, ay = e.y + dy * R.spd * lead - S.y, d = Math.hypot(ax, ay) || 1;
+      R.shots.push({ x: S.x + nx * 12, y: S.y + ny * 12, vx: ax / d * bs, vy: ay / d * bs });
+    }
+    for (const b of R.shots) {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (!e.dead && Math.hypot(b.x - e.x, b.y - e.y) < e.r + 3) {
+        b.dead = true; e.hp -= 1; e.flash = 0.06;
+        raidFx(R, () => explode(b.x, b.y, '#ffffff', 3, 70));
+        if (e.hp <= 0) raidKill(R);
+      }
+      if (b.x < -20 || b.x > R.VW + 20 || b.y < -20 || b.y > R.VH + 20) b.dead = true;
+    }
+    R.shots = R.shots.filter((b) => !b.dead);
+    for (const p of R.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.life -= dt; }
+    R.parts = R.parts.filter((p) => p.life > 0);
+    for (const p of R.pops) p.life -= dt;
+    R.pops = R.pops.filter((p) => p.life > 0);
+    for (const q of R.rings) { q.life -= dt; q.r += (q.max - q.r) * Math.min(1, dt * 20); }
+    R.rings = R.rings.filter((q) => q.life > 0);
+    const gone = S.x < -60 || S.x > R.VW + 60 || S.y < -60 || S.y > R.VH + 60;
+    R.out = e.dead && gone && !R.parts.length && !R.pops.length && !R.shots.length;
+    if (R.t > 14) R.out = true; // garde-fou
+  }
+  // Dessin de l'attaque dans la baie r : l'ennemi, les tirs et les explosions passent par le code du jeu
+  // (calque basse résolution, comme en partie), le vaisseau par paintModel, devant.
+  let raidLayer = null;
+  function drawRaid(R, r) {
+    const cw = Math.ceil(R.VW / 2), ch = Math.ceil(R.VH / 2);
+    if (!raidLayer || raidLayer.c.width !== cw || raidLayer.c.height !== ch) { const c = mkCanvas(cw, ch); raidLayer = { c, g: c.getContext('2d') }; }
+    const g = raidLayer.g;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+    raidFx(R, () => {
+      if (!R.e.dead) drawEnemy(R.e);
+      for (const b of R.shots) { // comme les tirs du canon en partie : tête blanche, traînée cyan
+        const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, trail = ['#ffffff', NP.c, NP.c, NP.C];
+        for (let q = 0; q < trail.length; q++) { fx.fillStyle = trail[q]; fx.fillRect(Math.round(b.x / 2 - ux * q), Math.round(b.y / 2 - uy * q), 1, 1); }
+      }
+      drawEffects();
+    }, g);
+    const w = cw * 2 * RAID_K, h = ch * 2 * RAID_K;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; // halo, comme en partie
+    ctx.filter = 'blur(3px)'; ctx.drawImage(raidLayer.c, r.x, r.y, w, h); ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 2.5 * scale; // ombre sombre : lisible devant la planète claire
+    ctx.drawImage(raidLayer.c, r.x, r.y, w, h);
+    const S = R.ship, x = r.x + S.x * RAID_K, y = r.y + S.y * RAID_K;
+    ctx.translate(x, y); ctx.rotate(S.a);
+    const u = 2 * RAID_K * (S.model === 'escadrille' ? 0.75 : S.model === 'froleur' ? 0.85 : 1);
+    paintModel(S.model, 0, 0, u, 2, false, S.model === 'escadrille' ? 0.7 : 1, S.sk);
+    ctx.restore();
+  }
+  // Le soleil, au loin (vu d'aussi loin que depuis Jupiter ou Saturne : un point éblouissant, pas un disque). Il n'est dans
+  // la baie que lorsqu'il est devant nous, derrière la planète : on voit alors sa face de nuit, éclairée en croissant de
+  // son côté. Projection : focale SUN_F × largeur de baie, centrée sur la planète ; un peu sous son équateur.
+  function sunPlace(r, pl, now) {
+    const a = sunAngle(now), c = Math.cos(a);
+    if (c > -0.05) return null;
+    const x = pl.x + SUN_F * r.w * Math.sin(a) / -c, y = pl.y + pl.R * 0.3;
+    return x > r.x - r.h * 0.4 && x < r.x + r.w + r.h * 0.4 ? { x, y } : null;
+  }
+  // Soleil lointain : un cœur blanc de quelques points, un halo chaud et quatre aigrettes qui respirent à peine.
+  function drawSun(x, y, h, now) {
+    x = Math.round(x); y = Math.round(y);
+    for (const [rad, a] of [[h * 0.34, 0.1], [h * 0.13, 0.22], [h * 0.045, 0.5]]) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    const k = 1 + 0.06 * Math.sin(now * 1.7), L = Math.round(h * 0.11 * k);
+    for (let i = 2; i <= L; i++) {
+      ctx.fillStyle = `rgba(255,244,220,${0.75 * (1 - i / L)})`;
+      ctx.fillRect(x + i, y, 1, 1); ctx.fillRect(x - i, y, 1, 1); ctx.fillRect(x, y + i, 1, 1); ctx.fillRect(x, y - i, 1, 1);
+    }
+    ctx.fillStyle = '#fff6dc'; ctx.fillRect(x - 1, y - 2, 3, 5); ctx.fillRect(x - 2, y - 1, 5, 3);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 1, 3, 3);
+  }
+  function updateHub(dt) {
+    const B = hubBay || initHubBay(), L = hubLayout();
+    if (!hubDrag) { hubPos += (hubDoor - hubPos) * Math.min(1, dt * 12); if (Math.abs(hubDoor - hubPos) < 0.002) hubPos = hubDoor; }
+    for (const s of B.stars) { s.x += s.v * dt; if (s.x > 1) { s.x -= 1; s.y = Math.random(); } } // on fait le tour de la planète : le ciel glisse à l'opposé de son sol
+    for (const f of B.flights) {
+      f.t += dt;
+      if (f.kind !== 'egg') continue;
+      for (const q of f.trail) q.life -= dt;
+      f.trail = f.trail.filter((q) => q.life > 0);
+      f.spark -= dt;
+      if (f.spark <= 0) { const P = hubFlightPos(f, L.bay); f.trail.push({ x: P.x + rand(-1, 2) * P.u, y: P.y + rand(3, 10) * P.u, life: 1.2, c: ['#ffd166', '#ffffff', '#7ff6ff'][Math.floor(Math.random() * 3)] }); f.spark = 0.04; }
+    }
+    B.flights = B.flights.filter((f) => f.t < f.dur || (f.trail && f.trail.length));
+    B.eggClock += dt;
+    if (B.eggClock >= 60) { // un tirage par minute passée dans le couloir
+      B.eggClock -= 60;
+      const month = today().getMonth() + 1, egg = HUB_EGGS.find((e) => e.months.includes(month) && Math.random() < e.perMin);
+      if (egg && !B.eggDue) B.eggDue = egg.id;
+    }
+    if (B.raid && B.raidHold) { /* figée (debug) */ }
+    else if (B.raid) { updateRaid(B.raid, dt); if (B.raid.out) { B.raid = null; B.raidIn = rand(RAID_MIN, RAID_MAX); } }
+    else if (B.flights.some((f) => f.kind === 'egg')) B.raidIn = Math.max(B.raidIn, 1); // pas pendant le traîneau
+    else if ((B.raidIn -= dt) <= 0) startRaid();
+    if (B.eggDue && !B.raid && !B.flights.length) spawnHubFlight(); // le traîneau tiré part dès que la baie est libre
+  }
+  function hubShift(d) {
+    hubDoor += d; sfx('click');
+    if (Math.abs(hubDoor) > 400) { const k = hubDoor - hubIdx(); hubDoor -= k; hubPos -= k; } // garde des nombres petits
+  }
+  function openDoor(id) {
+    if (id === 'meca') openRoom('ship');
+    else if (id === 'tactic') openRoom('tactic');
+    else if (id === 'paint') openAtelier(save.model); // sur le modèle du prochain départ, son skin équipé
+    else if (id === 'une') { // pastille À LA UNE : sur le skin promu (si son modèle est débloqué)
+      const pr = skinPromo();
+      if (pr && modelOwned(pr.model)) openAtelier(pr.model, pr.id); else openAtelier(save.model);
+    } else if (id === 'journal') openStats(hubStats());
+  }
+  // Zone de la pastille À LA UNE sur la porte de l'atelier peinture (quand elle est en face).
+  const hubUneRect = (L) => ({ x: W / 2 + L.door.w / 2 - 68, y: L.door.y - 4, w: 76, h: 32 });
+  function hubTap(p) {
+    const L = hubLayout();
+    if (HUB_DOORS[hubIdx()].id === 'paint' && skinPromo() && inRect(p, hubUneRect(L))) { sfx('click'); openDoor('une'); return; }
+    if (inRect(p, L.play)) { sfx('click'); launch(); return; }
+    if (inRect(p, L.back)) { sfx('click'); state = 'title'; return; }
+    if (inRect(p, L.prev)) { hubShift(-1); return; }
+    if (inRect(p, L.next)) { hubShift(1); return; }
+    if (inRect(p, L.hit)) { sfx('click'); openDoor(HUB_DOORS[hubIdx()].id); }
+  }
+  function hubDown(p, ev) {
+    const L = hubLayout();
+    hubDrag = { id: ev.pointerId, sx: p.x, sy: p.y, dx: 0, zone: p.y > L.zone.y0 && p.y < L.zone.y1 };
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+  }
+  function hubUp(ev, p) {
+    const d = hubDrag;
+    if (!d || d.id !== ev.pointerId) return;
+    hubDrag = null;
+    d.dx = p.x - d.sx;
+    if (d.zone && Math.abs(d.dx) > 36) { // glissé : la porte suit le doigt, puis se cale sur la voisine
+      const L = hubLayout();
+      hubPos = hubDoor - d.dx / L.step;
+      hubShift(d.dx < 0 ? 1 : -1);
+      return;
+    }
+    if (Math.abs(d.dx) <= 12) hubTap({ x: d.sx, y: d.sy });
   }
 
   function showToast(text) { toast = { text, t: 2.5 }; }
@@ -4351,8 +4820,8 @@
       profileInfo[p.id] = {
         best: store.get(p.id + '.best', 0),
         credits: s.credits || 0,
-        runs: runs.length,
-        maxWave: runs.reduce((a, r) => Math.max(a, r.wave || 0), 0),
+        runs: sv.nruns, // parties de la carrière (le journal n'en garde que STATS_KEEP)
+        maxWave: sv.reached,
         hangar: META.reduce((a, m) => a + lv(m), 0),
       };
     }
@@ -4455,10 +4924,10 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Écran « Niveau de difficulté » : à la création d'un pilote, puis depuis le hangar.
+  // Écran « Niveau de difficulté » : à la création d'un pilote, puis depuis l'écran de départ (pastille du niveau).
   // Proposition de changer de niveau en fin de partie (voir trackDifficulty).
   // ---------------------------------------------------------------------------
-  let diffReturn = 'title'; // 'create' (nouveau pilote : on file au titre) ou 'hangar'
+  let diffReturn = 'title'; // 'create' (nouveau pilote : on file au titre) ou 'title' (pastille du titre : bouton Retour)
   let diffOffer = null;     // { to, why: 'losses' | 'ends', n } : proposé sur l'écran de fin de partie
   function openDifficulty(from) { diffReturn = from; state = 'difficulty'; }
   // Jamais de numéro de niveau à l'écran : seulement les noms.
@@ -4466,7 +4935,7 @@
   function setDifficulty(n) { save.diff = n; writeSave(); }
 
   function difficultyLayout() {
-    const top = 92, bottom = H - (diffReturn === 'hangar' ? 76 : 30), gap = 10;
+    const top = 92, bottom = H - (diffReturn !== 'create' ? 76 : 30), gap = 10;
     const h = Math.min(124, (bottom - top - gap * 3) / 4);
     return {
       cards: [1, 2, 3, 4].map((n, i) => ({ n, r: { x: 16, y: top + i * (h + gap), w: W - 32, h } })),
@@ -4476,13 +4945,13 @@
 
   function difficultyTap(p) {
     const L = difficultyLayout();
-    if (diffReturn === 'hangar' && inRect(p, L.back)) { sfx('click'); state = 'hangar'; return; }
+    if (diffReturn !== 'create' && inRect(p, L.back)) { sfx('click'); state = 'title'; return; }
     for (const c of L.cards) {
       if (!inRect(p, c.r)) continue;
       if (!diffUnlocked(c.n)) { sfx('deny'); vibrate(15); showToast(lockText(c.n)); return; }
       setDifficulty(c.n);
       sfx('buy');
-      state = diffReturn === 'hangar' ? 'hangar' : 'title';
+      state = 'title';
       return;
     }
   }
@@ -4491,7 +4960,7 @@
     ctx.fillStyle = 'rgba(5,6,15,0.9)';
     ctx.fillRect(0, 0, W, H);
     text('NIVEAU DE DIFFICULTÉ', W / 2, 42, 18, '#ffffff', 'center', '800');
-    text(diffReturn === 'create' ? 'Vous pourrez en changer au hangar' : 'Compte à partir de la prochaine partie',
+    text(diffReturn === 'create' ? 'Vous pourrez en changer sur l\'écran de départ' : 'Compte à partir de la prochaine partie',
       W / 2, 70, 12, 'rgba(255,255,255,0.55)', 'center', '500');
     const L = difficultyLayout();
     for (const c of L.cards) {
@@ -4516,7 +4985,7 @@
         tx, r.y + 40 + k * 15, 12, open ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', 'left', '500'));
       if (lock) text(fit('VERROUILLÉ · ' + lock, tw, 11, '700'), tx, r.y + 40 + Math.min(room, lines.length) * 15, 11, 'rgba(255,90,110,0.85)', 'left', '700');
     }
-    if (diffReturn === 'hangar') text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+    if (diffReturn !== 'create') text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
 
   // ---------------------------------------------------------------------------
@@ -7610,7 +8079,8 @@
     nebula.y += 10 * dt;
     nebula.planetT = (nebula.planetT || 0) + dt;
     nebula.fade = Math.max(0, nebula.fade - dt / 3);
-    if (state === 'profiles' || state === 'title' || state === 'hangar' || state === 'atelier' || state === 'models' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
+    if (state === 'profiles' || state === 'title' || state === 'hub' || state === 'hangar' || state === 'atelier' || state === 'stats' || state === 'models' || (state === 'settings' && settingsReturn === 'title')) setWorld(1);
+    if (state === 'hub') updateHub(dt);
     if (audio.ctx) {
       const ml = musicLevel();
       if (ml !== audio.lastMusic) { audio.music.gain.setTargetAtTime(ml, audio.ctx.currentTime, 0.4); audio.lastMusic = ml; }
@@ -11276,17 +11746,28 @@
     }
     text('NÉBULEUSE', W / 2, H * 0.24, 38, '#4de8ff', 'center', '800');
     text('space shooter roguelite', W / 2, H * 0.24 + 34, 13, 'rgba(255,255,255,0.55)', 'center', '500');
-    if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 62, 13, 'rgba(255,255,255,0.7)', 'center', '600');
-    if (pilot) { const d = DIFFS[save.diff]; text(`Niveau : ${d.name}`, W / 2, H * 0.24 + (best > 0 ? 82 : 62), 12, d.color, 'center', '700'); }
+    if (best > 0) text('Meilleur score : ' + best, W / 2, H * 0.24 + 58, 13, 'rgba(255,255,255,0.7)', 'center', '600');
     const b = titleButtons();
-    button(b.play, 'JOUER', 20, '#4de8ff', '#05060f');
+    if (pilot) { // niveau de difficulté : une pastille discrète (il se changeait au hangar)
+      const d = DIFFS[save.diff], r = b.diff;
+      ctx.save(); roundRect(r.x, r.y, r.w, r.h, 5); ctx.fillStyle = d.color + '14'; ctx.fill();
+      ctx.strokeStyle = d.color + '55'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      text(fit(d.name, r.w - 34, 12, '700'), r.x + r.w / 2 - 6, r.y + r.h / 2, 12, d.color, 'center', '700');
+      ctx.save(); ctx.strokeStyle = d.color; ctx.lineWidth = 2;
+      const ax = r.x + r.w - 12, ay = r.y + r.h / 2;
+      ctx.beginPath(); ctx.moveTo(ax - 3, ay - 4); ctx.lineTo(ax + 1, ay); ctx.lineTo(ax - 3, ay + 4); ctx.stroke(); ctx.restore();
+    }
+    button(b.play, 'DÉCOLLAGE', 22, '#4de8ff', '#05060f');
     button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
-    text('HANGAR', b.hangar.x + 24, b.hangar.y + b.hangar.h / 2, 16, '#ffd166', 'left', '800');
-    creditText(save.credits, b.hangar.x + b.hangar.w - 22, b.hangar.y + b.hangar.h / 2, 15, 'right');
-    const hy = b.hangar.y + b.hangar.h + 34;
-    text('Glissez le doigt n\'importe où pour piloter', W / 2, hy, 11, 'rgba(255,255,255,0.45)', 'center', '500');
-    text('Ramassez les cristaux verts pour monter de niveau', W / 2, hy + 18, 11, 'rgba(255,255,255,0.45)', 'center', '500');
-    const sb = titleSettingsBtn();
+    text('HANGAR', b.hangar.x + 22, b.hangar.y + b.hangar.h / 2, 16, '#ffd166', 'left', '800');
+    creditText(save.credits, b.hangar.x + b.hangar.w - 20, b.hangar.y + b.hangar.h / 2, 15, 'right');
+    const hy = b.hangar.y + b.hangar.h + 26, sb = titleSettingsBtn();
+    if (hy + 18 < sb.y - 8) { // aide de jeu, seulement s'il reste de la place
+      text('Glissez le doigt n\'importe où pour piloter', W / 2, hy, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+      text('Ramassez les cristaux verts pour monter de niveau', W / 2, hy + 18, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+    }
+    text('Exporter', b.exp.x + b.exp.w / 2, b.exp.y + b.exp.h / 2, 12, 'rgba(255,255,255,0.4)', 'center', '600');
+    text('Importer', b.imp.x + b.imp.w / 2, b.imp.y + b.imp.h / 2, 12, 'rgba(255,255,255,0.4)', 'center', '600');
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     roundRect(sb.x, sb.y, sb.w, sb.h, 10);
     ctx.fill();
@@ -11443,36 +11924,36 @@
     ctx.stroke();
   }
 
+  // En-tête d'une salle du hangar : ‹ retour au couloir, nom de la salle, crédits, sous-titre.
+  function drawRoomHeader(L, title, color, sub) {
+    ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    const bx = L.close.x + 20, by = 24;
+    ctx.beginPath(); ctx.moveTo(bx + 5, by - 10); ctx.lineTo(bx - 5, by); ctx.lineTo(bx + 5, by + 10); ctx.stroke(); ctx.restore();
+    text(title, W / 2, 24, 16, color, 'center', '800');
+    if (sub) text(sub, W / 2, 43, 10, 'rgba(255,255,255,0.45)', 'center', '800');
+    creditText(save.credits, W - 14, 24, 13, 'right');
+  }
+  // Bouton du bas des salles : « ‹ HANGAR » (retour au couloir, sur la même porte).
+  function drawRoomBack(r) {
+    button(r, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
+    setFont(16, '800', 'HANGAR'); const hw = ctx.measureText('HANGAR').width, hx = W / 2 - (hw + 18) / 2, hy = r.y + r.h / 2;
+    ctx.save(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(hx + 7, hy - 7); ctx.lineTo(hx, hy); ctx.lineTo(hx + 7, hy + 7); ctx.stroke(); ctx.restore();
+    text('HANGAR', hx + 18, hy, 16, '#ffd166', 'left', '800');
+  }
   function drawHangar() {
-    ctx.fillStyle = 'rgba(5,6,15,0.6)';
+    ctx.fillStyle = 'rgba(5,6,15,0.9)';
     ctx.fillRect(0, 0, W, H);
-    text('HANGAR', 16, 28, 24, '#ffd166', 'left', '800');
-    creditText(save.credits, W - 16, 28, 18, 'right');
     const L = hangarLayout();
-    // Niveau de difficulté du pilote : touchez pour en changer
-    const dv = DIFFS[save.diff], dr = L.diff;
-    ctx.fillStyle = dv.color + '1a';
-    roundRect(dr.x, dr.y, dr.w, dr.h, 10);
-    ctx.fill();
-    ctx.strokeStyle = dv.color + '88'; ctx.lineWidth = 1;
-    ctx.stroke();
-    text('NIVEAU', dr.x + 12, dr.y + dr.h / 2, 11, dv.color, 'left', '800');
-    text(fit(dv.name, dr.w - 160, 14, '800'), dr.x + 74, dr.y + dr.h / 2, 14, '#ffffff', 'left', '800');
-    text('CHANGER', dr.x + dr.w - 12, dr.y + dr.h / 2, 11, dv.color, 'right', '700');
-    for (const [tab, r, label] of [['ship', L.tabShip, 'VAISSEAU'], ['tactic', L.tabTactic, 'TACTIQUE']]) {
-      const active = hangarTab === tab;
-      text(label, r.x + r.w / 2, r.y + r.h / 2, 14, active ? '#ffffff' : 'rgba(255,255,255,0.4)', 'center', '800');
-      ctx.fillStyle = active ? '#ffd166' : 'rgba(255,255,255,0.1)';
-      ctx.fillRect(r.x + 8, r.y + r.h - 3, r.w - 16, active ? 3 : 1);
-    }
+    if (hangarTab === 'tactic') drawRoomHeader(L, 'SALLE TACTIQUE', '#ffd166', 'COMMUNE À TOUS LES VAISSEAUX');
+    else drawRoomHeader(L, 'ATELIER MÉCANIQUE', '#4de8ff');
     if (L.model) {
       const md = L.model, own = L.own, S = L.ship;
       // Page du modèle : nom, marque du prochain départ, dessin (cadenas s'il n'est pas acheté), position parmi les modèles.
       text(md.name.toUpperCase(), W / 2, S.y + 12, 16, own ? md.color : 'rgba(255,255,255,0.5)', 'center', '800');
       if (!own && S.h >= 80) text('VERROUILLÉ', W / 2, S.y + 28, 10, 'rgba(255,90,110,0.85)', 'center', '800');
-      if (L.paint) drawPaintPill(L.paint, md);
       // Dessin centré entre le nom et les pastilles (hauteur du sprite + ~3 rangées de flammes), échelle selon la place.
-      const top = S.y + (S.h >= 80 ? 38 : 22), room = S.y + S.h - 14 - top;
+      const top = S.y + (S.h >= 80 ? (own ? 28 : 38) : 22), room = S.y + S.h - 14 - top;
       const sh = md.id === 'intercepteur' ? sprite(skinOf(md.id).ship).height : 12, need = (sh + 3) * 2; // hauteur du sprite dessiné, flammes comprises
       const k = room >= need * 2 ? 2 : room >= need * 1.5 ? 1.5 : 1, cy = top + (room - need * k) / 2 + sh * k;
       drawHangarShip(md.id, W / 2, cy, k, own ? 1 : 0.3);
@@ -11502,27 +11983,9 @@
       }
     }
     for (const row of L.rows) drawMetaRow(row, L.model && !L.own);
-    text('Exporter', L.exp.x + L.exp.w / 2, L.exp.y + L.exp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
-    text('Importer', L.imp.x + L.imp.w / 2, L.imp.y + L.imp.h / 2, 13, 'rgba(255,255,255,0.45)', 'center', '600');
-    button(L.play, 'JOUER', 20, '#4de8ff', '#05060f');
-    text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+    drawRoomBack(L.back);
   }
 
-  // Pastille de la page VAISSEAU : nom du skin équipé, puis ATELIER et un chevron.
-  function drawPaintPill(r, md) {
-    ctx.save();
-    roundRect(r.x, r.y, r.w, r.h, 5);
-    ctx.fillStyle = md.color + '1f'; ctx.fill();
-    ctx.strokeStyle = md.color + '77'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.restore();
-    text(fit(skinOf(md.id).name, r.w - 96, 12, '600'), r.x + 10, r.y + r.h / 2, 12, 'rgba(255,255,255,0.85)', 'left', '600');
-    text('ATELIER', r.x + r.w - 22, r.y + r.h / 2, 10, md.color, 'right', '800');
-    ctx.save();
-    ctx.strokeStyle = md.color; ctx.lineWidth = 2;
-    const ax = r.x + r.w - 11, ay = r.y + r.h / 2;
-    ctx.beginPath(); ctx.moveTo(ax - 3, ay - 4); ctx.lineTo(ax + 1, ay); ctx.lineTo(ax - 3, ay + 4); ctx.stroke();
-    ctx.restore();
-  }
   function drawCheck(x, y, s, color) {
     ctx.save();
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'square';
@@ -11539,8 +12002,23 @@
     const bx = K.close.x + 20, by = K.close.y + K.close.h / 2;
     ctx.beginPath(); ctx.moveTo(bx + 5, by - 10); ctx.lineTo(bx - 5, by); ctx.lineTo(bx + 5, by + 10); ctx.stroke(); ctx.restore();
     text('ATELIER PEINTURE', W / 2, 24, 16, '#ffffff', 'center', '800');
-    text(md.name.toUpperCase(), W / 2, 44, 11, md.color, 'center', '800');
-    creditText(save.credits, W - 14, 30, 13, 'right');
+    creditText(save.credits, W - 14, 24, 13, 'right');
+    // Sélecteur de modèle : vignette (le modèle et son skin équipé) et nom ; le choisi encadré à sa couleur,
+    // les autres atténués, ceux pas encore débloqués grisés sous cadenas
+    for (const t of K.tabs) {
+      const m = MODEL_BY_ID[t.id], own = modelOwned(m.id), sel = m.id === md.id;
+      ctx.save(); roundRect(t.x, t.y, t.w, t.h, 8);
+      ctx.fillStyle = sel ? m.color + '26' : 'rgba(255,255,255,0.03)'; ctx.fill();
+      ctx.lineWidth = sel ? 2 : 1; ctx.strokeStyle = sel ? m.color : own ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)';
+      if (sel) { ctx.shadowColor = m.color; ctx.shadowBlur = 8 * scale; }
+      ctx.stroke(); ctx.restore();
+      const iu = t.h >= 54 ? 1.6 : 1.3, iq = m.id === 'escadrille' ? iu * 0.8 : m.id === 'froleur' ? iu * 0.85 : iu, iy = t.y + (t.h - 14) / 2;
+      ctx.save(); ctx.globalAlpha = sel ? 1 : own ? 0.45 : 1;
+      paintModel(m.id, t.x + t.w / 2, iy, iq, 2, !own, m.id === 'escadrille' ? 0.6 : 1, skinOf(m.id));
+      ctx.restore();
+      if (!own) drawPadlock(t.x + t.w / 2, iy, 8);
+      text(fit(m.name, t.w - 10, 11, '800'), t.x + t.w / 2, t.y + t.h - 9, 11, sel ? m.color : own ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.28)', 'center', '800');
+    }
     // Scène : étoiles qui défilent, lueur à la couleur du skin, le vaisseau en vol
     const r = K.stage;
     ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -11618,7 +12096,735 @@
       text('IL MANQUE', a.x + 20, ay, 13, 'rgba(255,255,255,0.5)', 'left', '800');
       creditText(sk.cost - save.credits, a.x + a.w - 18, ay, 15, 'right', 'rgba(255,209,102,0.55)');
     }
-    text('Retour', W / 2, K.back.y + K.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
+    drawRoomBack(K.back);
+  }
+
+  // Journal de bord : voir statsLayout.
+  function statsCaption(label, y, legend = []) {
+    const M = 18;
+    text(label, M, y, 10, 'rgba(255,255,255,0.55)', 'left', '800');
+    setFont(10, '800');
+    const x = M + ctx.measureText(label).width + 8;
+    let xr = W - M;
+    for (let i = legend.length - 1; i >= 0; i--) {
+      const [t, c] = legend[i];
+      text(t, xr, y, 10, c, 'right', '800');
+      setFont(10, '800'); xr -= ctx.measureText(t).width + 10;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(x, Math.round(y), xr + (legend.length ? 2 : 0) - x, 1);
+  }
+  // Morceaux de tailles différentes sur une ligne, centrés en x : [texte, grand ?].
+  function statsValue(parts, cx, y, big, small, color) {
+    const w = parts.reduce((a, [s, b]) => { setFont(b ? big : small, '800', s); return a + ctx.measureText(s).width; }, 0);
+    let x = cx - w / 2;
+    for (const [s, b] of parts) {
+      text(s, x, y + (b ? 0 : 1), b ? big : small, b ? color : 'rgba(255,255,255,0.6)', 'left', '800');
+      setFont(b ? big : small, '800', s); x += ctx.measureText(s).width;
+    }
+  }
+  function drawStats() {
+    const d = statsData, L = statsLayout(d), M = 18, now = performance.now() / 1000;
+    ctx.fillStyle = 'rgba(5,6,15,0.92)'; ctx.fillRect(0, 0, W, H);
+    // En-tête : retour, titre, pilote
+    ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    const bx = L.close.x + 20, by = L.title;
+    ctx.beginPath(); ctx.moveTo(bx + 5, by - 10); ctx.lineTo(bx - 5, by); ctx.lineTo(bx + 5, by + 10); ctx.stroke(); ctx.restore();
+    text('JOURNAL DE BORD', W / 2, L.title, 16, '#ffffff', 'center', '800');
+    text(d.pilot.toUpperCase(), W / 2, L.pilot, 11, d.color, 'center', '800');
+    // Bandeau : trois chiffres
+    const tw = (W - 2 * M - 12) / 3, T = L.tiles;
+    [['PARTIES', [[String(d.runs), 1]], '#4de8ff'], ['TEMPS DE VOL', flightTime(d.time), '#ffd166'],
+      ['PLUS LOIN', [['VAGUE ', 0], [String(d.far), 1]], '#ff6bd5']].forEach(([label, parts, c], i) => {
+      const x = M + i * (tw + 6);
+      ctx.save(); roundRect(x, T.y, tw, T.h, 8);
+      ctx.fillStyle = c + '14'; ctx.fill(); ctx.strokeStyle = c + '55'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      text(label, x + tw / 2, T.y + 11, 10, c, 'center', '800');
+      statsValue(parts, x + tw / 2, T.y + T.h * 0.66, 18, 12, '#ffffff');
+    });
+    const recent = statsRecent(d);
+    if (L.note) text(recent ? `Temps de vol et détails : sur les ${recent} dernières parties` : 'Détails à partir de la prochaine partie', W / 2, L.note, 11, 'rgba(255,255,255,0.45)', 'center', '500');
+    // Vaisseau préféré : le plus joué, avec son skin ; une barre par modèle possédé
+    statsCaption('VAISSEAU PRÉFÉRÉ', L.capShip);
+    if (!MODELS.some((m) => d.models[m.id] != null)) d.models[save.model || 'intercepteur'] = 0;
+    const owned = MODELS.filter((m) => d.models[m.id] != null).sort((a, b) => d.models[b.id] - d.models[a.id]);
+    const fav = owned[0], skinFor = (id) => SKIN_BY_ID[(d.skins || {})[id]] || skinOf(id), fsk = skinFor(fav.id);
+    const S = L.ship, scx = M + 38, scy = S.y + S.h / 2, u = S.h / 25;
+    const rad = S.h * 0.55, g = ctx.createRadialGradient(scx, scy, 2, scx, scy, rad);
+    g.addColorStop(0, fsk.color + '38'); g.addColorStop(1, fsk.color + '00');
+    ctx.fillStyle = g; ctx.fillRect(scx - rad, scy - rad, rad * 2, rad * 2);
+    const q = fav.id === 'escadrille' ? u * 0.72 : fav.id === 'froleur' ? u * 0.85 : u;
+    paintModel(fav.id, scx + Math.sin(now * 1.3) * 2, scy + Math.sin(now * 2) * 2 - (fav.id === 'escadrille' ? q * 3 : q), q, 2, false, fav.id === 'escadrille' ? 0.6 : 1, fsk);
+    const rx = M + 88, rw = W - M - rx, n = d.models[fav.id];
+    text(fav.name.toUpperCase(), rx, S.y + 8, 16, fav.color, 'left', '800');
+    text(recent ? `${n} partie${n > 1 ? 's' : ''} · ${Math.round(100 * n / recent)} %` : 'Aucune partie pour l\'instant', rx, S.y + 25, 13, 'rgba(255,255,255,0.75)', 'left', '600');
+    const by0 = S.y + 37, bh = Math.min(13, (S.h - 37) / Math.max(1, owned.length));
+    if (owned.length > 1) owned.forEach((m, i) => {
+      const y = by0 + i * bh + bh / 2, share = recent ? d.models[m.id] / recent : 0, c = skinFor(m.id).color;
+      text(fit(m.name, 86, 11, '600'), rx, y, 11, m === fav ? '#ffffff' : 'rgba(255,255,255,0.6)', 'left', '600');
+      const x0 = rx + 90, x1 = W - M - 34;
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x0, Math.round(y - 2), x1 - x0, 4);
+      ctx.fillStyle = c; ctx.fillRect(x0, Math.round(y - 2), Math.max(2, (x1 - x0) * share), 4);
+      text(Math.round(100 * share) + ' %', W - M, y, 11, 'rgba(255,255,255,0.6)', 'right', '600');
+    });
+    // Boss : victoires et défaites, dans l'ordre de rencontre ; jamais affronté : « ??? »
+    statsCaption('BOSS', L.capBoss, [['VICTOIRES', '#7dff9b'], ['DÉFAITES', '#ff5a6e']]);
+    statsBossRows(d).forEach((row, i) => {
+      const { b, rec } = row, y = L.boss.y + i * L.boss.rh + L.boss.rh / 2;
+      const x0 = M + 76, x1 = W - M - 78, nx = W - M - 46;
+      if (row.more) { text(`+ ${row.more} à découvrir`, M, y, 12, 'rgba(255,255,255,0.35)', 'left', '600'); return; }
+      if (!rec) {
+        text('???', M, y, 13, 'rgba(255,255,255,0.25)', 'left', '700');
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, Math.round(y - 3) + 0.5, x1 - x0 - 1, 5);
+        text('—', nx, y, 13, 'rgba(255,255,255,0.2)', 'right', '700');
+        text('—', W - M - 4, y, 13, 'rgba(255,255,255,0.2)', 'right', '700');
+        return;
+      }
+      const [v, l] = rec, f = v / Math.max(1, v + l);
+      text(b.name, M, y, 13, b.color, 'left', '700');
+      ctx.fillStyle = '#7dff9b'; ctx.fillRect(x0, Math.round(y - 3), Math.round((x1 - x0) * f), 6);
+      ctx.fillStyle = '#ff5a6e'; ctx.fillRect(x0 + Math.round((x1 - x0) * f), Math.round(y - 3), x1 - x0 - Math.round((x1 - x0) * f), 6);
+      text(String(v), nx, y, 14, v ? '#7dff9b' : 'rgba(125,255,155,0.35)', 'right', '700');
+      text(String(l), W - M - 4, y, 14, l ? '#ff5a6e' : 'rgba(255,90,110,0.35)', 'right', '700');
+    });
+    // Armes préférées : par catégorie, l'arme la plus choisie et son taux quand elle est proposée ; barre : répartition des familles
+    statsCaption('ARMES PRÉFÉRÉES', L.capArms);
+    CATS.forEach((c, i) => {
+      const rec = d.weapons[c.id] || {}, y = L.arms.y + i * L.arms.rh, rh = L.arms.rh;
+      const fams = FAMS.filter((f) => rec[f.id] && rec[f.id][0] > 0), total = fams.reduce((a, f) => a + rec[f.id][0], 0);
+      const best = fams.slice().sort((a, b) => rec[b.id][0] - rec[a.id][0])[0];
+      const y1 = y + rh * 0.34, y2 = y + rh * 0.76, tx = M + 32, bx0 = M + 100, bx1 = W - M;
+      if (!best) {
+        drawIcon(c.icon, '#4a4f78', M, y + rh / 2 - 12, 24, false);
+        text('—', tx, y1, 14, 'rgba(255,255,255,0.3)', 'left', '700');
+        text('jamais choisie', W - M, y1, 12, 'rgba(255,255,255,0.3)', 'right', '500');
+        text(c.name.toUpperCase(), tx, y2, 10, 'rgba(255,255,255,0.3)', 'left', '800');
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1; ctx.strokeRect(bx0 + 0.5, Math.round(y2 - 2) + 0.5, bx1 - bx0 - 1, 4);
+        return;
+      }
+      const F = best, [pk, of] = rec[F.id];
+      const k = of >= 10 ? Math.round(10 * pk / of) : pk, on = of >= 10 ? 10 : of;
+      drawIcon(POWER_PIX[c.id + '.' + F.id] || c.icon, F.color, M, y + rh / 2 - 12, 24, true);
+      const rate = `choisie ${k} fois sur ${on}`;
+      setFont(12, '500'); const rwid = ctx.measureText(rate).width;
+      text(rate, W - M, y1, 12, 'rgba(255,255,255,0.7)', 'right', '500');
+      text(fit(boonOf(c.id, F.id).name, W - M - rwid - 8 - tx, 14, '700'), tx, y1, 14, F.color, 'left', '700');
+      text(c.name.toUpperCase(), tx, y2, 10, 'rgba(255,255,255,0.5)', 'left', '800');
+      let x = bx0;
+      for (const f of FAMS) {
+        if (!rec[f.id] || !rec[f.id][0]) continue;
+        const w = (bx1 - bx0) * rec[f.id][0] / total;
+        ctx.fillStyle = f === F ? f.color : f.color + '50';
+        ctx.fillRect(Math.round(x), Math.round(y2 - (f === F ? 3 : 2)), Math.max(1, Math.round(x + w) - Math.round(x) - 1), f === F ? 6 : 4);
+        x += w;
+      }
+    });
+    drawRoomBack(L.back); // retour au couloir du hangar
+  }
+
+  // Hub du hangar : voir hubLayout. Tout est dessiné en blocs nets, à la façon des sprites du jeu.
+  // Grille de caractères → blocs de u unités ; pal : couleur de chaque caractère ('.' : vide).
+  function drawGrid(rows, pal, x, y, u) {
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+      const c = pal[rows[j][i]];
+      if (!c) continue;
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(x + i * u), Math.round(y + j * u), Math.ceil(u), Math.ceil(u));
+    }
+  }
+  // Traîneau du père Noël (easter egg de décembre), de profil vers la droite : le traîneau, puis trois rennes ;
+  // le premier a le nez rouge qui clignote. (x, y) : coin haut gauche du traîneau ; t : temps (galop).
+  const SLEIGH = ['......w.........', '.....rrr........', '..gg.rrrr.......', '.gggg.sss.......', '.gggg.www.......',
+    '.gggrrwwwr.....Y', 'RRRRRRRRRRRRR..Y', 'RYYYYYYYYYYYRRY.', '.RRRRRRRRRRRRR..', '..Y.......Y.....', 'YYYYYYYYYYYYYYY.'];
+  const DEER = [['.......a.a..', '........a...', '........bbb.', '........bbbN', '.......bb...', 'bbbbhbbbb...', '.bbbbbbbb...', '.b.b...b.b..', 'b...b.b...b.'],
+    ['.......a.a..', '........a...', '........bbb.', '........bbbN', '.......bb...', 'bbbbhbbbb...', '.bbbbbbbb...', '..bb...bb...', '..b.b..b.b..']];
+  function drawSleigh(x, y, u, t) {
+    const pal = { w: '#ffffff', r: '#ff3b4e', g: '#3fcf6a', s: '#ffc9a0', R: '#d0213f', Y: '#ffd166' };
+    ctx.save();
+    ctx.shadowColor = '#ff6b7a'; ctx.shadowBlur = 6 * scale;
+    drawGrid(SLEIGH, pal, x, y, u);
+    const dx0 = x + 16 * u + 6;
+    for (let k = 0; k < 3; k++) {
+      const front = k === 2, dy = Math.sin(t * 9 + k * 1.3) * u;
+      const nose = front ? (Math.sin(t * 6) > 0 ? '#ff2040' : '#7a1020') : '#3a2010';
+      ctx.shadowColor = front && Math.sin(t * 6) > 0 ? '#ff2040' : '#c08050';
+      drawGrid(DEER[Math.floor(t * 8 + k) % 2], { a: '#f0dfb8', b: '#b5763f', h: '#ffd166', N: nose }, dx0 + k * (12 * u + 4), y + 2 * u + dy, u);
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,209,102,0.7)'; ctx.lineWidth = 1; // rênes
+    ctx.beginPath(); ctx.moveTo(x + 9 * u, y + 5 * u); ctx.lineTo(dx0 + 2 * (12 * u + 4) + 4 * u, y + 7 * u + Math.sin(t * 9 + 2.6) * u); ctx.stroke();
+  }
+  // Guirlande lumineuse le long d'un bord (x0 → x1, en y), qui pend en festons et clignote.
+  function drawGarland(x0, x1, y, now, seed = 0) {
+    const n = 3, sag = 5, wy = (x) => y + sag * Math.abs(Math.sin(Math.PI * n * (x - x0) / (x1 - x0)));
+    ctx.strokeStyle = 'rgba(40,90,50,0.9)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += 3) ctx[x === x0 ? 'moveTo' : 'lineTo'](x, wy(x));
+    ctx.stroke();
+    const cols = ['#ff3b4e', '#ffd166', '#3fcf6a', '#4de8ff'];
+    let k = 0;
+    ctx.save();
+    for (let x = x0 + 6; x < x1 - 3; x += 11, k++) {
+      const on = (Math.floor(now * 2) + k + seed) % 3 !== 0, c = cols[(k + seed) % 4];
+      ctx.fillStyle = on ? c : c + '44'; ctx.shadowColor = c; ctx.shadowBlur = on ? 7 * scale : 0;
+      ctx.fillRect(Math.round(x - 1.5), Math.round(wy(x) + 1), 3, 3);
+    }
+    ctx.restore();
+  }
+  // Pastille « À LA UNE » (porte de l'atelier peinture), centrée en (x, y).
+  function drawUneBadge(x, y, now) {
+    setFont(10, '800'); const w = ctx.measureText('À LA UNE').width + 14;
+    ctx.save();
+    roundRect(x - w / 2, y - 8, w, 16, 5);
+    ctx.fillStyle = '#ffd166'; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = (6 + 4 * Math.sin(now * 4)) * scale; ctx.fill();
+    ctx.restore();
+    text('À LA UNE', x, y + 0.5, 10, '#05060f', 'center', '800');
+  }
+  // Aperçu derrière une porte : le décor fixe de chaque salle (mur du fond, meubles, outils, projections) est dessiné une
+  // fois par taille de porte dans un petit calque (doorBack, en cache) ; par-dessus, à chaque image, le sujet de la salle
+  // (vaisseau, table, registre…) et des animations sobres (bras de soudure, holo, radar, brume, lampe).
+  const doorBackCache = new Map();
+  const DOOR_GLYPH = { // pictogrammes des salles, 7 × 7, sur le montant droit
+    meca: ['....x.x', '....x.x', '...xxx.', '..xx...', '.xx....', 'xx.....', 'x......'],
+    tactic: ['..xxx..', '.x...x.', 'x..x..x', 'x.xxx.x', 'x..x..x', '.x...x.', '..xxx..'],
+    paint: ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', 'xx.xxxx', '.x.xxx.', '..xxx..'],
+    journal: ['xx...xx', 'x.x.x.x', 'x..x..x', 'x..x..x', 'x..x..x', 'xx.x.xx', '..xxx..'],
+  };
+  // Cadres du journal de bord (médaille, photo du vaisseau préféré) et guéridon de la lampe : partagés entre le décor fixe
+  // et ce qui est peint par-dessus.
+  const jrnGeo = (w, h) => ({ medal: { x: w * 0.53, y: h * 0.05, w: w * 0.13, h: h * 0.19 }, photo: { x: w * 0.69, y: h * 0.05, w: w * 0.19, h: h * 0.19 },
+    side: { x: w * 0.82, y: h * 0.7, w: Math.max(10, w * 0.08) } });
+  function doorBack(d, w, h) {
+    const key = d.id + '|' + w + '|' + h + '|' + scale;
+    let cv = doorBackCache.get(key);
+    if (cv) return cv;
+    if (doorBackCache.size > 16) doorBackCache.clear();
+    cv = mkCanvas(Math.ceil(w * scale), Math.ceil(h * scale));
+    const g = cv.getContext('2d'); g.setTransform(scale, 0, 0, scale, 0, 0);
+    const R = (x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(ww)), Math.max(1, Math.round(hh))); };
+    const base = h - 6, c = d.color, cx = w / 2;
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0b0a1e'); bg.addColorStop(1, c + '30');
+    R(0, 0, w, h, '#0b0a1e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    R(0, base, w, h - base, c + '22'); R(0, base, w, 1, c + '55');
+    if (d.id === 'meca') {
+      for (let x = w * 0.2; x < w * 0.9; x += w * 0.2) R(x, 0, 1, base, c + '12'); // joints des tôles du fond
+      // panneau d'outils au mur (clé, marteau, tournevis en silhouettes), au-dessus d'un établi avec son étau
+      const bx = w * 0.12, by = h * 0.07, bw = w * 0.26, bh = h * 0.24, T = '#8fb4c8';
+      R(bx, by, bw, bh, '#132634'); R(bx, by, bw, 1, c + '55'); R(bx, by + bh - 1, bw, 1, c + '33');
+      for (let y = by + 3; y < by + bh - 2; y += 4) for (let x = bx + 3; x < bx + bw - 2; x += 4) R(x, y, 1, 1, '#0a1520');
+      const tx = (f) => bx + bw * f, ty = (f) => by + bh * f;
+      R(tx(0.18), ty(0.34), 2, bh * 0.52, T); R(tx(0.18) - 2, ty(0.16), 6, 4, T); R(tx(0.18), ty(0.16), 2, 2, '#132634');
+      R(tx(0.47), ty(0.36), 2, bh * 0.5, '#a87c4a'); R(tx(0.47) - 4, ty(0.18), 10, 4, T);
+      R(tx(0.77), ty(0.18), 1, bh * 0.36, T); R(tx(0.77) - 1, ty(0.54), 3, bh * 0.3, '#ff5a6e');
+      const ey = h * 0.4;
+      R(w * 0.11, ey, w * 0.25, 3, '#4a5a6c'); R(w * 0.11, ey + 3, w * 0.25, 1, '#1c2530');
+      R(w * 0.13, ey + 4, 2, base - ey - 4, '#2e3a48'); R(w * 0.33, ey + 4, 2, base - ey - 4, '#2e3a48');
+      R(w * 0.25, ey - 5, 7, 5, '#7f92a8'); R(w * 0.25 + 2, ey - 7, 3, 2, '#7f92a8');
+      // câbles qui pendent du plafond
+      g.strokeStyle = '#2a3c4c'; g.lineWidth = 1.5;
+      for (const [fx, sag] of [[0.58, 0.14], [0.66, 0.24], [0.74, 0.1]]) { g.beginPath(); g.moveTo(w * fx - 7, 0); g.quadraticCurveTo(w * fx, h * sag * 2, w * fx + 7, 0); g.stroke(); }
+      // bidon d'huile, bande de danger
+      const kw = Math.max(9, w * 0.07), kh = Math.max(14, h * 0.15), kx = w * 0.12;
+      R(kx, base - kh, kw, kh, '#34506a'); R(kx, base - kh, kw, 2, '#5c7a96'); R(kx + kw - 2, base - kh, 1, kh, 'rgba(0,0,0,0.3)');
+      for (let i = 0; i < kw; i += 4) R(kx + i, base - kh * 0.55, Math.min(2, kw - i), 3, '#ffd166');
+      // pont élévateur à ciseaux (le vaisseau et les feux sont peints par-dessus)
+      const pw = w * 0.62, lh = h * 0.2, py = base - lh, ym = py + lh / 2 + 2;
+      const cone = g.createLinearGradient(0, 0, 0, py); cone.addColorStop(0, 'rgba(77,232,255,0.16)'); cone.addColorStop(1, 'rgba(77,232,255,0)');
+      g.fillStyle = cone; g.beginPath(); g.moveTo(cx - 10, 0); g.lineTo(cx + 10, 0); g.lineTo(cx + pw / 2, py); g.lineTo(cx - pw / 2, py); g.fill();
+      g.strokeStyle = 'rgba(160,190,220,0.55)'; g.lineWidth = 2; g.beginPath();
+      g.moveTo(cx - pw * 0.35, py + 5); g.lineTo(cx + pw * 0.35, ym); g.lineTo(cx - pw * 0.35, base);
+      g.moveTo(cx + pw * 0.35, py + 5); g.lineTo(cx - pw * 0.35, ym); g.lineTo(cx + pw * 0.35, base); g.stroke();
+      for (let i = 0; i < pw; i += 8) R(cx - pw / 2 + i, py, Math.min(8, pw - i), 5, (i / 8) % 2 ? '#1a1a26' : '#ffd166');
+    } else if (d.id === 'tactic') {
+      // deux écrans au mur du fond (radar à gauche, courbes à droite, animés par-dessus)
+      for (const sx of [0.12, 0.64]) {
+        const x = w * sx, y = h * 0.07, sw = w * 0.24, sh = h * 0.22;
+        R(x - 2, y - 2, sw + 4, sh + 4, '#2b2142'); R(x, y, sw, sh, '#0a1626'); R(x - 2, y - 2, sw + 4, 1, c + '55'); R(x + sw / 2 - 1, y + sh + 2, 2, 3, '#2b2142');
+        for (let k = 1; k < 4; k++) R(x + 1, y + sh * k / 4, sw - 2, 1, c + '10');
+      }
+      // deux chaises derrière la table (la table les cache à moitié)
+      const tw = w * 0.78, ty = h * 0.56;
+      for (const k of [-1, 1]) { const x = cx + k * tw * 0.3; R(x - 6, ty - 12, 12, 14, '#2b2142'); R(x - 6, ty - 12, 12, 2, c + '44'); R(x - 4, ty - 8, 8, 1, '#3a2d58'); R(x - 4, ty - 5, 8, 1, '#3a2d58'); }
+    } else if (d.id === 'paint') {
+      // cabine de peinture : bouche d'aspiration au plafond, mur filtrant derrière le vaisseau
+      R(w * 0.1, 0, w * 0.8, h * 0.05, '#24183a'); for (let x = w * 0.12; x < w * 0.88; x += 4) R(x, 1, 2, h * 0.05 - 2, c + '22');
+      const fx0 = w * 0.3, fw = w * 0.4, fy0 = h * 0.1, fh = h * 0.66;
+      R(fx0, fy0, fw, fh, '#160f2a'); g.strokeStyle = c + '33'; g.lineWidth = 1; g.strokeRect(Math.round(fx0) + 0.5, Math.round(fy0) + 0.5, Math.round(fw) - 1, Math.round(fh) - 1);
+      for (let x = fx0 + 6; x < fx0 + fw - 2; x += 6) R(x, fy0 + 2, 1, fh - 4, c + '14');
+      // projections de peinture sur les murs (toujours les mêmes), hors du mur filtrant et du coin de la pastille
+      let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      const P = ['#ff6bd5', '#4de8ff', '#ffd166', '#7dff9b'];
+      for (let i = 0; i < 18; i++) {
+        let x = w * (0.1 + rnd() * 0.8), y = h * (0.08 + rnd() * 0.72);
+        if (x > fx0 - 4 && x < fx0 + fw + 4) x = rnd() < 0.5 ? w * (0.1 + rnd() * 0.17) : w * (0.73 + rnd() * 0.16);
+        if (x > w * 0.62 && y < h * 0.3) y += h * 0.32;
+        const col = P[i % 4] + '77', sz = 1 + Math.floor(rnd() * 3);
+        R(x, y, sz + 1, sz, col); if (rnd() < 0.6) R(x + sz + 2, y + 1, 1, 1, col); if (rnd() < 0.5) R(x + Math.floor(sz / 2), y + sz, 1, 2 + rnd() * 5, col);
+      }
+      // étagère de pots de couleur (à gauche)
+      const sy = h * 0.52; R(w * 0.1, sy, w * 0.19, 2, '#4a3a5c'); R(w * 0.1, sy + 2, w * 0.19, 1, '#160f2a');
+      P.forEach((pc, i) => { const x = w * 0.11 + i * Math.max(6, w * 0.045); R(x, sy - 6, 5, 6, '#6a6f8a'); R(x, sy - 6, 5, 2, pc); R(x + 4, sy - 5, 1, 4, 'rgba(0,0,0,0.3)'); });
+    } else if (d.id === 'journal') {
+      // boiseries, étagère de vieux journaux de bord et de classeurs, cadres (médaille ; la photo est peinte par-dessus)
+      R(0, h * 0.56, w, base - h * 0.56, '#13241a'); for (let x = w * 0.1; x < w; x += w * 0.16) R(x, h * 0.56, 1, base - h * 0.56, '#0b160f'); R(0, h * 0.56, w, 1, c + '33');
+      const shY = h * 0.25, x0 = w * 0.11, x1 = w * 0.47, cols = ['#2f6b46', '#6b4a2f', '#3b4f7a', '#7a3b3b', '#2f6b46', '#6b5a2f', '#4a3b6b', '#2f5a6b'];
+      R(x0, shY, x1 - x0, 2, '#4a3524'); R(x0, shY + 2, x1 - x0, 1, '#21160e');
+      for (let x = x0 + 1, k = 0; x < x1 - 4; k++) {
+        const bw = 3 + (k % 3), bh = Math.min(h * 0.17, 16) - (k % 2) * 2 - ((k * 5) % 3);
+        if (k === 5) { R(x, shY - bh * 0.7, bh * 0.7, 3, cols[k % 8]); x += bh * 0.7 + 1; continue; } // un registre couché
+        R(x, shY - bh, bw, bh, cols[k % 8]); R(x, shY - bh + 2, bw, 1, '#d9c98a88'); R(x, shY - 4, bw, 1, '#d9c98a55'); x += bw + 1;
+      }
+      const G = jrnGeo(w, h), M = G.medal, F = G.photo;
+      for (const fr of [M, F]) { R(fr.x - 2, fr.y - 2, fr.w + 4, fr.h + 4, '#6b4628'); R(fr.x - 2, fr.y - 2, fr.w + 4, 1, '#9a6a3c'); R(fr.x, fr.y, fr.w, fr.h, '#0d1a14'); }
+      const mx = M.x + M.w / 2; R(mx - 3, M.y + 1, 2, M.h * 0.42, '#ff5a6e'); R(mx + 1, M.y + 1, 2, M.h * 0.42, '#4d8cff');
+      const sr = Math.min(M.w, M.h) * 0.3, sy0 = M.y + M.h * 0.64; g.fillStyle = '#ffd166'; g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * 0.45 : sr; g[i ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * rr, sy0 + Math.sin(a) * rr); }
+      g.fill();
+      R(F.x, F.y, F.w, F.h, '#0e1a2e'); // fond de la photo : l'espace
+      // guéridon de la lampe (la lampe et sa lumière sont peintes par-dessus)
+      const S = G.side; R(S.x, S.y, S.w, 2, '#6b4628'); R(S.x + S.w / 2 - 1, S.y + 2, 2, base - S.y - 2, '#4a3524'); R(S.x + 1, base - 2, S.w - 2, 2, '#4a3524');
+    }
+    doorBackCache.set(key, cv);
+    return cv;
+  }
+  function drawDoorInside(d, r, now) {
+    const cx = r.x + r.w / 2, base = r.y + r.h - 6, c = d.color;
+    const bk = doorBack(d, r.w, r.h);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(bk, r.x, r.y, bk.width / scale, bk.height / scale); ctx.restore();
+    const id = modelOwned(save.model) ? save.model : 'intercepteur';
+    const shipU = clamp(r.h / 58, 1.5, 3);
+    const qOf = (m, u) => (m === 'escadrille' ? u * 0.75 : m === 'froleur' ? u * 0.85 : u);
+    if (d.id === 'meca') { // le vaisseau du prochain départ sur le pont élévateur ; un bras robotisé le soude
+      const pw = r.w * 0.62, lh = r.h * 0.2, py = base - lh;
+      const blink = Math.sin(now * 5) > 0;
+      ctx.fillStyle = blink ? '#ff5a6e' : '#5a1a24'; ctx.fillRect(Math.round(cx - pw / 2 - 3), Math.round(py - 2), 3, 3); ctx.fillRect(Math.round(cx + pw / 2), Math.round(py - 2), 3, 3);
+      const u = qOf(id, shipU);
+      paintModel(id, cx, py - 11 * u - (id === 'escadrille' ? 5 * u : 0), u, 2, false, id === 'escadrille' ? 0.6 : 1);
+      // bras robotisé : socle au plafond à droite, deux segments, la buse sur le point de soudure
+      const tx = cx + 8 * u + 3 + Math.sin(now * 1.3) * 2, ty = py - 8 * u + Math.cos(now * 1.1) * 2; // la buse contre l'aile droite
+      const ax = r.x + r.w * 0.8, ay = r.y, ex = r.x + r.w * 0.87, ey = r.y + (ty - r.y) * 0.5 + Math.sin(now * 0.9) * 2;
+      ctx.fillStyle = '#3a4456'; ctx.fillRect(Math.round(ax - 6), r.y, 12, 4);
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#4f5f72'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ax, ay + 3); ctx.lineTo(ex, ey); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.strokeStyle = c + '88'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay + 3); ctx.lineTo(ex, ey); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#8fa3b8'; ctx.fillRect(Math.round(ex - 2), Math.round(ey - 2), 5, 5); ctx.fillRect(Math.round(ax - 2), Math.round(ay + 1), 5, 5);
+      ctx.fillStyle = '#c4d2e2'; ctx.fillRect(Math.round(tx - 1), Math.round(ty - 1), 3, 3);
+      if (Math.sin(now * 7) > 0.5) { // étincelles de soudure, et l'éclat de la buse
+        const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, 10); gl.addColorStop(0, 'rgba(255,240,180,0.55)'); gl.addColorStop(1, 'rgba(255,240,180,0)');
+        ctx.fillStyle = gl; ctx.fillRect(tx - 10, ty - 10, 20, 20);
+        ctx.fillStyle = '#ffe08a';
+        for (let k = 0; k < 5; k++) ctx.fillRect(Math.round(tx + Math.sin(now * 40 + k) * 6), Math.round(ty + 2 + k * 2 + Math.cos(now * 33 + k) * 3), 1.5, 1.5);
+      }
+    } else if (d.id === 'tactic') { // une table sous une lampe, trois cartes posées, une carte holographique au-dessus
+      const tw = r.w * 0.78, ty = r.y + r.h * 0.56, th = r.h * 0.17;
+      // écrans du fond : radar qui balaie (à gauche), courbes qui défilent (à droite)
+      const sw = r.w * 0.24, sh = r.h * 0.22, sy = r.y + r.h * 0.07;
+      const rx = r.x + r.w * 0.12 + sw / 2, ry = sy + sh / 2, rr = Math.min(sw, sh) * 0.42, a = now * 2.2;
+      ctx.save(); ctx.beginPath(); ctx.rect(r.x + r.w * 0.12, sy, sw, sh); ctx.clip();
+      ctx.strokeStyle = c + '55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.moveTo(rx + rr * 0.5, ry); ctx.arc(rx, ry, rr * 0.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = c + '30'; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, rr, a - 0.7, a); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(a) * rr, ry + Math.sin(a) * rr); ctx.stroke();
+      for (const [ba, bd] of [[1.1, 0.7], [3.6, 0.45], [5.2, 0.85]]) { const age = ((a - ba) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (age < 2.5) { ctx.fillStyle = `rgba(255,90,110,${1 - age / 2.5})`; ctx.fillRect(Math.round(rx + Math.cos(ba) * rr * bd - 1), Math.round(ry + Math.sin(ba) * rr * bd - 1), 2, 2); } }
+      ctx.restore();
+      const gx = r.x + r.w * 0.64;
+      ctx.save(); ctx.beginPath(); ctx.rect(gx, sy, sw, sh); ctx.clip(); ctx.lineWidth = 1;
+      for (const [col, f, amp, ph] of [[c, 0.35, 0.28, 0], ['#4de8ff', 0.6, 0.18, 2]]) {
+        ctx.strokeStyle = col; ctx.beginPath();
+        for (let x = 0; x <= sw; x += 2) { const y = sy + sh * (0.5 + amp * Math.sin((x * f) / 2 + now * 2 + ph) + 0.08 * Math.sin(x * 1.7 + now * 5)); ctx[x ? 'lineTo' : 'moveTo'](gx + x, y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      const cone = ctx.createLinearGradient(0, r.y, 0, ty + th);
+      cone.addColorStop(0, 'rgba(255,209,102,0.22)'); cone.addColorStop(1, 'rgba(255,209,102,0.02)');
+      ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(cx - 6, r.y + 10); ctx.lineTo(cx + 6, r.y + 10); ctx.lineTo(cx + tw / 2, ty + th); ctx.lineTo(cx - tw / 2, ty + th); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(Math.round(cx - 9), Math.round(r.y + 6), 18, 4); ctx.fillRect(Math.round(cx - 1), r.y, 2, 6);
+      ctx.fillStyle = '#2b2142'; ctx.fillRect(Math.round(cx - tw * 0.4), Math.round(ty + th), 5, base - ty - th); ctx.fillRect(Math.round(cx + tw * 0.4 - 5), Math.round(ty + th), 5, base - ty - th);
+      ctx.beginPath(); ctx.moveTo(cx - tw * 0.4, ty); ctx.lineTo(cx + tw * 0.4, ty); ctx.lineTo(cx + tw / 2, ty + th); ctx.lineTo(cx - tw / 2, ty + th); ctx.closePath();
+      ctx.fillStyle = '#3a2d58'; ctx.fill(); ctx.strokeStyle = 'rgba(255,209,102,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#241a3a'; ctx.fillRect(Math.round(cx - tw / 2), Math.round(ty + th), Math.round(tw), 4);
+      // carte holographique : un terrain en losange quadrillé qui flotte au-dessus de la table, des points ennemis
+      const hy = ty - r.h * 0.16, ha = r.w * 0.2, hb = r.h * 0.065, fl = 0.75 + 0.15 * Math.sin(now * 9) + 0.1 * Math.sin(now * 23);
+      ctx.save(); ctx.globalAlpha *= fl;
+      const beam = ctx.createLinearGradient(0, hy, 0, ty + th * 0.4); beam.addColorStop(0, 'rgba(127,246,255,0.14)'); beam.addColorStop(1, 'rgba(127,246,255,0.02)');
+      ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(cx - ha, hy); ctx.lineTo(cx + ha, hy); ctx.lineTo(cx + 4, ty + th * 0.4); ctx.lineTo(cx - 4, ty + th * 0.4); ctx.fill();
+      const P = (u, v) => [cx + (u - v) * ha, hy + (u + v - 1) * hb];
+      ctx.strokeStyle = 'rgba(127,246,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 0; k <= 4; k++) { const f = k / 4; let [x0, y0] = P(f, 0), [x1, y1] = P(f, 1); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); [x0, y0] = P(0, f); [x1, y1] = P(1, f); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }
+      ctx.stroke();
+      const sc = (now * 0.5) % 1, [s0x, s0y] = P(sc, 0), [s1x, s1y] = P(sc, 1); // ligne de balayage
+      ctx.strokeStyle = 'rgba(220,255,255,0.8)'; ctx.beginPath(); ctx.moveTo(s0x, s0y); ctx.lineTo(s1x, s1y); ctx.stroke();
+      for (const [u, v, col] of [[0.25, 0.7, '#ff5a6e'], [0.7, 0.35, '#ff5a6e'], [0.55, 0.8, '#ffd166'], [0.3, 0.25, '#7ff6ff']]) {
+        if (Math.sin(now * 4 + u * 9) > -0.3) { const [x, y] = P(u, v); ctx.fillStyle = col; ctx.fillRect(Math.round(x - 1), Math.round(y - 2), 2, 2); }
+      }
+      ctx.restore();
+      const cw = Math.min(30, tw * 0.2), ch = cw * 0.62;
+      [['canon', 'plasma', -1], ['second', 'foudre', 0], ['shield', 'glace', 1]].forEach(([cat, fam, k]) => {
+        const F = FAM_BY_ID[fam], x = cx + k * cw * 1.25, y = ty + th * 0.5 - Math.abs(k) * 1;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(k * 0.12);
+        ctx.fillStyle = '#110c26'; ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+        ctx.strokeStyle = F.color; ctx.lineWidth = 1.5; ctx.shadowColor = F.color; ctx.shadowBlur = 6 * scale; ctx.strokeRect(-cw / 2, -ch / 2, cw, ch);
+        ctx.restore();
+        drawIcon(POWER_PIX[cat + '.' + fam] || CAT_BY_ID[cat].icon, F.color, Math.round(x - ch * 0.4), Math.round(y - ch * 0.4), Math.round(ch * 0.8), false);
+      });
+    } else if (d.id === 'paint') { // le vaisseau du prochain départ dans sa peinture, un pistolet, des pots, un nuancier
+      const sk = skinOf(id), u = qOf(id, shipU), sy = r.y + r.h * 0.46 + Math.sin(now * 2) * 2;
+      // nuancier en éventail : les couleurs des skins du pilote
+      const sw = skinsOfOwned().slice(0, 6), nx0 = r.x + r.w * 0.13, ny0 = r.y + r.h * 0.34, L0 = Math.max(12, r.h * 0.13);
+      sw.forEach((x, i) => {
+        ctx.save(); ctx.translate(nx0, ny0); ctx.rotate(-Math.PI / 2 - 0.55 + i * 0.22);
+        ctx.fillStyle = '#e9e1c8'; ctx.fillRect(0, -2, L0, 4); ctx.fillStyle = x.color; ctx.fillRect(2, -1, L0 - 4, 2); ctx.restore();
+      });
+      ctx.fillStyle = '#9aa3c0'; ctx.fillRect(Math.round(nx0 - 1), Math.round(ny0 - 1), 3, 3);
+      const glow = ctx.createRadialGradient(cx, sy, 2, cx, sy, r.h * 0.4);
+      glow.addColorStop(0, sk.color + '40'); glow.addColorStop(1, sk.color + '00');
+      ctx.fillStyle = glow; ctx.fillRect(r.x, r.y, r.w, r.h);
+      // brume de peinture qui flotte bas, à la couleur du skin
+      for (let k = 0; k < 3; k++) {
+        const mx = cx + Math.sin(now * 0.4 + k * 2.1) * r.w * 0.22, my = base - r.h * (0.1 + 0.06 * k), mr = r.w * (0.16 + 0.04 * k);
+        const m = ctx.createRadialGradient(mx, my, 0, mx, my, mr); m.addColorStop(0, sk.color + '1c'); m.addColorStop(1, sk.color + '00');
+        ctx.fillStyle = m; ctx.fillRect(mx - mr, my - mr, 2 * mr, 2 * mr);
+      }
+      paintModel(id, cx, sy - (id === 'escadrille' ? 4 * u : 0), u, 2, false, id === 'escadrille' ? 0.6 : 1, sk);
+      const nx = r.x + r.w * 0.91 - 18, ny = r.y + r.h * 0.26; // pistolet à peinture (à gauche du battant) et son nuage
+      ctx.fillStyle = '#9aa3c0'; ctx.fillRect(Math.round(nx), Math.round(ny), 14, 5); ctx.fillRect(Math.round(nx + 8), Math.round(ny + 5), 4, 7);
+      ctx.fillStyle = '#ff6bd5'; ctx.fillRect(Math.round(nx - 3), Math.round(ny + 1), 3, 3);
+      ctx.strokeStyle = '#3a3050'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(nx + 10, ny + 12); ctx.quadraticCurveTo(nx + 14, base, r.x + r.w * 0.91, base - 2); ctx.stroke(); // tuyau
+      for (let k = 0; k < 9; k++) {
+        const f = ((now * 1.4 + k / 9) % 1), px = nx - 4 - f * (nx - cx - 14), py = ny + 2 + f * (sy - ny - 4) + Math.sin(k * 7.1) * 6 * f;
+        ctx.fillStyle = sk.color; ctx.globalAlpha = 0.8 * (1 - f); ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+      }
+      ctx.globalAlpha = 1;
+      [[0.18, '#ff6bd5'], [0.3, '#4de8ff'], [0.74, '#ffd166']].forEach(([fx, pc]) => {
+        const px = r.x + r.w * fx;
+        ctx.fillStyle = '#6a6f8a'; ctx.fillRect(Math.round(px), Math.round(base - 9), 10, 9);
+        ctx.fillStyle = pc; ctx.fillRect(Math.round(px), Math.round(base - 9), 10, 3);
+        ctx.fillStyle = pc + '88'; ctx.fillRect(Math.round(px + 2), Math.round(base - 6), 1, 3); // coulure
+      });
+    } else if (d.id === 'journal') { // un registre ouvert sur un pupitre : le nombre de parties
+      const n = hubStats().runs, bw = Math.min(r.w * 0.62, 130), bh = Math.min(r.h * 0.4, 76), by = r.y + r.h * 0.32;
+      ctx.fillStyle = '#2b2142'; ctx.fillRect(Math.round(cx - 4), Math.round(by + bh), 8, base - by - bh); ctx.fillRect(Math.round(cx - 16), Math.round(base - 4), 32, 4);
+      ctx.fillStyle = '#5a3a24'; ctx.fillRect(Math.round(cx - bw / 2 - 3), Math.round(by - 2), Math.round(bw + 6), Math.round(bh + 6));
+      ctx.fillStyle = '#e9e1c8'; ctx.fillRect(Math.round(cx - bw / 2), Math.round(by), Math.round(bw / 2 - 1), Math.round(bh));
+      ctx.fillStyle = '#f4edd6'; ctx.fillRect(Math.round(cx + 1), Math.round(by), Math.round(bw / 2 - 1), Math.round(bh));
+      ctx.fillStyle = 'rgba(60,70,110,0.35)';
+      for (let k = 1; k < 7; k++) ctx.fillRect(Math.round(cx - bw / 2 + 6), Math.round(by + k * bh / 7.5), Math.round(bw / 2 - 14), 1);
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = ['#7dff9b', '#ff5a6e', '#7dff9b', '#7dff9b'][k]; ctx.fillRect(Math.round(cx - 12), Math.round(by + (k + 1.4) * bh / 7.5 - 2), 4, 3); }
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(Math.round(cx - 1), Math.round(by + bh), 2, 6); // signet
+      const big = Math.round(clamp(bh * 0.36, 14, 20));
+      text(String(n), cx + bw / 4, by + bh * 0.42, big, '#1a5a32', 'center', '800');
+      text('PARTIES', cx + bw / 4, by + bh * 0.76, bh < 50 ? 8 : 10, '#3a4a6a', 'center', '800');
+      // photo encadrée du vaisseau préféré, dans son skin
+      const G = jrnGeo(r.w, r.h), F = G.photo, S = G.side;
+      ctx.save(); ctx.beginPath(); ctx.rect(r.x + F.x, r.y + F.y, F.w, F.h); ctx.clip();
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = 'rgba(220,232,255,0.6)'; ctx.fillRect(Math.round(r.x + F.x + ((k * 37) % 100) / 100 * F.w), Math.round(r.y + F.y + ((k * 61) % 100) / 100 * F.h), 1, 1); }
+      const pu = Math.max(0.6, F.h / 24);
+      paintModel(id, r.x + F.x + F.w / 2, r.y + F.y + F.h / 2, qOf(id, pu), 2, false, id === 'escadrille' ? 0.5 : 1);
+      ctx.restore();
+      // lampe de bureau sur le guéridon : abat-jour vert, lumière chaude
+      const lx = r.x + S.x + S.w / 2, ly = r.y + S.y, lh = Math.max(10, r.h * 0.11);
+      const lg = ctx.createRadialGradient(lx, ly - 2, 0, lx, ly - 2, r.h * 0.22); lg.addColorStop(0, 'rgba(255,214,140,0.28)'); lg.addColorStop(1, 'rgba(255,214,140,0)');
+      ctx.fillStyle = lg; ctx.fillRect(lx - r.h * 0.22, ly - 2 - r.h * 0.22, r.h * 0.44, r.h * 0.44);
+      ctx.fillStyle = '#b8954a'; ctx.fillRect(Math.round(lx - 3), Math.round(ly - 2), 6, 2); ctx.fillRect(Math.round(lx), Math.round(ly - lh), 1, lh - 2);
+      ctx.fillStyle = '#2f8f56'; ctx.beginPath(); ctx.moveTo(lx - 6, ly - lh + 4); ctx.lineTo(lx + 6, ly - lh + 4); ctx.lineTo(lx + 4, ly - lh); ctx.lineTo(lx - 4, ly - lh); ctx.fill();
+      ctx.fillStyle = '#ffe6a8'; ctx.fillRect(Math.round(lx - 4), Math.round(ly - lh + 4), 8, 1);
+    }
+  }
+  // Montants blindés d'une porte (rect r) : à gauche un vérin, à droite le voyant d'état (vert, il respire), le pictogramme
+  // de la salle, un boîtier de commande et sa fente à carte ; un conduit longe le montant droit jusqu'au sol s'il y a la place.
+  function drawDoorJambs(d, r, L, now) {
+    const jw = 9, jy = r.y - 3, jh = r.h + 4, c = d.color, k = HUB_DOORS.indexOf(d);
+    for (const [jx, side] of [[r.x - jw - 2, -1], [r.x + r.w + 2, 1]]) {
+      ctx.fillStyle = '#232a36'; ctx.fillRect(jx, jy, jw, jh);
+      ctx.fillStyle = '#3d4759'; ctx.fillRect(side < 0 ? jx : jx + jw - 1, jy, 1, jh);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(side < 0 ? jx + jw - 1 : jx, jy, 1, jh);
+      drawRivet(jx + 3, jy + 3); drawRivet(jx + 3, jy + jh - 6);
+    }
+    const lx = r.x - jw; // vérin
+    ctx.fillStyle = '#5a6576'; ctx.fillRect(lx, Math.round(jy + jh * 0.12), 5, 3); ctx.fillRect(lx, Math.round(jy + jh * 0.84), 5, 3);
+    ctx.fillStyle = '#46526a'; ctx.fillRect(lx + 1, Math.round(jy + jh * 0.12 + 3), 3, Math.round(jh * 0.42));
+    ctx.fillStyle = '#6a788e'; ctx.fillRect(lx + 1, Math.round(jy + jh * 0.12 + 3), 1, Math.round(jh * 0.42));
+    ctx.fillStyle = '#c4d2e2'; ctx.fillRect(lx + 2, Math.round(jy + jh * 0.12 + 3 + jh * 0.42), 1, Math.round(jh * 0.84 - jh * 0.12 - 3 - jh * 0.42));
+    const rx = r.x + r.w + 3; // montant droit
+    const on = 0.55 + 0.45 * Math.sin(now * 1.8 + k * 1.3);
+    ctx.save(); ctx.fillStyle = `rgba(125,255,155,${0.35 + 0.65 * on})`; ctx.shadowColor = '#7dff9b'; ctx.shadowBlur = 6 * on * scale;
+    ctx.fillRect(rx + 1, jy + 9, 5, 3); ctx.restore();
+    ctx.fillStyle = c; (DOOR_GLYPH[d.id] || []).forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === 'x') ctx.fillRect(rx + i, jy + 16 + j, 1, 1); });
+    const ky = Math.round(r.y + r.h * 0.42); // boîtier de commande
+    ctx.fillStyle = '#11151d'; ctx.fillRect(rx, ky, 7, 14);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { ctx.fillStyle = (Math.floor(now * 1.5) % 6) === j * 2 + i ? c : '#3a4456'; ctx.fillRect(rx + 1 + i * 3, ky + 2 + j * 3, 2, 2); }
+    ctx.fillStyle = '#05080d'; ctx.fillRect(rx + 1, ky + 18, 5, 1);
+    ctx.fillStyle = Math.sin(now * 3 + k) > 0.6 ? '#ff5a6e' : '#4a1a24'; ctx.fillRect(rx + 3, ky + 21, 1, 1);
+    const cxp = r.x + r.w + 2 + jw + 1; // conduit
+    if (L.step / 2 - 7 - (r.w / 2 + 2 + jw) >= 4) {
+      ctx.fillStyle = '#1a1f29'; ctx.fillRect(cxp, jy + 8, 2, L.floor + 4 - jy - 8);
+      ctx.fillStyle = '#4a5566'; ctx.fillRect(cxp, jy + 8, 1, L.floor + 4 - jy - 8);
+      ctx.fillStyle = '#5a6576'; for (let y = jy + 14; y < L.floor; y += 22) ctx.fillRect(cxp - 1, y, 4, 2);
+    }
+  }
+  const skinsOfOwned = () => ownedModels().flatMap((m) => atelierList(m.id));
+  // Une porte du couloir, centrée en cx : fronton (nom), encadrement néon, aperçu de la salle, battants entrouverts.
+  function drawHubDoor(d, cx, L, now, noel, focus) {
+    const r = { x: Math.round(cx - L.door.w / 2), y: L.door.y, w: L.door.w, h: L.door.h }, c = d.color;
+    ctx.save();
+    ctx.globalAlpha = 0.45 + 0.55 * focus;
+    // fronton
+    const fw = r.w + 14, fx = Math.round(cx - fw / 2), fy = L.fr.y;
+    ctx.save(); roundRect(fx, fy, fw, L.fr.h, 5); ctx.fillStyle = '#0d0b20'; ctx.fill();
+    ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.shadowColor = c; ctx.shadowBlur = 8 * scale; ctx.stroke(); ctx.restore();
+    text(d.name, cx, fy + L.fr.h / 2 + 0.5, 13, c, 'center', '800');
+    // encadrement et intérieur
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    drawDoorInside(d, r, now);
+    // battants coulissants entrouverts, rayés comme des portes de hangar
+    const pw = Math.round(r.w * 0.09);
+    for (const [px, dir] of [[r.x, 1], [r.x + r.w - pw, -1]]) {
+      ctx.fillStyle = '#1b1834'; ctx.fillRect(px, r.y, pw, r.h);
+      ctx.fillStyle = c + '30'; for (let y = r.y + 6; y < r.y + r.h; y += 12) ctx.fillRect(px + 2, y, pw - 4, 2);
+      ctx.fillStyle = c + '66'; ctx.fillRect(dir > 0 ? px + pw - 1 : px, r.y, 1, r.h);
+      const hx = dir > 0 ? px + pw - 5 : px + 2; // bande de danger sur le bord intérieur du battant
+      for (let y = r.y, i = 0; y < r.y + r.h; y += 3, i++) { ctx.fillStyle = (i % 2) ? '#15131f' : '#c9a23a'; ctx.fillRect(hx, y, 3, 3); }
+    }
+    ctx.restore();
+    drawDoorJambs(d, r, L, now);
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.shadowColor = c; ctx.shadowBlur = 10 * scale;
+    ctx.strokeRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); ctx.restore();
+    // seuil
+    ctx.fillStyle = c + '44'; ctx.fillRect(r.x - 6, r.y + r.h + 1, r.w + 12, 3);
+    if (noel) drawGarland(fx - 2, fx + fw + 2, fy - 1, now, HUB_DOORS.indexOf(d));
+    if (d.id === 'paint' && skinPromo() && focus > 0.5) drawUneBadge(r.x + r.w - 30, r.y + 12, now);
+    ctx.restore();
+  }
+  // Planète de la baie : une planète inventée qui tourne sur elle-même en HUB_PLANET_TURN secondes.
+  // Sa carte (longitude × latitude) a une couleur de JOUR (océans, continents, nuages) et une de NUIT (sombre, villes qui
+  // scintillent, aurores). Le jour est là où regarde le soleil : on fait le tour de la planète en SUN_TURN secondes, donc le
+  // soleil (et la ligne de crépuscule) tournent autour d'elle à ce rythme, comme les étoiles, pendant que son sol tourne
+  // sur lui-même. Quand on voit sa face de nuit, le soleil est devant nous, derrière elle, et le croissant éclairé est de
+  // son côté. Rendu en blocs de PLANET_PX unités, comme les calques basse résolution du jeu. debug.planet('jour' | 'nuit').
+  const HUB_PLANET_TURN = 75, PLANET_PX = 2, PTW = 256, PTH = 128;
+  const CLOUD_T = 0.59; // seuil des nuages dans le bruit (plus haut : moins de nuages)
+  const PLANET_D = 0.3; // diamètre : part de la largeur de la vitre (planète lointaine)
+  let planetTex = null, planetGeo = null, planetCv = null, planetShift = 0, sunShift = 0;
+  // Direction du soleil vue de la baie : angle autour de la planète (0 : derrière nous, face de jour ; π : derrière elle).
+  const sunAngle = (now) => Math.PI * 2 * (sunShift - now / SUN_TURN);
+  function planetTexture() {
+    if (planetTex) return planetTex;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const G = 32, grid = Array.from({ length: 4 }, (_, o) => Float32Array.from({ length: (G << o) * (G << o) }, rnd));
+    // bruit de valeur lissé, raccordé en longitude (la carte fait le tour) ; o : octave
+    const noise = (u, v, o) => {
+      const n = 4 << o, x = u * n, y = v * n * 0.5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, g = grid[o], s = G << o;
+      const at = (i, j) => g[((j % s) + s) % s * s + ((i % n) + n) % n];
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      return (at(x0, y0) * (1 - sx) + at(x0 + 1, y0) * sx) * (1 - sy) + (at(x0, y0 + 1) * (1 - sx) + at(x0 + 1, y0 + 1) * sx) * sy;
+    };
+    const fbm = (u, v, k = 0) => { const w = v + k * 0.37; return noise(u, w, 0) * 0.5 + noise(u, w, 1) * 0.27 + noise(u, w, 2) * 0.15 + noise(u, w, 3) * 0.08; };
+    const col = new Uint8ClampedArray(PTW * PTH * 3), colN = new Uint8ClampedArray(PTW * PTH * 3), city = new Float32Array(PTW * PTH), cloud = new Float32Array(PTW * PTH);
+    const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+    // nuages : bruit plus fin que le relief (plusieurs petits nuages étirés en longitude plutôt qu'une grosse masse)
+    const cloudN = (u, v) => { const w = v + 4.07; return noise(u, w, 1) * 0.2 + noise(u, w, 2) * 0.5 + noise(u, w, 3) * 0.3; };
+    let nLand = 0, nCloud = 0;
+    for (let j = 0; j < PTH; j++) for (let i = 0; i < PTW; i++) {
+      const u = i / PTW, v = j / PTH, lat = Math.abs(v - 0.5) * 2, h = fbm(u, v), k = j * PTW + i;
+      const SEA = 0.385, land = h > SEA, coast = Math.abs(h - SEA) < 0.014, ice = lat > 0.86 - fbm(u, v, 3) * 0.1;
+      // jour : la terre domine, ocre et marron (relief plus sombre), quelques zones vertes ; mers petites, bleues ;
+      // plages sable ; glace aux pôles
+      const m = fbm(u, v, 5);
+      let day = land ? (m > 0.565 && h < 0.6 ? [96, 172, 84] : h > 0.62 ? [112, 70, 46] : h > 0.54 ? [158, 100, 56] : m < 0.44 ? [232, 184, 104] : [208, 146, 70])
+        : h > 0.335 ? [64, 142, 196] : [36, 72, 150];
+      if (coast) day = [236, 214, 160];
+      if (ice) day = [224, 240, 248];
+      let night = land ? [46, 36, 54] : [12, 18, 48];
+      if (ice) night = [34, 40, 66];
+      col[k * 3] = day[0]; col[k * 3 + 1] = day[1]; col[k * 3 + 2] = day[2];
+      colN[k * 3] = night[0]; colN[k * 3 + 1] = night[1]; colN[k * 3 + 2] = night[2];
+      if (land && !ice && fbm(u, v, 7) > 0.47 && rnd() < 0.5) city[k] = 0.3 + rnd() * 0.8; // villes (allumées la nuit)
+      cloud[k] = clamp((cloudN(u, v) - CLOUD_T - Math.max(0, lat - 0.4) * 0.45) * 30, 0, 1); // quelques nuages : opaques, bord fondu
+      // très court ; plus rares vers les pôles (ils ne se confondent pas avec la glace)
+      if (land) nLand++; if (cloud[k] > 0.5) nCloud++;
+    }
+    return (planetTex = { col, colN, city, cloud, land: nLand / (PTW * PTH), clouds: nCloud / (PTW * PTH) });
+  }
+  // Géométrie de la sphère pour un rayon donné (en blocs) : longitude, latitude et bord de chaque bloc, gardés en cache.
+  function planetGeometry(n) {
+    if (planetGeo && planetGeo.n === n) return planetGeo;
+    const lon = new Float32Array(n * n), v = new Float32Array(n * n), sx = new Float32Array(n * n), edge = new Float32Array(n * n).fill(-1);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const nx = (x + 0.5) / n * 2 - 1, ny = (y + 0.5) / n * 2 - 1, q = nx * nx + ny * ny, k = y * n + x;
+      if (q > 1) continue;
+      const nz = Math.sqrt(1 - q);
+      lon[k] = Math.atan2(nx, nz) / (Math.PI * 2); v[k] = Math.asin(ny) / Math.PI + 0.5; edge[k] = nz; sx[k] = nx;
+    }
+    planetCv = document.createElement('canvas'); planetCv.width = planetCv.height = n;
+    return (planetGeo = { n, lon, v, sx, edge, img: planetCv.getContext('2d').createImageData(n, n) });
+  }
+  // Place de la planète dans la baie r : centre et rayon (unités logiques).
+  function planetPlace(r) {
+    const R = Math.round(Math.min(r.w * PLANET_D / 2, r.h * 0.3));
+    return { x: r.x + r.w * 0.7, y: r.y + Math.max(R * 1.4, r.h * 0.36), R };
+  }
+  const CLOUD_SPEED = 0.92; // les nuages tournent 8 % moins vite que le sol (réglé par l'utilisateur)
+  const planetPhase = (now) => ((now / HUB_PLANET_TURN + planetShift) % 1 + 1) % 1; // longitude face à nous (0,25 : plein jour, 0,75 : pleine nuit)
+  function drawPlanet(cx, cy, R, now) {
+    const T = planetTexture(), n = Math.max(8, Math.round(2 * R / PLANET_PX)), P = planetGeometry(n), d = P.img.data, ph = planetPhase(now);
+    const a = sunAngle(now), lx = Math.sin(a), lz = Math.cos(a); // direction du soleil
+    for (let k = 0; k < n * n; k++) {
+      const e = P.edge[k];
+      if (e < 0) { d[k * 4 + 3] = 0; continue; }
+      const u = ((P.lon[k] + ph) % 1 + 1) % 1, i = Math.min(PTW - 1, Math.floor(u * PTW)), j = Math.min(PTH - 1, Math.floor(P.v[k] * PTH)), t = j * PTW + i;
+      const lt = clamp(0.5 + (P.sx[k] * lx + e * lz) * 1.4, 0, 1), day = lt * lt * (3 - 2 * lt), dusk = day * (1 - day) * 4;
+      const uc = ((u + now / HUB_PLANET_TURN * (CLOUD_SPEED - 1)) % 1 + 1) % 1, cl = T.cloud[j * PTW + Math.min(PTW - 1, Math.floor(uc * PTW))];
+      const rim = 0.72 + 0.28 * Math.min(1, e * 1.6); // bord un peu plus sombre (rondeur), sans source de lumière
+      const mixC = (q) => T.colN[t * 3 + q] + (T.col[t * 3 + q] - T.colN[t * 3 + q]) * day;
+      let r = (mixC(0) + (235 - mixC(0)) * dusk * 0.22) * rim, g = (mixC(1) + (120 - mixC(1)) * dusk * 0.22) * rim, b = (mixC(2) + (64 - mixC(2)) * dusk * 0.22) * rim;
+      // nuages : couvrent le sol (opaques), blancs le jour, gris-bleu sombre la nuit ; le bord du disque les assombrit un peu
+      r += ((246 * day + 50 * (1 - day)) * rim - r) * cl; g += ((248 * day + 58 * (1 - day)) * rim - g) * cl; b += ((255 * day + 86 * (1 - day)) * rim - b) * cl;
+      const c = T.city[t] * (1 - cl) * (1 - day); // villes allumées la nuit seulement, pas sous un nuage
+      if (c > 0) { const tw = c * (0.55 + 0.45 * Math.sin(now * (2 + c * 3) + t)); r += 255 * tw; g += 200 * tw; b += 90 * tw; }
+      const lat = Math.abs(P.v[k] - 0.5) * 2;
+      if (day < 0.5 && lat > 0.62 && lat < 0.9) { // aurores, côté nuit
+        const a = (1 - day * 2) * Math.max(0, Math.sin(P.lon[k] * 40 + now * 0.8 + Math.sin(now * 0.5 + lat * 9) * 2)) * (1 - Math.abs(lat - 0.76) / 0.14) * 0.6;
+        g += 220 * a; b += 120 * a; r += 60 * a * Math.max(0, Math.sin(now * 0.7));
+      }
+      d[k * 4] = r; d[k * 4 + 1] = g; d[k * 4 + 2] = b; d[k * 4 + 3] = 255;
+    }
+    planetCv.getContext('2d').putImageData(P.img, 0, 0);
+    const halo = ctx.createRadialGradient(cx, cy, R * 0.95, cx, cy, R * 1.12); // atmosphère, fine (planète lointaine)
+    halo.addColorStop(0, 'rgba(150,200,255,0.3)'); halo.addColorStop(1, 'rgba(150,200,255,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(planetCv, Math.round(cx - n * PLANET_PX / 2), Math.round(cy - n * PLANET_PX / 2), n * PLANET_PX, n * PLANET_PX);
+    ctx.restore();
+  }
+  // Contour blindé de la baie : une bande d'acier bleui, plus sombre que le mur, rivetée tout autour (rivets tous les ~16 unités).
+  const BAY_BAND = 9;
+  function drawRivet(x, y) {
+    x = Math.round(x); y = Math.round(y);
+    ctx.fillStyle = '#05080d'; ctx.fillRect(x - 1, y - 1, 4, 4);
+    ctx.fillStyle = '#7f92a8'; ctx.fillRect(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = '#c4d2e2'; ctx.fillRect(x - 1, y - 1, 1, 1);
+  }
+  function drawBayFrame(r) {
+    const b = BAY_BAND, o = { x: r.x - b, y: r.y - b, w: r.w + 2 * b, h: r.h + 2 * b };
+    ctx.save(); roundRect(o.x, o.y, o.w, o.h, 10); ctx.fillStyle = '#16202c'; ctx.fill();
+    ctx.strokeStyle = '#46586e'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(o.x + 4, o.y + 1, o.w - 8, 1); // arête éclairée du haut
+    ctx.fillStyle = '#0b1118'; ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, 2); ctx.fillRect(r.x - 2, r.y + r.h, r.w + 4, 2);
+    ctx.fillRect(r.x - 2, r.y, 2, r.h); ctx.fillRect(r.x + r.w, r.y, 2, r.h);
+    const m = b / 2 - 1, nx = Math.max(2, Math.round(o.w / 16)), ny = Math.max(2, Math.round(o.h / 16));
+    for (let i = 0; i <= nx; i++) { const x = o.x + 5 + (o.w - 11) * i / nx; drawRivet(x, o.y + m); drawRivet(x, o.y + o.h - m - 2); }
+    for (let j = 1; j < ny; j++) { const y = o.y + 5 + (o.h - 11) * j / ny; drawRivet(o.x + m, y); drawRivet(o.x + o.w - m - 2, y); }
+  }
+  // La baie vitrée : une seule grande vitre ; l'espace, la planète qui tourne, les départs (devant elle).
+  function drawBay(L, now) {
+    const r = L.bay, B = hubBay || initHubBay();
+    drawBayFrame(r);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#03041a'); g.addColorStop(1, '#0d0f38');
+    ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
+    for (const [fx, fy, rad, col] of [[0.22, 0.32, 0.5, '120,60,200'], [0.82, 0.7, 0.45, '40,160,200']]) {
+      const n = ctx.createRadialGradient(r.x + r.w * fx, r.y + r.h * fy, 2, r.x + r.w * fx, r.y + r.h * fy, r.h * rad);
+      n.addColorStop(0, `rgba(${col},0.22)`); n.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = n; ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+    for (const s of B.stars) {
+      ctx.fillStyle = `rgba(220,232,255,${s.a * (0.65 + 0.35 * Math.sin(now * s.tw + s.ph))})`;
+      ctx.fillRect(Math.round(r.x + s.x * r.w), Math.round(r.y + s.y * r.h), s.s, s.s);
+    }
+    const pl = planetPlace(r), sp = sunPlace(r, pl, now);
+    if (sp) drawSun(sp.x, sp.y, r.h, now); // derrière la planète (elle le cache quand il passe derrière elle)
+    // la planète, lointaine : diamètre PLANET_D de la largeur de la vitre, en haut à droite (le tiers gauche et le bas
+    // restent du ciel pour les attaques) ; elle tourne (jour puis nuit)
+    drawPlanet(pl.x, pl.y, pl.R, now);
+    for (const f of B.flights) {
+      const P = hubFlightPos(f, r);
+      for (const q of f.trail) { ctx.globalAlpha = Math.max(0, q.life / 1.2); ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x), Math.round(q.y), 1.5, 1.5); }
+      ctx.globalAlpha = 1;
+      if (f.t < f.dur) drawSleigh(P.x, P.y, P.u, f.t);
+    }
+    if (B.raid) drawRaid(B.raid, r);
+    ctx.restore();
+    // montants de la baie (les vaisseaux passent derrière), reflet, bord néon
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); // reflets : c'est du verre
+    for (const [a, w, k] of [[0.1, 0.1, 0.045], [0.24, 0.035, 0.03], [0.78, 0.05, 0.025]]) {
+      ctx.fillStyle = `rgba(200,230,255,${k})`;
+      ctx.beginPath(); ctx.moveTo(r.x + r.w * a, r.y); ctx.lineTo(r.x + r.w * (a + w), r.y); ctx.lineTo(r.x + r.w * (a + w) - r.h * 0.55, r.y + r.h); ctx.lineTo(r.x + r.w * a - r.h * 0.55, r.y + r.h); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(220,240,255,0.08)'; ctx.fillRect(r.x, r.y, r.w, 1);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(77,232,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+  }
+  // Mur du hangar : des tôles d'acier gris rivetées (rangées décalées), décalées de off pour suivre les portes.
+  function drawPlates(y0, y1, off, pw = 72, ph = 34) {
+    ctx.fillStyle = '#2a2f3a'; ctx.fillRect(0, y0, W, y1 - y0);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, y1 - y0); ctx.clip();
+    for (let row = 0, y = y0; y < y1; row++, y += ph) {
+      const sh = row % 2 ? pw / 2 : 0, k0 = Math.floor((off - sh) / pw) - 1;
+      for (let k = k0; k < k0 + Math.ceil(W / pw) + 3; k++) {
+        const x = Math.round(k * pw + sh - off), tone = ((k * 7 + row * 13) % 5 + 5) % 5;
+        ctx.fillStyle = ['#2c313d', '#292e39', '#2f3440', '#272b36', '#2d3241'][tone]; ctx.fillRect(x + 1, y + 1, pw - 2, ph - 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(x + 1, y + 1, pw - 2, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 1, y + ph - 2, pw - 2, 1); ctx.fillRect(x + pw - 2, y + 1, 1, ph - 2);
+        ctx.fillStyle = '#555d6d';
+        for (const [rx, ry] of [[4, 4], [pw - 6, 4], [4, ph - 6], [pw - 6, ph - 6]]) ctx.fillRect(x + rx, y + ry, 2, 2);
+      }
+    }
+    ctx.restore();
+  }
+  // Poutre verticale (profilé en I) entre deux portes, boulonnée, avec un feu de balisage ambre.
+  function drawBeam(x, y0, y1, now, k) {
+    x = Math.round(x);
+    ctx.fillStyle = '#1a1e27'; ctx.fillRect(x - 7, y0, 14, y1 - y0);
+    ctx.fillStyle = '#3b4250'; ctx.fillRect(x - 7, y0, 3, y1 - y0); ctx.fillRect(x + 4, y0, 3, y1 - y0);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x - 7, y0, 1, y1 - y0);
+    ctx.fillStyle = '#6a7384';
+    for (let y = y0 + 8; y < y1 - 4; y += 18) { ctx.fillRect(x - 6, y, 1, 1); ctx.fillRect(x + 5, y, 1, 1); }
+    const on = Math.sin(now * 3 + k) > 0.3;
+    ctx.save(); ctx.fillStyle = on ? '#ffb02e' : '#5a3a10'; if (on) { ctx.shadowColor = '#ffb02e'; ctx.shadowBlur = 8 * scale; }
+    ctx.fillRect(x - 2, y0 + 6, 4, 3); ctx.restore();
+  }
+  function drawHub() {
+    const L = hubLayout(), now = performance.now() / 1000, noel = hubSeason() === 'noel';
+    const pos = hubDrag && hubDrag.zone ? hubPos - hubDrag.dx / L.step : hubPos;
+    // intérieur de hangar : tôles d'acier rivetées (fixes autour de la baie, qui suivent les portes dans le couloir),
+    // poutres entre les portes, bandeau d'en-tête plus sombre, sol en caillebotis sombre (lisibilité des boutons)
+    const wallY = L.bay.y + L.bay.h + BAY_BAND + 4;
+    drawPlates(0, wallY, 0);
+    drawPlates(wallY, L.floor + 4, pos * L.step);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, wallY, W, 3); // ombre portée sous la baie
+    ctx.fillStyle = '#1b1f28'; ctx.fillRect(0, 0, W, L.bay.y - BAY_BAND - 3); // bandeau d'en-tête
+    ctx.fillStyle = 'rgba(77,232,255,0.25)'; ctx.fillRect(0, L.bay.y - BAY_BAND - 4, W, 1);
+    for (let i = Math.floor(pos) - 2; i <= Math.floor(pos) + 3; i++) drawBeam(W / 2 + (i + 0.5 - pos) * L.step, wallY, L.floor + 4, now, i);
+    ctx.fillStyle = '#16191f'; ctx.fillRect(0, L.floor + 4, W, H - L.floor - 4);
+    for (let x = -((pos * L.step) % 16 + 16) % 16 - 16; x < W; x += 16) { // bande de sécurité au bord du sol
+      ctx.fillStyle = '#c9a23a'; ctx.beginPath(); ctx.moveTo(x, L.floor + 4); ctx.lineTo(x + 8, L.floor + 4); ctx.lineTo(x + 5, L.floor + 8); ctx.lineTo(x - 3, L.floor + 8); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(77,232,255,0.3)'; ctx.fillRect(0, L.floor + 8, W, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let k = -2; k < 8; k++) { const x = ((k * 70 - pos * L.step) % 70 + 70) % 70 + (k - 2) * 70; ctx.beginPath(); ctx.moveTo(x, L.floor + 9); ctx.lineTo(x + 6, L.floor + 9); ctx.lineTo((x - W / 2) * 2.2 + W / 2 + 13, H); ctx.lineTo((x - W / 2) * 2.2 + W / 2, H); ctx.fill(); }
+    // en-tête
+    text('HANGAR', 16, 26, 24, '#ffd166', 'left', '800');
+    creditText(save.credits, W - 16, 26, 18, 'right');
+    drawBay(L, now);
+    for (let i = Math.floor(pos) - 2; i <= Math.floor(pos) + 3; i++) { // le mur boucle : la porte i est HUB_DOORS[i modulo 4]
+      const cx = W / 2 + (i - pos) * L.step;
+      if (cx + L.door.w / 2 + 20 < 0 || cx - L.door.w / 2 - 20 > W) continue;
+      drawHubDoor(HUB_DOORS[hubMod(i)], cx, L, now, noel, clamp(1 - Math.abs(i - pos) * 1.4, 0, 1));
+    }
+    // flèches et noms des portes voisines
+    const mid = L.door.y + L.door.h / 2;
+    const before = HUB_DOORS[hubMod(hubDoor - 1)], after = HUB_DOORS[hubMod(hubDoor + 1)];
+    drawHangarArrow({ x: 0, y: mid - 30, w: 40, h: 60 }, -1); text(before.short, 18, L.dots, 10, before.color, 'center', '800');
+    drawHangarArrow({ x: W - 40, y: mid - 30, w: 40, h: 60 }, 1); text(after.short, W - 18, L.dots, 10, after.color, 'center', '800');
+    HUB_DOORS.forEach((d, i) => {
+      ctx.fillStyle = i === hubIdx() ? d.color : 'rgba(255,255,255,0.2)';
+      ctx.fillRect(Math.round(W / 2 + (i - (HUB_DOORS.length - 1) / 2) * 14 - 3), Math.round(L.dots - 3), 6, 6);
+    });
+    button(L.play, 'DÉCOLLAGE', 20, '#4de8ff', '#05060f');
+    text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
 
   function drawGameover() {
@@ -11717,7 +12923,7 @@
     const fromPause = state === 'settings' && settingsReturn === 'paused';
     const inRun = player && (['playing', 'levelup', 'paused', 'gameover'].includes(state) || fromPause);
     const onTitle = state === 'title' || (state === 'settings' && !fromPause);
-    const hudOn = player && !onTitle && !['hangar', 'atelier', 'briefing', 'difficulty', 'profiles', 'models'].includes(state);
+    const hudOn = player && !onTitle && !['hub', 'hangar', 'atelier', 'stats', 'briefing', 'difficulty', 'profiles', 'models'].includes(state);
 
     // 1. Calques basse résolution : fond, puis premier plan (tout ce qui brille)
     drawBackground();
@@ -11727,7 +12933,7 @@
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawWarpBack();
     if (inRun) drawEntities();
-    if (onTitle) drawLance(W / 2, H * 0.45 + Math.sin(performance.now() / 500) * 6, 2);
+    if (onTitle) { const b = titleButtons(); drawLance(W / 2, (b.diff.y + b.diff.h + b.play.y) / 2 + 4 + Math.sin(performance.now() / 500) * 5, 2); } // entre le niveau et DÉCOLLAGE
     drawEffects();
     if (inRun) drawWarpFront();
     fx.setTransform(1, 0, 0, 1, 0, 0);
@@ -11757,8 +12963,10 @@
 
     if (state === 'title') drawTitle();
     else if (state === 'profiles') drawProfiles();
+    else if (state === 'hub') drawHub();
     else if (state === 'hangar') drawHangar();
     else if (state === 'atelier') drawAtelier();
+    else if (state === 'stats') drawStats();
     else if (state === 'difficulty') drawDifficulty();
     else if (state === 'models') drawModels();
     else if (state === 'briefing') drawBrief();
@@ -11957,25 +13165,104 @@
       // Change d'écran sans passer par les menus : screen('hangar', 'froleur', 'tactic') ouvre le hangar sur la page
       // du Frôleur (ou sur l'onglet Tactique) ; screen('title'). Rend l'état du hangar.
       screen(name, model, tab) {
-        if (name === 'hangar') {
-          openHangar();
+        if (name === 'hub') return this.hub(model);
+        if (name === 'hangar') { // salle du hangar : Atelier mécanique (onglet 'ship') ou Salle tactique ('tactic')
+          openRoom(tab === 'tactic' ? 'tactic' : 'ship');
           if (MODEL_BY_ID[model]) hangarModel = model;
-          if (tab) hangarTab = tab;
         } else if (name === 'atelier') { // screen('atelier', modèle, skin) : atelier peinture sur ce skin
-          openAtelier(MODEL_BY_ID[model] ? model : save.model);
-          if (SKIN_BY_ID[tab] && SKIN_BY_ID[tab].model === atelierModel) atelierSkin = tab;
-        } else if (name) state = name;
+          openAtelier(MODEL_BY_ID[model] ? model : save.model, tab);
+        } else if (name === 'stats') return this.statsMock(model);
+        else if (name) state = name;
         if (state === 'atelier') {
           const K = atelierLayout(), sk = SKIN_BY_ID[atelierSkin];
           return { state, model: atelierModel, skin: atelierSkin, list: atelierList(atelierModel).map((x) => x.id), etat: skinState(sk),
-            armed: buyArmed, credits: save.credits, prev: K.prev, next: K.next, act: K.act, back: K.back, close: K.close };
+            armed: buyArmed, credits: save.credits, prev: K.prev, next: K.next, act: K.act, back: K.back, close: K.close, stage: K.stage,
+            tabs: K.tabs.map((t) => ({ ...t, own: modelOwned(t.id) })) };
         }
         if (state !== 'hangar') return { state };
         const L = hangarLayout(); // zones à toucher (rangées : id de la ligne et bouton d'achat)
         return { state, hangarTab, hangarModel, own: modelOwned(hangarModel), credits: save.credits,
-          prev: L.prev, next: L.next, unlock: L.unlock, paint: L.paint, ship: L.ship, tabShip: L.tabShip, tabTactic: L.tabTactic, play: L.play,
+          prev: L.prev, next: L.next, unlock: L.unlock, ship: L.ship, close: L.close, back: L.back,
           rows: L.rows.map((r) => ({ id: r.item.id, lvl: metaLvl(r.item.id), y: Math.round(r.y), h: Math.round(r.h), btn: r.btn })) };
       },
+      // Journal de bord : journal() rend les chiffres du pilote en cours (ceux de l'écran) ; statsMock(données) ouvre l'écran
+      // avec des données fictives (voir statsLayout) ;
+      // statsMock('debutant') : 3 parties, un modèle, un boss rencontré. Rend les zones à toucher.
+      journal: () => hubStats(),
+      statsMock(data) {
+        const full = { pilot: 'Comète', runs: 147, time: 33120, far: 34,
+          models: { intercepteur: 58, escadrille: 29, froleur: 13 }, skins: { intercepteur: 'fusee', escadrille: 'oies' },
+          bosses: { laser: [94, 6], barrage: [80, 14], toile: [61, 11], eclipse: [38, 17], charge: [24, 6], alveoles: [9, 9] },
+          weapons: { canon: { plasma: [52, 74], glace: [18, 60], foudre: [21, 58], laser: [9, 49] },
+            second: { plasma: [12, 40], glace: [30, 44], foudre: [27, 39], laser: [8, 31] },
+            shield: { plasma: [6, 35], glace: [14, 36], foudre: [9, 33], laser: [33, 41] },
+            escort: { plasma: [11, 38], glace: [7, 34], foudre: [22, 37], laser: [15, 36] } } };
+        const rookie = { pilot: 'Bleu', runs: 3, time: 840, far: 6, models: { intercepteur: 3 },
+          bosses: { laser: [1, 2] }, weapons: { canon: { plasma: [2, 3], laser: [1, 2] }, second: { glace: [1, 1] } } };
+        const p = activeProfile();
+        const d = data === 'debutant' ? rookie : { ...full, ...(data || {}) };
+        openStats({ color: p ? profileColor(p) : '#4de8ff', ...d });
+        const L = statsLayout();
+        return { state, H, close: L.close, back: L.back, end: Math.round(L.end), tiles: L.tiles, boss: L.boss, arms: L.arms };
+      },
+      // Hub du hangar : hub(porte) ouvre le couloir sur une porte (indice ou id : 'meca', 'tactic', 'paint',
+      // 'journal') ; rend la porte, les zones à toucher, les départs en cours dans la baie, la saison et le skin à la une.
+      hub(door) {
+        if (door != null) { const i = typeof door === 'number' ? hubMod(door) : HUB_DOORS.findIndex((d) => d.id === door); if (i >= 0) hubDoor = i; }
+        if (door != null || state !== 'hub') openHangar();
+        const L = hubLayout(), pr = skinPromo();
+        return { state, door: HUB_DOORS[hubIdx()].id, doors: HUB_DOORS.map((d) => d.id), hit: L.hit, prev: L.prev, next: L.next, play: L.play, back: L.back, bay: L.bay,
+          flights: hubBay ? hubBay.flights.map((f) => f.kind + ':' + f.id) : [], season: hubSeason(), promo: pr && pr.id, H,
+          une: pr && HUB_DOORS[hubIdx()].id === 'paint' ? hubUneRect(L) : null, promoModel: pr && pr.model, model: save.model,
+          pos: Math.round(hubPos * 100) / 100, planet: Math.round(planetPhase(performance.now() / 1000) * 100) / 100,
+          nb: [HUB_DOORS[hubMod(hubDoor - 1)].id, HUB_DOORS[hubMod(hubDoor + 1)].id] };
+      },
+      // Carrousel figé en cours de glissement (captures) : hubSlide(p) fige la position p (ex. 3.5 : entre le journal
+      // et l'atelier mécanique, en passant par la boucle) ; hubSlide() relâche, le carrousel se recale sur sa porte.
+      hubSlide(p) {
+        if (p == null) { if (hubDrag && hubDrag.id === -1) hubDrag = null; return Math.round(hubPos * 100) / 100; }
+        hubDrag = { id: -1, sx: 0, sy: 0, dx: 0, zone: false }; hubPos = +p; return hubPos;
+      },
+      // Planète de la baie : planet('jour' | 'nuit' | phase de 0 à 1) la tourne tout de suite sur cette face ; planet() rend la phase.
+      // Parts de la carte de la planète : terre (le reste est mer) et nuages.
+      planetMix() { const T = planetTexture(); return { terre: Math.round(T.land * 100), mer: Math.round((1 - T.land) * 100), nuages: Math.round(T.clouds * 100) }; },
+      // Soleil de la baie : hubSun(degrés) le place autour de la planète (0 : derrière nous, face de jour ; 180 : derrière
+      // elle ; 160 : à sa gauche, 200 : à sa droite) ; hubSun() rend l'angle.
+      hubSun(deg) {
+        const now = performance.now() / 1000;
+        if (deg != null) sunShift += deg / 360 - sunAngle(now) / (Math.PI * 2);
+        return Math.round(((sunAngle(now) / (Math.PI * 2) % 1 + 1) % 1) * 360);
+      },
+      planet(f) {
+        if (f === 'jour' || f === 'nuit') this.hubSun(f === 'jour' ? 0 : 200); // le jour suit le soleil
+        else if (f != null) planetShift += +f - planetPhase(performance.now() / 1000);
+        return Math.round(planetPhase(performance.now() / 1000) * 1000) / 1000;
+      },
+      // Attaque de la base : hubRaid() en lance une tout de suite (monde tiré comme d'habitude) ; hubRaid(2) force le monde,
+      // hubRaid('nautile') l'ennemi,
+      // hubRaid(null, 'haut' | 'bas' | 'gauche' | 'droite', modèle) le bord d'entrée et le vaisseau ;
+      // hubRaid('figer') / hubRaid('reprendre') fige l'attaque en cours (captures) ; rend l'attaque en cours (monde, ennemi, PV, abattu, vaisseau) et le délai avant la suivante.
+      hubRaid(force, side, model) {
+        if (state !== 'hub') openHangar();
+        if (force === 'figer' || force === 'reprendre') { (hubBay || initHubBay()).raidHold = force === 'figer'; force = undefined; }
+        if (force !== undefined) startRaid(force === true || force === null ? undefined : force, side, model);
+        const B = hubBay || initHubBay(), R = B.raid;
+        return { raid: R && { world: R.world, enemy: R.e.type + (R.e.armored ? ':' + R.e.armored : ''), hp: R.e.hp, flash: R.e.flash > 0, killed: R.killed, model: R.ship.model,
+          side: R.side, t: Math.round(R.t * 100) / 100,
+          overPlanet: (() => { const r = hubLayout().bay, pl = planetPlace(r); return Math.hypot(r.x + R.e.x * RAID_K - pl.x, r.y + R.e.y * RAID_K - pl.y) < pl.R * 0.8; })(), run: Math.round(R.s / R.len * 100) / 100, e: [Math.round(R.e.x), Math.round(R.e.y)], ship: [Math.round(R.ship.x), Math.round(R.ship.y)], VW: Math.round(R.VW), VH: Math.round(R.VH) }, next: Math.round(B.raidIn * 10) / 10 };
+      },
+      // Tire n mondes d'attaque pour le pilote en cours : fréquences en %, mondes permis, vague atteinte.
+      raidOdds(n = 10000) {
+        const c = {}; for (let i = 0; i < n; i++) { const w = raidWorld(); c[w] = (c[w] || 0) + 1; }
+        const freq = {}; for (const k of Object.keys(c)) freq[k] = Math.round(c[k] / n * 1000) / 10;
+        return { pilot: activeProfile() && activeProfile().name, reached: save.reached, worlds: raidWorlds(), freq };
+      },
+      // Passage forcé du traîneau dans la baie : hubFlight('traineau'), en vidant ceux en cours (et l'attaque).
+      hubFlight(kind = 'traineau') { if (!hubBay) initHubBay(); hubBay.flights = []; spawnHubFlight(kind); return hubBay.flights.map((f) => f.kind); },
+      // État du hub et des salles (tests) : pilote, saison, date (forcée ?), écran, porte en face, zones de l'écran de départ, crédits,
+      // salle, modèle et skin regardés.
+      hubState: () => ({ pilot: activeProfile() ? activeProfile().name : null, season: hubSeason(), date: today().toISOString().slice(0, 10), forced: !!debugDate,
+        state, H, door: HUB_DOORS[hubIdx()].id, title: titleButtons(), credits: save.credits, hangarTab, hangarModel, atelierModel, atelierSkin }),
       reset() { save = saveFrom({ diff: save.diff }, []); writeSave(); },
       reached(n) { if (n != null) { save.reached = n; writeSave(); } return save.reached; },
       // beat(modèle, oui) : ce modèle a-t-il vaincu le boss de la vague 40 (dernier niveau des améliorations du vaisseau) ?
@@ -12045,6 +13332,7 @@
       },
       // Skins : skin('raie') donne le skin, l'équipe sur son modèle et choisit ce modèle (start(true) ensuite) ; skin('raie', true)
       // le met aussi tout de suite sur la partie en cours ; skin() rend l'état (possédés, équipés, skin de la partie, crédits).
+      skinModel: (id) => (SKIN_BY_ID[id] ? SKIN_BY_ID[id].model : null), // modèle d'un skin
       skin(id, now = false) {
         if (id) {
           const sk = SKIN_BY_ID[id];
