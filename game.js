@@ -9565,29 +9565,28 @@
     if (dim > 0.5) { pxEllipse(X, Y, 3.5 * sc, 3.5 * sc, '#3e7eb0'); pxEllipse(X, Y, 2.4 * sc, 2.4 * sc, '#9fe8ff'); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); return; }
     pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
   }
-  // Bande de la comète, dessinée comme la colonne de la Lamproie : trame de glace qui se densifie, bords en tirets,
-  // jauge blanche qui court le long de la trajectoire jusqu'au départ.
+  // Bande de la comète, dessinée comme la colonne de la Lamproie mais plus transparente : trame de glace légère qui se
+  // densifie, bords en tirets, et le cœur de la trajectoire en pointillé qui défile.
   const COMET_BAND = 30;
-  function cometBand(c, k, blink) {
+  function cometBand(c, k, blink, t) {
     const P = c.path, n = P.length; if (n < 2) return;
     const L = [], R = [], hw = COMET_BAND / 2;
     for (let i = 0; i < n; i++) {
       const q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1;
       L.push([(P[i][0] - dy / m * hw) / 2, (P[i][1] + dx / m * hw) / 2]); R.push([(P[i][0] + dy / m * hw) / 2, (P[i][1] - dx / m * hw) / 2]);
     }
-    fx.globalAlpha = 0.55;
-    pxFillPoly(L.concat(R.slice().reverse()), ditherPattern('#9fe8ff', 3 + Math.floor(k * 5)));
-    fx.globalAlpha = 0.75 + 0.25 * k;
-    const phase = Math.floor((c.warn - c.t) * 20), col = blink ? '#ffffff' : '#9fe8ff';
-    for (const E of [L, R]) for (let i = 0; i + 1 < n; i++) pxLine(E[i][0], E[i][1], E[i + 1][0], E[i + 1][1], col, 3, phase);
-    const g = Math.floor((n - 1) * k); // jauge : de l'entrée vers la sortie
-    for (let i = 0; i < g; i++) pxLine(P[i][0] / 2, P[i][1] / 2, P[i + 1][0] / 2, P[i + 1][1] / 2, '#ffffff');
+    fx.globalAlpha = 0.14;
+    pxFillPoly(L.concat(R.slice().reverse()), ditherPattern('#9fe8ff', 2 + Math.floor(k * 4)));
+    fx.globalAlpha = 0.3 + 0.2 * k;
+    const phase = Math.floor((c.warn - c.t) * 20);
+    for (const E of [L, R]) for (let i = 0; i + 1 < n; i++) pxLine(E[i][0], E[i][1], E[i + 1][0], E[i + 1][1], '#9fe8ff', 3, phase);
     fx.globalAlpha = 1;
+    dotted(P, blink ? '#ffffff' : '#9fe8ff', t, 5);
   }
   function drawComet(c, t, blink) {
     if (!c.fly) { // annonce : l'arc en pointillé, une lueur de glace au bord par où elle entre, la cible sur le vaisseau
       const k = c.t / c.warn, [ex, ey] = cometXY(c, c.a0), X = clamp(ex, 0, W) / 2, Y = clamp(ey, 0, H) / 2;
-      cometBand(c, k, blink);
+      cometBand(c, k, blink, t);
       const rr = 4 + 8 * k;
       pxEllipse(X, Y, rr + 2, rr + 2, '#2a4a70'); pxEllipse(X, Y, rr, rr, blink ? '#9fe8ff' : '#3e7eb0'); pxEllipse(X, Y, rr * 0.5, rr * 0.5, '#ffffff');
       const [vx, vy] = cometXY(c, c.th0); viseur(vx, vy, blink ? '#ffffff' : '#9fe8ff');
