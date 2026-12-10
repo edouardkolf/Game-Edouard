@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.4 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.4';
+  const VERSION = 'v4.0.5';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -3457,6 +3457,7 @@
       sfx(c.kind === 'swap' ? 'pick' : 'click');
       exchangeMode = false;
       choices = [];
+      saveResume(); // l'échange est joué : la reprise garde son résultat
       if (pendingLevelUps > 0) openLevelUp(); else state = 'playing';
       return;
     }
@@ -3644,6 +3645,7 @@
       waveBanner = (n - 1) % 10 === 0 ? 3.2 : 2.0; // début de monde : nom et ligne à lire
       sfx((n - 1) % 10 === 0 ? 'world' : 'wave');
     }
+    saveResume(n); // reprise de partie : on repartira d'ici
   }
 
   // ---------------------------------------------------------------------------
@@ -3676,8 +3678,9 @@
     lastRun = null;
   }
 
-  function newRun() {
-    runDiff = DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage (avant applyPowers : vie du vaisseau)
+  // r : partie à reprendre (voir « Reprise de partie »), lue par resumeRun ; sans r, nouvelle partie.
+  function newRun(r = null) {
+    runDiff = (r && DIFFS[r.diff]) || DIFFS[save.diff] || DIFFS[DIFF_DEFAULT]; // niveau lu au décollage (avant applyPowers : vie du vaisseau)
     player = {
       x: W / 2, y: H - 110, r: 11,
       hp: 1, inv: 0,
@@ -3696,8 +3699,9 @@
       rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
     };
     player.skin = skinOf(player.model).id; // skin lu au décollage, gardé toute la partie
+    if (r) { Object.assign(player, r.player); if (!SKIN_BY_ID[player.skin]) player.skin = skinOf(player.model).id; }
     applyPowers();
-    player.hp = player.maxHp;
+    player.hp = r ? clamp(Math.round(r.player.hp) || 1, 1, player.maxHp) : player.maxHp;
     bullets = []; enemyBullets = []; enemies = []; particles = []; gems = []; missiles = []; rings = []; pops = [];
     fields = []; beams = []; lines = []; stasis = 0; clearThreats();
     flames = []; sparks = []; frostWaves = [];
@@ -3706,7 +3710,7 @@
     score = 0; kills = 0; runTime = 0; shake = 0; nextWaveTimer = 0;
     pendingLevelUps = 0; choices = []; runPicks = [];
     runCredits = 0; creditMult = 1 + 0.15 * metaLvl('prospect');
-    runHonor = ownedModels().length > 1 && save.honor === player.model; // modèle à l'honneur : crédits en plus
+    runHonor = r ? !!r.runHonor : ownedModels().length > 1 && save.honor === player.model; // modèle à l'honneur : crédits en plus
     if (runHonor) creditMult *= 1 + HONOR_BONUS;
     floats = []; freeze = 0; damageFlash = 0;
     bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
@@ -3719,13 +3723,84 @@
     startPicks = metaLvl('arsenal');
     pendingLevelUps = startPicks; // l'arsenal de départ s'ouvre dès la première image
     drag = null;
-    startWave(1);
+    exchangeDue = false; resumeProbe = 0;
+    if (!r) resumeTries = 0;
+    if (r) {
+      score = r.score || 0; kills = r.kills || 0; runTime = r.runTime || 0; runCredits = r.runCredits || 0;
+      runPicks = r.runPicks || []; bossFights = r.bossFights || [];
+      rerollsLeft = r.rerollsLeft ?? rerollsLeft; rerollsUsed = r.rerollsUsed || 0;
+      banishesLeft = r.banishesLeft ?? banishesLeft; banished = new Set(r.banished || []);
+      brokerLeft = r.brokerLeft ?? brokerLeft;
+      startPicks = r.startPicks || 0; pendingLevelUps = r.pendingLevelUps || 0;
+      Object.assign(tapStats, r.taps || {});
+      exchangeDue = !!r.exchange; // l'échange d'après boss n'avait pas encore été joué
+      resumeProbe = runTime + RESUME_PROBE;
+    }
     state = 'playing';
+    startWave(r ? r.wave : 1);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reprise de partie (v4.0.4) : Android peut tuer l'appli quand elle passe en arrière-plan, et la page repart
+  // de zéro. La partie est donc écrite (pstore 'resume') au début de chaque vague : pilote, pouvoirs, compteurs
+  // de la partie, sans les ennemis. Au relancement, elle reprend au début de cette vague (vague de boss : début
+  // du combat), en pause. Les PV sont réécrits à la volée quand l'appli passe en arrière-plan, et jamais à la
+  // hausse : quitter l'appli ne rend pas la vie perdue. endRun l'efface (mort, abandon, fin de la bêta).
+  // Garde-fou : une reprise qui plante l'appli n'est pas retentée à l'infini (RESUME_TRIES chargements sans
+  // RESUME_PROBE s de jeu, puis la partie est oubliée).
+  // ---------------------------------------------------------------------------
+  const RESUME_KEEP = ['hp', 'level', 'xp', 'xpNext', 'powers', 'slots', 'talents', 'superG', 'superFull', 'model', 'skin', 'shieldCharges', 'grazes'];
+  const RESUME_TRIES = 3, RESUME_PROBE = 3;
+  let resumeWave = 0, exchangeDue = false, resumeProbe = 0, resumeTries = 0;
+  const readResume = () => { const r = pstore.get('resume', null); return r && r.player && r.wave >= 1 ? r : null; };
+  const hasResume = () => { // sans relire tout le JSON (bouton REPRENDRE, à chaque image)
+    try { const v = profiles.active && localStorage.getItem('nebuleuse.' + profiles.active + '.resume'); return !!v && v !== 'null'; }
+    catch (e) { return false; }
+  };
+  const inRunState = () => ['playing', 'levelup', 'paused'].includes(state) || (state === 'settings' && settingsReturn === 'paused');
+  function saveResume(n = resumeWave) {
+    if (!player || !profiles.active || state === 'gameover') return;
+    resumeWave = n;
+    const p = {};
+    for (const k of RESUME_KEEP) p[k] = player[k];
+    pstore.set('resume', {
+      version: VERSION, at: new Date().toISOString(), wave: n, exchange: exchangeMode || exchangeDue, diff: runDiff.n, player: p,
+      score, kills, runTime: Math.round(runTime), runCredits, runHonor, runPicks, bossFights,
+      pendingLevelUps, startPicks, rerollsLeft, rerollsUsed, banishesLeft, banished: [...banished], brokerLeft,
+      taps: { ...tapStats }, tries: resumeTries,
+    });
+  }
+  // Arrière-plan : seuls les PV perdus depuis le début de la vague sont reportés.
+  function saveResumeHp() {
+    if (!player || !inRunState()) return;
+    const r = readResume();
+    if (!r) return;
+    if (player.hp < r.player.hp) { r.player.hp = player.hp; pstore.set('resume', r); }
+  }
+  function resumeRun() {
+    const r = readResume();
+    if (!r) return false;
+    if ((r.tries || 0) >= RESUME_TRIES) { pstore.set('resume', null); return false; }
+    r.tries = resumeTries = (r.tries || 0) + 1; // remis à zéro par probeResume, une fois la reprise jouée quelques secondes
+    pstore.set('resume', r);
+    try { newRun(r); }
+    catch (e) { console.warn('Reprise impossible', e); pstore.set('resume', null); player = null; state = activeProfile() ? 'title' : 'profiles'; return false; }
+    pause();
+    showToast(`Partie reprise · vague ${wave}`);
+    return true;
+  }
+  // Quelques secondes de jeu après une reprise : elle tient, le compteur d'essais repart de zéro.
+  function probeResume() {
+    if (!resumeProbe || runTime < resumeProbe) return;
+    resumeProbe = 0; resumeTries = 0;
+    const r = readResume();
+    if (r && r.tries) { r.tries = 0; pstore.set('resume', r); }
   }
 
   function endRun(cause) {
     const beta = cause === BETA_CAUSE;
     state = 'gameover';
+    pstore.set('resume', null); exchangeDue = false; resumeProbe = 0; // plus de partie à reprendre
     debriefWait = 0;
     gameoverDelay = 0.9;
     if (score > best) { best = score; pstore.set('best', best); }
@@ -3883,7 +3958,11 @@
     state = 'briefing';
   }
   // Décoller : choix du modèle d'abord, dès que le pilote en possède plusieurs.
-  const launch = () => { if (checkUnlocks().length) writeSave(); return ownedModels().length > 1 ? openModels() : openBrief('depart'); };
+  const launch = () => {
+    if (readResume() && resumeRun()) return; // une partie interrompue passe avant une nouvelle (DÉCOLLAGE devient REPRENDRE)
+    if (checkUnlocks().length) writeSave();
+    return ownedModels().length > 1 ? openModels() : openBrief('depart');
+  };
 
   function updateBrief(dt) {
     const b = brief;
@@ -4199,12 +4278,14 @@
   window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') pause();
+    if (document.hidden) saveResumeHp(); // l'appli peut être tuée en arrière-plan
     if (audio.ctx) {
       if (document.hidden) { audio.ctx.suspend().catch(() => {}); for (const t of Object.values(tracks)) if (t.el) t.el.pause(); }
       else { audio.ctx.resume().catch(() => {}); playTrack(); }
     }
   });
   window.addEventListener('blur', () => { if (state === 'playing') pause(); });
+  window.addEventListener('pagehide', saveResumeHp);
   window.addEventListener('resize', resize);
 
   function levelupTap(p) {
@@ -4908,7 +4989,7 @@
   }
 
   function deleteProfile(p) {
-    for (const k of ['save', 'best', 'runs']) store.remove(p.id + '.' + k);
+    for (const k of ['save', 'best', 'runs', 'resume']) store.remove(p.id + '.' + k);
     profiles.list = profiles.list.filter((q) => q !== p);
     if (profiles.active === p.id) selectProfile(null);
     writeProfiles();
@@ -8168,7 +8249,9 @@
       return;
     }
     if (state !== 'playing') return;
+    if (exchangeDue) { exchangeDue = false; openExchange(); if (!exchangeMode) saveResume(); return; } // reprise : échange d'après boss pas encore joué
     if (pendingLevelUps > 0) { openLevelUp(); return; }
+    probeResume();
 
     runTime += dt;
     if (warp) { updateWarp(dt); return; }
@@ -8240,6 +8323,7 @@
           if (wave % 10 === 0) startWarp(worldOf(wave + 1));
           else startWave(wave + 1);
           openExchange(); // l'échange, seulement après les boss
+          saveResume(wave % 10 === 0 ? wave + 1 : wave); // reprise : vague suivante (sans l'animation du passage), échange compris
           return;
         }
         startWave(wave + 1);
@@ -11833,7 +11917,7 @@
       const ax = r.x + r.w - 12, ay = r.y + r.h / 2;
       ctx.beginPath(); ctx.moveTo(ax - 3, ay - 4); ctx.lineTo(ax + 1, ay); ctx.lineTo(ax - 3, ay + 4); ctx.stroke(); ctx.restore();
     }
-    button(b.play, 'DÉCOLLAGE', 22, '#4de8ff', '#05060f');
+    button(b.play, hasResume() ? 'REPRENDRE' : 'DÉCOLLAGE', 22, '#4de8ff', '#05060f');
     button(b.hangar, '', 16, 'rgba(255,209,102,0.14)', '#ffd166');
     text('HANGAR', b.hangar.x + 22, b.hangar.y + b.hangar.h / 2, 16, '#ffd166', 'left', '800');
     creditText(save.credits, b.hangar.x + b.hangar.w - 20, b.hangar.y + b.hangar.h / 2, 15, 'right');
@@ -12899,7 +12983,7 @@
       ctx.fillStyle = i === hubIdx() ? d.color : 'rgba(255,255,255,0.2)';
       ctx.fillRect(Math.round(W / 2 + (i - (HUB_DOORS.length - 1) / 2) * 14 - 3), Math.round(L.dots - 3), 6, 6);
     });
-    button(L.play, 'DÉCOLLAGE', 20, '#4de8ff', '#05060f');
+    button(L.play, hasResume() ? 'REPRENDRE' : 'DÉCOLLAGE', 20, '#4de8ff', '#05060f');
     text('Retour', W / 2, L.back.y + L.back.h / 2, 14, 'rgba(255,255,255,0.55)', 'center', '600');
   }
 
@@ -13152,6 +13236,7 @@
   })();
   resize();
   refreshProfileInfo();
+  if (state === 'profiles' && activeProfile() && readResume()) resumeRun(); // l'appli a été tuée en pleine partie : on y retourne, en pause
   if (document.fonts) ['16px "Press Start 2P"', '16px "Jersey 10"'].forEach((f) => document.fonts.load(f).catch(() => {}));
   requestAnimationFrame(frame);
 
@@ -13346,6 +13431,16 @@
       // beat(modèle, oui) : ce modèle a-t-il vaincu le boss de la vague 40 (dernier niveau des améliorations du vaisseau) ?
       beat(id, v = true) { if (id) { save.mbeat = { ...save.mbeat, [id]: !!v }; writeSave(); if (player) applyPowers(); } return save.mbeat; },
       god(on = true) { godMode = on; },
+      // Reprise de partie : resume() rend la partie écrite (vague, PV, échange en attente, essais) ; resume('cacher') fait comme
+      // l'arrière-plan (PV reportés) ; resume('oublier') l'efface ; resume('reprendre') la relance comme au démarrage de l'appli.
+      resume(what) {
+        if (what === 'cacher') saveResumeHp();
+        else if (what === 'oublier') pstore.set('resume', null);
+        else if (what === 'reprendre') resumeRun();
+        const r = readResume();
+        return r && { wave: r.wave, hp: r.player.hp, level: r.player.level, exchange: r.exchange, tries: r.tries, diff: r.diff, model: r.player.model,
+          slots: Object.fromEntries(Object.entries(r.player.slots).filter(([, x]) => x).map(([k, x]) => [k, x.fam + ' ' + x.lvl])), version: r.version };
+      },
       // Niveau de difficulté (1 à 3), appliqué tout de suite ; surcharge forcée du boss en cours ; fin de partie de test.
       diff(n) { if (n) { save.diff = n; writeSave(); runDiff = DIFFS[n]; } return { diff: save.diff, run: runDiff.n, ...save.dstats, offer: diffOffer }; },
       surcharge() { if (activeBoss && !activeBoss.over) startSurcharge(activeBoss); return activeBoss && { over: !!activeBoss.over, regen: activeBoss.regen }; },

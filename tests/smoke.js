@@ -138,6 +138,39 @@ async function browserChecks() {
       ok((await dbg('d.state()')) === 'playing', `passage vers le monde ${to} : la partie reprend`);
     }
     noErrors('passages de monde');
+
+    // Reprise de partie : l'appli tuée en arrière-plan reprend au début de la vague, en pause, PV perdus compris
+    const reload = async () => { await page.reload(); await page.waitForFunction(() => window.nebuleuse && window.nebuleuse.debug, null, { timeout: 5000 }); await sleep(300); };
+    await dbg('d.diff(1)'); await dbg('d.start(true)'); await dbg('d.god(false)');
+    await dbg("d.grant('canon', 'plasma', 'commun', 2)"); await dbg("d.grant('second', 'foudre', 'rare', 1)");
+    await dbg('d.wave(6)'); await sleep(400);
+    let r = await dbg('d.resume()');
+    ok(r && r.wave === 6 && Object.keys(r.slots).length === 2, `reprise : vague 6 et pouvoirs écrits au début de la vague${r ? ' (' + JSON.stringify(r.slots) + ')' : ''}`);
+    const pl = await dbg('d.player()');
+    await dbg(`d.shoot(${pl.x}, ${pl.y - 40}, 0, 300)`);
+    await sleep(800);
+    const hpHit = (await dbg('d.player()')).hp;
+    await dbg("d.resume('cacher')");
+    await reload();
+    const back = await dbg('d.player()');
+    ok((await dbg('d.state()')) === 'paused' && back && back.wave === 6, 'reprise : au relancement, la partie revient en pause sur la vague 6');
+    ok(hpHit < pl.hp && back && back.hp === hpHit, `reprise : les PV perdus restent perdus (${pl.hp} → ${hpHit}, repris à ${back && back.hp})`);
+    await page.keyboard.press('Escape'); await sleep(300);
+    ok((await dbg('d.state()')) === 'playing', 'reprise : REPRENDRE relance la vague');
+    await dbg('d.god(true)'); await dbg('d.wave(5)'); await sleep(5000); await dbg('d.bossHp(0.001)');
+    for (let i = 0; i < 40 && !(r && r.exchange); i++) { await sleep(250); r = await dbg('d.resume()'); }
+    ok(r && r.exchange && r.wave === 6, 'reprise : après le boss, la vague suivante est écrite avec l\'échange à jouer');
+    await reload();
+    await page.keyboard.press('Escape'); await sleep(300);
+    ok((await dbg('d.state()')) === 'levelup', 'reprise : l\'échange d\'après boss est proposé à la reprise');
+    await sleep(600); // délai anti-toucher accidentel de l'écran d'échange
+    await page.keyboard.press('2'); await sleep(300);
+    r = await dbg('d.resume()');
+    ok((await dbg('d.state()')) === 'playing' && r && !r.exchange, 'reprise : échange joué, il n\'est plus en attente');
+    await dbg('d.end()'); await sleep(200);
+    ok(!(await dbg('d.resume()')), 'reprise : une partie finie ne laisse rien à reprendre');
+    await dbg('d.diff(2)');
+    noErrors('reprise de partie');
   } catch (e) {
     ok(false, 'exception du test : ' + e.message);
   } finally {
