@@ -2389,7 +2389,7 @@
   // Surcharge : les trois modules reviennent, reconstruits, tourner autour du cœur enragé en tirant.
   // Glace en suspension : des glaçons dérivent pendant tout le combat (ils entrent par le haut), le Pompage les avale.
   // Le cœur n'est vulnérable que pendant qu'il aspire ; chaque aspiration fait entrer de la glace par les bords, annoncée.
-  const TORCH_Y = 168, TORCH_RX = 118, TORCH_RY = 86, TORCH_DY = 24, TORCH_MOD_HP = 2000 / 14000, TORCH_PHASE_HP = 2000 / 14000; // parts de BOSS_HP : un module (2 000 au niveau 2), une ouverture du cœur (2 000)
+  const TORCH_Y = 168, TORCH_R = 104, TORCH_MOD_HP = 2000 / 14000, TORCH_PHASE_HP = 2000 / 14000; // parts de BOSS_HP : un module (2 000 au niveau 2), une ouverture du cœur (2 000)
   const MOD4 = ['grue', 'decoupe', 'raffinerie'];
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const MOD4_SIG = { grue: 'banquise', decoupe: 'coupe', raffinerie: 'degazage' };
@@ -2412,20 +2412,45 @@
       m.hp = m.maxHp = Math.round(e.modHp * (over ? 0.5 : 1));
       m.def = { ...m.def, name: MOD4_NAMES[kind], color: over ? overOf(e).color : MODC[kind] };
       m.depth = 0; m.out = 0; m.fire = rand(0.6, 1.4); m.rafale = 0; m.rt = 0;
-      m.dock = [e.x + [-52, 52, 0][slot], e.y + [-30, -30, 60][slot]]; m.x = m.dock[0]; m.y = m.dock[1];
+      const dx = [-52, 52, 0][slot], dy = [-30, -30, 60][slot]; // pince d'amarrage : le module part de là
+      m.ang = m.ang0 = Math.atan2(dy, dx); m.rad0 = Math.hypot(dx, dy); m.x = e.x + dx; m.y = e.y + dy;
     }
   }
-  function modPos4(e, m) { // place sur le carrousel ; les modules enragés de la surcharge tournent en continu
+  // Les modules tournent sur un cercle autour du cœur, au bout de bras de longueur fixe (TORCH_R) : ils ne touchent jamais
+  // la station. Seule exception, la tour de la torchère et sa flamme, en haut à droite, qui dépassent du cercle : le bras
+  // s'allonge en douceur pour passer au large. orbit4[degré] = longueur du bras, calculée une fois sur la silhouette de la station.
+  let orbit4 = null;
+  function orbitR4(a) {
+    if (!orbit4) {
+      const P = [], seg = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2); for (let i = 0; i <= n; i++) P.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
+      const V = []; for (let k = 0; k < 6; k++) { const q = Math.PI / 2 + k * Math.PI / 3; V.push([60 * Math.cos(q), 54 * Math.sin(q)]); } // pont hexagonal (et sa tranche)
+      for (const dy of [0, 8]) for (let k = 0; k < 6; k++) seg(V[k][0], V[k][1] + dy, V[(k + 1) % 6][0], V[(k + 1) % 6][1] + dy);
+      seg(52, -30, 59, -34); seg(-52, -30, -59, -34); seg(0, 60, 0, 68); // pinces d'amarrage
+      seg(8, -40, 60, -84); for (let x = 52; x <= 78; x += 2) seg(x, -84, x, -120); // tour de la torchère, flamme (forme enragée comprise)
+      const C = 33, Wd = 28, need = [];
+      for (let d = 0; d < 360; d++) { const q = d * Math.PI / 180; let r = TORCH_R; while (P.some(([x, y]) => Math.hypot(x - Math.cos(q) * r, y - Math.sin(q) * r) < C)) r++; need.push(r); } // C : demi-largeur du module + battement + marge
+      orbit4 = [];
+      for (let d = 0; d < 360; d++) { let r = TORCH_R; for (let f = 0; f < 360; f++) { const dd = Math.abs(((d - f + 540) % 360) - 180); if (dd < Wd && need[f] > TORCH_R) r = Math.max(r, TORCH_R + (need[f] - TORCH_R) * Math.cos(dd / Wd * Math.PI / 2) ** 2); } orbit4.push(r); }
+    }
+    const d = ((a * 180 / Math.PI) % 360 + 360) % 360, i = Math.floor(d), u = d - i;
+    return orbit4[i] * (1 - u) + orbit4[(i + 1) % 360] * u;
+  }
+  function modAng4(e, m) { // angle de sa place sur le carrousel ; les modules enragés de la surcharge tournent en continu
     const list = m.over4 ? mods4(e).filter((o) => o.over4).sort((a, b) => a.slot - b.slot) : front4(e);
-    const n = Math.max(1, list.length), i = Math.max(0, list.indexOf(m)), a = e.fa + (i - (m.over4 ? 0 : e.rot)) * Math.PI * 2 / n;
-    return [e.x + Math.cos(a) * TORCH_RX, e.y + TORCH_DY + Math.sin(a) * TORCH_RY + Math.sin(e.t * 1.3 + m.slot) * 3]; // ellipse décalée vers le bas : le module du fond reste sous la barre de vie
+    const n = Math.max(1, list.length), i = Math.max(0, list.indexOf(m));
+    return e.fa + (i - (m.over4 ? 0 : e.rot)) * Math.PI * 2 / n;
   }
   function updateModule4(m, dt) {
     const e = m.owner;
     if (!e || e.dead) { m.dead = true; return; }
-    const [tx, ty] = modPos4(e, m);
-    if (m.out < 1) { m.out = Math.min(1, m.out + dt / 0.9); const k = ease4(m.out); m.x = m.dock[0] + (tx - m.dock[0]) * k; m.y = m.dock[1] + (ty - m.dock[1]) * k; }
-    else { const k = Math.min(1, dt * 5); m.x += (tx - m.x) * k; m.y += (ty - m.y) * k; } // glisse : le carrousel se resserre quand un module tombe
+    const ta = modAng4(e, m);
+    let r;
+    if (m.out < 1) { // déploiement : le bras sort de la pince, puis le module gagne sa place en tournant
+      m.out = Math.min(1, m.out + dt / 0.9);
+      m.ang = m.ang0 + angDiff(ta, m.ang0) * ease4(clamp((m.out - 0.35) / 0.65, 0, 1));
+      r = m.rad0 + (orbitR4(m.ang) - m.rad0) * ease4(clamp(m.out / 0.45, 0, 1));
+    } else { m.ang += angDiff(ta, m.ang) * Math.min(1, dt * 5); r = orbitR4(m.ang); } // glisse le long du cercle : le carrousel se resserre quand un module tombe
+    m.x = e.x + Math.cos(m.ang) * r; m.y = e.y + Math.sin(m.ang) * r + Math.sin(e.t * 1.3 + m.slot) * 3;
     if (m.leaving) { m.depth = Math.min(1, m.depth + dt); if (m.depth >= 1) { m.leaving = false; m.away = true; } }
     if (m.rising) { m.depth = Math.max(0, m.depth - dt); if (m.depth <= 0) m.rising = false; }
     m.hidden = m.away || m.depth > 0.3;
@@ -2490,7 +2515,7 @@
       // Deux phases de 3 modules ; les trois détruits, le cœur s'ouvre pour la moitié de sa vie. La bête (barre de vie)
       // compte les modules : la première phase en vaut la moitié.
       const ref = e.maxHp; e.modHp = Math.round(ref * TORCH_MOD_HP); e.maxHp = e.hp = 2 * Math.round(ref * TORCH_PHASE_HP); e.beast = e.hp + 6 * e.modHp; e.form = 1;
-      e.tst = 'deploy'; e.tT = 0; e.rot = 0; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge');
+      e.tst = 'deploy'; e.tT = 0; e.rot = e.rotFrom = e.rotTo = 2; e.fa = Math.PI / 2; e.kills4 = 0; e.bubs = []; e.flareCd = 0.6; spawnModules4(e); sfx('charge'); // rot 2 : chaque module part vers la place face à sa pince
     }
     e.tT += dt; e.flare = Math.max(0, (e.flare || 0) - dt); e.gulp = Math.max(0, (e.gulp || 0) - dt);
     if (e.over && !e.overMods && e.regen <= 0) { e.overMods = true; spawnModules4(e, true); } // surcharge : les modules reconstruits
@@ -2522,7 +2547,7 @@
       else { pump4(e, e.pump, dt, w); if (e.pump.done) { e.pump = null; e.pumpCd = sigCd(rage ? 1.0 : 1.3); } }
     } else if (e.tst === 'close') {
       if (e.tT > 0.7) { // la moitié de la bête : deuxième phase, rouge, avec trois modules neufs
-        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = e.rotFrom = e.rotTo = 0; e.lastSlot = -1; spawnModules4(e);
+        e.form = 2; e.broken = {}; e.tst = 'deploy'; e.tT = 0; e.rot = e.rotFrom = e.rotTo = 2; e.lastSlot = -1; spawnModules4(e);
         shake = Math.max(shake, 12); sfx('siren'); vibrate([80, 40, 80, 40, 160]); e.flash = 0.4;
         rings.push({ x: e.x, y: e.y, r: 20, max: 140, life: 0.5, color: '#ff2a4a' });
       }
@@ -13339,7 +13364,7 @@
       hazards: () => hazards.map((h) => ({ kind: h.kind, warn: Math.round(h.warn * 100) / 100 })), // zones annoncées en cours
       quality(q) { if (q != null) perf.quality = q; return perf.quality; },
       // Torchère (boss du monde 4) : bossTest('torchere') ; torch() : son état ; torchKill('grue'|'decoupe'|'raffinerie') : détruit un module
-      torch: () => { const e = activeBoss; if (!e || e.pattern !== 'torchere') return null; return { tst: e.tst, form: e.form, beast: Math.round(torchBeast(e) * 100) + ' %', kills: e.kills4, hp: Math.round(e.hp), maxHp: e.maxHp, floor: Math.round(e.floor || 0), guarded: !!e.guarded, atk: e.atk && { kind: e.atk.kind, T: Math.round(e.atk.T * 10) / 10 }, pump: e.pump && { er: e.pump.er, T: Math.round(e.pump.T * 10) / 10, on: !!e.pump.on }, mods: mods4(e).map((m) => ({ kind: m.kind, x: Math.round(m.x), y: Math.round(m.y), hp: Math.round(m.hp), away: !!m.away, hidden: !!m.hidden, over: !!m.over4 })), ice: enemies.filter((o) => o.float && !o.dead).length, bubs: (e.bubs || []).length }; },
+      torch: () => { const e = activeBoss; if (!e || e.pattern !== 'torchere') return null; return { tst: e.tst, form: e.form, beast: Math.round(torchBeast(e) * 100) + ' %', kills: e.kills4, hp: Math.round(e.hp), maxHp: e.maxHp, floor: Math.round(e.floor || 0), guarded: !!e.guarded, atk: e.atk && { kind: e.atk.kind, T: Math.round(e.atk.T * 10) / 10 }, pump: e.pump && { er: e.pump.er, T: Math.round(e.pump.T * 10) / 10, on: !!e.pump.on }, mods: mods4(e).map((m) => ({ kind: m.kind, x: Math.round(m.x), y: Math.round(m.y), out: num(m.out), hp: Math.round(m.hp), away: !!m.away, hidden: !!m.hidden, over: !!m.over4 })), ice: enemies.filter((o) => o.float && !o.dead).length, bubs: (e.bubs || []).length }; },
       torchKill(kind) { const m = activeBoss && mods4(activeBoss).find((o) => o.kind === kind && !o.away); if (m) killEnemy(m); return !!m; },
       // Combat direct contre un boss : nebuleuse.debug.bossTest('toile' | 'eclipse' | 'charge' | 'alveoles' | 'laser' | 'barrage')
       bossTest(pattern) {
