@@ -5489,7 +5489,7 @@
   const urlTest = (() => {
     try {
       const q = new URLSearchParams(location.search);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss'), modele: q.get('modele'), arme: q.get('arme'), fps: q.has('fps') || q.has('fond') || q.has('boss') };
+      return { fond: q.get('fond') !== '0', boss: q.get('boss'), modele: q.get('modele'), arme: q.get('arme'), fps: q.has('fps') || q.has('fond') || q.has('boss'), hd: q.get('hd') === '1' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -7093,8 +7093,79 @@
     bx.drawImage(layer.vig, 0, 0);
   }
 
+  // Maquette « HD-2D » (curiosité, inactive par défaut : ?hd=1 ou debug.hd(true)). Les sprites restent en pixels nets ;
+  // tout le reste passe en pleine résolution : fond lissé et flou (profondeur de champ), halo plus large qui déborde
+  // en flaques de lumière, poussières floues au premier plan (bokeh), étalonnage des couleurs, vignette douce, sans trame CRT.
+  const hd = { on: urlTest.hd, wide: null, soft: null, dust: [], last: 0 };
+  function hdDust(init) {
+    const warm = Math.random() < 0.35;
+    return { x: Math.random() * W, y: init ? Math.random() * H : -40 - Math.random() * 80, r: 6 + Math.random() * 22,
+      vy: 60 + Math.random() * 90, vx: (Math.random() - 0.5) * 12, a: 0.05 + Math.random() * 0.1,
+      c: warm ? '255,190,120' : '150,220,255', dark: Math.random() < 0.12 };
+  }
+  function composeHD() {
+    const now = performance.now(), dt = Math.min(0.05, (now - (hd.last || now)) / 1000); hd.last = now;
+    if (!hd.wide || hd.wide[0].h !== PH) {
+      hd.wide = [16, 32].map((d) => { const c = mkCanvas(Math.ceil(PW / d), Math.ceil(PH / d)); return { c, g: c.getContext('2d'), h: PH }; });
+      hd.soft = mkCanvas(Math.ceil(PW / 2), Math.ceil(PH / 2));
+      hd.dust = Array.from({ length: 16 }, () => hdDust(true));
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const h2 = PH * 2;
+    // 1. Fond : moitié net lissé, moitié flou (réduit puis agrandi), un peu assombri : le jeu se détache du décor
+    ctx.imageSmoothingEnabled = true;
+    const sg = hd.soft.getContext('2d'); sg.imageSmoothingEnabled = true;
+    sg.clearRect(0, 0, hd.soft.width, hd.soft.height); sg.drawImage(layer.bg, 0, 0, hd.soft.width, hd.soft.height);
+    ctx.drawImage(hd.soft, 0, 0, W, h2);
+    ctx.globalAlpha = 0.5; ctx.drawImage(layer.bg, 0, 0, W, h2); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(3,5,14,0.28)'; ctx.fillRect(0, 0, W, H);
+    // 2. Halo : les trois rayons du jeu, puis deux rayons très larges (la lumière déborde sur le décor)
+    let src = layer.fg;
+    const levels = layer.blur.concat(hd.wide);
+    for (const b of levels) {
+      b.g.imageSmoothingEnabled = true;
+      b.g.globalCompositeOperation = 'source-over';
+      b.g.clearRect(0, 0, b.c.width, b.c.height);
+      b.g.drawImage(src, 0, 0, b.c.width, b.c.height);
+      if (b !== levels[0] && layer.blur.includes(b)) { b.g.globalCompositeOperation = 'lighter'; b.g.drawImage(b.c, 0, 0); }
+      src = b.c;
+    }
+    [0.3, 0.4, 0.5, 0.5, 0.4].forEach((al, i) => { // les rayons larges en « écran » : la lumière déborde sans tout blanchir
+      ctx.globalCompositeOperation = i < 3 ? 'lighter' : 'screen';
+      ctx.globalAlpha = al; ctx.drawImage(levels[i].c, 0, 0, W, h2);
+    });
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    // 3. Sprites nets
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(layer.fg, 0, 0, W, h2);
+    ctx.imageSmoothingEnabled = true;
+    // 4. Premier plan flou : poussières lumineuses et quelques éclats sombres qui passent plus vite que tout (parallaxe)
+    for (let i = 0; i < hd.dust.length; i++) {
+      const d = hd.dust[i];
+      d.y += d.vy * dt; d.x += d.vx * dt;
+      if (d.y - d.r * 3 > H) hd.dust[i] = hdDust(false);
+      const R = d.dark ? d.r * 3 : d.r;
+      const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, R);
+      if (d.dark) { g.addColorStop(0, 'rgba(2,3,8,0.75)'); g.addColorStop(0.6, 'rgba(2,3,8,0.45)'); g.addColorStop(1, 'rgba(2,3,8,0)'); }
+      else { g.addColorStop(0, `rgba(${d.c},${d.a * 1.6})`); g.addColorStop(0.7, `rgba(${d.c},${d.a})`); g.addColorStop(1, `rgba(${d.c},0)`); }
+      ctx.globalCompositeOperation = d.dark ? 'source-over' : 'lighter';
+      ctx.fillStyle = g; ctx.fillRect(d.x - R, d.y - R, R * 2, R * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // 5. Étalonnage : chaud en haut (torchère, trou noir), froid en bas ; vignette douce
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, 'rgba(255,170,90,0.10)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,140,255,0.10)');
+    ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
   // Assemblage final : fond, halo additif à trois rayons, premier plan net, trame CRT.
   function compose() {
+    if (hd.on) { composeHD(); return; }
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const h2 = PH * 2;
     ctx.imageSmoothingEnabled = false;
@@ -13560,6 +13631,7 @@
       threatIds: () => THREAT_IDS.slice(),
       mockS(id, f = 0.3, o = {}) { if (o.x != null) { player.x = o.x; player.y = o.y; } mockS = id ? { id, f, ...o } : null; setupMockS(); return !!mockS; },
       mockD(look, scene = 'idle') { mockD = look ? { look, scene, t0: performance.now() } : null; return mockD; }, // attaques animées : 'banquise', 'coupe', 'degazage', 'pompage', 'eruption', 'surcharge'
+      hd(on = !hd.on) { hd.on = !!on; return hd.on; }, // maquette HD-2D (voir composeHD) ; aussi ?hd=1
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
