@@ -4497,7 +4497,7 @@
   // par l'utilisateur pour la baie animée). Une porte par écran, on glisse le long du mur (flèches, ← →, glissé du doigt) ;
   // les portes voisines dépassent sur les côtés. Toucher une porte ouvre sa salle ; le retour ramène sur la même porte.
   // Baie : étoiles, la planète lointaine qui tourne (jour, nuit), attaques de la base (un vaisseau de la flotte abat un
-  // ennemi ; plus de départs de la flotte, décision de l'utilisateur), easter eggs (HUB_EGGS : une période, puis une chance par minute passée au hangar).
+  // ennemi ; plus de départs de la flotte, décision de l'utilisateur), easter eggs (HUB_EGGS : une période, puis une chance de prendre la place d'une attaque).
   // Saisons (today(), forçable par debug.date) : en décembre, guirlandes sur les frontons et, rarement, le traîneau
   // (ni neige ni sapin : le décollage se fait dans l'espace, décision de l'utilisateur).
   // ---------------------------------------------------------------------------
@@ -4507,10 +4507,10 @@
     { id: 'paint', name: 'ATELIER PEINTURE', short: 'PEINT.', color: '#ff6bd5' },
     { id: 'journal', name: 'JOURNAL DE BORD', short: 'JOURN.', color: '#7dff9b' },
   ];
-  // Traîneau du père Noël : en décembre, une chance par minute passée dans le couloir du hangar, soit un passage toutes
-  // les SLEIGH_EVERY minutes en moyenne (il part dès qu'aucune attaque n'est en cours). debug.hubFlight le force.
-  const SLEIGH_EVERY = 15;
-  const HUB_EGGS = [{ id: 'traineau', months: [12], perMin: 1 / SLEIGH_EVERY, dur: 7 }];
+  // Traîneau du père Noël : en décembre, il prend la place d'une attaque de la base une fois sur SLEIGH_EVERY (on ne passe
+  // pas sa vie au hangar : décision de l'utilisateur, une attaque sur 4). debug.hubFlight le force.
+  const SLEIGH_EVERY = 4;
+  const HUB_EGGS = [{ id: 'traineau', months: [12], perRaid: 1 / SLEIGH_EVERY, dur: 7 }];
   const HUB_PEEK = 34;     // largeur visible des portes voisines
   // Carrousel infini : hubDoor est un entier sans borne, la porte regardée est hubDoor modulo le nombre de portes
   // (hubIdx) ; hubPos le suit en continu, si bien que le passage Journal → Méca glisse comme les autres.
@@ -4535,7 +4535,7 @@
   const SUN_TURN = 120, SUN_F = 0.5;
   const STAR_DRIFT = SUN_F * Math.PI * 2 / SUN_TURN; // part de la largeur de la baie par seconde : la vitesse du soleil (traversée en ~38 s)
   function initHubBay() {
-    hubBay = { flights: [], stars: [], eggClock: 0, eggDue: null, raid: null, raidIn: rand(RAID_MIN, RAID_MAX) };
+    hubBay = { flights: [], stars: [], raid: null, raidIn: rand(RAID_MIN, RAID_MAX) };
     for (let i = 0; i < 150; i++) hubBay.stars.push({ x: Math.random(), y: Math.random(), s: Math.random() < 0.12 ? 2 : 1,
       a: Math.random() < 0.1 ? 0.85 : 0.2 + Math.random() * 0.55, v: STAR_DRIFT * (0.85 + Math.random() * 0.3), tw: 1 + Math.random() * 3, ph: Math.random() * 6 });
     return hubBay;
@@ -4546,9 +4546,9 @@
   function spawnHubFlight(force) {
     const B = hubBay || initHubBay();
     if (force === 'traineau') B.raid = null;
-    const egg = HUB_EGGS.find((e) => e.id === (force || (!B.raid && B.eggDue)));
+    const egg = HUB_EGGS.find((e) => e.id === force);
     if (!egg) return;
-    B.eggDue = null; B.flights.push({ kind: 'egg', id: egg.id, t: 0, dur: egg.dur, y0: rand(0.16, 0.26), trail: [], spark: 0 });
+    B.flights.push({ kind: 'egg', id: egg.id, t: 0, dur: egg.dur, y0: rand(0.16, 0.26), trail: [], spark: 0 });
   }
   // Position d'un départ dans la baie r (centre, échelle, opacité de l'étiquette).
   function hubFlightPos(f, r) {
@@ -4743,20 +4743,18 @@
       for (const q of f.trail) q.life -= dt;
       f.trail = f.trail.filter((q) => q.life > 0);
       f.spark -= dt;
-      if (f.spark <= 0) { const P = hubFlightPos(f, L.bay); f.trail.push({ x: P.x + rand(-1, 2) * P.u, y: P.y + rand(3, 10) * P.u, life: 1.2, c: ['#ffd166', '#ffffff', '#7ff6ff'][Math.floor(Math.random() * 3)] }); f.spark = 0.04; }
+      // plus d'étincelles une fois sorti : sa traînée s'éteint et la baie se libère
+      if (f.spark <= 0 && f.t < f.dur) { const P = hubFlightPos(f, L.bay); f.trail.push({ x: P.x + rand(-1, 2) * P.u, y: P.y + rand(3, 10) * P.u, life: 1.2, c: ['#ffd166', '#ffffff', '#7ff6ff'][Math.floor(Math.random() * 3)] }); f.spark = 0.04; }
     }
     B.flights = B.flights.filter((f) => f.t < f.dur || (f.trail && f.trail.length));
-    B.eggClock += dt;
-    if (B.eggClock >= 60) { // un tirage par minute passée dans le couloir
-      B.eggClock -= 60;
-      const month = today().getMonth() + 1, egg = HUB_EGGS.find((e) => e.months.includes(month) && Math.random() < e.perMin);
-      if (egg && !B.eggDue) B.eggDue = egg.id;
-    }
     if (B.raid && B.raidHold) { /* figée (debug) */ }
     else if (B.raid) { updateRaid(B.raid, dt); if (B.raid.out) { B.raid = null; B.raidIn = rand(RAID_MIN, RAID_MAX); } }
     else if (B.flights.some((f) => f.kind === 'egg')) B.raidIn = Math.max(B.raidIn, 1); // pas pendant le traîneau
-    else if ((B.raidIn -= dt) <= 0) startRaid();
-    if (B.eggDue && !B.raid && !B.flights.length) spawnHubFlight(); // le traîneau tiré part dès que la baie est libre
+    else if ((B.raidIn -= dt) <= 0) {
+      // l'heure d'une attaque : un easter egg de la période peut prendre sa place (traîneau en décembre, une fois sur 4)
+      const month = today().getMonth() + 1, egg = HUB_EGGS.find((e) => e.months.includes(month) && Math.random() < e.perRaid);
+      if (egg) { spawnHubFlight(egg.id); B.raidIn = rand(RAID_MIN, RAID_MAX); } else startRaid(); // le compte repart après son passage
+    }
   }
   function hubShift(d) {
     hubDoor += d; sfx('click');
