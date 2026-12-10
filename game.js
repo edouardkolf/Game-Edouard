@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.3 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.3';
+  const VERSION = 'v4.0.4';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -3716,7 +3716,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Reprise de partie (v4.0.3) : Android peut tuer l'appli quand elle passe en arrière-plan, et la page repart
+  // Reprise de partie (v4.0.4) : Android peut tuer l'appli quand elle passe en arrière-plan, et la page repart
   // de zéro. La partie est donc écrite (pstore 'resume') au début de chaque vague : pilote, pouvoirs, compteurs
   // de la partie, sans les ennemis. Au relancement, elle reprend au début de cette vague (vague de boss : début
   // du combat), en pause. Les PV sont réécrits à la volée quand l'appli passe en arrière-plan, et jamais à la
@@ -4578,7 +4578,7 @@
   // par l'utilisateur pour la baie animée). Une porte par écran, on glisse le long du mur (flèches, ← →, glissé du doigt) ;
   // les portes voisines dépassent sur les côtés. Toucher une porte ouvre sa salle ; le retour ramène sur la même porte.
   // Baie : étoiles, la planète lointaine qui tourne (jour, nuit), attaques de la base (un vaisseau de la flotte abat un
-  // ennemi ; plus de départs de la flotte, décision de l'utilisateur), easter eggs (HUB_EGGS : une période, puis une chance par minute passée au hangar).
+  // ennemi ; plus de départs de la flotte, décision de l'utilisateur), easter eggs (HUB_EGGS : une période, puis une chance de prendre la place d'une attaque).
   // Saisons (today(), forçable par debug.date) : en décembre, guirlandes sur les frontons et, rarement, le traîneau
   // (ni neige ni sapin : le décollage se fait dans l'espace, décision de l'utilisateur).
   // ---------------------------------------------------------------------------
@@ -4588,10 +4588,10 @@
     { id: 'paint', name: 'ATELIER PEINTURE', short: 'PEINT.', color: '#ff6bd5' },
     { id: 'journal', name: 'JOURNAL DE BORD', short: 'JOURN.', color: '#7dff9b' },
   ];
-  // Traîneau du père Noël : en décembre, une chance par minute passée dans le couloir du hangar, soit un passage toutes
-  // les SLEIGH_EVERY minutes en moyenne (il part dès qu'aucune attaque n'est en cours). debug.hubFlight le force.
-  const SLEIGH_EVERY = 15;
-  const HUB_EGGS = [{ id: 'traineau', months: [12], perMin: 1 / SLEIGH_EVERY, dur: 7 }];
+  // Traîneau du père Noël : en décembre, il prend la place d'une attaque de la base une fois sur SLEIGH_EVERY (on ne passe
+  // pas sa vie au hangar : décision de l'utilisateur, une attaque sur 4). debug.hubFlight le force.
+  const SLEIGH_EVERY = 4;
+  const HUB_EGGS = [{ id: 'traineau', months: [12], perRaid: 1 / SLEIGH_EVERY, dur: 7 }];
   const HUB_PEEK = 34;     // largeur visible des portes voisines
   // Carrousel infini : hubDoor est un entier sans borne, la porte regardée est hubDoor modulo le nombre de portes
   // (hubIdx) ; hubPos le suit en continu, si bien que le passage Journal → Méca glisse comme les autres.
@@ -4616,7 +4616,7 @@
   const SUN_TURN = 120, SUN_F = 0.5;
   const STAR_DRIFT = SUN_F * Math.PI * 2 / SUN_TURN; // part de la largeur de la baie par seconde : la vitesse du soleil (traversée en ~38 s)
   function initHubBay() {
-    hubBay = { flights: [], stars: [], eggClock: 0, eggDue: null, raid: null, raidIn: rand(RAID_MIN, RAID_MAX) };
+    hubBay = { flights: [], stars: [], raid: null, raidIn: rand(RAID_MIN, RAID_MAX) };
     for (let i = 0; i < 150; i++) hubBay.stars.push({ x: Math.random(), y: Math.random(), s: Math.random() < 0.12 ? 2 : 1,
       a: Math.random() < 0.1 ? 0.85 : 0.2 + Math.random() * 0.55, v: STAR_DRIFT * (0.85 + Math.random() * 0.3), tw: 1 + Math.random() * 3, ph: Math.random() * 6 });
     return hubBay;
@@ -4627,9 +4627,9 @@
   function spawnHubFlight(force) {
     const B = hubBay || initHubBay();
     if (force === 'traineau') B.raid = null;
-    const egg = HUB_EGGS.find((e) => e.id === (force || (!B.raid && B.eggDue)));
+    const egg = HUB_EGGS.find((e) => e.id === force);
     if (!egg) return;
-    B.eggDue = null; B.flights.push({ kind: 'egg', id: egg.id, t: 0, dur: egg.dur, y0: rand(0.16, 0.26), trail: [], spark: 0 });
+    B.flights.push({ kind: 'egg', id: egg.id, t: 0, dur: egg.dur, y0: rand(0.16, 0.26), trail: [], spark: 0 });
   }
   // Position d'un départ dans la baie r (centre, échelle, opacité de l'étiquette).
   function hubFlightPos(f, r) {
@@ -4824,20 +4824,18 @@
       for (const q of f.trail) q.life -= dt;
       f.trail = f.trail.filter((q) => q.life > 0);
       f.spark -= dt;
-      if (f.spark <= 0) { const P = hubFlightPos(f, L.bay); f.trail.push({ x: P.x + rand(-1, 2) * P.u, y: P.y + rand(3, 10) * P.u, life: 1.2, c: ['#ffd166', '#ffffff', '#7ff6ff'][Math.floor(Math.random() * 3)] }); f.spark = 0.04; }
+      // plus d'étincelles une fois sorti : sa traînée s'éteint et la baie se libère
+      if (f.spark <= 0 && f.t < f.dur) { const P = hubFlightPos(f, L.bay); f.trail.push({ x: P.x + rand(-1, 2) * P.u, y: P.y + rand(3, 10) * P.u, life: 1.2, c: ['#ffd166', '#ffffff', '#7ff6ff'][Math.floor(Math.random() * 3)] }); f.spark = 0.04; }
     }
     B.flights = B.flights.filter((f) => f.t < f.dur || (f.trail && f.trail.length));
-    B.eggClock += dt;
-    if (B.eggClock >= 60) { // un tirage par minute passée dans le couloir
-      B.eggClock -= 60;
-      const month = today().getMonth() + 1, egg = HUB_EGGS.find((e) => e.months.includes(month) && Math.random() < e.perMin);
-      if (egg && !B.eggDue) B.eggDue = egg.id;
-    }
     if (B.raid && B.raidHold) { /* figée (debug) */ }
     else if (B.raid) { updateRaid(B.raid, dt); if (B.raid.out) { B.raid = null; B.raidIn = rand(RAID_MIN, RAID_MAX); } }
     else if (B.flights.some((f) => f.kind === 'egg')) B.raidIn = Math.max(B.raidIn, 1); // pas pendant le traîneau
-    else if ((B.raidIn -= dt) <= 0) startRaid();
-    if (B.eggDue && !B.raid && !B.flights.length) spawnHubFlight(); // le traîneau tiré part dès que la baie est libre
+    else if ((B.raidIn -= dt) <= 0) {
+      // l'heure d'une attaque : un easter egg de la période peut prendre sa place (traîneau en décembre, une fois sur 4)
+      const month = today().getMonth() + 1, egg = HUB_EGGS.find((e) => e.months.includes(month) && Math.random() < e.perRaid);
+      if (egg) { spawnHubFlight(egg.id); B.raidIn = rand(RAID_MIN, RAID_MAX); } else startRaid(); // le compte repart après son passage
+    }
   }
   function hubShift(d) {
     hubDoor += d; sfx('click');
