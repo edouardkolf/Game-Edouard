@@ -5376,6 +5376,31 @@
   const layer = { bg: null, fg: null, blur: [] };
   // Qualité adaptative : si le téléphone peine (moins de ~40 images/s), on allège le halo et la trame.
   const perf = { quality: 1, sum: 0, n: 0 };
+  // Test de fluidité sur téléphone, par l'adresse du jeu (sans console) :
+  //   ?fond=0 coupe le fond du monde 4 (anneau, trou noir, disque, matière aspirée) ;
+  //   ?boss=torchere va droit au boss (mode dieu), avec &modele=escadrille et &arme=glace au besoin (canon, secondaire, escorte) ;
+  //   ?fps=1 seul affiche le compteur, qui s'affiche aussi dès que fond ou boss est donné.
+  const urlTest = (() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      return { fond: q.get('fond') !== '0', boss: q.get('boss'), modele: q.get('modele'), arme: q.get('arme'), fps: q.has('fps') || q.has('fond') || q.has('boss') };
+    } catch (e) { return { fond: true, fps: false }; }
+  })();
+  // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
+  const fpsMeter = { t: 0, n: 0, worst: 0, slow: 0, shown: null };
+  function trackFps(dtMs) {
+    if (dtMs > 500) return; // onglet en arrière-plan
+    const m = fpsMeter;
+    m.t += dtMs; m.n += 1; m.worst = Math.max(m.worst, dtMs); if (dtMs > 20) m.slow += 1;
+    if (m.t >= 1000) { m.shown = { fps: Math.round(m.n * 1000 / m.t), worst: Math.round(m.worst), slow: m.slow }; m.t = 0; m.n = 0; m.worst = 0; m.slow = 0; }
+  }
+  function drawFps() {
+    const m = fpsMeter.shown;
+    const line = (m ? m.fps + ' img/s · pire ' + m.worst + ' ms · sauts ' + m.slow : '…') + (urlTest.fond ? '' : ' · SANS FOND') + (perf.quality ? '' : ' · QUALITÉ RÉDUITE');
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, H - 20, W, 20);
+    text(line, W / 2, H - 10, 11, m && m.fps < 55 ? '#ff6a6a' : '#7dff9a', 'center', '700');
+  }
   function trackFrame(dtMs) {
     if (perf.quality === 0 || dtMs > 200) return;
     perf.sum += dtMs; perf.n += 1;
@@ -6949,7 +6974,7 @@
     if (nebula.world === 3) drawFleshBack();
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
     if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
-    if (nebula.world === 4) drawRing4(1 - nebula.fade);
+    if (nebula.world === 4) { if (urlTest.fond) drawRing4(1 - nebula.fade); else { hot4.length = 0; ring4.key = ''; } } // ?fond=0 : test de fluidité
     drawSqualeShade();
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -13042,6 +13067,7 @@
       ctx.globalAlpha = 1;
     }
     if (skinSide) drawSkinSide();
+    if (urlTest.fps) drawFps();
   }
   // Debug : skins d'un modèle côte à côte (base à gauche), par-dessus l'écran en cours (debug.skinSide).
   function drawSkinSide() {
@@ -13067,6 +13093,7 @@
   let last = performance.now();
   function frame(now) {
     trackFrame(now - last);
+    if (urlTest.fps) trackFps(now - last);
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
     for (let k = 0; k < turbo; k++) update(dt); // turbo > 1 : banc d'essai seulement
@@ -13416,4 +13443,13 @@
       move(x, y) { if (player) { player.x = clamp(x, player.r, W - player.r); if (y != null) player.y = y; } },
     },
   };
+
+  // ?boss=torchere (&modele=…, &arme=…) : droit au boss pour tester la fluidité sur téléphone (voir urlTest).
+  if (urlTest.boss) {
+    const D = window.nebuleuse.debug;
+    if (MODEL_BY_ID[urlTest.modele]) { D.start(); save.model = urlTest.modele; writeSave(); D.start(true); }
+    D.bossTest(urlTest.boss);
+    D.god(true);
+    if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
+  }
 })();
