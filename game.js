@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.14 : musiques du monde 5 (Under the Weight of Iron de la chute de la Torchère à l'arrivée de l'Ouroboros, Last Credit Standing pendant le combat) ; v4.0.13 : l'Ouroboros arrive après le passage (forme 1 : quatre anneaux à détruire deux fois, chaque anneau abattu fait rejouer au serpent le pattern d'un boss passé en rage, boss puis mini-boss du monde ; coque et boucliers réparés au début du combat), puis fin de la bêta ; v4.0.12 : passage vers le monde 5 repris (départ lent puis de plus en plus vite, les réacteurs tiennent presque tête au courant puis cèdent, décor du monde 4 sans fondu, sans hoquet sur téléphone) ; v4.0.11 : après la Torchère, la géante avalée (passage vers le monde 5 : la géante et l'anneau tombent dans le trou noir, le vaisseau fuit mais le courant l'emporte, titre « L'HORIZON DES ÉVÉNEMENTS »), puis fin de la bêta ; v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.15 : Ouroboros, pendant les échos le serpent se défait en fumée étoilée qui tourne plus vite que lui ; la zone dense et colorée est l'anneau à toucher, les attaques en partent ; échos sans bandeau ; serpent en HD ; v4.0.14 : musiques du monde 5 (Under the Weight of Iron de la chute de la Torchère à l'arrivée de l'Ouroboros, Last Credit Standing pendant le combat) ; v4.0.13 : l'Ouroboros arrive après le passage (forme 1 : quatre anneaux à détruire deux fois, chaque anneau abattu fait rejouer au serpent le pattern d'un boss passé en rage, boss puis mini-boss du monde ; coque et boucliers réparés au début du combat), puis fin de la bêta ; v4.0.12 : passage vers le monde 5 repris (départ lent puis de plus en plus vite, les réacteurs tiennent presque tête au courant puis cèdent, décor du monde 4 sans fondu, sans hoquet sur téléphone) ; v4.0.11 : après la Torchère, la géante avalée (passage vers le monde 5 : la géante et l'anneau tombent dans le trou noir, le vaisseau fuit mais le courant l'emporte, titre « L'HORIZON DES ÉVÉNEMENTS »), puis fin de la bêta ; v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.14';
+  const VERSION = 'v4.0.15';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7202,21 +7202,24 @@
   // Un anneau abattu se reforme et déclenche un écho : le serpent rejoue le pattern d'un boss passé, en rage (phase 2) ;
   // seul cet anneau se touche alors, il faut le détruire une seconde fois. Le 1er anneau abattu rappelle le monde 1,
   // le 2e le monde 2… (quel que soit l'anneau visé). L'écho alterne le boss et le mini-boss du monde (OURO_SWAP s chacun).
-  // L'attaquant reste le serpent (Edouard) : le pattern tourne sur un pantin invisible (ouro.echo.p, une entité de boss
-  // hors de la liste des ennemis) et la tête le suit ; le corps suit la tête, la queue garde la boucle.
+  // Pendant un écho (Edouard, 2026-12-17) : le serpent continue de se mordre la queue, mais son corps et sa tête
+  // redeviennent une traînée de fumée étoilée qui tourne plus vite que lui (OURO_SMOKE_K) ; une zone plus dense en
+  // étoiles et colorée est l'anneau à toucher, et les attaques du boss rejoué en partent. Rien n'annonce l'écho :
+  // on rejoue seulement les attaques. Le pattern tourne sur un pantin invisible (ouro.echo.p, une entité de boss hors
+  // de la liste des ennemis) collé à la zone dense ; seul le Squale s'en détache pour charger, la zone le suit.
   // Hors écho : salves d'éventails visés depuis la gueule (les signatures de la maquette viendront ensuite).
-  // Dessin : son propre calque (layer.ouro), sur une grille ×1,5 comme validé sur la maquette, sous le premier plan.
+  // Dessin : son propre calque (layer.ouro), en HD (grille ×2 de celle du jeu, demande d'Edouard), sous le premier plan.
   // ---------------------------------------------------------------------------
   const OURO_WAVE = 41;
   const OURO_N = 72;                                   // plaques du corps
   const OURO_RINGS = [8, 24, 40, 56];                  // plaques des quatre anneaux
   const OURO_HP = { ring: 2000, again: 1500 };         // PV d'un anneau (niveau 2), puis de l'anneau reformé
   const OURO_SWAP = 10;                                // un boss rejoué, puis l'autre
-  const OURO_BLEND = 0.7, OURO_BACK = 0.9;             // la tête rejoint la place du pattern, puis la boucle
-  const OURO_LINK = 16;                                // écart maximal entre deux plaques
+  const OURO_SMOKE_T = 0.9;                            // le serpent se défait en fumée (et se reforme) en 0,9 s
+  const OURO_SMOKE_K = 2.6;                            // la fumée tourne 2,6 fois plus vite que le serpent
   const OURO_ECHO = { 1: ['barrage', 'laser'], 2: ['eclipse', 'toile'], 3: ['alveoles', 'charge'], 4: ['torchere', 'broyeuse'] };
   const OURO_RING_C = { live: '#ffcf6a', lock: '#4a3c66' };
-  const OURO_K = 1.5;                                  // grille du serpent : ×1,5 celle du jeu
+  const OURO_K = 2;                                    // grille du serpent : ×2 celle du jeu (HD)
   let ouro = null, ouroBg = null, ouroX = null;
 
   const ouroHole = () => (ouroBg ? { x: ouroBg.hx * 2, y: ouroBg.hy * 2, r: ouroBg.hr * 2 } : { x: W / 2, y: Math.round(H * 0.1), r: 34 });
@@ -7225,8 +7228,12 @@
     const o = ouro, rx = ouroRad(), a = o.ph - i * Math.PI * 2 / OURO_N;
     return { x: o.bh.x + Math.cos(a) * rx, y: o.bh.y + 46 + Math.sin(a) * rx * 0.24, z: Math.sin(a) };
   }
+  // La fumée de l'écho : même boucle, plus rapide (o.ph2), et resserrée dans l'écran pour que la zone dense reste visible.
+  function ouroSmokeLoop(i, di = 0) {
+    const o = ouro, rx = ouroRad(), rs = rx + (Math.min(rx, W / 2 - 24) - rx) * o.smoke, a = o.ph2 - (i + di) * Math.PI * 2 / OURO_N;
+    return { x: o.bh.x + Math.cos(a) * rs, y: o.bh.y + 46 + 34 * o.smoke + Math.sin(a) * rs * (0.24 + 0.1 * o.smoke), z: Math.sin(a) }; // un peu plus bas et plus ouverte : loin du bandeau du haut
+  }
   const ouroEchoKind = (p) => (Object.values(BOSS_PATTERNS.boss).includes(p) ? 'boss' : 'miniboss');
-  const ouroEchoName = (p) => (BOSS_NAMES[p] ? BOSS_NAMES[p].name : ENEMY[ouroEchoKind(p)].name);
 
   function spawnOuro() {
     const e = spawnEnemy('boss', W / 2, 120);
@@ -7238,7 +7245,7 @@
     e.credits = e.def.credits + 6 * wave; e.score = e.def.score + 40 * wave;
     activeBoss = e;
     bossFight = { wave, kind: 'boss', hp: e.maxHp, start: runTime };
-    ouro = { e, t: 0, ph: 0, bh: ouroHole(), segs: [], rings: [], down: 0, echo: null, ret: null, head: null,
+    ouro = { e, t: 0, ph: 0, ph2: 0, smoke: 0, zone: null, bh: ouroHole(), segs: [], rings: [], down: 0, echo: null, head: null,
       fanT: 2.2, fanN: 0, banner: null, appear: 0, mouth: 0, ringHp, again, gone: 0, frame: 0 };
     for (let i = 0; i < OURO_N; i++) ouro.segs.push(ouroLoop(i));
     ouro.head = { x: ouro.segs[0].x, y: ouro.segs[0].y };
@@ -7264,48 +7271,47 @@
     if (ouroBg && o.frame % 3 === 0) ouroBg.dirty = true; // le disque tourne (rendu du décor une image sur trois)
     const live = o.rings.filter((n) => n.st !== 'dead').length;
     o.ph += dt * (0.45 + 0.18 * (4 - live));
-    // la tête : sur la boucle, ou sur le pantin de l'écho
-    const ec = o.echo, loop0 = ouroLoop(0), smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-    let hx = loop0.x, hy = loop0.y;
+    // le serpent garde sa boucle et se mord la queue, écho ou pas
+    const ec = o.echo, loop0 = ouroLoop(0), hx = loop0.x, hy = loop0.y;
+    o.head.x = hx; o.head.y = hy;
+    const segs = o.segs;
+    for (let i = 0; i < OURO_N; i++) Object.assign(segs[i], ouroLoop(i));
+    // la fumée : se forme pendant l'écho, tourne plus vite que le serpent ; reformé, il reprend sa place
+    o.smoke = clamp(o.smoke + (ec ? dt : -dt) / OURO_SMOKE_T, 0, 1);
+    if (o.smoke > 0) o.ph2 += dt * (0.45 + 0.18 * (4 - live)) * OURO_SMOKE_K; else o.ph2 = o.ph;
     if (ec) {
       ec.T += dt; ec.age += dt;
       if (ec.T >= OURO_SWAP) { // au tour de l'autre boss du monde
         ouroDismiss(ec.p);
-        ec.k ^= 1; ec.T = 0; ec.age = 0; ec.from = { ...o.head };
+        ec.k ^= 1; ec.T = 0; ec.age = 0;
         ouroEchoSpawn(ec, OURO_ECHO[ec.world][ec.k]);
       }
-      moveEnemy(ec.p, dt);
-      const u = smooth(ec.age / OURO_BLEND);
-      hx = ec.from.x + (ec.p.x - ec.from.x) * u; hy = ec.from.y + (ec.p.y - ec.from.y) * u;
-    } else if (o.ret) {
-      o.ret.age += dt;
-      const u = smooth(o.ret.age / OURO_BACK);
-      hx = o.ret.from.x + (loop0.x - o.ret.from.x) * u; hy = o.ret.from.y + (loop0.y - o.ret.from.y) * u;
-      if (u >= 1) o.ret = null;
+      // la zone dense suit la fumée ; le pantin y est collé, sauf le Squale qui s'en détache pour charger
+      const zp = ouroSmokeLoop(ec.ring.i), p = ec.p, free = p.pattern === 'charge' && p.phase !== 'patrol';
+      if (!o.zone) o.zone = { x: zp.x, y: zp.y, z: zp.z };
+      if (!free) { p.x = o.zone.x; p.y = o.zone.y; }
+      moveEnemy(p, dt);
+      const tx = free ? p.x : zp.x, ty = free ? p.y : zp.y, kz = 1 - Math.exp(-dt * (free ? 14 : 10));
+      o.zone.x += (tx - o.zone.x) * kz; o.zone.y += (ty - o.zone.y) * kz; o.zone.z = free ? 1 : zp.z;
+      if (!free) { p.x = o.zone.x; p.y = o.zone.y; }
+      e.x = o.zone.x; e.y = o.zone.y; // ce qui mord, c'est la zone dense (le Squale qui charge)
+    } else {
+      o.zone = null;
+      e.x = hx; e.y = hy; // la gueule mord : le boss (invisible) est la tête
     }
-    o.head.x = hx; o.head.y = hy;
-    e.x = hx; e.y = hy; // la gueule mord : le boss (invisible) est la tête
-    // le corps : chaque plaque rejoint sa place sur la boucle, sans s'écarter de la précédente
-    const k = 1 - Math.exp(-dt * 9), segs = o.segs;
-    segs[0].x = hx; segs[0].y = hy; segs[0].z = 1;
-    for (let i = 1; i < OURO_N; i++) {
-      const s = segs[i], t = ouroLoop(i), p = segs[i - 1];
-      s.x += (t.x - s.x) * k; s.y += (t.y - s.y) * k;
-      const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
-      if (d > OURO_LINK) { s.x = p.x + dx / d * OURO_LINK; s.y = p.y + dy / d * OURO_LINK; }
-      s.z = Math.hypot(t.x - s.x, t.y - s.y) > 24 ? 1 : t.z; // tirée hors de la boucle par la tête : devant
-    }
-    // les anneaux : seuls ceux de devant se touchent ; pendant un écho, seulement le sien
+    // les anneaux : seuls ceux de devant se touchent ; pendant un écho, seulement la zone dense (sauf derrière le trou noir)
     let hpLeft = 0;
+    const bh = o.bh;
     for (const n of o.rings) {
-      const s = segs[n.i];
+      const zn = ec && n === ec.ring && o.zone, s = zn || segs[n.i];
       n.x = s.x; n.y = s.y;
-      n.hidden = n.st === 'dead' || o.appear < 1 || s.z <= 0.05 || n.x < 12 || n.x > W - 12 || (ec ? n !== ec.ring : false); // hors de l'écran : intouchable
+      const behind = zn ? zn.z < 0 && Math.hypot(n.x - bh.x, n.y - bh.y) < bh.r + 6 : s.z <= 0.05;
+      n.hidden = n.st === 'dead' || o.appear < 1 || behind || n.x < 12 || n.x > W - 12 || (ec ? n !== ec.ring : o.smoke > 0.3); // hors de l'écran : intouchable
       hpLeft += n.st === 'live' ? Math.max(0, n.hp) + o.again : n.st === 'echo' ? Math.max(0, n.hp) : 0;
     }
     e.hp = Math.max(1, hpLeft);
-    // hors écho : salves de trois éventails visés depuis la gueule
-    if (!ec && !o.ret && o.appear >= 1) {
+    // hors écho, serpent reformé : salves de trois éventails visés depuis la gueule
+    if (!ec && o.smoke <= 0 && o.appear >= 1) {
       o.fanT -= dt;
       if (o.fanT <= 0) {
         const a0 = Math.atan2(player.y - hy, player.x - hx);
@@ -7316,8 +7322,8 @@
       }
     }
     // braises de la partie chaude, givre de la queue
-    if (Math.random() < 0.5) { const s = segs[Math.floor(Math.random() * 28)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-12, 12), vy: rand(-28, -6), life: rand(0.4, 0.9), max: 0.9, color: '#ffb050', size: 1.5 }); }
-    if (Math.random() < 0.3) { const s = segs[OURO_N - 1 - Math.floor(Math.random() * 16)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-6, 6), vy: rand(-6, 6), life: rand(0.3, 0.6), max: 0.6, color: '#d8f8ff', size: 1.5 }); }
+    if (Math.random() < 0.5 * (1 - o.smoke)) { const s = segs[Math.floor(Math.random() * 28)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-12, 12), vy: rand(-28, -6), life: rand(0.4, 0.9), max: 0.9, color: '#ffb050', size: 1.5 }); }
+    if (Math.random() < 0.3 * (1 - o.smoke)) { const s = segs[OURO_N - 1 - Math.floor(Math.random() * 16)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-6, 6), vy: rand(-6, 6), life: rand(0.3, 0.6), max: 0.6, color: '#d8f8ff', size: 1.5 }); }
   }
 
   // Un anneau tombe : la première fois il se reforme et l'écho commence ; la seconde, il est perdu pour de bon.
@@ -7330,21 +7336,20 @@
     shake = Math.max(shake, 10); freeze = 0.08; sfx('bigExplode'); vibrate([60, 30, 90]);
     if (n.st === 'live') {
       o.down += 1; n.st = 'echo'; n.hp = n.maxHp = o.again;
-      o.echo = { ring: n, world: Math.min(4, o.down), k: 0, T: 0, age: 0, from: { ...o.head }, p: null };
-      o.ret = null;
+      o.echo = { ring: n, world: Math.min(4, o.down), k: 0, T: 0, age: 0, p: null };
       ouroEchoSpawn(o.echo, OURO_ECHO[o.echo.world][0]);
     } else {
       n.st = 'dead'; n.dead = true; n.killed = true; n.hidden = true;
       ouroDismiss(o.echo && o.echo.p);
-      o.echo = null; o.ret = { from: { ...o.head }, age: 0 }; o.fanT = sigCd(2);
+      o.echo = null; o.fanT = OURO_SMOKE_T + sigCd(1.5); // la fumée redevient serpent, puis il tire
       o.banner = { text: 'ANNEAU BRISÉ', sub: o.rings.filter((r) => r.st !== 'dead').length + ' / 4', c: '#fff0c0', t: 1.6 };
       if (o.rings.every((r) => r.st === 'dead')) ouroDefeated();
     }
   }
 
-  // Le pantin de l'écho : un boss du monde, en rage, que personne ne voit ni ne touche ; la tête du serpent le suit.
+  // Le pantin de l'écho : un boss du monde, en rage, que personne ne voit ni ne touche ; collé à la zone dense de la fumée.
   function ouroEchoSpawn(ec, pattern) {
-    const kind = ouroEchoKind(pattern), p = spawnEnemy(kind, clamp(ec.from.x, 60, W - 60), 0);
+    const z = ouro.zone || ec.ring, kind = ouroEchoKind(pattern), p = spawnEnemy(kind, clamp(z.x, 30, W - 30), 0);
     if (enemies[enemies.length - 1] === p) enemies.pop(); // hors de la liste : ni cible, ni dégâts, ni dessin
     const named = BOSS_NAMES[pattern];
     Object.assign(p, {
@@ -7354,7 +7359,7 @@
       phase: 'patrol', phaseT: 0, glow: 0, patrolT: 0, zoneCd: 1.5, shotCd: 2, escortCd: 0,
     });
     p.def = { ...p.def, color: (named && named.color) || p.def.color };
-    p.y = p.targetY;
+    p.y = z.y;
     if (pattern === 'torchere') { // la station passe directement à sa deuxième forme
       p.targetY = p.y = TORCH_Y; p.r = 46;
       updateTorchere(p, 0, false);
@@ -7362,9 +7367,7 @@
       Object.assign(p, { form: 2, broken: {}, tst: 'deploy', tT: 0, rot: 2, rotFrom: 2, rotTo: 2, lastSlot: -1 });
       spawnModules4(p);
     }
-    ec.p = p;
-    ouro.banner = { text: ouroEchoName(pattern).toUpperCase(), sub: 'ÉCHO DU MONDE ' + ec.world, c: p.def.color, t: 1.8 };
-    sfx('siren'); vibrate([60, 40, 60]);
+    ec.p = p; // pas de bandeau ni de sirène : on rejoue seulement les attaques (Edouard)
   }
   // Fin d'un pantin : ses zones annoncées et ses aides disparaissent avec lui (ses tirs déjà lancés restent).
   function ouroDismiss(p) {
@@ -7509,7 +7512,66 @@
     return { plate, head, Q };
   })();
 
-  // Le serpent sur son calque (grille ×1,5), et le halo des anneaux et des yeux dans le premier plan (il brille).
+  // La fumée étoilée des échos : bouffées pré-rendues (sombres et claires) et étoiles fixées le long de la boucle.
+  const OURO_SMOKE = (() => {
+    const puff = (inner, outer) => {
+      const c = mkCanvas(32, 32), g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, inner); gr.addColorStop(0.55, outer); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      return c;
+    };
+    const rnd = (a, b) => a + Math.random() * (b - a), STARC = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe8c0', '#d8c8ff'];
+    return {
+      dark: puff('rgba(70,40,130,0.85)', 'rgba(40,22,84,0.45)'),
+      light: puff('rgba(205,180,255,0.7)', 'rgba(140,110,220,0.22)'),
+      puffs: Array.from({ length: OURO_N * 2 }, (_, k) => ({ i: k / 2, off: rnd(-0.7, 0.7), r: rnd(0.75, 1.25), sp: rnd(0.6, 1.6), ph: rnd(0, 6.3), light: Math.random() < 0.35 })),
+      stars: Array.from({ length: 170 }, () => ({ i: rnd(0, OURO_N), off: rnd(-1, 1), sp: rnd(0.8, 3), ph: rnd(0, 6.3), c: STARC[Math.floor(Math.random() * 5)], big: Math.random() < 0.12 })),
+      dense: Array.from({ length: 90 }, () => ({ a: rnd(0, 6.3), d: Math.sqrt(Math.random()), sp: rnd(1, 4), ph: rnd(0, 6.3), big: Math.random() < 0.25, white: Math.random() < 0.45 })),
+    };
+  })();
+  function drawOuroSmoke(g, a) {
+    const o = ouro, bh = o.bh, t = o.t, S = OURO_SMOKE, Q = OURO_ART.Q, ec = o.echo;
+    const hid = (p) => (p.x - bh.x) ** 2 + (p.y - bh.y) ** 2 < (bh.r + 1) ** 2;
+    const zi = ec ? ec.ring.i : -99, zc = ec && ec.p ? ec.p.def.color : '#c07bff';
+    for (const front of [false, true]) {
+      for (const pf of S.puffs) {
+        const p = ouroSmokeLoop(pf.i), q = ouroSmokeLoop(pf.i, 0.6);
+        if ((p.z >= 0) !== front || hid(p)) continue;
+        const u = pf.i / OURO_N, w = 20 - 9 * u, nx = -(q.y - p.y), ny = q.x - p.x, nd = Math.hypot(nx, ny) || 1;
+        const off = pf.off + 0.25 * Math.sin(t * pf.sp + pf.ph), x = p.x + nx / nd * off * w * 0.6, y = p.y + ny / nd * off * w * 0.6;
+        const r = w * pf.r * (1 + 0.15 * Math.sin(t * pf.sp * 1.3 + pf.ph)) * 1.2;
+        g.globalAlpha = a * (front ? 0.85 : 0.45) * (pf.light ? 0.7 : 1);
+        g.drawImage(pf.light ? S.light : S.dark, x - r, y - r, 2 * r, 2 * r);
+      }
+      for (const st of S.stars) {
+        const p = ouroSmokeLoop(st.i);
+        if ((p.z >= 0) !== front || hid(p)) continue;
+        const u = st.i / OURO_N, w = 20 - 9 * u, tw = 0.35 + 0.65 * Math.abs(Math.sin(t * st.sp + st.ph)), z = Q * (st.big ? 2 : 1);
+        g.globalAlpha = a * tw * (front ? 1 : 0.5); g.fillStyle = st.c;
+        g.fillRect(Math.round((p.x + st.off * w * 0.7) / Q) * Q, Math.round((p.y + st.off * w * 0.35) / Q) * Q, z, z);
+      }
+      // la zone dense : l'anneau à toucher, d'où partent les attaques
+      const zn = o.zone;
+      if (ec && zn && (zn.z >= 0) === front && !hid(zn)) {
+        const pulse = 1 + 0.12 * Math.sin(t * 5), R = 28 * pulse;
+        g.globalAlpha = a; g.drawImage(S.dark, zn.x - R * 1.4, zn.y - R * 1.4, R * 2.8, R * 2.8);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const gr = g.createRadialGradient(zn.x, zn.y, 0, zn.x, zn.y, R);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, zc); gr.addColorStop(0.55, zc + '55'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = a * (0.8 + 0.2 * Math.sin(t * 7)); g.fillStyle = gr; g.fillRect(zn.x - R, zn.y - R, 2 * R, 2 * R);
+        g.restore();
+        for (const d of S.dense) {
+          const ang = d.a + t * 0.8 * (d.d < 0.5 ? 1.6 : 1), rr = d.d * R * 0.95, tw = 0.4 + 0.6 * Math.abs(Math.sin(t * d.sp + d.ph)), z = Q * (d.big ? 2 : 1);
+          g.globalAlpha = a * tw; g.fillStyle = d.white ? '#ffffff' : zc;
+          g.fillRect(Math.round((zn.x + Math.cos(ang) * rr) / Q) * Q, Math.round((zn.y + Math.sin(ang) * rr * 0.75) / Q) * Q, z, z);
+        }
+        if (front && ec.ring.flash > 0.03) { g.globalAlpha = a * 0.8; g.drawImage(S.light, zn.x - R, zn.y - R, 2 * R, 2 * R); }
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // Le serpent sur son calque (grille ×2, HD), et le halo des anneaux et des yeux dans le premier plan (il brille).
   function drawOuro() {
     const o = ouro, g = ouroX;
     if (!o || !g) return;
@@ -7518,17 +7580,18 @@
     if (o.gone >= 1) return;
     const k = OURO_K / 2, sx = shake > 0 ? rand(-shake, shake) * 0.6 : 0, sy = shake > 0 ? rand(-shake, shake) * 0.6 : 0;
     g.setTransform(k, 0, 0, k, sx * k, sy * k);
-    const segs = o.segs, bh = o.bh, t = o.t, ec = o.echo, fade = 1 - o.gone;
+    const segs = o.segs, bh = o.bh, t = o.t, ec = o.echo, fade = 1 - o.gone, solid = 1 - o.smoke;
     const hid = (p) => (p.x - bh.x) ** 2 + (p.y - bh.y) ** 2 < (bh.r + 1) ** 2;
-    const showA = (i) => clamp((o.appear * 1.3 - (1 - i / (OURO_N - 1))) / 0.3, 0, 1) * fade; // apparition : la queue d'abord
+    const showA = (i) => clamp((o.appear * 1.3 - (1 - i / (OURO_N - 1))) / 0.3, 0, 1) * fade * solid; // apparition : la queue d'abord
     const ringCol = (n) => {
       if (n.st === 'dead') return null;
       if (n.flash > 0.03) return '#ffffff';
-      if (ec) return n === ec.ring ? (Math.sin(t * 14) > -0.3 ? ec.p.def.color : '#ffffff') : OURO_RING_C.lock;
+      if (ec) return OURO_RING_C.lock;
       return OURO_RING_C.live;
     };
+    if (o.smoke > 0) drawOuroSmoke(g, o.smoke * fade);
     for (const front of [false, true]) {
-      for (let i = OURO_N - 1; i >= 1; i--) {
+      if (solid > 0.01) for (let i = OURO_N - 1; i >= 1; i--) {
         const s = segs[i];
         if ((s.z >= 0) !== front || hid(s)) continue;
         const a = segs[i - 1], b = segs[Math.min(OURO_N - 1, i + 1)];
@@ -7538,18 +7601,20 @@
         if (g.globalAlpha > 0.01) OURO_ART.plate(g, bh, t, s.x, s.y, Math.atan2(a.y - b.y, a.x - b.x), i / (OURO_N - 1), front, i, col);
       }
       g.globalAlpha = 1;
-      for (const n of o.rings) { // vie de l'anneau, sous lui
-        const s = segs[n.i];
-        if (!front || n.st === 'dead' || s.z < 0 || hid(s) || showA(n.i) < 0.6 || (ec && n !== ec.ring)) continue;
+      for (const n of o.rings) { // vie de l'anneau, sous lui (pendant l'écho : sous la zone dense)
+        const zn = ec && n === ec.ring ? o.zone : null, s = zn || segs[n.i];
+        if (!front || !s || n.st === 'dead' || hid(s) || (ec ? !zn : s.z < 0 || showA(n.i) < 0.6)) continue;
         const Q = OURO_ART.Q, sn = (v) => Math.round(v / Q) * Q, bw = sn(26), bhh = sn(2), x0 = sn(s.x - bw / 2), y0 = sn(s.y + 28);
+        g.globalAlpha = zn ? o.smoke : 1;
         g.fillStyle = '#05030a'; g.fillRect(x0 - Q, y0 - Q, bw + 2 * Q, bhh + 2 * Q);
         g.fillStyle = '#2a1530'; g.fillRect(x0, y0, bw, bhh);
-        g.fillStyle = ec ? ec.p.def.color : OURO_RING_C.live; g.fillRect(x0, y0, Math.max(0, sn(bw * n.hp / n.maxHp)), bhh);
+        g.fillStyle = zn ? ec.p.def.color : OURO_RING_C.live; g.fillRect(x0, y0, Math.max(0, sn(bw * n.hp / n.maxHp)), bhh);
+        g.globalAlpha = 1;
       }
       const h = segs[0], n1 = segs[1];
-      if ((h.z >= 0) === front && !hid(h)) {
+      if (solid > 0.01 && (h.z >= 0) === front && !hid(h)) {
         g.globalAlpha = (front ? 1 : 0.55) * showA(0);
-        OURO_ART.head(g, h.x, h.y, h.x - n1.x, h.y - n1.y + 0.01, Math.max(o.mouth, Math.max(0, Math.sin(t * 1.1)) ** 3 * 0.35, ec ? 0.5 : 0), t);
+        OURO_ART.head(g, h.x, h.y, h.x - n1.x, h.y - n1.y + 0.01, Math.max(o.mouth, Math.max(0, Math.sin(t * 1.1)) ** 3 * 0.35), t);
         g.globalAlpha = 1;
       }
     }
@@ -7559,17 +7624,24 @@
       if (!c || c === OURO_RING_C.lock || s.z < 0 || hid(s) || showA(n.i) < 0.6) continue;
       const r = 13, gr = fx.createRadialGradient(s.x / 2, s.y / 2, 1, s.x / 2, s.y / 2, r);
       gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      fx.globalAlpha = (ec ? 0.6 : 0.34) + 0.1 * Math.sin(t * 3 + n.i);
+      fx.globalAlpha = (0.34 + 0.1 * Math.sin(t * 3 + n.i)) * solid;
       fx.fillStyle = gr; fx.fillRect(s.x / 2 - r, s.y / 2 - r, 2 * r, 2 * r);
+    }
+    const zn = o.zone;
+    if (ec && zn && !hid(zn) && o.smoke > 0.2) { // la zone dense brille
+      const r = 16, gr = fx.createRadialGradient(zn.x / 2, zn.y / 2, 1, zn.x / 2, zn.y / 2, r);
+      gr.addColorStop(0, ec.p.def.color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      fx.globalAlpha = o.smoke * (zn.z < 0 ? 0.3 : 0.6) * (0.85 + 0.15 * Math.sin(t * 5));
+      fx.fillStyle = gr; fx.fillRect(zn.x / 2 - r, zn.y / 2 - r, 2 * r, 2 * r);
     }
     if (showA(0) > 0.5 && segs[0].z >= 0) { // les yeux de feu
       const h = segs[0], n1 = segs[1], a = Math.atan2(h.y - n1.y, h.x - n1.x), c = Math.cos(a), s = Math.sin(a);
       fx.fillStyle = '#ff5a14';
-      for (const sg of [1, -1]) { const ex = h.x + (11.5 * c - 6.2 * sg * s) * 2.1, ey = h.y + (11.5 * s + 6.2 * sg * c) * 2.1; fx.globalAlpha = 0.7; fx.fillRect(Math.round(ex / 2) - 1, Math.round(ey / 2) - 1, 2, 2); }
+      for (const sg of [1, -1]) { const ex = h.x + (11.5 * c - 6.2 * sg * s) * 2.1, ey = h.y + (11.5 * s + 6.2 * sg * c) * 2.1; fx.globalAlpha = 0.7 * solid; fx.fillRect(Math.round(ex / 2) - 1, Math.round(ey / 2) - 1, 2, 2); }
     }
     fx.globalAlpha = 1;
   }
-  // Nom du boss rejoué (et « anneau brisé »), comme les bandeaux d'attaque de la maquette : entre deux filets.
+  // « Anneau brisé », comme les bandeaux d'attaque de la maquette : entre deux filets (les échos, eux, ne s'annoncent pas).
   function drawOuroBanner() {
     const b = ouro && ouro.banner;
     if (!b) return;
@@ -14503,7 +14575,7 @@
         const n = (o.echo && o.echo.ring) || o.rings.find((r) => r.st === 'live'); if (!n) return null;
         if (o.echo) ouroDismiss(o.echo.p);
         n.st = 'echo'; n.hp = n.maxHp = o.again; o.down = Math.max(o.down, world);
-        o.echo = { ring: n, world, k, T: 0, age: 0, from: { ...o.head }, p: null }; o.ret = null; o.appear = 1;
+        o.echo = { ring: n, world, k, T: 0, age: 0, p: null }; o.appear = 1;
         ouroEchoSpawn(o.echo, OURO_ECHO[world][k]);
         return ouroState();
       },
