@@ -5531,7 +5531,7 @@
   const urlTest = (() => {
     try {
       const q = new URLSearchParams(location.search), h = location.hash.slice(1);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : null), modele: q.get('modele'), arme: q.get('arme'), passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' };
+      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' ? 'ouroboros' : null), modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -14532,6 +14532,15 @@
     if (urlTest.boss === 'ouroboros') D.ouro(); else D.bossTest(urlTest.boss); // ?boss=ouroboros ou #ouroboros : le passage fini, l'Ouroboros
     D.god(true);
     if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
+    // &boost (ou #boost : l'Ouroboros) : vaisseau au maximum, les quatre emplacements de la famille (foudre sans &arme)
+    // en épique niveau 6, Cadence, Puissance, Coque et Aimant au maximum, le talent et le super-pouvoir de la famille.
+    if (urlTest.boost) {
+      const f = FAM_BY_ID[urlTest.arme] ? urlTest.arme : 'foudre';
+      for (const c of ['canon', 'second', 'shield', 'escort']) D.grant(c, f, 'E', SLOT_MAX);
+      for (const m of MODULES) D.grant(m.id, m.max);
+      for (const b of [...TALENTS, ...SUPERS]) if (b.fam === f) D.grant(b.id);
+      player.hp = player.maxHp;
+    }
   }
   // ?passage=5 ou #passage : le passage vers le monde 5, comme après la Torchère (voir urlTest).
   else if (urlTest.passage) {
