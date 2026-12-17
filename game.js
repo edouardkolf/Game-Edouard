@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.11 : après la Torchère, la géante avalée (passage vers le monde 5 : la géante et l'anneau tombent dans le trou noir, le vaisseau fuit mais le courant l'emporte, titre « L'HORIZON DES ÉVÉNEMENTS »), puis fin de la bêta ; v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.10';
+  const VERSION = 'v4.0.11';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -5478,14 +5478,17 @@
   // ---------------------------------------------------------------------------
   const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
   const WORLD_HUES = [215, 275, 168, 25, 325, 350];
-  const WORLD_TITLES = { 1: 'LA LISIÈRE', 2: 'LES DÉCOMBRES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU' };
+  const WORLD_TITLES = { 1: 'LA LISIÈRE', 2: 'LES DÉCOMBRES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU', 5: 'L\'HORIZON DES ÉVÉNEMENTS' };
   // Une ligne sous le nom du monde : elle sous-entend, elle n'annonce pas (le trou noir du 4 se découvre).
   const WORLD_LINES = {
     1: 'Ici, rien ne vous arrivera. Plus loin, si.',
     2: 'Ce qui reste d\'un monde. Pas grand-chose.',
     3: 'Il a déjà mangé. Ses locataires aussi.',
     4: 'Les mineurs sont partis en hâte. Les machines, non.',
+    5: 'Ici, même le temps hésite.',
   };
+  // Un titre trop long pour une ligne passe sur deux, coupé au premier espace (L'HORIZON / DES ÉVÉNEMENTS).
+  const worldTitleLines = (t) => (t.length > 16 && t.includes(' ') ? [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)] : [t]);
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
   // ---------------------------------------------------------------------------
@@ -7052,7 +7055,7 @@
   // Cœur et lave dans le premier plan, pour qu'ils reçoivent le halo ; la lueur respire.
   function drawPlanetGlow() {
     // sortie du Léviathan : la lueur de la géante reste cachée sous la chair jusqu'à ce qu'on ait plongé
-    const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : 1;
+    const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : warp && warp.sw ? warp.sw.w4a : 1; // monde 5 : la géante s'efface avec son décor
     if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
       fx.globalAlpha = (1 - nebula.fade) * 0.35 * veil;
       fx.drawImage(ring4.glow, 0, 0);
@@ -7068,6 +7071,8 @@
     fx.globalAlpha = 1;
   }
   function drawBackground() {
+    const sw = warp && warp.sw && ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? warp.sw : null; // pas sur les écrans d'après partie
+    if (sw && sw.w4a <= 0) { hot4.length = 0; bx.globalAlpha = 1; bx.drawImage(sw.c, 0, 0); bx.drawImage(layer.vig, 0, 0); return; } // monde 5 : la géante avalée
     if (!nebula.cur) setWorld(nebula.world || 1);
     bx.globalAlpha = 1;
     const mixT = 1 - nebula.fade, pw = nebula.prevWorld || nebula.world;
@@ -7107,6 +7112,7 @@
       for (let k = 0; k < 8; k++) bx.drawImage(nebula.gridLine, 0, Math.round(y0 + (PH - y0) * ((k + ph) / 8) ** 1.8));
     }
     bx.globalAlpha = 1;
+    if (sw) { bx.globalAlpha = 1 - sw.w4a; bx.drawImage(sw.c, 0, 0); bx.globalAlpha = 1; } // fondu vers le décor du passage
     bx.drawImage(layer.vig, 0, 0);
   }
 
@@ -7202,7 +7208,11 @@
       const u = easeInOut(Math.min(1, w.t / 0.9));
       player.x = w.sx + (homeX - w.sx) * u;
       player.y = w.sy + (homeY - w.sy) * u;
-      if (w.t >= 0.9 && gems.length === 0) { w.t = 0; if (w.to === 4) { w.phase = 'quake'; startQuake4(w); } else { w.phase = 'charge'; sfx('warpCharge'); } }
+      if (w.t >= 0.9 && gems.length === 0) { w.t = 0; if (w.to === 4) { w.phase = 'quake'; startQuake4(w); } else if (w.to === 5) { w.phase = 'swallow'; startSwallow5(w); } else { w.phase = 'charge'; sfx('warpCharge'); } }
+    } else if (w.phase === 'swallow') { // monde 5 : la géante avalée ; la bêta s'arrête là (le monde 5 reste à faire)
+      updateSwallow5(w, dt);
+      if (w.sw.t >= SW5.END && !w.over) { w.over = true; endRun(BETA_CAUSE); }
+      return;
     } else if (w.phase === 'quake') {
       updateQuake4(w, dt, homeX, homeY);
     } else if (w.phase === 'reveal') {
@@ -7393,6 +7403,189 @@
     } finally { fx = keep; }
   }
 
+  // Monde 5 : la géante avalée (vague 40, après la Torchère). Pas de saut : la marée l'emporte. La géante s'étire vers
+  // le trou noir et s'y vide en spirale, l'anneau se défait en grains qui suivent. Le vaisseau se retourne et fuit,
+  // réacteurs à fond, mais le courant l'emporte quand même. La caméra recule le trou noir en haut au centre (sa place
+  // au monde 5) ; le gaz chauffe (vert, puis orange) et s'aplatit en disque. Le temps hésite (tout ralentit), le titre
+  // du monde tombe, le vaisseau se remet face au trou noir. Validé sur maquette (2026-12-17).
+  // Décor calculé pixel par pixel dans son propre calque (sw.c), qui remplace celui du monde 4 en fondu.
+  const SW5 = { TURN: 0.7, TIDE: 0.9, TEAR: 1.9, GONE: 5.0, TITLE: 4.7, HES: 4.8, HES_END: 6.0, BACK: 5.5, SETTLE: 6.6, END: 9.2 };
+  const SW5_RING = ['#1c1912', '#29241a', '#383022', '#4a402c', '#b8a478'].map(rgba32), SW5_GIANT = ['#06120d', '#0a1a12', '#0e2218'].map(rgba32);
+  const SW5_RIM = ['#1f5a1c', '#3f9a36', '#8ae87a'].map(rgba32), SW5_SKY = rgba32('#04050b'), SW5_STAR = ['#232838', '#454d64', '#9aa6c0'].map(rgba32);
+  const SW5_HEAT = ['#5a9a4c', '#3e7034', '#8a8a2a', '#b8401a', '#ff6a1a', '#ffb43a', '#fff0c0'], SW5_ICE = ['#c4d4ec', '#7a8cac'];
+  let sw5Dens = null;
+  function sw5Density(PR) { // densité de l'anneau par rayon (unités du jeu), mêmes régions que makeRingTex
+    if (sw5Dens) return sw5Dens;
+    const regs = [[RING4.rin, 1.48, 0.18, 0.36], [1.48, 1.84, 0.68, 1], [1.84, 1.89, 0, 0.04], [1.89, 2.13, 0.45, 0.7], [2.13, 2.145, 0, 0], [2.145, RING4.rout + 0.01, 0.4, 0.6]];
+    const d = new Float32Array(Math.ceil(RING4.rout * PR) + 2);
+    let s = 7;
+    for (let r = Math.floor(RING4.rin * PR); r < d.length;) {
+      const g = regs.find((q) => r / PR < q[1]) || regs[regs.length - 1];
+      const w = Math.max(1, Math.min(4 + Math.floor(hash2(s, 1) * 14), Math.ceil(g[1] * PR) - r)), v = g[2] + hash2(s++, 2) * (g[3] - g[2]);
+      for (let j = r; j < r + w && j < d.length; j++) d[j] = v;
+      r += w;
+    }
+    return (sw5Dens = d);
+  }
+  function startSwallow5(w) {
+    const [bxl, byl] = bh4Pos(ring4.variant || 'B'), c = mkCanvas(PW, PH), x = c.getContext('2d'), img = x.createImageData(PW, PH);
+    const sw = { t: 0, tt: 0, c, x, img, buf: new Uint32Array(img.data.buffer), parts: [], flow: [], em: 0, emR: 0, emF: 0, emD: 0, w4a: 1, flip: 1,
+      G: { x: (PW + RING4.dx) * 2, y: PH * RING4.cy * 2 }, B0: { x: bxl * 2, y: byl * 2 }, R0: Math.max(4, BH4.r[10] * 2), B1: { x: W / 2, y: H * 0.1 }, R1: 34, PR: RING4.Rp * 2, beats: 0 };
+    for (let k = 0; k < 260; k++) sw.parts.push({ rho: rand(sw.R0 * 1.2, sw.R0 * 2.9), a: rand(0, Math.PI * 2), c: 'disk', age: 9 }); // le disque naissant des vagues 39-40
+    w.sw = sw; w.y0 = player.y;
+  }
+  const swEase = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  const swCam = (sw, t) => { const u = swEase((t - SW5.TIDE) / (SW5.GONE + 0.5 - SW5.TIDE)); return { x: sw.B0.x + (sw.B1.x - sw.B0.x) * u, y: sw.B0.y + (sw.B1.y - sw.B0.y) * u, z: 1 + (sw.R1 / sw.R0 - 1) * u }; };
+  function swGiant(sw, t) {
+    const k = swEase((t - SW5.TIDE) / (SW5.GONE - SW5.TIDE)), ax = sw.B0.x - sw.G.x, ay = sw.B0.y - sw.G.y, L = Math.hypot(ax, ay), m = 200 * k ** 1.3;
+    return { x: sw.G.x + ax / L * m, y: sw.G.y + ay / L * m, ux: ax / L, uy: ay / L, R: RING4.Rp * 2 * (1 - k ** 1.15), e: 0.15 + 1.6 * k, k };
+  }
+  const swFlat = (t) => 1 - 0.73 * swEase((t - SW5.TEAR) / (SW5.GONE + 0.6 - SW5.TEAR)); // la spirale s'aplatit en disque
+  const swHes = (t) => { const u = clamp((t - SW5.HES) / (SW5.HES_END - SW5.HES), 0, 1); return 1 - 0.82 * Math.sin(Math.PI * u) ** 0.7; }; // le temps hésite
+  function updateSwallow5(w, dt) {
+    const sw = w.sw; sw.t += dt;
+    const t = sw.t, ts = swHes(t), dd = dt * ts, gi = swGiant(sw, t), B0 = sw.B0, R0 = sw.R0, TAU = Math.PI * 2;
+    sw.tt += dd;
+    sw.w4a = 1 - clamp((t - 0.25) / 0.7, 0, 1); // le décor du monde 4 laisse la place au sien
+    // sons et secousses aux étapes
+    const at = (k, s) => { if (t >= s && sw.beats < k) { sw.beats = k; return true; } return false; };
+    if (at(1, SW5.TIDE)) { sfx('thump'); vibrate(40); }
+    if (at(2, SW5.TEAR)) { sfx('tear'); vibrate([30, 30, 60]); }
+    if (at(3, SW5.TEAR + 1.4)) sfx('whoosh');
+    if (at(4, SW5.GONE - 0.3)) { sfx('gulp'); vibrate([40, 30, 140]); }
+    if (at(5, SW5.HES + 0.3)) sfx('warpExit');
+    if (t > SW5.TIDE && t < SW5.GONE + 0.3) shake = Math.max(shake, 1 + 4 * Math.sin(Math.PI * clamp((t - SW5.TIDE) / (SW5.GONE + 0.3 - SW5.TIDE), 0, 1)));
+    // gaz arraché à la géante (sur toute sa face tournée vers le trou noir), grains de l'anneau qui se défait
+    if (t > SW5.TIDE && gi.R > 2) {
+      sw.em += dd * (260 + 900 * gi.k);
+      while (sw.em >= 1) {
+        sw.em--;
+        const ph = rand(-1.25, 1.25), uu = Math.cos(ph) * gi.R * (1 + gi.e) * 0.97, vv = Math.sin(ph) * gi.R * 0.97 * Math.max(0.04, 1 - 0.85 * Math.cos(ph) ** 2.2);
+        const x = gi.x + gi.ux * uu - gi.uy * vv, y = gi.y + gi.uy * uu + gi.ux * vv;
+        sw.parts.push({ rho: Math.max(R0 * 1.3, Math.hypot(x - B0.x, y - B0.y)), a: Math.atan2(y - B0.y, x - B0.x), c: 'gas', age: 0 });
+      }
+    }
+    if (t > SW5.TEAR && t < SW5.GONE + 0.5) {
+      sw.emR += dd * 340 * clamp((t - SW5.TEAR) / 1.2, 0, 1);
+      while (sw.emR >= 1) {
+        sw.emR--;
+        const r = rand(RING4.rin + 0.03, RING4.rout) * sw.PR, a = Math.PI * rand(0.75, 1.45), x = sw.G.x + Math.cos(a) * r, y = sw.G.y + Math.sin(a) * r;
+        sw.parts.push({ rho: Math.hypot(x - B0.x, y - B0.y), a: Math.atan2(y - B0.y, x - B0.x), c: 'ice', age: 0 });
+      }
+    }
+    if (t > SW5.GONE - 1 && t < SW5.SETTLE) { // le gaz se pose en disque autour de l'horizon
+      sw.emD += dt * 500;
+      while (sw.emD >= 1) { sw.emD--; if (sw.parts.length < 4000) sw.parts.push({ rho: R0 * (1.35 + 2.3 * Math.random() ** 1.3), a: rand(0, TAU), c: 'disk', age: 9 }); }
+    }
+    const settled = t > SW5.GONE;
+    for (const q of sw.parts) { // spirale : on tombe de plus en plus vite, on tourne de plus en plus vite
+      q.pr = q.rho; q.pa = q.a; q.age += dd;
+      const disk = q.c === 'disk' || (settled && q.rho < R0 * 3.7);
+      if (disk) q.c = 'disk';
+      const inflow = disk ? (settled ? 0.4 : 2 + 120 / q.rho) : 10 + 5200 / q.rho;
+      q.rho -= inflow * dd;
+      q.a -= (0.5 + 2.4 * (60 / Math.max(q.rho, 20)) ** 1.5) * dd;
+    }
+    sw.parts = sw.parts.filter((q) => q.rho > R0 * 1.05);
+    if (sw.parts.length > 4000) sw.parts.splice(0, sw.parts.length - 4000);
+    // le courant : des débris qui remontent l'écran vers le trou noir, de part et d'autre du vaisseau
+    const cam = swCam(sw, t), cur = clamp((t - SW5.TIDE) / 1.2, 0, 1) * (1 - clamp((t - SW5.GONE) / 0.8, 0, 1));
+    sw.emF += dd * 55 * cur;
+    while (sw.emF >= 1) { sw.emF--; sw.flow.push({ x: rand(0, W), y: H + 10, v: rand(320, 620), c: Math.random() < 0.6 ? SW5_ICE[1] : SW5_HEAT[1], l: rand(6, 16) }); }
+    for (const f of sw.flow) { const dx = cam.x - f.x, dy = cam.y - f.y, d = Math.hypot(dx, dy) || 1; f.x += dx / d * f.v * dd; f.y += dy / d * f.v * dd; f.d = d; }
+    sw.flow = sw.flow.filter((f) => f.d > R0 * cam.z + 6);
+    // le vaisseau : demi-tour, fuite réacteurs à fond, emporté quand même ; puis face au trou noir, il reprend sa place
+    const yEnd = H * 0.74;
+    if (t < SW5.BACK) {
+      sw.flip = t < SW5.TURN ? 1 : Math.cos(Math.PI * clamp((t - SW5.TURN) / 0.45, 0, 1));
+      player.y = w.y0 - 120 * swEase((t - SW5.TIDE - 0.2) / (SW5.GONE - SW5.TIDE)) + (t > SW5.TIDE ? Math.sin(t * 23) * 1.2 * ts : 0);
+      sw.yb = player.y;
+    } else {
+      sw.flip = -Math.cos(Math.PI * clamp((t - SW5.BACK) / 0.45, 0, 1));
+      player.y = sw.yb + (yEnd - sw.yb) * swEase((t - SW5.BACK - 0.2) / (SW5.SETTLE - SW5.BACK - 0.2));
+    }
+    player.x = W / 2 + (t > SW5.TIDE && t < SW5.BACK ? Math.sin(t * 2.1) * 6 : 0);
+    if (sw.flip < 0 && t > SW5.TURN + 0.2 && t < SW5.BACK) for (const s of [-4, 4]) // flamme du réacteur, vers le trou noir
+      particles.push({ x: player.x + s + rand(-1, 1), y: player.y - exhaustY(), vx: rand(-12, 12), vy: -rand(160, 260) * ts, life: 0.22, max: 0.25, color: Math.random() < 0.5 ? '#ff9d3a' : '#ffd166', size: rand(1.5, 2.6) });
+    renderSwallow5(sw);
+  }
+  // Le décor du passage, dans son calque : géante, anneau et ciel calculés pour chaque pixel (vus par la caméra),
+  // puis la matière qui tombe, l'horizon et son anneau de photons.
+  function renderSwallow5(sw) {
+    const t = sw.t, cam = swCam(sw, t), gi = swGiant(sw, t), B0 = sw.B0, G = sw.G, buf = sw.buf, w = PW, h = PH, TAU = Math.PI * 2;
+    const dens = sw5Density(sw.PR), dis = clamp((t - SW5.TEAR) / (SW5.GONE - SW5.TEAR), 0, 1), E2 = 38 * 38, rIn = RING4.rin * sw.PR, rOut = dens.length - 2;
+    const gr = gi.R, gTip = gr * (1 + gi.e), R0s = sw.R0 * sw.R0;
+    if (sw.w4a < 1) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const wx = B0.x + ((i + 0.5) * 2 - cam.x) / cam.z, wy = B0.y + ((j + 0.5) * 2 - cam.y) / cam.z, vx = wx - B0.x, vy = wy - B0.y, d2 = vx * vx + vy * vy;
+      let c = 0;
+      if (d2 < R0s) c = 0xff000000;
+      if (!c && gr > 1) { // la géante, étirée vers le trou noir, de nuit : son bord en croissant vert
+        const dx = wx - gi.x, dy = wy - gi.y, u = dx * gi.ux + dy * gi.uy, v = -dx * gi.uy + dy * gi.ux;
+        const nu = u > 0 ? u / gTip : u / gr, wv = gr * (u > 0 ? Math.max(0.04, 1 - 0.85 * (u / gTip) ** 2.2) : 1), q = nu * nu + (v / wv) ** 2;
+        if (q < 1) { const bay = BAYER[j & 3][i & 3] / 16; c = q > 0.955 + bay * 0.03 ? SW5_RIM[q > 0.985 ? 2 : u > 0 ? 1 : 0] : SW5_GIANT[((Math.floor(v / gr * 3 + 3 + bay * 0.8) % 3) + 3) % 3]; }
+      }
+      if (!c) { // l'anneau, qui tourne et se défait en commençant près du trou noir
+        const rr = Math.hypot(wx - G.x, wy - G.y);
+        if (rr >= rIn && rr < rOut) {
+          const ri = rr | 0, dn = dens[ri];
+          if (dn > 0.01) {
+            const kk = (1.85 / (rr / sw.PR)) ** 1.5, ang = Math.atan2(wy - G.y, wx - G.x) + sw.tt * 0.05 * kk, v = ((ang / TAU * 1024) | 0) & 1023;
+            if (hash2(ri * 7 + 3, v) > dis * 2.1 - Math.sqrt(d2) / 520 - (rr - rIn) / 900) {
+              const cl = 0.5 + 0.5 * Math.sin(v * 0.037 + ri * 0.1) * Math.sin(v * 0.11 + ri), val = dn * (0.7 + 0.45 * cl) + (BAYER[ri & 3][v & 3] / 16 - 0.5) * 0.3 + (hash2(ri, v) < 0.025 ? 0.25 : 0);
+              if (val >= 0.14) c = SW5_RING[val < 0.36 ? 0 : val < 0.56 ? 1 : val < 0.78 ? 2 : hash2(v, ri) < 0.03 ? 4 : 3];
+            }
+          }
+        }
+      }
+      if (!c) { // le ciel, dévié par le trou noir
+        const k = d2 > 1 ? 1 - E2 / d2 : 0, hs = hash2(Math.floor((B0.x + vx * k) / 2) + 5000, Math.floor((B0.y + vy * k) / 2) + 5000);
+        c = hs < 0.012 ? SW5_STAR[hs < 0.002 ? 2 : hs < 0.006 ? 1 : 0] : SW5_SKY;
+      }
+      buf[j * w + i] = c;
+    }
+    const x = sw.x;
+    x.putImageData(sw.img, 0, 0);
+    const fl = swFlat(t), rs = sw.R0 * cam.z, P2 = (rho, a) => [(cam.x + Math.cos(a) * rho * cam.z) / 2, (cam.y + Math.sin(a) * rho * cam.z * fl) / 2];
+    for (const q of sw.parts) { // la matière qui tombe, qui chauffe en approchant
+      const [sx, sy] = P2(q.rho, q.a);
+      if (sx < -2 || sx > w + 2 || sy < -2 || sy > h + 2) continue;
+      if (Math.sin(q.a) < 0 && (sx * 2 - cam.x) ** 2 + (sy * 2 - cam.y) ** 2 < rs * rs) continue; // derrière l'horizon
+      const r = q.rho / sw.R0 * 20, col = r > 170 || q.age < 0.45 ? (q.c === 'ice' ? SW5_ICE[0] : SW5_HEAT[0]) : r > 130 || q.age < 0.9 ? (q.c === 'ice' ? SW5_ICE[1] : SW5_HEAT[1])
+        : r > 95 ? SW5_HEAT[2] : r > 66 ? SW5_HEAT[3] : r > 44 ? SW5_HEAT[4] : r > 30 ? SW5_HEAT[5] : SW5_HEAT[6];
+      x.fillStyle = col; x.fillRect(sx | 0, sy | 0, 1, 1);
+      if (r < 60) { const [ox, oy] = P2(q.pr, q.pa); x.globalAlpha = 0.5; x.fillRect(ox | 0, oy | 0, 1, 1); x.globalAlpha = 1; }
+    }
+    x.fillStyle = '#000'; x.beginPath(); x.arc(cam.x / 2, cam.y / 2, rs / 2, 0, Math.PI * 2); x.fill(); // l'horizon
+    for (let k = 0; k < 48; k++) { // et son anneau de photons, plus vif du côté qui vient vers nous
+      const a = k / 48 * TAU, dop = 0.5 - 0.5 * Math.cos(a);
+      x.globalAlpha = 0.5 + 0.5 * dop; x.fillStyle = dop > 0.6 ? '#fff0d0' : '#ffb070';
+      x.fillRect(Math.round((cam.x + Math.cos(a) * (rs + 1.5)) / 2), Math.round((cam.y + Math.sin(a) * (rs + 1.5)) / 2), 1, 1);
+    }
+    x.globalAlpha = 1;
+  }
+  function drawSwallow5Front(sw) { // le courant qui file vers le trou noir, au premier plan (il brille)
+    const cam = swCam(sw, sw.t);
+    for (const f of sw.flow) {
+      const dx = cam.x - f.x, dy = cam.y - f.y, d = Math.hypot(dx, dy) || 1;
+      fx.fillStyle = f.c;
+      for (let k = 0; k < f.l; k += 2) { fx.globalAlpha = 0.35 * (1 - k / f.l); fx.fillRect(Math.round((f.x - dx / d * k) / 2), Math.round((f.y - dy / d * k) / 2), 1, 1); }
+    }
+    fx.globalAlpha = 1;
+  }
+  // Le titre du monde 5, sur deux lignes, et sa phrase dessous ; orange comme le disque (validé sur maquette)
+  function drawSwallow5Title(sw) {
+    const age = sw.t - SW5.TITLE;
+    if (age < 0) return;
+    const a = clamp(Math.min(age * 2.5, (SW5.END + 0.4 - sw.t) * 1.5), 0, 1), hue = 30, e = 1 - (1 - clamp(age / 0.5, 0, 1)) ** 3;
+    const lines = worldTitleLines(WORLD_TITLES[5]), big = Math.min(36, Math.floor((W - 24) / (Math.max(...lines.map((l) => l.length)) * 0.62)));
+    let y = H * 0.3;
+    ctx.globalAlpha = a;
+    for (const l of lines) { text(l, W / 2 + (1 - e) * 10, y, big, `hsl(${hue},90%,72%)`, 'center', '800'); y += big + 6; }
+    ctx.globalAlpha = a * clamp((age - 0.6) / 0.6, 0, 1);
+    for (const l of bannerLines(WORLD_LINES[5], 13)) { text(l, W / 2, y + 4, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 17; }
+    ctx.globalAlpha = 1;
+  }
+
   function endWarp() {
     const to = warp.to;
     warp = null;
@@ -7405,6 +7598,7 @@
     const w = warp;
     if (!w) return;
     if (w.to === 4) { if (w.lev) drawLev4(w); return; } // sortie du Léviathan : ni étoiles filantes ni flamme
+    if (w.to === 5) { if (w.sw) { drawSwallow5Front(w.sw); if (w.sw.flip < 0 && w.sw.t < SW5.BACK) warpFlame(Math.round(10 + rand(0, 5) + 8 * (1 - swHes(w.sw.t))), -1); } return; } // monde 5 : le courant, la flamme vers le trou noir
     const pal = WARP_TINT[w.swapped ? w.to : w.from] || WARP_TINT[1];
     const len = 2 + w.speed * 60;
     for (const s of w.streaks) {
@@ -7414,22 +7608,25 @@
       fx.fillRect(Math.round(s.x / 2), Math.round(s.y / 2 - len * s.k), 1, Math.max(1, Math.round(len * s.k)));
     }
     fx.globalAlpha = 1;
-    if (w.speed > 0.1) { // flamme du réacteur qui s'allonge
-      const sk = runSkin(), sp = sk.ship && sprite(sk.ship), L = Math.round(4 + w.speed * 18), cols = sk.warp || WARP_FIRE;
-      const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? Math.floor(sp.height / 2) : sp.height / 2;
-      const jw = player.model === 'intercepteur' ? SHIP_FX[sk.ship].flames.map((f) => [f.x - Math.floor(sp.width / 2), f.w, f.y != null ? f.y - sp.height : 0]) : [[-1, 2, 0]];
-      const oy = Math.round(player.y / 2 + half);
-      for (const [col, cw, dy] of jw) for (let i = 0; i < L; i++) {
-        fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
-        fx.fillRect(ox + col, oy + dy + i, cw, 1);
-      }
-    }
+    if (w.speed > 0.1) warpFlame(Math.round(4 + w.speed * 18), 1); // flamme du réacteur qui s'allonge
     for (const r of w.rocks) {
       fx.save();
       fx.translate(Math.round(r.x / 2), Math.round(r.y / 2));
       fx.rotate(Math.round(r.a * 4) / 4);
       fx.drawImage(r.img, -Math.round(r.img.width / 2), -Math.round(r.img.height / 2));
       fx.restore();
+    }
+  }
+
+  // Flamme du réacteur, longue de L pixels : vers le bas (dir = 1) ou, vaisseau retourné, vers le haut (dir = -1).
+  function warpFlame(L, dir) {
+    const sk = runSkin(), sp = sk.ship && sprite(sk.ship), cols = sk.warp || WARP_FIRE;
+    const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? Math.floor(sp.height / 2) : sp.height / 2;
+    const jw = player.model === 'intercepteur' ? SHIP_FX[sk.ship].flames.map((f) => [f.x - Math.floor(sp.width / 2), f.w, f.y != null ? f.y - sp.height : 0]) : [[-1, 2, 0]];
+    const oy = Math.round(player.y / 2 + half * dir);
+    for (const [col, cw, dy] of jw) for (let i = 0; i < L; i++) {
+      fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
+      fx.fillRect(ox + col, dir > 0 ? oy + dy + i : oy - dy - i - 1, cw, 1);
     }
   }
 
@@ -7484,6 +7681,7 @@
     if (!warp) return;
     if (warp.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${warp.flash * 0.7})`; ctx.fillRect(0, 0, W, H); }
     if (warp.black > 0) { ctx.fillStyle = `rgba(2,8,7,${warp.black})`; ctx.fillRect(0, 0, W, H); }
+    if (warp.sw && state === 'playing') drawSwallow5Title(warp.sw);
   }
 
   // ---------------------------------------------------------------------------
@@ -8317,7 +8515,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
+        if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; startWarp(5); return; } // fin de la bêta après le boss du monde 4 : le passage vers le monde 5 (la géante avalée), puis la fin
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
@@ -10996,6 +11194,8 @@
     drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0, sk = runSkin();
+      const flip = warp && warp.sw ? warp.sw.flip : 1; // passage vers le monde 5 : le vaisseau se retourne pour fuir
+      if (flip !== 1) { const py = Math.round(player.y / 2); fx.save(); fx.translate(0, py); fx.scale(1, Math.abs(flip) < 0.15 ? 0.15 * (flip < 0 ? -1 : 1) : flip); fx.translate(0, -py); }
       for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
         if (w.down > 0) {
           const f = 1 - w.down / wingBack(metaLvl('ailiers'));
@@ -11011,7 +11211,8 @@
       if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
       else if (player.model === 'escadrille') drawShipFx(sk.ship, player.x, player.y, blink ? 0.3 : 1);
       else drawLance(player.x, player.y, 1, blink ? 0.3 : 1, sk.ship);
-      if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
+      if (flip !== 1) fx.restore();
+      if (state === 'playing' && !warp && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
         const top = player.model === 'froleur' ? 19 : SHIP_FX[sk.ship].flash;
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
@@ -13159,10 +13360,10 @@
         if ((wave - 1) % 10 === 0) {
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
           // Le nom du monde en grand (le HUD dit déjà « MONDE N »), sa ligne au format du sous-titre.
-          const title = WORLD_TITLES[worldOf(wave)] || 'MONDE ' + worldOf(wave);
-          const big = Math.min(36, Math.floor((W - 24) / (title.length * 0.62)));
-          text(title, W / 2, H * 0.38, big, `hsl(${hue},90%,72%)`, 'center', '800');
-          let y = H * 0.38 + 34;
+          const tl = worldTitleLines(WORLD_TITLES[worldOf(wave)] || 'MONDE ' + worldOf(wave));
+          const big = Math.min(36, Math.floor((W - 24) / (Math.max(...tl.map((l) => l.length)) * 0.62)));
+          tl.forEach((l, i) => text(l, W / 2, H * 0.38 + i * (big + 6), big, `hsl(${hue},90%,72%)`, 'center', '800'));
+          let y = H * 0.38 + 34 + (tl.length - 1) * (big + 6);
           for (const l of bannerLines(WORLD_LINES[worldOf(wave)] || '', 13)) {
             text(l, W / 2, y, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 17;
           }
@@ -13569,6 +13770,9 @@
       gaz4() { return enemyBullets.filter((b) => b.kind === 'gaz').length; },
       fronde() { return { shots: enemyBullets.filter((b) => b.grav).map((b) => [Math.round(b.x), Math.round(b.y)]), aims: enemies.filter((o) => o.type === 'frondeur' && o.target).map((o) => o.target.map(Math.round)), bh: bh4World().map(Math.round) }; },
       ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
+      // Passage vers le monde 5 (la géante avalée) : comme après la Torchère, depuis la vague 40 ; la partie finit ensuite (fin de la bêta)
+      passage5() { if (!player) return null; startWave(BETA_LAST_WAVE); clearThreats(); enemies = []; enemyBullets = []; hazards = []; bossFx = []; spawnQueue = []; bossWarning = 0; activeBoss = null; bossFight = null; waveBanner = 0; startWarp(5); return { wave, phase: warp.phase }; },
+      passage5State() { const w = warp; return w && w.sw ? { phase: w.phase, t: Math.round(w.sw.t * 100) / 100, flip: Math.round(w.sw.flip * 100) / 100, y: Math.round(player.y), parts: w.sw.parts.length, state } : { warp: !!w, phase: w && w.phase, state }; },
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
