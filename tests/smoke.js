@@ -139,6 +139,20 @@ async function browserChecks() {
     }
     noErrors('passages de monde');
 
+    // Ouroboros (monde 5) : arrivée après le passage, échos des huit boss, anneaux à abattre deux fois, fin de la bêta
+    await dbg("d.start(true)"); await dbg('d.god(true)');
+    const o0 = await dbg("d.ouro('vite')");
+    ok(o0 && o0.rings && o0.rings.length === 4 && o0.down === 0, 'Ouroboros : le combat commence avec 4 anneaux');
+    for (const w of [1, 2, 3, 4]) for (const k of [0, 1]) {
+      const o = await dbg(`d.ouroEcho(${w}, ${k})`);
+      await sleep(1500);
+      ok(o && o.echo && o.echo.world === w, `Ouroboros : écho du monde ${w} (${o && o.echo && o.echo.pattern})`);
+    }
+    for (const k of [0, 1, 2, 3]) { await dbg(`d.ouroRing(${k})`); await dbg(`d.ouroRing(${k})`); }
+    await sleep(4500);
+    ok((await dbg('d.state()')) === 'gameover', 'Ouroboros : les quatre anneaux perdus, fin de la bêta');
+    noErrors('Ouroboros');
+
     // Reprise de partie : l'appli tuée en arrière-plan reprend au début de la vague, en pause, PV perdus compris
     const reload = async () => { await page.reload(); await page.waitForFunction(() => window.nebuleuse && window.nebuleuse.debug, null, { timeout: 5000 }); await sleep(300); };
     await dbg('d.diff(1)'); await dbg('d.start(true)'); await dbg('d.god(false)');
