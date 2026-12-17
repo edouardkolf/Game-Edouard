@@ -5505,11 +5505,13 @@
   // Test de fluidité sur téléphone, par l'adresse du jeu (sans console) :
   //   ?fond=0 coupe le fond du monde 4 (anneau, trou noir, disque, matière aspirée) ;
   //   ?boss=torchere va droit au boss (mode dieu), avec &modele=escadrille et &arme=glace au besoin (canon, secondaire, escorte) ;
-  //   ?fps=1 seul affiche le compteur, qui s'affiche aussi dès que fond ou boss est donné.
+  //   ?fps=1 seul affiche le compteur, qui s'affiche aussi dès que fond ou boss est donné ;
+  //   ?passage=5 (ou #passage) joue le passage vers le monde 5 (la géante avalée), avec &modele=… au besoin ;
+  //   #torchere = ?boss=torchere (une page hébergée ailleurs, comme un artifact, ne transmet que le #).
   const urlTest = (() => {
     try {
-      const q = new URLSearchParams(location.search);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss'), modele: q.get('modele'), arme: q.get('arme'), fps: q.has('fps') || q.has('fond') || q.has('boss') };
+      const q = new URLSearchParams(location.search), h = location.hash.slice(1);
+      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' ? 'torchere' : null), modele: q.get('modele'), arme: q.get('arme'), passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -13795,5 +13797,11 @@
     D.bossTest(urlTest.boss);
     D.god(true);
     if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
+  }
+  // ?passage=5 ou #passage : le passage vers le monde 5, comme après la Torchère (voir urlTest).
+  else if (urlTest.passage) {
+    const D = window.nebuleuse.debug;
+    D.start(); if (MODEL_BY_ID[urlTest.modele]) save.model = urlTest.modele; writeSave(); D.start(true);
+    D.god(true); D.passage5();
   }
 })();
