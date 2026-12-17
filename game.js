@@ -365,7 +365,7 @@
   // N'appelle un son que si l'audio est prêt (premier toucher déjà fait).
   const sfx = (name, ...a) => { if (audio.ctx && settings.sfxVol > 0) SFX[name](...a); };
 
-  // Musique de secours (si le fichier ne charge pas) : arpège en la mineur.
+  // Musique de secours (si le morceau demandé et son thème de base ne chargent pas) : arpège en la mineur, jamais sous un mp3.
   const music = { next: 0, step: 0 };
   const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const ARP = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 0, 2, 1, 3];
@@ -374,7 +374,7 @@
   function musicLevel() { return gainOf(settings.musicVol) * (state === 'playing' || state === 'levelup' ? 0.9 : 0.55); }
 
   function scheduleMusic() {
-    if (!audio.ctx || tracks.main.ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
+    if (!audio.ctx || tracks[activeTrack()].ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
     const c = audio.ctx;
     const eighth = 60 / 100 / 2;
     if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
