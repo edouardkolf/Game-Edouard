@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.28 : Ouroboros, forme 2 (∞) : le reflet du serpent rôde dans la boucle du vaisseau (il mord et arrête les tirs), tête invulnérable 1,2 s après chaque coup
+// Nébuleuse — v4.0.29 : Ouroboros, forme 2 (∞) : le reflet crache des salves d'éventails visés (4 éventails de 5 tirs, pause 1,6 s), effacées au miroir
 (() => {
-  const VERSION = 'v4.0.28';
+  const VERSION = 'v4.0.29';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7700,7 +7700,8 @@
   // le serpent grandit, mange sa queue devenue fumée, le cercle se resserre ; écran noir, vaisseau seul, fin de la bêta.
   // Ici, les armes du vaisseau se taisent : il tire un double trait (hz.shots). Rien ne menace le vaisseau (maquette).
   // ---------------------------------------------------------------------------
-  const HZ = { SMOKE: 4, FALL: 9, OPEN: 4.5, MIRROR: 3, MORPH: 2.2, EAT: 5.2, BLACK: 3.5, COUPS: 3, N: 24, K: 0.55, SP: 9, V: 80, WARN: 0.75, IN: 0.3, ON: 2.6, OUT: 0.4, R0: 140, BODYF: 0.55 };
+  const HZ = { SMOKE: 4, FALL: 9, OPEN: 4.5, MIRROR: 3, MORPH: 2.2, EAT: 5.2, BLACK: 3.5, COUPS: 3, N: 24, K: 0.55, SP: 9, V: 80, WARN: 0.75, IN: 0.3, ON: 2.6, OUT: 0.4, R0: 140, BODYF: 0.55,
+    FAN: { first: 1.2, n: 5, spread: 0.2, v: 180, salvo: 4, gap: 0.6, pause: 1.6 } }; // FAN : éventails du reflet (v4.0.29)
   const hzBgK = () => { const z = ouro && ouro.hz; return !z || z.st === 'smoke' ? 1 : 0; }; // l'éclat du disque : dans la chute, il grossit avec le décor (hzDrawFall)
   const hzEase = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const hzLemA = () => H / 2 - 26;
@@ -7742,7 +7743,8 @@
     hzSegs();
   }
   function hzCross() { // passage du miroir
-    const z = ouro.hz; if (z.mir.crossed) return; z.mir.crossed = true; z.side = 'bot'; z.d = rand(0, 400);
+    const z = ouro.hz; if (z.mir.crossed) return; z.mir.crossed = true; z.side = 'bot'; z.d = rand(0, 400); z.fanT = HZ.FAN.first; z.fanN = 0;
+    for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#e8dcff', 3, 60); } // le miroir efface les tirs du reflet
     ouro.banner = { text: 'MIROIR', c: '#e8dcff', t: 1.6 }; hzFlash(0.25, '#ffffff'); shake = Math.max(shake, 14); sfx('bigExplode'); vibrate([80, 40, 120]);
     rings.push({ x: player.x, y: H / 2, r: 8, max: 140, life: 0.7, color: '#ffffff' }, { x: player.x, y: H / 2, r: 8, max: 220, life: 1.1, color: '#c07bff' }); explode(player.x, H / 2, '#e8dcff', 30, 200);
   }
@@ -7815,7 +7817,7 @@
       if (z.next > 0) { z.next -= dt; if (z.vis === 'hidden') z.vt = 9;
         if (z.next <= 0) {
           if (z.side === 'top') { z.st = 'mirror'; z.t = 0; z.mir = { y0: P.y, crossed: false }; z.shots = []; }
-          else { z.st = 'eat'; z.t = 0; const h = z.segs[0]; z.E = { th: Math.atan2(h.y - H / 2, h.x - W / 2), R: HZ.R0, m: 0, p: 0 }; hzFlash(0.2, '#ffffff'); rings.push({ x: h.x, y: h.y, r: 6, max: 80, life: 0.6, color: '#ffffff' }); }
+          else { z.st = 'eat'; z.t = 0; for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#e8dcff', 3, 60); } const h = z.segs[0]; z.E = { th: Math.atan2(h.y - H / 2, h.x - W / 2), R: HZ.R0, m: 0, p: 0 }; hzFlash(0.2, '#ffffff'); rings.push({ x: h.x, y: h.y, r: 6, max: 80, life: 0.6, color: '#ffffff' }); }
         }
       } else hzVis(dt);
     } else if (z.st === 'mirror') { // l'écran tremble, le vaisseau est aspiré vers la frontière et passe de l'autre côté
@@ -7849,6 +7851,17 @@
       for (let i = 1; i < HZ.N && !bite; i++) bite = hzSegDist(P.x, P.y, R[i - 1].x, R[i - 1].y, R[i].x, R[i].y) < rb + P.r * 0.55;
       if (bite) { hzPuffRefl(P.x, P.y); damagePlayer("Reflet de l'Ouroboros"); if (state !== 'playing') return; }
     }
+    // le reflet crache : salves d'éventails visés, comme la gueule en forme 1 (Edouard : « je ne suis pas en danger »)
+    if (R && z.refl >= 1) {
+      if (z.fanT == null) z.fanT = HZ.FAN.first;
+      if ((z.fanT -= dt) <= 0) {
+        const h = R[0], a0 = Math.atan2(P.y - h.y, P.x - h.x), src = { x: h.x, y: h.y, r: 0, name: "Reflet de l'Ouroboros" };
+        for (let i = 0; i < HZ.FAN.n; i++) bossBullet(src, a0 + (i - (HZ.FAN.n - 1) / 2) * HZ.FAN.spread, HZ.FAN.v);
+        sfx('bossShot'); hzPuffRefl(h.x, h.y);
+        z.fanN = ((z.fanN || 0) + 1) % HZ.FAN.salvo;
+        z.fanT = z.fanN ? HZ.FAN.gap : sigCd(HZ.FAN.pause);
+      }
+    } else if (z.st !== 'play') z.fanT = HZ.FAN.first;
     // tirs du vaisseau : ils traversent la frontière, eux (sauf à travers le reflet)
     const A = hzAlpha();
     for (let k = z.shots.length - 1; k >= 0; k--) {
