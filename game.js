@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.29 : Ouroboros, forme 2 (∞) : le reflet crache des salves d'éventails visés (4 éventails de 5 tirs, pause 1,6 s), effacées au miroir
+// Nébuleuse — v4.0.30 : cinématique de fin après l'Ouroboros : félicitations du Général par radio, le temps s'arrête, trou blanc, retour au hangar avant la mission (réplique selon le nombre de victoires), écran VICTOIRE
 (() => {
-  const VERSION = 'v4.0.29';
+  const VERSION = 'v4.0.30';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -141,7 +141,7 @@
     boss5: { url: 'audio/boss5.mp3', el: null, gain: null, loading: false, ready: false },
   };
   const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' }, 4: { main: 'main4', boss: 'boss4' }, 5: { main: 'main5', boss: 'boss5' } }; // le monde 1 garde les thèmes de base
-  let currentTrack = 'main';
+  let currentTrack = 'main', musicHush = false; // musicHush : silence (le temps qui s'arrête, fin du jeu)
   function loadTrack(t) {
     if (t.loading) return;
     t.loading = true;
@@ -183,7 +183,7 @@
     const now = audio.ctx.currentTime;
     for (const [name, t] of Object.entries(tracks)) {
       if (!t.ready) continue;
-      const on = name === want && settings.musicVol > 0 && !document.hidden;
+      const on = name === want && settings.musicVol > 0 && !document.hidden && !musicHush;
       t.gain.gain.cancelScheduledValues(now);
       t.gain.gain.setValueAtTime(t.gain.gain.value, now);
       if (on) {
@@ -374,7 +374,7 @@
   function musicLevel() { return gainOf(settings.musicVol) * (state === 'playing' || state === 'levelup' ? 0.9 : 0.55); }
 
   function scheduleMusic() {
-    if (!audio.ctx || tracks[activeTrack()].ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
+    if (!audio.ctx || tracks[activeTrack()].ready || settings.musicVol <= 0 || musicHush || audio.ctx.state !== 'running') return;
     const c = audio.ctx;
     const eighth = 60 / 100 / 2;
     if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
@@ -888,6 +888,7 @@
       nruns: raw.nruns >= 0 ? raw.nruns : Math.max(Object.values(raw.mruns || {}).reduce((a, n) => a + (+n || 0), 0), Array.isArray(runs) ? runs.filter(Boolean).length : 0),
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
       mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}),
+      ouroWins: raw.ouroWins || 0, // victoires contre l'Ouroboros, tous modèles (répliques du Général à la fin)
       bwins: raw.bwins || bossWinsOf(runs), // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
       ...skinsFrom(raw) };
   }
@@ -3934,8 +3935,7 @@
       "Allez, prends un verre d’eau, dépoussière ton casque, et retourne te faire vaporiser.",
       "Mon petit-neveu de 4 ans aurait au moins évité le premier tir. Mais bon, chacun son rythme.",
     ],
-    // En réserve, pas encore branchées : victoire après le boss 5 (boss final, vague 50).
-    // Elles passeront par openBrief('victoire') quand la fin du jeu existera.
+    // Victoire : félicitations par radio, juste après l'Ouroboros (cinématique de fin, finStep).
     victoire: [
       "Mission accomplie, pilote. Je note \"acceptable\" dans ton dossier. Ne t'y habitue pas.",
       "Ciel dégagé, zéro point rouge sur le radar. Je n'ai rien à redire, et ça m'agace profondément.",
@@ -3947,6 +3947,15 @@
       "Même la lune t'a souri. Vu son humeur de ce matin, c'est presque un miracle.",
       "Les aliens ont envoyé une carte de condoléances. À eux-mêmes.",
       "Tu as tellement nettoyé le ciel qu'on voit maintenant les étoiles du voisin. Il porte plainte.",
+    ],
+    // Fin du jeu (piste D, « le saut dans le passé ») : le pilote ressort du trou blanc au hangar, avant la mission.
+    // Une réplique par nombre de victoires contre l'Ouroboros (1, 2, 3, 4, puis 5 et plus) : le Général se souvient de plus en plus.
+    dejavu: [
+      "Où étais-tu passé ? On t'attend pour partir en mission.",
+      "Encore toi ? J'ai comme une impression de déjà-vu… On t'attend pour partir en mission.",
+      "Toi. Encore. Qu'est-ce que tu vas encore inventer cette fois : tu reviens d'un trou noir ? … Bon, on t'attend pour partir en mission.",
+      "Je connais cette tête. Je connais cette conversation. Je connais même la suite : on t'attend pour partir en mission.",
+      "Peu importe d'où tu sors. Le café est froid, le ciel est plein d'aliens, et tu pars en mission. Comme d'habitude.",
     ],
     // En réserve aussi : variante possible pour la fin de la bêta (aujourd'hui, c'est le message « crédit Claude » qui reste).
     finBeta: [
@@ -3975,12 +3984,12 @@
   }
 
   const BRIEF_SIZE = 18, BRIEF_LH = 26;
-  function openBrief(kind) {
-    const msg = pickLine(kind);
+  const FIN_PHRASE = 'Le temps est un serpent. Il finit toujours par se mordre la queue.';
+  function openBrief(kind, msg = pickLine(kind)) {
     const lines = wrap(msg, W - 60, BRIEF_SIZE, '500');
     setFont(BRIEF_SIZE, '500');
     const widths = lines.map((l) => ctx.measureText(l).width);
-    brief = { kind, msg, lines, widths, t: 0, wait: kind === 'depart' ? 0.7 : 0.9, acc: 0, typed: 0, doneT: -1 };
+    brief = { kind, msg, lines, widths, t: 0, wait: kind === 'depart' ? 0.7 : kind === 'dejavu' ? 1.8 : 0.9, acc: 0, typed: 0, doneT: -1, white: kind === 'dejavu' ? 1 : 0 };
     drag = null;
     state = 'briefing';
   }
@@ -3993,7 +4002,7 @@
 
   function updateBrief(dt) {
     const b = brief;
-    b.t += dt;
+    b.t += dt; b.white = Math.max(0, b.white - dt / 1.4); // la fin : on sort du blanc du trou blanc
     if (b.doneT >= 0) { b.doneT += dt; return; }
     if (b.t < b.wait) return; // « … est en train d'écrire »
     b.acc += dt;
@@ -4038,7 +4047,7 @@
 
   function drawBrief() {
     const b = brief;
-    ctx.fillStyle = 'rgba(5,6,15,0.93)';
+    ctx.fillStyle = b.kind === 'dejavu' ? '#05060f' : 'rgba(5,6,15,0.93)'; // la fin : on est ailleurs, plus rien du trou noir derrière
     ctx.fillRect(0, 0, W, H);
     const now = performance.now() / 1000;
     // En-tête de conversation
@@ -4082,6 +4091,7 @@
         b.kind === 'depart' ? '#4de8ff' : '#ffd166', 'center', '800');
       ctx.globalAlpha = 1;
     }
+    if (b.white > 0) { ctx.fillStyle = `rgba(255,255,255,${b.white})`; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------------------------------------------------------------------------
@@ -5538,7 +5548,7 @@
   const urlTest = (() => {
     try {
       const q = new URLSearchParams(location.search), h = location.hash.slice(1);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' || h === 'vrai' || h === 'horizon' ? 'ouroboros' : null), vrai: q.has('vrai') || h === 'vrai', horizon: q.has('horizon') || h === 'horizon', modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost' || h === 'vrai', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
+      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' || h === 'vrai' || h === 'horizon' || h === 'fin' ? 'ouroboros' : null), fin: q.has('fin') || h === 'fin', vrai: q.has('vrai') || h === 'vrai', horizon: q.has('horizon') || h === 'horizon', modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost' || h === 'vrai', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -7686,9 +7696,114 @@
     e.dead = true; e.killed = true;
     kills += 1; score += e.score; runCredits += e.credits;
     bossKilled(e);
+    save.ouroWins = (save.ouroWins || 0) + 1; writeSave();
     for (const x of enemies) if (!x.dead && x !== e) { x.dead = true; explode(x.x, x.y, '#c07bff', 8, 140); } // ce qu'il a fait naître s'efface avec lui
     o.gone = 0.001;
     for (let i = 0; i < OURO_N; i += 4) explode(o.segs[i].x, o.segs[i].y, i % 8 ? '#ff9a3a' : '#d8c8ff', 6, 160);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cinématique de fin (piste D « le saut dans le passé », validée par Edouard le 2026-12-11)
+  // Dans le noir, le vaisseau seul : le Général félicite par radio. Puis le temps se distord, ralentit et s'arrête
+  // (cadran de la Dilatation autour du vaisseau, poussière qui se fige, silence). Un point blanc, un trou blanc, grossit
+  // jusqu'à remplir l'écran ; on en sort au hangar, avant la mission : le Général demande où on était passé (réplique
+  // selon le nombre de victoires, GENERAL_LINES.dejavu), puis l'écran de victoire et la phrase de fin (FIN_PHRASE).
+  // ---------------------------------------------------------------------------
+  const FIN = { RADIO: 1.2, HOLD: 1.6, SLOW: 4.5, STILL: 1.6, WHITE: 3.4, AFTER: 0.5, SIZE: 14, LH: 19 };
+  let fin = null;
+  function finStart() {
+    if (ouro) { ouro.banner = null; if (ouro.hz) ouro.hz.flash = 0; } // plus de bandeau ni de flash figé : le noir, le vaisseau seul
+    const msg = pickLine('victoire');
+    const lines = wrap(msg, W - 70, FIN.SIZE, '500');
+    fin = { ph: 'wait', t: 0, T: 0, msg, lines, typed: 0, acc: 0, k: 1, hand: 0, px: W / 2, py: Math.min(player.y, H * 0.62),
+      dust: Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(20, 90), l: rand(0.5, 1) })) };
+  }
+  function finPhase(ph) { fin.ph = ph; fin.t = 0; }
+  function finStep(dt) {
+    const F = fin; F.t += dt; F.T += dt;
+    const P = player; P.x += (F.px - P.x) * (1 - Math.exp(-dt * 2)); P.y += (F.py - P.y) * (1 - Math.exp(-dt * 2)); P.inv = Math.max(P.inv, 1); // plus rien ne le menace
+    enemyBullets.length = 0;
+    if (F.ph === 'wait') { if (F.t >= FIN.RADIO) finPhase('type'); }
+    else if (F.ph === 'type') { // la radio, à vitesse normale
+      F.acc += dt; const total = [...F.msg].length;
+      while (F.typed < total) {
+        const prev = F.msg[F.typed - 1], delay = /[.!?…]/.test(prev) && F.msg[F.typed] === ' ' ? 0.22 : /[,:]/.test(prev) ? 0.1 : 1 / 34;
+        if (F.acc < delay) break; F.acc -= delay; F.typed++; if (F.msg[F.typed - 1] !== ' ') sfx('type');
+      }
+      if (F.typed >= total) finPhase('hold');
+    } else if (F.ph === 'hold') { if (F.t >= FIN.HOLD) { finPhase('slow'); musicHush = true; playTrack(); } }
+    else if (F.ph === 'slow') { // le temps ralentit, puis s'arrête
+      const p = clamp(F.t / FIN.SLOW, 0, 1); F.k = (1 - p) ** 2;
+      if (p >= 1) { F.k = 0; finPhase('still'); }
+    } else if (F.ph === 'still') { if (F.t >= FIN.STILL) { finPhase('white'); sfx('world'); } }
+    else if (F.ph === 'white') { if (F.t >= FIN.WHITE) finPhase('out'); shake = Math.max(shake, 3 * clamp(F.t / FIN.WHITE, 0, 1)); }
+    else if (F.ph === 'out' && F.t >= FIN.AFTER) finEnd();
+    F.hand += dt * 2.6 * F.k;
+    for (const d of F.dust) { d.y += d.v * F.k * dt; if (d.y > H + 4) { d.y = -4; d.x = rand(0, W); } }
+  }
+  function finEnd() {
+    musicHush = false; fin = null;
+    endRun(BETA_CAUSE);
+    lastRun.ouroWin = true;
+    const n = Math.max(1, save.ouroWins || 1), L = GENERAL_LINES.dejavu;
+    openBrief('dejavu', L[Math.min(n, L.length) - 1]);
+  }
+  function drawFin() {
+    const F = fin, k = F.k, still = 1 - k;
+    const slow = F.ph === 'slow' || F.ph === 'still' || F.ph === 'white' || F.ph === 'out';
+    // la poussière d'étoiles : des traits quand ça file, des points quand tout est figé
+    for (const d of F.dust) {
+      ctx.fillStyle = `rgba(232,220,255,${0.35 * d.l})`;
+      ctx.fillRect(d.x, d.y - d.v * 0.08 * k, 1.5, 1.5 + d.v * 0.08 * k);
+    }
+    // la radio du Général
+    if (F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) {
+      const a = Math.min(1, F.T / 0.4 - (FIN.RADIO - 0.4) / 0.4 + 1), top = Math.max(70, H * 0.16), hgt = 44 + F.lines.length * FIN.LH;
+      ctx.save(); ctx.globalAlpha = clamp(a, 0, 1) * (F.ph === 'white' ? 1 - clamp(F.t / 1.2, 0, 1) : F.ph === 'out' ? 0 : 1);
+      if (slow) { ctx.translate(W / 2, top + hgt / 2); ctx.scale(1 + 0.12 * still, 1 - 0.05 * still); ctx.translate(-W / 2, -(top + hgt / 2)); } // le temps se distord
+      ctx.fillStyle = 'rgba(10,8,24,0.85)'; roundRect(20, top, W - 40, hgt, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,0.35)'; ctx.lineWidth = 1; roundRect(20, top, W - 40, hgt, 10); ctx.stroke();
+      drawGeneralAvatar(40, top + 20, 10);
+      text(GENERAL.toUpperCase(), 58, top + 20, 12, '#ffd166', 'left', '800');
+      text('RADIO', W - 32, top + 20, 10, 'rgba(255,255,255,0.4)', 'right', '700');
+      const col = slow ? `rgb(${Math.round(255 - 40 * still)},${Math.round(255 - 70 * still)},255)` : '#ffffff';
+      let left = F.typed;
+      F.lines.forEach((l, i) => {
+        if (left <= 0) return; const ch = [...l];
+        const y = top + 44 + i * FIN.LH, part = ch.slice(0, left).join('');
+        if (slow && still > 0.05) { ctx.save(); ctx.globalAlpha *= 0.35 * still; text(part, 34 + 3 * still, y, FIN.SIZE, '#c07bff', 'left', '500'); ctx.restore(); } // écho décalé : le temps traîne
+        text(part, 34, y, FIN.SIZE, col, 'left', '500');
+        left -= ch.length + 1;
+      });
+      ctx.restore();
+    }
+    // le cadran de la Dilatation autour du vaisseau : l'aiguille ralentit puis s'arrête
+    if (slow) {
+      const a = clamp((F.ph === 'slow' ? F.t : 9) / 0.8, 0, 1) * (F.ph === 'white' ? 1 - clamp(F.t / 1.5, 0, 1) : F.ph === 'out' ? 0 : 1);
+      const x = player.x, y = player.y, r = 40;
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#e8dcff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, r0 = i % 3 ? r - 4 : r - 8; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); ctx.stroke(); }
+      const ha = F.hand - Math.PI / 2; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ha) * (r - 10), y + Math.sin(ha) * (r - 10)); ctx.stroke();
+      ctx.restore();
+    }
+    // le trou blanc : un point qui grossit jusqu'à remplir l'écran
+    if (F.ph === 'white' || F.ph === 'out') {
+      const p = F.ph === 'out' ? 1 : clamp(F.t / FIN.WHITE, 0, 1), cx = W / 2, cy = H * 0.36;
+      const R = 1.5 + Math.hypot(W, H) * 1.1 * p ** 3;
+      ctx.save();
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.2 + 6);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(R / (R * 2.2 + 6), 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(232,220,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (p < 0.85) for (let i = 0; i < 8; i++) { // des rayons fins qui tournent lentement
+        const an = i * Math.PI / 4 + F.t * 0.3, len = 20 + 260 * p;
+        ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - p)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(an) * len, cy + Math.sin(an) * len); ctx.stroke();
+      }
+      if (p > 0.9) { ctx.fillStyle = `rgba(255,255,255,${(p - 0.9) * 10})`; ctx.fillRect(0, 0, W, H); }
+      ctx.restore();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -7841,7 +7956,7 @@
     } else if (z.st === 'black') {
       z.inside = Math.max(0, 1 - t / 0.8);
       P.x += (W / 2 - P.x) * (1 - Math.exp(-dt * 0.8));
-      if (t >= HZ.BLACK) { z.st = 'done'; ouroDefeated(); }
+      if (t >= HZ.BLACK) { z.st = 'done'; ouroDefeated(); finStart(); }
     }
     if (z.st !== 'play') { P.x = clamp(P.x, 10, W - 10); }
     // le reflet : le serpent d'en face, en miroir dans la boucle du vaisseau ; il mord et arrête les tirs (Edouard, 2026-12-18)
@@ -9955,7 +10070,7 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave === OURO_WAVE) { endRun(BETA_CAUSE); return; } // fin de la bêta après l'Ouroboros (forme 1)
+        if (wave === OURO_WAVE) { if (fin) { nextWaveTimer = 1; return; } endRun(BETA_CAUSE); return; } // l'Ouroboros vaincu : la cinématique de fin finit la partie (finEnd)
         if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; startWarp(5); return; } // fin de la bêta après le boss du monde 4 : le passage vers le monde 5 (la géante avalée), puis la fin
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
@@ -10010,6 +10125,7 @@
     // Givre : −15 % de vitesse par cumul (−5 % pour les boss), gel = immobile et sans tir
     // Zéro absolu : ennemis et boss figés (leurs tirs déjà lancés continuent)
     if (ouro && ouro.gone > 0) ouro.gone = Math.min(1, ouro.gone + dt / 1.5); // l'Ouroboros vaincu s'efface
+    if (fin) finStep(dt);
     for (const e of enemies) moveEnemy(e, superFx.zero > 0 || e.frozen > 0 ? 0 : dt * (1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     updateRibs(dt);
@@ -14666,7 +14782,10 @@
     ctx.fillRect(0, 0, W, H);
     const beta = !!lastRun.beta;
     const y0 = Math.max(60, H * 0.12) + (beta ? 40 : 0);
-    if (beta) {
+    if (beta && lastRun.ouroWin) { // le jeu est fini : l'Ouroboros vaincu, retour avant la mission
+      text('VICTOIRE', W / 2, y0 - 46, 30, '#ffd166', 'center', '800');
+      wrap(FIN_PHRASE, W - 60, 14, '600').forEach((l, i) => text(l, W / 2, y0 - 12 + i * 18, 14, 'rgba(232,220,255,0.9)', 'center', '600'));
+    } else if (beta) {
       text('VERSION BÊTA', W / 2, y0 - 46, 26, '#4de8ff', 'center', '800');
       wrap('Je travaille sur la suite mais j\'ai pas assez de crédit Claude pour aller plus vite.', W - 60, 14, '600')
         .forEach((l, i) => text(l, W / 2, y0 - 14 + i * 18, 14, 'rgba(255,255,255,0.85)', 'center', '600'));
@@ -14832,6 +14951,7 @@
       if (state === 'playing' && bossWarning > 0) drawBossWarning();
       if (state === 'playing' && defeatBanner) drawDefeatBanner();
       if (state === 'playing' && ouro) { drawOuroBanner(); drawHzHud(); }
+      if (state === 'playing' && fin) drawFin();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
       if (state === 'gameover' && lastRun && debriefWait <= 0) {
@@ -15254,6 +15374,14 @@
         if (!ouro.hz && !cmd) { ouro.intro = null; if (!activeBoss) ouroBite(true); for (const n of ouro.rings) { n.st = 'echo'; } for (const n of ouro.rings) killEnemy(n); }
         const z = ouro.hz; return z && { st: z.st, t: Math.round(z.t * 10) / 10, side: z.side, coups: { ...z.coups }, vis: z.vis, player: [Math.round(player.x), Math.round(player.y)], gone: ouro.gone };
       },
+      fin(phase) { // cinématique de fin : fin() saute au noir de la forme 2 ; fin('x') rend l'état ; fin('blanc') saute au trou blanc
+        if (phase === 'x') return fin && { ph: fin.ph, t: Math.round(fin.t * 10) / 10, k: Math.round(fin.k * 100) / 100, typed: fin.typed, msg: fin.msg, state, brief: brief && brief.msg, wins: save.ouroWins };
+        if (fin && phase === 'blanc') { fin.typed = [...fin.msg].length; fin.k = 0; finPhase('white'); return true; }
+        const D = window.nebuleuse.debug;
+        if (!ouro) D.ouro('vite');
+        if (!ouro.hz) D.ouroHz();
+        const z = ouro.hz; z.st = 'black'; z.t = HZ.BLACK - 0.05; return true;
+      },
       ouroRing(k = 0) { const n = ouro && ouro.rings[k]; if (!n || n.st === 'dead') return null; killEnemy(n); return ouroState(); },
       ouroEcho(world = 1, k = 0) {
         const o = ouro; if (!o) return null;
@@ -15292,7 +15420,8 @@
     const D = window.nebuleuse.debug;
     if (MODEL_BY_ID[urlTest.modele]) { D.start(); save.model = urlTest.modele; writeSave(); D.start(true); }
     if (urlTest.boss === 'ouroboros') D.ouro(); else D.bossTest(urlTest.boss); // ?boss=ouroboros ou #ouroboros : le passage fini, l'Ouroboros
-    if (urlTest.horizon) setTimeout(() => { D.ouro('vite'); D.ouroHz(); }, 300); // #horizon (ou &horizon) : droit à la forme 2, dans l'horizon
+    if (urlTest.fin) setTimeout(() => { D.ouro('vite'); D.ouroHz(); setTimeout(() => D.fin(), 200); }, 300); // #fin : droit à la cinématique de fin
+    else if (urlTest.horizon) setTimeout(() => { D.ouro('vite'); D.ouroHz(); }, 300); // #horizon (ou &horizon) : droit à la forme 2, dans l'horizon
     if (!urlTest.vrai) D.god(true); // &vrai (ou #vrai : l'Ouroboros, vaisseau boosté) : le vrai combat, sans mode dieu
     if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
     // &boost (ou #boost : l'Ouroboros) : vaisseau au maximum, les quatre emplacements de la famille (foudre sans &arme)
