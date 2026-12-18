@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.31 : fin retouchée : plus de compteur de coups dans l'∞ ; la radio du Général perd le signal (lettres de plus en plus lentes), musique d'intro du boss, vaisseau libre 6 s, puis le trou blanc
+// Nébuleuse — v4.0.32 : ∞ sans bandeaux (DANS L'HORIZON, MIROIR, TOUCHÉ n/3), tirs roses du reflet à 80 % (144), vaisseau qui se remet droit pendant la fin
 (() => {
-  const VERSION = 'v4.0.31';
+  const VERSION = 'v4.0.32';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7724,6 +7724,7 @@
   function finStep(dt) {
     const F = fin; F.t += dt; F.T += dt;
     const P = player; P.inv = Math.max(P.inv, 1); enemyBullets.length = 0; // plus rien ne le menace
+    const z = ouro && ouro.hz; if (z) { z.sa += (0 - z.sa) * (1 - Math.exp(-dt * 1.6)); z.sh = 1; z.ss = 0; } // le vaisseau se remet droit (il était retourné depuis le miroir)
     if (F.ph === 'wait' || F.ph === 'type') { P.x += (F.px - P.x) * (1 - Math.exp(-dt * 2)); P.y += (F.py - P.y) * (1 - Math.exp(-dt * 2)); } // pendant la radio, il dérive ; ensuite, il est à toi
     if (F.ph === 'wait') { if (F.t >= FIN.RADIO) finPhase('type'); }
     else if (F.ph === 'type') { // chaque lettre arrive plus lentement que la précédente : le signal se perd
@@ -7799,7 +7800,7 @@
   // Ici, les armes du vaisseau se taisent : il tire un double trait (hz.shots). Rien ne menace le vaisseau (maquette).
   // ---------------------------------------------------------------------------
   const HZ = { SMOKE: 4, FALL: 9, OPEN: 4.5, MIRROR: 3, MORPH: 2.2, EAT: 5.2, BLACK: 3.5, COUPS: 3, N: 24, K: 0.55, SP: 9, V: 80, WARN: 0.75, IN: 0.3, ON: 2.6, OUT: 0.4, R0: 140, BODYF: 0.55,
-    FAN: { first: 1.2, n: 5, spread: 0.2, v: 180, salvo: 4, gap: 0.6, pause: 1.6 } }; // FAN : éventails du reflet (v4.0.29)
+    FAN: { first: 1.2, n: 5, spread: 0.2, v: 144, salvo: 4, gap: 0.6, pause: 1.6 } }; // FAN : éventails du reflet (v4.0.29)
   const hzBgK = () => { const z = ouro && ouro.hz; return !z || z.st === 'smoke' ? 1 : 0; }; // l'éclat du disque : dans la chute, il grossit avec le décor (hzDrawFall)
   const hzEase = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const hzLemA = () => H / 2 - 26;
@@ -7837,13 +7838,13 @@
   function hzPuff(x, y, n) { const bh = ouro.bh; for (let k = 0; k < n; k++) { const dx = x + rand(-6, 6) - bh.x, dy = (y + rand(-5, 5) - bh.y) / 0.5; ouro.hz.puffs.push({ r: Math.hypot(dx, dy), a: Math.atan2(dy, dx), age: 0, sz: rand(0.7, 1.4), st: Math.random(), tw: rand(0, Math.PI * 2) }); } }
   function hzToPlay() {
     const z = ouro.hz; z.st = 'play'; z.t = 0; z.sh = 1; z.ss = 0; z.boost = 0; z.inside = 1; z.rev = 1; z.vis = 'hidden'; z.vt = z.vd = 1.6; z.puffs = []; z.quake = 0;
-    if (z.side === 'top') { player.y = Math.max(player.y, H / 2 + 60); ouro.banner = { text: "DANS L'HORIZON", c: '#d8c8ff', t: 2.2 }; }
+    if (z.side === 'top') { player.y = Math.max(player.y, H / 2 + 60); } // plus de bandeau dans l'∞ (Edouard, v4.0.32)
     hzSegs();
   }
   function hzCross() { // passage du miroir
     const z = ouro.hz; if (z.mir.crossed) return; z.mir.crossed = true; z.side = 'bot'; z.d = rand(0, 400); z.fanT = HZ.FAN.first; z.fanN = 0;
     for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#e8dcff', 3, 60); } // le miroir efface les tirs du reflet
-    ouro.banner = { text: 'MIROIR', c: '#e8dcff', t: 1.6 }; hzFlash(0.25, '#ffffff'); shake = Math.max(shake, 14); sfx('bigExplode'); vibrate([80, 40, 120]);
+    hzFlash(0.25, '#ffffff'); shake = Math.max(shake, 14); sfx('bigExplode'); vibrate([80, 40, 120]);
     rings.push({ x: player.x, y: H / 2, r: 8, max: 140, life: 0.7, color: '#ffffff' }, { x: player.x, y: H / 2, r: 8, max: 220, life: 1.1, color: '#c07bff' }); explode(player.x, H / 2, '#e8dcff', 30, 200);
   }
   function hzPuffSnake(n) { for (const s of ouro.hz.segs) for (let k = 0; k < n; k++) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-25, 25), vy: rand(-25, 25), life: rand(0.3, 0.7), max: 0.7, color: Math.random() < 0.3 ? '#ffffff' : '#9a7ae0', size: 2 }); }
@@ -7854,7 +7855,7 @@
     z.hit = 0.3; z.vis = 'out'; z.vt = z.vd = HZ.OUT; shake = Math.max(shake, 12); ouro.mouth = 1;
     rings.push({ x: h.x, y: h.y, r: 6, max: 70, life: 0.5, color: '#ffffff' }, { x: h.x, y: h.y, r: 6, max: 130, life: 0.8, color: '#c07bff' });
     explode(h.x, h.y, '#fff0c0', 26, 220); hzPuffSnake(2); sfx('bigExplode'); vibrate([60, 30, 90]);
-    ouro.banner = { text: `TOUCHÉ ${n}/${HZ.COUPS}`, c: '#fff0c0', t: 1.1 };
+    // (plus de bandeau « TOUCHÉ n/3 » : Edouard ne veut pas d'indication du nombre de coups)
     if (n >= HZ.COUPS) z.next = 1;
   }
   function hzBoom() {
@@ -15357,7 +15358,7 @@
         const D = window.nebuleuse.debug;
         if (!ouro) D.ouro('vite');
         if (!ouro.hz) D.ouroHz();
-        const z = ouro.hz; z.st = 'black'; z.t = HZ.BLACK - 0.05; return true;
+        const z = ouro.hz; z.st = 'black'; z.t = HZ.BLACK - 0.05; z.side = 'bot'; z.sa = Math.PI; return true; // comme en vrai : après le miroir, vaisseau retourné
       },
       ouroRing(k = 0) { const n = ouro && ouro.rings[k]; if (!n || n.st === 'dead') return null; killEnemy(n); return ouroState(); },
       ouroEcho(world = 1, k = 0) {
