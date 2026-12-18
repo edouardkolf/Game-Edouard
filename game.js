@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v5.0.0 : le monde 5 et la fin du jeu : l'Ouroboros (échos des anciens boss, forme 2 dans l'∞ sans pouvoirs, reflet), cinématique de fin ; Geek galactique : PV ×2, échos en surcharge, 5 coups par côté
+// Nébuleuse — v5.0.1 : générique de fin après la victoire contre l'Ouroboros (neuf Claude, deux Gemini, Claude et Edouard Kolf)
 (() => {
-  const VERSION = 'v5.0.0';
+  const VERSION = 'v5.0.1';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7715,6 +7715,87 @@
   // La radio du Général, de plus en plus lente : il cherche à joindre le pilote, puis plus de signal (Edouard, v4.0.31).
   const FIN_RADIO = "Pilote ! Bravo, il est tombé ! Pilote, tu me reçois ? … Pilote ? Réponds… Je n'ai plus de signal…";
   let fin = null;
+  // Générique (v5.0.1, demandé par Edouard le 2026-12-18) : entre la radio perdue du Général et le noir où il ne se passe
+  // rien. Les noms descendent vers le vaisseau, qui tire un double trait tant qu'on le pilote : chaque coup les rend plus transparents.
+  // Les neuf Claude : l'humour de répétition est voulu (Edouard). Bande-son : Gemini. À la fin, les deux auteurs.
+  const CREDITS = [
+    ['titre', 'NÉBULEUSE'],
+    ['role', 'Direction artistique', 'Claude Money'],
+    ['role', 'Level design', 'Claude Level-Strauss'],
+    ['role', 'Cinématiques', 'Claude Le Loop'],
+    ['role', 'Saut dans le passé', 'Claude Sautet'],
+    ['role', 'Débogage', 'Claude Debuggsy'],
+    ['role', 'Combats', 'Claude Van Drame'],
+    ['role', 'Équilibrage des PV', 'Claude Riche'],
+    ['role', 'Effets de lumière', "Claude L'Or-rayon"],
+    ['role', 'Distorsions du temps', "Claude Brasse-l'heure"],
+    ['section', 'BANDE-SON'],
+    ['role', '« Last Credit Standing »', 'Gemini Hendrix'],
+    ['role', '« Under the Weight of Iron »', 'Gemini Page'],
+    ['fin', 'Un jeu de', 'Claude', 'Edouard Kolf'],
+  ];
+  const CRED = { V: 80, GAP: { titre: 80, role: 62, section: 46 }, HOLD: 3, OUT: 1, HIT: 0.05, MIN: 0.12, FIRE: 0.1, SHOT: 640 }; // MIN : un nom ne s'efface jamais tout à fait
+  function creditsStart() { // le rouleau : chaque entrée a sa place (dy, au-dessus de la précédente), sa boîte de tir et son opacité
+    let dy = 0; const rows = [];
+    for (const c of CREDITS) {
+      const k = c[0];
+      if (k === 'fin') dy += H * 0.6; // les deux noms arrivent seuls : la bande-son est sortie par le bas quand ils s'arrêtent
+      setFont(k === 'titre' ? 30 : k === 'fin' ? 26 : 19, '800');
+      const name = k === 'role' ? c[2] : k === 'fin' ? c[3] : c[1];
+      rows.push({ c, dy, a: 1, hit: 0, hw: ctx.measureText(name).width / 2 + 8, hh: k === 'titre' ? 18 : k === 'section' ? 10 : k === 'role' ? 22 : 70 });
+      dy += CRED.GAP[k] || 0;
+    }
+    const last = rows[rows.length - 1];
+    return { rows, y: 0, stop: last.dy + 60 + H * 0.36, hold: 0, out: 0, shots: [], fire: 0 }; // y : défilement ; les deux noms s'arrêtent vers le tiers haut
+  }
+  const credY = (C, r) => -60 + C.y - r.dy; // l'entrée descend depuis le haut de l'écran
+  function creditsStep(F, dt) {
+    const C = F.cred, P = player;
+    if (C.y < C.stop) C.y = Math.min(C.stop, C.y + CRED.V * dt * Math.min(1, F.t / 0.8));
+    else if ((C.hold += dt) >= CRED.HOLD) C.out = Math.min(1, C.out + dt / CRED.OUT);
+    C.fire -= dt;
+    const touch = drag || ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's', 'q', 'z'].some((k) => keys.has(k)); // il tire tant qu'on le pilote
+    if (C.fire <= 0 && C.out <= 0 && touch) { C.fire = CRED.FIRE; C.shots.push({ x: P.x - 4, y: P.y - 8 }, { x: P.x + 4, y: P.y - 8 }); }
+    for (let k = C.shots.length - 1; k >= 0; k--) {
+      const s = C.shots[k]; s.y -= CRED.SHOT * dt;
+      if (s.y < -10) { C.shots.splice(k, 1); continue; }
+      for (const r of C.rows) {
+        if (r.a <= CRED.MIN) continue;
+        const y = credY(C, r), cy = r.c[0] === 'role' ? y + 4 : y;
+        if (Math.abs(s.x - W / 2) > r.hw || Math.abs(s.y - cy) > r.hh) continue;
+        if (r.c[0] === 'fin' && Math.abs(s.y - (y - 12)) > 16 && Math.abs(s.y - (y + 44)) > 16) continue; // les deux noms, pas le vide entre eux
+        C.shots.splice(k, 1); r.a = Math.max(CRED.MIN, r.a - CRED.HIT); r.hit = 0.08;
+        explode(s.x, s.y, '#e8dcff', 2, 50); sfx('hit');
+        if (r.a <= CRED.MIN) { explode(s.x, cy, '#ffd166', 14, 110); sfx('explode'); } // le plus pâle possible
+        break;
+      }
+    }
+    for (const r of C.rows) r.hit = Math.max(0, r.hit - dt);
+    return C.out >= 1;
+  }
+  function drawCredits(F) {
+    const C = F.cred, fade = 1 - C.out;
+    for (const r of C.rows) {
+      const y = credY(C, r), c = r.c;
+      if (y < -80 || y > H + 80) continue;
+      ctx.save();
+      ctx.globalAlpha = r.a * fade;
+      const w = r.hit > 0 ? '#ffffff' : null; // un coup : l'entrée blanchit un instant
+      if (c[0] === 'titre') text(c[1], W / 2, y, 30, w || '#4de8ff', 'center', '800');
+      else if (c[0] === 'section') text(c[1], W / 2, y, 12, w || '#ffd166', 'center', '800');
+      else if (c[0] === 'role') {
+        text(fit(c[1], W - 40, 12, '600'), W / 2, y - 6, 12, 'rgba(232,220,255,0.65)', 'center', '600');
+        text(fit(c[2], W - 30, 19, '800'), W / 2, y + 14, 19, w || '#ffffff', 'center', '800');
+      } else {
+        text(c[1], W / 2, y - 44, 13, 'rgba(232,220,255,0.65)', 'center', '600');
+        text(c[2], W / 2, y - 12, 26, w || '#ffd166', 'center', '800');
+        text('&', W / 2, y + 16, 14, 'rgba(232,220,255,0.65)', 'center', '600');
+        text(c[3], W / 2, y + 44, 26, w || '#ffd166', 'center', '800');
+      }
+      ctx.restore();
+    }
+    for (const s of C.shots) { ctx.fillStyle = '#3fa9ff'; ctx.fillRect(s.x - 1, s.y, 2, 6); ctx.fillStyle = '#ffffff'; ctx.fillRect(s.x - 1, s.y, 2, 3); } // le double trait de l'∞
+  }
   function finStart() {
     if (ouro) { ouro.banner = null; if (ouro.hz) ouro.hz.flash = 0; } // plus de bandeau ni de flash figé : le noir, le vaisseau seul
     const lines = wrap(FIN_RADIO, W - 70, FIN.SIZE, '500');
@@ -7737,7 +7818,8 @@
         if (F.acc < delay) break; F.acc -= delay; F.typed++; if (F.msg[F.typed - 1] !== ' ') sfx('type');
       }
       if (F.typed >= total) finPhase('lost');
-    } else if (F.ph === 'lost') { F.fade = clamp(F.t / FIN.LOST, 0, 1); if (F.t >= FIN.LOST) finPhase('free'); }
+    } else if (F.ph === 'lost') { F.fade = clamp(F.t / FIN.LOST, 0, 1); if (F.t >= FIN.LOST) { finPhase('credits'); F.cred = creditsStart(); } }
+    else if (F.ph === 'credits') { if (creditsStep(F, dt)) { F.cred = null; finPhase('free'); } } // le générique, puis le noir
     else if (F.ph === 'free') { if (F.t >= FIN.FREE) { finPhase('white'); sfx('world'); } } // il ne se passe rien
     else if (F.ph === 'white') { if (F.t >= FIN.WHITE) finPhase('out'); shake = Math.max(shake, 3 * clamp(F.t / FIN.WHITE, 0, 1)); }
     else if (F.ph === 'out' && F.t >= FIN.AFTER) finEnd();
@@ -7754,7 +7836,7 @@
     const F = fin;
     for (const d of F.dust) { ctx.fillStyle = `rgba(232,220,255,${0.3 * d.l})`; ctx.fillRect(d.x, d.y, 1.5, 1.5); } // la poussière d'étoiles dérive doucement
     // la radio du Général, qui perd le signal
-    if ((F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) && F.ph !== 'free' && F.ph !== 'white' && F.ph !== 'out') {
+    if ((F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) && F.ph !== 'credits' && F.ph !== 'free' && F.ph !== 'white' && F.ph !== 'out') {
       const a = F.ph === 'wait' ? clamp((F.t - FIN.RADIO + 0.4) / 0.4, 0, 1) : 1 - F.fade;
       const top = Math.max(70, H * 0.16), hgt = 44 + F.lines.length * FIN.LH, u = F.typed / [...F.msg].length;
       ctx.save(); ctx.globalAlpha = a * (u > 0.5 && Math.random() < 0.25 * u ? 0.55 : 1); // la liaison grésille
@@ -7773,6 +7855,7 @@
       });
       ctx.restore();
     }
+    if (F.ph === 'credits' && F.cred) drawCredits(F);
     // le trou blanc : un point qui grossit jusqu'à remplir l'écran
     if (F.ph === 'white' || F.ph === 'out') {
       const p = F.ph === 'out' ? 1 : clamp(F.t / FIN.WHITE, 0, 1), cx = W / 2, cy = H * 0.36;
@@ -15356,8 +15439,10 @@
         if (!ouro.hz && !cmd) { ouro.intro = null; if (!activeBoss) ouroBite(true); for (const n of ouro.rings) { n.st = 'echo'; } for (const n of ouro.rings) killEnemy(n); }
         const z = ouro.hz; return z && { st: z.st, t: Math.round(z.t * 10) / 10, side: z.side, coups: { ...z.coups }, vis: z.vis, player: [Math.round(player.x), Math.round(player.y)], gone: ouro.gone };
       },
-      fin(phase) { // cinématique de fin : fin() saute au noir de la forme 2 ; fin('x') rend l'état ; fin('blanc') saute au trou blanc
+      fin(phase) { // cinématique de fin : fin() saute au noir de la forme 2 ; fin('x') rend l'état ; fin('blanc') saute au trou blanc ; fin('generique') saute au générique, fin('gx') rend son état
         if (phase === 'x') return fin && { ph: fin.ph, t: Math.round(fin.t * 10) / 10, player: [Math.round(player.x), Math.round(player.y)], typed: fin.typed, msg: fin.msg, state, brief: brief && brief.msg, wins: save.ouroWins };
+        if (fin && phase === 'generique') { fin.typed = [...fin.msg].length; finPhase('credits'); fin.cred = creditsStart(); return true; }
+        if (phase === 'gx') return fin && fin.cred && { ph: fin.ph, y: Math.round(fin.cred.y), stop: Math.round(fin.cred.stop), out: fin.cred.out, shots: fin.cred.shots.length, rows: fin.cred.rows.map((r) => [r.c[r.c[0] === 'role' ? 2 : r.c[0] === 'fin' ? 3 : 1], Math.round(credY(fin.cred, r)), Math.round(r.a * 100) / 100]) };
         if (fin && phase === 'blanc') { fin.typed = [...fin.msg].length; finPhase('white'); return true; }
         const D = window.nebuleuse.debug;
         if (!ouro) D.ouro('vite');
