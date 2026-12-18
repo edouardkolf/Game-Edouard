@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.30 : cinématique de fin après l'Ouroboros : félicitations du Général par radio, le temps s'arrête, trou blanc, retour au hangar avant la mission (réplique selon le nombre de victoires), écran VICTOIRE
+// Nébuleuse — v4.0.31 : fin retouchée : plus de compteur de coups dans l'∞ ; la radio du Général perd le signal (lettres de plus en plus lentes), musique d'intro du boss, vaisseau libre 6 s, puis le trou blanc
 (() => {
-  const VERSION = 'v4.0.30';
+  const VERSION = 'v4.0.31';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7709,83 +7709,65 @@
   // jusqu'à remplir l'écran ; on en sort au hangar, avant la mission : le Général demande où on était passé (réplique
   // selon le nombre de victoires, GENERAL_LINES.dejavu), puis l'écran de victoire et la phrase de fin (FIN_PHRASE).
   // ---------------------------------------------------------------------------
-  const FIN = { RADIO: 1.2, HOLD: 1.6, SLOW: 4.5, STILL: 1.6, WHITE: 3.4, AFTER: 0.5, SIZE: 14, LH: 19 };
+  const FIN = { RADIO: 1.2, LOST: 2.2, FREE: 6, WHITE: 3.4, AFTER: 0.5, SIZE: 14, LH: 19 };
+  // La radio du Général, de plus en plus lente : il cherche à joindre le pilote, puis plus de signal (Edouard, v4.0.31).
+  const FIN_RADIO = "Pilote ! Bravo, il est tombé ! Pilote, tu me reçois ? … Pilote ? Réponds… Je n'ai plus de signal…";
   let fin = null;
   function finStart() {
     if (ouro) { ouro.banner = null; if (ouro.hz) ouro.hz.flash = 0; } // plus de bandeau ni de flash figé : le noir, le vaisseau seul
-    const msg = pickLine('victoire');
-    const lines = wrap(msg, W - 70, FIN.SIZE, '500');
-    fin = { ph: 'wait', t: 0, T: 0, msg, lines, typed: 0, acc: 0, k: 1, hand: 0, px: W / 2, py: Math.min(player.y, H * 0.62),
-      dust: Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(20, 90), l: rand(0.5, 1) })) };
+    const lines = wrap(FIN_RADIO, W - 70, FIN.SIZE, '500');
+    fin = { ph: 'wait', t: 0, T: 0, msg: FIN_RADIO, lines, typed: 0, acc: 0, px: W / 2, py: Math.min(player.y, H * 0.62), fade: 0,
+      dust: Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(6, 24), l: rand(0.5, 1) })) };
+    setTrack('main', 5); // la musique d'intro du boss de fin (music5), qui repart du début
   }
   function finPhase(ph) { fin.ph = ph; fin.t = 0; }
   function finStep(dt) {
     const F = fin; F.t += dt; F.T += dt;
-    const P = player; P.x += (F.px - P.x) * (1 - Math.exp(-dt * 2)); P.y += (F.py - P.y) * (1 - Math.exp(-dt * 2)); P.inv = Math.max(P.inv, 1); // plus rien ne le menace
-    enemyBullets.length = 0;
+    const P = player; P.inv = Math.max(P.inv, 1); enemyBullets.length = 0; // plus rien ne le menace
+    if (F.ph === 'wait' || F.ph === 'type') { P.x += (F.px - P.x) * (1 - Math.exp(-dt * 2)); P.y += (F.py - P.y) * (1 - Math.exp(-dt * 2)); } // pendant la radio, il dérive ; ensuite, il est à toi
     if (F.ph === 'wait') { if (F.t >= FIN.RADIO) finPhase('type'); }
-    else if (F.ph === 'type') { // la radio, à vitesse normale
+    else if (F.ph === 'type') { // chaque lettre arrive plus lentement que la précédente : le signal se perd
       F.acc += dt; const total = [...F.msg].length;
       while (F.typed < total) {
-        const prev = F.msg[F.typed - 1], delay = /[.!?…]/.test(prev) && F.msg[F.typed] === ' ' ? 0.22 : /[,:]/.test(prev) ? 0.1 : 1 / 34;
+        const u = F.typed / total, prev = F.msg[F.typed - 1];
+        const delay = (1 / 30) * (1 + 8 * u ** 2.2) + (/[.!?…]/.test(prev) && F.msg[F.typed] === ' ' ? 0.25 + 0.6 * u : 0);
         if (F.acc < delay) break; F.acc -= delay; F.typed++; if (F.msg[F.typed - 1] !== ' ') sfx('type');
       }
-      if (F.typed >= total) finPhase('hold');
-    } else if (F.ph === 'hold') { if (F.t >= FIN.HOLD) { finPhase('slow'); musicHush = true; playTrack(); } }
-    else if (F.ph === 'slow') { // le temps ralentit, puis s'arrête
-      const p = clamp(F.t / FIN.SLOW, 0, 1); F.k = (1 - p) ** 2;
-      if (p >= 1) { F.k = 0; finPhase('still'); }
-    } else if (F.ph === 'still') { if (F.t >= FIN.STILL) { finPhase('white'); sfx('world'); } }
+      if (F.typed >= total) finPhase('lost');
+    } else if (F.ph === 'lost') { F.fade = clamp(F.t / FIN.LOST, 0, 1); if (F.t >= FIN.LOST) finPhase('free'); }
+    else if (F.ph === 'free') { if (F.t >= FIN.FREE) { finPhase('white'); sfx('world'); } } // il ne se passe rien
     else if (F.ph === 'white') { if (F.t >= FIN.WHITE) finPhase('out'); shake = Math.max(shake, 3 * clamp(F.t / FIN.WHITE, 0, 1)); }
     else if (F.ph === 'out' && F.t >= FIN.AFTER) finEnd();
-    F.hand += dt * 2.6 * F.k;
-    for (const d of F.dust) { d.y += d.v * F.k * dt; if (d.y > H + 4) { d.y = -4; d.x = rand(0, W); } }
+    for (const d of F.dust) { d.y += d.v * dt; if (d.y > H + 4) { d.y = -4; d.x = rand(0, W); } }
   }
   function finEnd() {
-    musicHush = false; fin = null;
+    fin = null;
     endRun(BETA_CAUSE);
     lastRun.ouroWin = true;
     const n = Math.max(1, save.ouroWins || 1), L = GENERAL_LINES.dejavu;
     openBrief('dejavu', L[Math.min(n, L.length) - 1]);
   }
   function drawFin() {
-    const F = fin, k = F.k, still = 1 - k;
-    const slow = F.ph === 'slow' || F.ph === 'still' || F.ph === 'white' || F.ph === 'out';
-    // la poussière d'étoiles : des traits quand ça file, des points quand tout est figé
-    for (const d of F.dust) {
-      ctx.fillStyle = `rgba(232,220,255,${0.35 * d.l})`;
-      ctx.fillRect(d.x, d.y - d.v * 0.08 * k, 1.5, 1.5 + d.v * 0.08 * k);
-    }
-    // la radio du Général
-    if (F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) {
-      const a = Math.min(1, F.T / 0.4 - (FIN.RADIO - 0.4) / 0.4 + 1), top = Math.max(70, H * 0.16), hgt = 44 + F.lines.length * FIN.LH;
-      ctx.save(); ctx.globalAlpha = clamp(a, 0, 1) * (F.ph === 'white' ? 1 - clamp(F.t / 1.2, 0, 1) : F.ph === 'out' ? 0 : 1);
-      if (slow) { ctx.translate(W / 2, top + hgt / 2); ctx.scale(1 + 0.12 * still, 1 - 0.05 * still); ctx.translate(-W / 2, -(top + hgt / 2)); } // le temps se distord
+    const F = fin;
+    for (const d of F.dust) { ctx.fillStyle = `rgba(232,220,255,${0.3 * d.l})`; ctx.fillRect(d.x, d.y, 1.5, 1.5); } // la poussière d'étoiles dérive doucement
+    // la radio du Général, qui perd le signal
+    if ((F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) && F.ph !== 'free' && F.ph !== 'white' && F.ph !== 'out') {
+      const a = F.ph === 'wait' ? clamp((F.t - FIN.RADIO + 0.4) / 0.4, 0, 1) : 1 - F.fade;
+      const top = Math.max(70, H * 0.16), hgt = 44 + F.lines.length * FIN.LH, u = F.typed / [...F.msg].length;
+      ctx.save(); ctx.globalAlpha = a * (u > 0.5 && Math.random() < 0.25 * u ? 0.55 : 1); // la liaison grésille
       ctx.fillStyle = 'rgba(10,8,24,0.85)'; roundRect(20, top, W - 40, hgt, 10); ctx.fill();
       ctx.strokeStyle = 'rgba(255,209,102,0.35)'; ctx.lineWidth = 1; roundRect(20, top, W - 40, hgt, 10); ctx.stroke();
       drawGeneralAvatar(40, top + 20, 10);
       text(GENERAL.toUpperCase(), 58, top + 20, 12, '#ffd166', 'left', '800');
-      text('RADIO', W - 32, top + 20, 10, 'rgba(255,255,255,0.4)', 'right', '700');
-      const col = slow ? `rgb(${Math.round(255 - 40 * still)},${Math.round(255 - 70 * still)},255)` : '#ffffff';
+      const lost = F.ph === 'lost';
+      text(lost ? 'SIGNAL PERDU' : 'RADIO', W - 32, top + 20, 10, lost ? '#ff6a6a' : 'rgba(255,255,255,0.4)', 'right', '700');
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i < Math.ceil(4 * (1 - u)) && !lost ? '#5dff8a' : 'rgba(255,255,255,0.15)'; ctx.fillRect(W - 112 + i * 5, top + 23 - 3 * (i + 1), 3, 3 * (i + 1)); } // barres de réception
       let left = F.typed;
       F.lines.forEach((l, i) => {
         if (left <= 0) return; const ch = [...l];
-        const y = top + 44 + i * FIN.LH, part = ch.slice(0, left).join('');
-        if (slow && still > 0.05) { ctx.save(); ctx.globalAlpha *= 0.35 * still; text(part, 34 + 3 * still, y, FIN.SIZE, '#c07bff', 'left', '500'); ctx.restore(); } // écho décalé : le temps traîne
-        text(part, 34, y, FIN.SIZE, col, 'left', '500');
+        text(ch.slice(0, left).join(''), 34, top + 44 + i * FIN.LH, FIN.SIZE, '#ffffff', 'left', '500');
         left -= ch.length + 1;
       });
-      ctx.restore();
-    }
-    // le cadran de la Dilatation autour du vaisseau : l'aiguille ralentit puis s'arrête
-    if (slow) {
-      const a = clamp((F.ph === 'slow' ? F.t : 9) / 0.8, 0, 1) * (F.ph === 'white' ? 1 - clamp(F.t / 1.5, 0, 1) : F.ph === 'out' ? 0 : 1);
-      const x = player.x, y = player.y, r = 40;
-      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#e8dcff'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-      for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, r0 = i % 3 ? r - 4 : r - 8; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); ctx.stroke(); }
-      const ha = F.hand - Math.PI / 2; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ha) * (r - 10), y + Math.sin(ha) * (r - 10)); ctx.stroke();
       ctx.restore();
     }
     // le trou blanc : un point qui grossit jusqu'à remplir l'écran
@@ -7805,6 +7787,7 @@
       ctx.restore();
     }
   }
+
 
   // ---------------------------------------------------------------------------
   // Forme 2 : dans l'horizon (maquette validée ouroboros-forme2-horizon, idée d'Edouard du 2026-12-13 ; jeu 2026-12-18)
@@ -8101,15 +8084,9 @@
     hzDrawFx();
     return true;
   }
-  function drawHzHud() { // forme 2 : les coups de chaque côté, l'astuce du premier passage, le flash
+  function drawHzHud() { // forme 2 : l'astuce du premier passage, le flash (plus de compteur de coups : Edouard, v4.0.31)
     const z = ouro && ouro.hz; if (!z) return;
     if (z.st === 'play' || z.st === 'mirror' || z.st === 'eat') {
-      let x = 10; const y = H - 44;
-      for (const [side, lab] of [['top', 'HAUT'], ['bot', 'BAS']]) {
-        text(lab, x, y, 11, z.side === side ? '#e8dcff' : '#7a6aa0', 'left', '800'); x += lab.length * 9 + 8;
-        for (let i = 0; i < HZ.COUPS; i++) { ctx.fillStyle = '#05030a'; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.fill(); ctx.fillStyle = i < z.coups[side] ? '#fff0c0' : '#2a1a44'; ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.fill(); x += 13; }
-        x += 12;
-      }
       if (z.st === 'play' && z.t < 5 && z.coups.top === 0 && z.side === 'top') { ctx.globalAlpha = clamp(Math.min(z.t - 1.5, 5 - z.t), 0, 1); text("Il n'apparaît qu'après un flash : visez la tête", W / 2, H / 2 + 34, 13, '#d8c8ff', 'center', '700'); ctx.globalAlpha = 1; }
     }
     if (z.flash > 0) { ctx.globalAlpha = Math.min(0.6, z.flash * 3); ctx.fillStyle = z.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -15375,8 +15352,8 @@
         const z = ouro.hz; return z && { st: z.st, t: Math.round(z.t * 10) / 10, side: z.side, coups: { ...z.coups }, vis: z.vis, player: [Math.round(player.x), Math.round(player.y)], gone: ouro.gone };
       },
       fin(phase) { // cinématique de fin : fin() saute au noir de la forme 2 ; fin('x') rend l'état ; fin('blanc') saute au trou blanc
-        if (phase === 'x') return fin && { ph: fin.ph, t: Math.round(fin.t * 10) / 10, k: Math.round(fin.k * 100) / 100, typed: fin.typed, msg: fin.msg, state, brief: brief && brief.msg, wins: save.ouroWins };
-        if (fin && phase === 'blanc') { fin.typed = [...fin.msg].length; fin.k = 0; finPhase('white'); return true; }
+        if (phase === 'x') return fin && { ph: fin.ph, t: Math.round(fin.t * 10) / 10, player: [Math.round(player.x), Math.round(player.y)], typed: fin.typed, msg: fin.msg, state, brief: brief && brief.msg, wins: save.ouroWins };
+        if (fin && phase === 'blanc') { fin.typed = [...fin.msg].length; finPhase('white'); return true; }
         const D = window.nebuleuse.debug;
         if (!ouro) D.ouro('vite');
         if (!ouro.hz) D.ouroHz();
