@@ -163,7 +163,10 @@ async function browserChecks() {
     let st = 'playing', fz = null;
     for (let i = 0; i < 60 && !fz; i++) { await sleep(250); fz = await dbg("d.fin('x')"); }
     ok(fz && fz.msg, 'Ouroboros : trois coups en bas, il se mange, la cinématique de fin commence');
-    for (let i = 0; i < 140 && st !== 'briefing'; i++) { await sleep(250); st = await dbg('d.state()'); }
+    let gx = null;
+    for (let i = 0; i < 80 && !gx; i++) { await sleep(250); gx = await dbg("d.fin('gx')"); }
+    ok(gx && gx.rows && gx.rows.length === 14, `Ouroboros : le générique défile après la radio du Général (${gx && gx.rows && gx.rows.length} entrées)`);
+    for (let i = 0; i < 260 && st !== 'briefing'; i++) { await sleep(250); st = await dbg('d.state()'); }
     const fb = await dbg("d.fin('x')") || {};
     ok(st === 'briefing', 'Ouroboros : temps figé, trou blanc, puis le Général au hangar');
     await sleep(7000);
