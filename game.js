@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v5.0.0 : le monde 5 et la fin du jeu : l'Ouroboros (échos des anciens boss, forme 2 dans l'∞ sans pouvoirs, reflet), cinématique de fin ; Geek galactique : PV ×2, échos en surcharge, 5 coups par côté
 (() => {
-  const VERSION = 'v4.0.10';
+  const VERSION = 'v5.0.0';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -136,9 +136,12 @@
     // Monde 4 : Orbit Collapse ; boss (la Torchère) : Core Meltdown Protocol.
     main4: { url: 'audio/music4.mp3', el: null, gain: null, loading: false, ready: false },
     boss4: { url: 'audio/boss4.mp3', el: null, gain: null, loading: false, ready: false },
+    // Monde 5 : Under the Weight of Iron, de la chute de la Torchère à l'arrivée de l'Ouroboros (passage compris) ; Ouroboros : Last Credit Standing.
+    main5: { url: 'audio/music5.mp3', el: null, gain: null, loading: false, ready: false },
+    boss5: { url: 'audio/boss5.mp3', el: null, gain: null, loading: false, ready: false },
   };
-  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' }, 4: { main: 'main4', boss: 'boss4' } }; // le monde 1 garde les thèmes de base
-  let currentTrack = 'main';
+  const WORLD_TRACKS = { 2: { main: 'main2', boss: 'boss2' }, 3: { main: 'main3', boss: 'boss3' }, 4: { main: 'main4', boss: 'boss4' }, 5: { main: 'main5', boss: 'boss5' } }; // le monde 1 garde les thèmes de base
+  let currentTrack = 'main', musicHush = false; // musicHush : silence (le temps qui s'arrête, fin du jeu)
   function loadTrack(t) {
     if (t.loading) return;
     t.loading = true;
@@ -180,7 +183,7 @@
     const now = audio.ctx.currentTime;
     for (const [name, t] of Object.entries(tracks)) {
       if (!t.ready) continue;
-      const on = name === want && settings.musicVol > 0 && !document.hidden;
+      const on = name === want && settings.musicVol > 0 && !document.hidden && !musicHush;
       t.gain.gain.cancelScheduledValues(now);
       t.gain.gain.setValueAtTime(t.gain.gain.value, now);
       if (on) {
@@ -200,7 +203,7 @@
     currentTrack = name;
     const t = tracks[name];
     if (kind === 'boss' && t.el) t.el.currentTime = 0; // le thème du boss repart du début
-    if ((name === 'main2' || name === 'main3' || name === 'main4') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 à 4 aussi, à l'arrivée
+    if ((name === 'main2' || name === 'main3' || name === 'main4' || name === 'main5') && t.el && t.el.paused) t.el.currentTime = 0; // les mondes 2 à 4 aussi, à l'arrivée
     playTrack();
   }
   // Monde 2 : à l'entrée ; monde 3 : dès le monde 2 ; monde 4 : dès le monde 3 (le monde 2 se charge dès qu'on y arrive).
@@ -208,6 +211,7 @@
     loadTrack(tracks.main2); loadTrack(tracks.boss2);
     if (world >= 2) { loadTrack(tracks.main3); loadTrack(tracks.boss3); }
     if (world >= 3) { loadTrack(tracks.main4); loadTrack(tracks.boss4); }
+    if (world >= 4) { loadTrack(tracks.main5); loadTrack(tracks.boss5); }
   }
   loadTrack(tracks.main);
   loadTrack(tracks.boss);
@@ -332,6 +336,18 @@
     gulp: () => allow('gulp', 0.5) && tone({ freq: 160, freqEnd: 40, dur: 0.5, type: 'sine', vol: 0.4, attack: 0.08 }),
     // Sortie du Léviathan : battement de cœur, chair qui se déchire
     thump: () => allow('thump', 0.12) && tone({ freq: 75, freqEnd: 32, dur: 0.28, type: 'sine', vol: 0.5, attack: 0.01 }),
+    // Passage vers le monde 5 : réacteurs à fond contre le courant (k : effort), sursaut, quinte de toux
+    engine: (k = 1) => allow('engine', 0.15) && noise({ from: 420 + 160 * k, to: 300, dur: 0.3, vol: 0.025 + 0.022 * k, filter: 'bandpass' }),
+    surge: () => {
+      if (!allow('surge', 0.4)) return;
+      noise({ from: 300, to: 1600, dur: 0.5, vol: 0.12, filter: 'bandpass' });
+      tone({ freq: 70, freqEnd: 120, dur: 0.5, type: 'sawtooth', vol: 0.05, attack: 0.08 });
+    },
+    sputter: () => {
+      if (!allow('sputter', 0.5)) return;
+      const t = audio.ctx.currentTime;
+      for (const d of [0, 0.13, 0.22, 0.38]) noise({ from: 1800, to: 150, dur: 0.07, vol: 0.16, at: t + d });
+    },
     tear: () => allow('tear', 0.2) && noise({ from: 700, to: 90, dur: 0.35, vol: 0.14 }),
     charge: () => allow('charge', 0.3) && tone({ freq: 200, freqEnd: 900, dur: 0.45, type: 'triangle', vol: 0.08 }),
     ombre: () => { // le Squale passe au-dessus : souffle grave qui s'éloigne
@@ -347,9 +363,9 @@
     },
   };
   // N'appelle un son que si l'audio est prêt (premier toucher déjà fait).
-  const sfx = (name) => { if (audio.ctx && settings.sfxVol > 0) SFX[name](); };
+  const sfx = (name, ...a) => { if (audio.ctx && settings.sfxVol > 0) SFX[name](...a); };
 
-  // Musique de secours (si le fichier ne charge pas) : arpège en la mineur.
+  // Musique de secours (si le morceau demandé et son thème de base ne chargent pas) : arpège en la mineur, jamais sous un mp3.
   const music = { next: 0, step: 0 };
   const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const ARP = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 0, 2, 1, 3];
@@ -358,7 +374,7 @@
   function musicLevel() { return gainOf(settings.musicVol) * (state === 'playing' || state === 'levelup' ? 0.9 : 0.55); }
 
   function scheduleMusic() {
-    if (!audio.ctx || tracks.main.ready || settings.musicVol <= 0 || audio.ctx.state !== 'running') return;
+    if (!audio.ctx || tracks[activeTrack()].ready || settings.musicVol <= 0 || musicHush || audio.ctx.state !== 'running') return;
     const c = audio.ctx;
     const eighth = 60 / 100 / 2;
     if (music.next < c.currentTime) music.next = c.currentTime + 0.05;
@@ -872,6 +888,7 @@
       nruns: raw.nruns >= 0 ? raw.nruns : Math.max(Object.values(raw.mruns || {}).reduce((a, n) => a + (+n || 0), 0), Array.isArray(runs) ? runs.filter(Boolean).length : 0),
       // modèles qui ont vaincu le boss de la vague 40 ; avant la v3.0 il n'y avait que Gagarine Y-1 : on lui accorde ce que le pilote avait atteint
       mbeat: raw.mbeat || (reached >= UNLOCK_WAVE ? { intercepteur: true } : {}),
+      ouroWins: raw.ouroWins || 0, // victoires contre l'Ouroboros, tous modèles (répliques du Général à la fin)
       bwins: raw.bwins || bossWinsOf(runs), // victoires par boss et par modèle (déblocage des modèles) // modèle choisi, modèle à l'honneur (et sa phrase), parties par modèle
       ...skinsFrom(raw) };
   }
@@ -1031,6 +1048,7 @@
     gunner: { name: 'Tourelle', r: 16, hp: 6, speed: 70,  score: 30, xp: 4, credits: 3, color: '#b46bff' },
     // Design provisoire, le même pour tous les mini-boss et pour tous les boss : seuls les PV changent.
     miniboss: { name: 'Sentinelle', r: 30, hp: 1, speed: 70, score: 300,  xp: 15, credits: 20, color: '#ff4fa3' },
+    ouroNode: { name: 'Ouroboros', r: 18, hp: 1, speed: 0, score: 100, xp: 0, credits: 0, color: '#ffcf6a' }, // anneau de l'Ouroboros (voir « Ouroboros »)
     boss:     { name: 'Cuirassé',   r: 44, hp: 1, speed: 55, score: 1000, xp: 30, credits: 50, color: '#ffb340' },
     escort:   { name: 'Escorteur',  r: 14, hp: 1, speed: 0,  score: 40,   xp: 3,  credits: 3,  color: '#ffd27a' },
     // Monde 2 (vagues 11 à 20)
@@ -1577,6 +1595,7 @@
     e.flash = Math.max(0, e.flash - dt);
     e.orbCd = Math.max(0, e.orbCd - dt);
     if (e.boss) { updateBoss(e, dt); return; }
+    if (e.type === 'ouroNode') return; // placé par updateOuro
     if (e.type === 'escort') { updateEscort(e, dt); return; }
     if (e.type === 'pince') { updatePince(e, dt); return; }
     if (e.type === 'sonde') { updateSonde(e, dt); return; }
@@ -1677,6 +1696,7 @@
     alveoles: { name: 'Reine',    fem: true,  color: '#ff3d6e' },
     broyeuse: { name: 'Broyeuse', fem: true,  color: '#ffb02e' },
     torchere: { name: 'Torchère', fem: true,  color: '#ffe14d' },
+    ouroboros: { name: 'Ouroboros', fem: false, color: '#c07bff' },
   };
   // Ligne sous le nom, à l'écran d'alerte (validées avec le joueur : du sous-entendu, pas d'explication).
   const BOSS_LINES = {
@@ -1688,9 +1708,11 @@
     alveoles: 'Guêpe parasite. Ses œufs ont faim.',
     broyeuse: 'Elle aime briser la glace. Sur vous.',
     torchere: 'Les mineurs ont fui. Son IA vous a chiffré\u00a0: pas rentable.',
+    ouroboros: 'Il a commencé par la fin, ou terminé le commencement… Personne ne sait vraiment.',
   };
   // Boss attendu à la vague n (pour l'annoncer avant son arrivée) : nom, ligne, couleur.
   function bossIntro(kind, n) {
+    if (n === OURO_WAVE) return { name: BOSS_NAMES.ouroboros.name, line: BOSS_LINES.ouroboros, color: BOSS_NAMES.ouroboros.color };
     const index = kind === 'boss' ? n / 10 : (n + 5) / 10;
     const pattern = testPattern || BOSS_PATTERNS[kind][index] || 'legacy';
     const named = BOSS_NAMES[pattern];
@@ -2206,6 +2228,7 @@
     else if (e.pattern === 'alveoles') updateAlveoles(e, dt, rage);
     else if (e.pattern === 'broyeuse') updateBroyeuse(e, dt, rage);
     else if (e.pattern === 'torchere') updateTorchere(e, dt, rage);
+    else if (e.pattern === 'ouroboros') updateOuro(e, dt);
     else updateLegacy(e, dt, rage);
     if (e.over && state === 'playing') updateSurcharge(e, dt);
   }
@@ -2801,7 +2824,7 @@
     for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#ff4fa3', 3, 60); } // on efface ses tirs
     floats.push({ x: e.x, y: e.y - 20, text: '+' + e.credits, color: '#ffd166', life: 1.6 });
     // (le bandeau « vaincu(e) » remplace l'ancien toast « détruit(e) ! »)
-    setTrack('main', worldOf(wave));
+    setTrack('main', e.pattern === 'torchere' && wave === BETA_LAST_WAVE ? 5 : worldOf(wave)); // la Torchère tombée : la musique du monde 5 (le passage)
   }
 
   // ---------------------------------------------------------------------------
@@ -2828,7 +2851,7 @@
     legacy:   { hue: 160, color: '#4dffd8' },
   };
   const overOf = (e) => OVERCHARGE[e.pattern] || OVERCHARGE.legacy;
-  const raging = (e) => !!e.over || (e.pattern === 'torchere' ? e.form === 2 : e.hp < e.maxHp / 2); // Torchère : sa deuxième forme
+  const raging = (e) => !!e.over || !!e.echo || (e.pattern === 'torchere' ? e.form === 2 : e.hp < e.maxHp / 2); // Torchère : sa deuxième forme
   let bossFx = []; // petites méduses, cocons, supernovae
 
   function startSurcharge(e) {
@@ -3182,6 +3205,7 @@
 
   function killEnemy(e) {
     if (e.dead) return;
+    if (e.type === 'ouroNode') { ouroRingDown(e); return; } // anneau de l'Ouroboros : il se reforme une fois (écho)
     if (e.boss && e.floor > 0) { e.hp = e.floor; return; } // Torchère : la moitié de sa vie, le cœur se referme
     e.killed = true; // banc d'essai : tué (et non sorti de l'écran)
     if (e.boss && e.regen > 0) { e.hp = Math.max(e.hp, 1); return; }
@@ -3626,19 +3650,23 @@
     if (n > save.reached) { save.reached = n; writeSave(); }
     spawnTimer = 0.4;
     const w = worldOf(n);
-    if (w !== nebula.world) setWorld(w);
-    if (!isBossWave(n)) setTrack('main', w); // sans effet si la musique du monde joue déjà
+    if (n === OURO_WAVE && !ouroBg && player) { wave = BETA_LAST_WAVE; setTrack('main', 5); startWarp(5); return; } // reprise de partie : on repasse par le passage (c'est lui qui pose le décor)
+    if (w !== nebula.world && n !== OURO_WAVE) setWorld(w); // Ouroboros : le décor de la fin du passage (ouroBg)
+    if (!isBossWave(n) && n !== OURO_WAVE) setTrack('main', w); // sans effet si la musique du monde joue déjà
     planFlesh(n);
-    if (isBossWave(n)) {
+    if (isBossWave(n) || n === OURO_WAVE) {
       // Vague de boss : pas d'ennemis ordinaires, écran d'alerte puis arrivée du boss.
       spawnQueue = [];
       waveBanner = 0;
-      bossKind = bossKindOf(n);
-      bossCard = bossIntro(bossKind, n);
-      bossWarning = BOSS_WARNING;
-      sfx('siren');
-      vibrate([200, 120, 200, 120, 300]);
-      if (bossKind === 'boss') setTrack('boss', w); // les mini-boss gardent la musique du monde
+      bossKind = n === OURO_WAVE ? 'boss' : bossKindOf(n);
+      if (n === OURO_WAVE) spawnOuro(); // pas d'écran d'alerte : l'apparition (soubresauts, fumée, morsure) en tient lieu
+      else {
+        bossCard = bossIntro(bossKind, n);
+        bossWarning = BOSS_WARNING;
+        sfx('siren');
+        vibrate([200, 120, 200, 120, 300]);
+        if (bossKind === 'boss') setTrack('boss', w); // les mini-boss gardent la musique du monde
+      }
     } else {
       spawnQueue = buildWave(n);
       planThreats(n, spawnQueue);
@@ -3713,7 +3741,7 @@
     runHonor = r ? !!r.runHonor : ownedModels().length > 1 && save.honor === player.model; // modèle à l'honneur : crédits en plus
     if (runHonor) creditMult *= 1 + HONOR_BONUS;
     floats = []; freeze = 0; damageFlash = 0;
-    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = [];
+    bossWarning = 0; bossKind = null; activeBoss = null; bossFight = null; bossFights = []; hazards = []; bossFx = []; ouro = null; ouroBg = null;
     defeatBanner = null; bossCard = null;
     rockTimer = 0; rockWarnings = []; ribs = []; schools = []; warp = null;
     setTrack('main');
@@ -3907,8 +3935,7 @@
       "Allez, prends un verre d’eau, dépoussière ton casque, et retourne te faire vaporiser.",
       "Mon petit-neveu de 4 ans aurait au moins évité le premier tir. Mais bon, chacun son rythme.",
     ],
-    // En réserve, pas encore branchées : victoire après le boss 5 (boss final, vague 50).
-    // Elles passeront par openBrief('victoire') quand la fin du jeu existera.
+    // Victoire : félicitations par radio, juste après l'Ouroboros (cinématique de fin, finStep).
     victoire: [
       "Mission accomplie, pilote. Je note \"acceptable\" dans ton dossier. Ne t'y habitue pas.",
       "Ciel dégagé, zéro point rouge sur le radar. Je n'ai rien à redire, et ça m'agace profondément.",
@@ -3920,6 +3947,15 @@
       "Même la lune t'a souri. Vu son humeur de ce matin, c'est presque un miracle.",
       "Les aliens ont envoyé une carte de condoléances. À eux-mêmes.",
       "Tu as tellement nettoyé le ciel qu'on voit maintenant les étoiles du voisin. Il porte plainte.",
+    ],
+    // Fin du jeu (piste D, « le saut dans le passé ») : le pilote ressort du trou blanc au hangar, avant la mission.
+    // Une réplique par nombre de victoires contre l'Ouroboros (1, 2, 3, 4, puis 5 et plus) : le Général se souvient de plus en plus.
+    dejavu: [
+      "Où étais-tu passé ? On t'attend pour partir en mission.",
+      "Encore toi ? J'ai comme une impression de déjà-vu… On t'attend pour partir en mission.",
+      "Toi. Encore. Qu'est-ce que tu vas encore inventer cette fois : tu reviens d'un trou noir ? … Bon, on t'attend pour partir en mission.",
+      "Je connais cette tête. Je connais cette conversation. Je connais même la suite : on t'attend pour partir en mission.",
+      "Peu importe d'où tu sors. Le café est froid, le ciel est plein d'aliens, et tu pars en mission. Comme d'habitude.",
     ],
     // En réserve aussi : variante possible pour la fin de la bêta (aujourd'hui, c'est le message « crédit Claude » qui reste).
     finBeta: [
@@ -3948,12 +3984,12 @@
   }
 
   const BRIEF_SIZE = 18, BRIEF_LH = 26;
-  function openBrief(kind) {
-    const msg = pickLine(kind);
+  const FIN_PHRASE = 'Le temps est un serpent. Il finit toujours par se mordre la queue.';
+  function openBrief(kind, msg = pickLine(kind)) {
     const lines = wrap(msg, W - 60, BRIEF_SIZE, '500');
     setFont(BRIEF_SIZE, '500');
     const widths = lines.map((l) => ctx.measureText(l).width);
-    brief = { kind, msg, lines, widths, t: 0, wait: kind === 'depart' ? 0.7 : 0.9, acc: 0, typed: 0, doneT: -1 };
+    brief = { kind, msg, lines, widths, t: 0, wait: kind === 'depart' ? 0.7 : kind === 'dejavu' ? 1.8 : 0.9, acc: 0, typed: 0, doneT: -1, white: kind === 'dejavu' ? 1 : 0 };
     drag = null;
     state = 'briefing';
   }
@@ -3966,7 +4002,7 @@
 
   function updateBrief(dt) {
     const b = brief;
-    b.t += dt;
+    b.t += dt; b.white = Math.max(0, b.white - dt / 1.4); // la fin : on sort du blanc du trou blanc
     if (b.doneT >= 0) { b.doneT += dt; return; }
     if (b.t < b.wait) return; // « … est en train d'écrire »
     b.acc += dt;
@@ -4011,7 +4047,7 @@
 
   function drawBrief() {
     const b = brief;
-    ctx.fillStyle = 'rgba(5,6,15,0.93)';
+    ctx.fillStyle = b.kind === 'dejavu' ? '#05060f' : 'rgba(5,6,15,0.93)'; // la fin : on est ailleurs, plus rien du trou noir derrière
     ctx.fillRect(0, 0, W, H);
     const now = performance.now() / 1000;
     // En-tête de conversation
@@ -4055,6 +4091,7 @@
         b.kind === 'depart' ? '#4de8ff' : '#ffd166', 'center', '800');
       ctx.globalAlpha = 1;
     }
+    if (b.white > 0) { ctx.fillStyle = `rgba(255,255,255,${b.white})`; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------------------------------------------------------------------------
@@ -5478,14 +5515,17 @@
   // ---------------------------------------------------------------------------
   const worldOf = (w) => Math.floor((w - 1) / 10) + 1;
   const WORLD_HUES = [215, 275, 168, 25, 325, 350];
-  const WORLD_TITLES = { 1: 'LA LISIÈRE', 2: 'LES DÉCOMBRES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU' };
+  const WORLD_TITLES = { 1: 'LA LISIÈRE', 2: 'LES DÉCOMBRES', 3: 'LE LÉVIATHAN', 4: 'L\'ANNEAU', 5: 'L\'HORIZON DES ÉVÉNEMENTS' };
   // Une ligne sous le nom du monde : elle sous-entend, elle n'annonce pas (le trou noir du 4 se découvre).
   const WORLD_LINES = {
     1: 'Ici, rien ne vous arrivera. Plus loin, si.',
     2: 'Ce qui reste d\'un monde. Pas grand-chose.',
     3: 'Il a déjà mangé. Ses locataires aussi.',
     4: 'Les mineurs sont partis en hâte. Les machines, non.',
+    5: 'Ici, même le temps hésite.',
   };
+  // Un titre trop long pour une ligne passe sur deux, coupé au premier espace (L'HORIZON / DES ÉVÉNEMENTS).
+  const worldTitleLines = (t) => (t.length > 16 && t.includes(' ') ? [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)] : [t]);
   const nebula = { cur: null, prev: null, fade: 0, world: 0, y: 0, grid: null, gridLine: null, horizon: 0 };
 
   // ---------------------------------------------------------------------------
@@ -5502,11 +5542,13 @@
   // Test de fluidité sur téléphone, par l'adresse du jeu (sans console) :
   //   ?fond=0 coupe le fond du monde 4 (anneau, trou noir, disque, matière aspirée) ;
   //   ?boss=torchere va droit au boss (mode dieu), avec &modele=escadrille et &arme=glace au besoin (canon, secondaire, escorte) ;
-  //   ?fps=1 seul affiche le compteur, qui s'affiche aussi dès que fond ou boss est donné.
+  //   ?fps=1 seul affiche le compteur, qui s'affiche aussi dès que fond ou boss est donné ;
+  //   ?passage=5 (ou #passage) joue le passage vers le monde 5 (la géante avalée), avec &modele=… au besoin ;
+  //   #torchere = ?boss=torchere (une page hébergée ailleurs, comme un artifact, ne transmet que le #).
   const urlTest = (() => {
     try {
-      const q = new URLSearchParams(location.search);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss'), modele: q.get('modele'), arme: q.get('arme'), fps: q.has('fps') || q.has('fond') || q.has('boss') };
+      const q = new URLSearchParams(location.search), h = location.hash.slice(1);
+      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' || h === 'vrai' || h === 'horizon' || h === 'fin' ? 'ouroboros' : null), fin: q.has('fin') || h === 'fin', vrai: q.has('vrai') || h === 'vrai', horizon: q.has('horizon') || h === 'horizon', modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost' || h === 'vrai', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -6122,6 +6164,7 @@
     layer.bg = mkCanvas(PW, PH); bx = layer.bg.getContext('2d');
     layer.fg = mkCanvas(PW, PH); fx = layer.fg.getContext('2d');
     layer.over = mkCanvas(PW, PH); overX = layer.over.getContext('2d');
+    layer.ouro = mkCanvas(Math.ceil(PW * OURO_K), Math.ceil(PH * OURO_K)); ouroX = layer.ouro.getContext('2d'); // le serpent, sur sa grille
     layer.blur = [2, 4, 8].map((d) => {
       const c = mkCanvas(Math.ceil(PW / d), Math.ceil(PH / d));
       const g = c.getContext('2d');
@@ -7053,7 +7096,9 @@
   function drawPlanetGlow() {
     // sortie du Léviathan : la lueur de la géante reste cachée sous la chair jusqu'à ce qu'on ait plongé
     const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : 1;
-    if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
+    const sw = nebula.world === 4 && ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? (warp && warp.sw) || ouroBg : null;
+    if (sw) { fx.globalAlpha = hzBgK(); if (fx.globalAlpha > 0) fx.drawImage(sw.gc, 0, 0); fx.globalAlpha = 1; } // passage vers le monde 5 : croissant de la géante et matière chauffée, calculés avec le décor
+    else if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
       fx.globalAlpha = (1 - nebula.fade) * 0.35 * veil;
       fx.drawImage(ring4.glow, 0, 0);
       fx.globalAlpha = (1 - nebula.fade) * 0.3 * veil; // matière chauffée autour du trou noir
@@ -7068,6 +7113,7 @@
     fx.globalAlpha = 1;
   }
   function drawBackground() {
+    const sw = ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? (warp && warp.sw) || ouroBg : null; // pas sur les écrans d'après partie ; Ouroboros : le décor de la fin du passage
     if (!nebula.cur) setWorld(nebula.world || 1);
     bx.globalAlpha = 1;
     const mixT = 1 - nebula.fade, pw = nebula.prevWorld || nebula.world;
@@ -7097,7 +7143,7 @@
     if (nebula.world === 3) drawFleshBack();
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
     if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
-    if (nebula.world === 4) { if (urlTest.fond) drawRing4(1 - nebula.fade); else { hot4.length = 0; ring4.key = ''; } } // ?fond=0 : test de fluidité
+    if (nebula.world === 4) { if (sw) { hot4.length = 0; drawSwallow5Back(sw); } else if (urlTest.fond) drawRing4(1 - nebula.fade); else { hot4.length = 0; ring4.key = ''; } } // passage vers le monde 5 ; ?fond=0 : test de fluidité
     drawSqualeShade();
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -7116,6 +7162,7 @@
     const h2 = PH * 2;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(layer.bg, 0, 0, W, h2);
+    if (ouro && ouro.drawn) ctx.drawImage(layer.ouro, 0, 0, layer.ouro.width * 2 / OURO_K, layer.ouro.height * 2 / OURO_K); // le serpent, net, sous le premier plan
     let src = layer.fg;
     for (const b of layer.blur) { // réductions successives : chaque étape moyenne 2×2 pixels
       b.g.globalCompositeOperation = 'source-over';
@@ -7161,6 +7208,1222 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Ouroboros (boss du monde 5, vague OURO_WAVE)
+  // Après le passage (la géante avalée), on arrive droit sur lui : le décor reste celui de la fin du passage
+  // (ouroBg : le trou noir en haut au centre et son disque). Boss de monde : coque et boucliers réparés au début du combat.
+  // Forme 1 (demande d'Edouard, 2026-12-17) : le serpent tourne en boucle autour du trou noir, quatre anneaux à détruire.
+  // Un anneau abattu se reforme et déclenche un écho : le serpent rejoue le pattern d'un boss passé, en rage (phase 2) ;
+  // seul cet anneau se touche alors, il faut le détruire une seconde fois. Le 1er anneau abattu rappelle le monde 1,
+  // le 2e le monde 2… (quel que soit l'anneau visé). L'écho alterne le boss et le mini-boss du monde (OURO_SWAP s chacun).
+  // Pendant un écho (Edouard, 2026-12-17) : le serpent continue de se mordre la queue, mais son corps et sa tête
+  // redeviennent une traînée de fumée étoilée qui tourne plus vite que lui (OURO_SMOKE_K) ; une zone plus dense en
+  // étoiles et colorée est l'anneau à toucher, et les attaques du boss rejoué en partent. Rien n'annonce l'écho :
+  // on rejoue seulement les attaques. Le pattern tourne sur un pantin invisible (ouro.echo.p, une entité de boss hors
+  // de la liste des ennemis) collé à la zone dense ; seul le Squale s'en détache pour charger, la zone le suit.
+  // Hors écho : salves d'éventails visés depuis la gueule (les signatures de la maquette viendront ensuite).
+  // Onde du trou noir (Edouard, 2026-12-17, à la place des rayons de la gueule) : le trou noir tressaille (ondes comme à
+  // l'arrivée du boss, ombre qui se gonfle) pendant qu'un seul couloir est annoncé, puis un anneau laser s'étend depuis
+  // le trou noir en emportant des éclats du disque, avec une seule brèche (2026-12-18 : un anneau et non des tirs, que les
+  // drones électriques arrêtaient). Dès deux anneaux perdus, une réplique suit, sa brèche décalée. Aussi pendant les échos.
+  // Dessin : son propre calque (layer.ouro), en HD (grille ×2 de celle du jeu, demande d'Edouard), sous le premier plan.
+  // ---------------------------------------------------------------------------
+  const OURO_WAVE = 41;
+  const OURO_N = 72;                                   // plaques du corps
+  const OURO_RINGS = [8, 24, 40, 56];                  // plaques des quatre anneaux
+  const OURO_HP = { ring: 4000, again: 3000, geek: 1.6 }; // PV d'un anneau (niveau 2), puis de l'anneau reformé ; geek : en plus des ×1,25 du niveau (soit ×2)
+  const OURO_WAIT = 2; // anneau abattu : fin de l'attaque en cours, puis la fumée tourne ce temps-là avant l'écho (Edouard)
+  const OURO_SWAP = 10;                                // un boss rejoué, puis l'autre
+  const OURO_SMOKE_T = 0.9;                            // le serpent se défait en fumée (et se reforme) en 0,9 s
+  const OURO_SMOKE_K = 2.6;                            // la fumée tourne 2,6 fois plus vite que le serpent
+  const OURO_ECHO = { 1: ['barrage', 'laser'], 2: ['eclipse', 'toile'], 3: ['alveoles', 'charge'], 4: ['torchere', 'broyeuse'] };
+  const OURO_RING_C = { live: '#ffcf6a', lock: '#4a3c66' };
+  // Apparition (maquette validée : ouroboros-passage-4-5, INTRO) : soubresauts du trou noir, fumée qui sort de l'ombre et
+  // tourne autour de lui, s'étoile, puis se condense en serpent de la queue à la tête ; la morsure ouvre le combat (titre).
+  // Les temps sont ceux de la maquette (elle démarrait à T0 = 2,2 s, à la fin du passage).
+  const OURO_INTRO = { T0: 2.2, JOLTS: [2.5, 3.4, 4.1, 4.6, 5.0], OUT: 5.3, SMOKE_END: 8.6, STARS: 6.6, COND: 8.3, HOLD: 10.0, BITE: 10.6, TH_END: Math.PI * 2.5 };
+  const OURO_SURGE = { n: 3, first: 0.8, cd: 5.5, echoCd: 9, warn: 1.5, again: 0.9, v: 210, w: 14, gap: 0.17, shift: [0.32, 0.5] };
+  const OURO_FLAT = 0.24; // aplatissement du disque d'accrétion vu de la caméra (ondes couchées dans son plan)
+  const OURO_K = 2;                                    // grille du serpent : ×2 celle du jeu (HD)
+  let ouro = null, ouroBg = null, ouroX = null;
+
+  const ouroHole = () => (ouroBg ? { x: ouroBg.hx * 2, y: ouroBg.hy * 2, r: ouroBg.hr * 2 } : { x: W / 2, y: Math.round(H * 0.1), r: 34 });
+  const ouroRad = () => 200 + 10 * ouro.rings.filter((n) => n.st !== 'dead').length; // la boucle déborde des deux côtés, se resserre à chaque anneau perdu
+  function ouroLoop(i) { // place de la plaque i sur la boucle ; z < 0 : derrière le trou noir
+    const o = ouro, rx = ouroRad(), a = o.ph - i * Math.PI * 2 / OURO_N;
+    return { x: o.bh.x + Math.cos(a) * rx, y: o.bh.y + 46 + Math.sin(a) * rx * 0.24, z: Math.sin(a) };
+  }
+  // La fumée de l'écho : même boucle, plus rapide (o.ph2), et resserrée dans l'écran pour que la zone dense reste visible.
+  function ouroSmokeLoop(i, di = 0) {
+    const o = ouro, rx = ouroRad(), rs = rx + (Math.min(rx, W / 2 - 24) - rx) * o.smoke, a = o.ph2 - (i + di) * Math.PI * 2 / OURO_N;
+    return { x: o.bh.x + Math.cos(a) * rs, y: o.bh.y + 46 + 34 * o.smoke + Math.sin(a) * rs * (0.24 + 0.1 * o.smoke), z: Math.sin(a) }; // un peu plus bas et plus ouverte : loin du bandeau du haut
+  }
+  const ouroEchoKind = (p) => (Object.values(BOSS_PATTERNS.boss).includes(p) ? 'boss' : 'miniboss');
+
+  function spawnOuro(intro = true) {
+    const e = spawnEnemy('boss', W / 2, 120);
+    e.boss = true; e.hidden = true; e.r = 15; e.entered = true; e.targetY = 0;
+    e.pattern = 'ouroboros'; e.name = 'Ouroboros'; e.fem = false;
+    e.def = { ...e.def, name: 'Ouroboros', color: BOSS_NAMES.ouroboros.color };
+    const gk = runDiff.over ? OURO_HP.geek : 1; // Geek galactique : pas de renaissance pour lui, mais plus de vie (Edouard, v5.0.0)
+    const ringHp = Math.round(OURO_HP.ring * runDiff.hp * gk), again = Math.round(OURO_HP.again * runDiff.hp * gk);
+    e.maxHp = e.hp = 4 * (ringHp + again);
+    e.credits = e.def.credits + 6 * wave; e.score = e.def.score + 40 * wave;
+    if (ouroBg && ouroBg.hr0 == null) ouroBg.hr0 = ouroBg.hr; // l'ombre, avant qu'elle ne se gonfle aux ondes
+    ouro = { e, t: 0, ph: 0, ph2: 0, smoke: 0, zone: null, bh: ouroHole(), segs: [], rings: [], down: 0, echo: null, head: null,
+      fanT: 2.2, fanN: 0, surT: OURO_SURGE.first, surge: null, waves: [], banner: null, appear: 0, mouth: 0, ringHp, again, gone: 0, frame: 0 };
+    for (let i = 0; i < OURO_N; i++) ouro.segs.push(ouroLoop(i));
+    ouro.head = { x: ouro.segs[0].x, y: ouro.segs[0].y };
+    for (const i of OURO_RINGS) {
+      const n = spawnEnemy('ouroNode', ouro.segs[i].x, ouro.segs[i].y);
+      n.hp = n.maxHp = ringHp; n.i = i; n.st = 'live'; n.hidden = true; n.ouro = true;
+      ouro.rings.push(n);
+    }
+    if (intro) ouro.intro = { t: OURO_INTRO.T0, beat: 0, em: 0, puffs: [], jolt: 0, jk: 0 };
+    else ouroBite(true);
+  }
+  // La morsure : la boucle se ferme, le titre tombe, le combat commence (barre de vie, réparation, musique du boss).
+  function ouroBite(quiet) {
+    const o = ouro, e = o.e, I = OURO_INTRO;
+    o.intro = null; o.appear = 1; o.mouth = 0; o.ph = I.TH_END;
+    if (ouroBg && ouroBg.hr0 != null) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
+    activeBoss = e;
+    bossFight = { wave, kind: 'boss', hp: e.maxHp, start: runTime };
+    setTrack('boss', 5); // Last Credit Standing, à partir du titre
+    // boss de monde : on l'affronte à neuf
+    player.hp = player.maxHp;
+    if (player.shieldLvl > 0) player.shieldCharges = player.shieldLvl;
+    showToast('Boss de monde : coque et boucliers réparés');
+    if (quiet) return;
+    const h = ouroLoop(0);
+    shake = Math.max(shake, 10); sfx('bigExplode'); sfx('levelUp'); vibrate([90, 40, 140]);
+    rings.push({ x: h.x, y: h.y, r: 8, max: 50, life: 0.4, color: '#ffffff' }, { x: h.x, y: h.y, r: 10, max: 120, life: 0.85, color: '#d8c8ff' });
+    explode(h.x, h.y, '#ffb050', 24, 200);
+    o.banner = { text: "L'OUROBOROS", sub: ['Il a commencé par la fin, ou terminé le commencement…', 'Personne ne sait vraiment.'], c: '#d8c8ff', t: 3.2 };
+    o.fanT = 3.2; o.surT = OURO_SURGE.first;
+  }
+  // L'apparition, image par image (le serpent tourne déjà sur sa boucle, invisible, au rythme du combat).
+  const ouroPuffK = (p) => 1 - (1 - Math.min(1, p.age / 2.3)) ** 2;
+  const ouroIntroC = (t) => clamp((t - OURO_INTRO.COND) / (OURO_INTRO.HOLD - OURO_INTRO.COND), 0, 1); // avancée de la condensation
+  function ouroPuffPos(p, c) {
+    const o = ouro, k = ouroPuffK(p), off = p.off * (1 - c), rx = ouroRad() * k * (1 + off), ry = rx * (0.24 + 0.4 * (1 - k));
+    return { x: o.bh.x + Math.cos(p.th) * rx, y: o.bh.y + 46 * k + Math.sin(p.th) * ry * (1 + off * 0.6), k, z: Math.sin(p.th) };
+  }
+  function ouroIntroStep(e, dt) {
+    const o = ouro, I = o.intro, X = OURO_INTRO;
+    I.t += dt; const t = I.t;
+    // soubresauts : l'ombre se gonfle d'un coup puis se rétracte, une onde court sur le disque
+    while (I.beat < X.JOLTS.length && t >= X.JOLTS[I.beat]) {
+      const k = I.beat++, f = k / (X.JOLTS.length - 1);
+      I.jolt = 1; I.jk = 0.4 + 0.6 * f; shake = Math.max(shake, 4 + 6 * f); vibrate(Math.round(40 + 60 * f)); sfx('bigExplode');
+      rings.push({ x: o.bh.x, y: o.bh.y, r: o.bh.r, max: 110 + 60 * f + o.bh.r, life: 0.8, color: f > 0.6 ? '#e0b8ff' : '#c07bff', flat: OURO_FLAT }); // violet, dans le plan du disque (Edouard)
+    }
+    I.jolt = Math.max(0, I.jolt - dt * 4.5);
+    const sw = I.jolt > 0 ? Math.sin(Math.PI * Math.min(1, (1 - I.jolt) * 1.6)) * I.jk : 0, br = 0.5 + 0.5 * Math.sin(t * 5);
+    const ej = clamp((t - X.T0 + 0.5) / 0.5, 0, 1) * (1 - clamp((t - X.OUT) / 0.6, 0, 1));
+    I.sw = sw * ej;
+    if (ouroBg && ouroBg.hr0 != null) { ouroBg.hr = ouroBg.hr0 * (1 + (0.025 * br + 0.32 * sw) * ej); ouroBg.dirty = true; }
+    // fumée : un filet qui tourne en sortant de l'ombre, puis remplit tout le tour du trou noir
+    if (t >= X.OUT && t < X.SMOKE_END) {
+      I.em += dt * (70 + 80 * clamp((t - X.OUT) / 1.5, 0, 1));
+      while (I.em >= 1) { I.em--; I.puffs.push({ th: X.TH_END + (t - X.OUT) * 3 + rand(-0.9, 0.9) * clamp((t - X.OUT) / 1.2, 0.3, 1), age: 0, off: rand(-0.28, 0.28), sz: rand(0.7, 1.3), st: Math.random(), tw: rand(0, Math.PI * 2) }); }
+    }
+    for (const p of I.puffs) { p.age += dt; p.th += dt * (0.45 + 2 * (1 - ouroPuffK(p))); }
+    // le serpent, invisible, prend forme de la queue à la tête ; la gueule s'ouvre au ras de la queue, et attend
+    o.ph = X.TH_END - 0.45 * (X.BITE - t);
+    for (let i = 0; i < OURO_N; i++) Object.assign(o.segs[i], ouroLoop(i));
+    o.head.x = o.segs[0].x; o.head.y = o.segs[0].y;
+    o.appear = t < X.COND ? 0 : ouroIntroC(t);
+    o.mouth = t > X.HOLD - 0.7 ? Math.min(1, (t - X.HOLD + 0.7) / 0.6) : 0;
+    for (const n of o.rings) { n.x = o.segs[n.i].x; n.y = o.segs[n.i].y; n.hidden = true; }
+    e.x = -999; e.y = -999; // rien ne mord avant la morsure
+    if (t >= X.BITE - 0.6 && !I.music) { I.music = true; setTrack('boss', 5); } // le fondu de 1,2 s tombe sur le titre
+    if (t >= X.BITE) ouroBite();
+  }
+
+  function updateOuro(e, dt) {
+    const o = ouro;
+    if (!o || o.e !== e) return;
+    o.t += dt; o.frame += 1;
+    if (o.banner && (o.banner.t -= dt) <= 0) o.banner = null;
+    if (o.intro) { ouroIntroStep(e, dt); return; }
+    if (o.hz) { hzStep(e, dt); return; }
+    o.mouth = Math.max(0, o.mouth - dt * 1.5);
+    if (ouroBg && o.frame % 3 === 0) ouroBg.dirty = true; // le disque tourne (rendu du décor une image sur trois)
+    const live = o.rings.filter((n) => n.st !== 'dead').length;
+    o.ph += dt * (0.45 + 0.18 * (4 - live));
+    // le serpent garde sa boucle et se mord la queue, écho ou pas
+    const ec = o.echo, loop0 = ouroLoop(0), hx = loop0.x, hy = loop0.y;
+    o.head.x = hx; o.head.y = hy;
+    const segs = o.segs;
+    for (let i = 0; i < OURO_N; i++) Object.assign(segs[i], ouroLoop(i));
+    // la fumée : se forme pendant l'écho, tourne plus vite que le serpent ; reformé, il reprend sa place
+    const wt = o.wait; // anneau abattu : on laisse finir l'attaque en cours, puis la fumée tourne OURO_WAIT s, puis l'écho
+    if (wt) {
+      if (wt.T < 0) { if (!(o.surge || o.pre || o.suck || o.orbit)) wt.T = 0; } // le dernier anneau laser est parti : l'attaque est finie
+      else if ((wt.T += dt) >= OURO_WAIT) {
+        o.wait = null; wt.ring.st = 'echo';
+        o.echo = { ring: wt.ring, world: wt.world, k: 0, T: 0, age: 0, p: null };
+        ouroEchoSpawn(o.echo, OURO_ECHO[o.echo.world][0]);
+      }
+    }
+    o.smoke = clamp(o.smoke + (ec || (wt && wt.T >= 0) ? dt : -dt) / OURO_SMOKE_T, 0, 1);
+    if (o.smoke > 0) o.ph2 += dt * (0.45 + 0.18 * (4 - live)) * OURO_SMOKE_K; else o.ph2 = o.ph;
+    if (ec) {
+      ec.T += dt; ec.age += dt;
+      if (ec.T >= OURO_SWAP) { // au tour de l'autre boss du monde
+        ouroDismiss(ec.p);
+        ec.k ^= 1; ec.T = 0; ec.age = 0;
+        ouroEchoSpawn(ec, OURO_ECHO[ec.world][ec.k]);
+      }
+      // la zone dense suit la fumée ; le pantin y est collé, sauf le Squale qui s'en détache pour charger
+      const zp = ouroSmokeLoop(ec.ring.i), p = ec.p, free = p.pattern === 'charge' && p.phase !== 'patrol';
+      if (!o.zone) o.zone = { x: zp.x, y: zp.y, z: zp.z };
+      if (!free) { p.x = o.zone.x; p.y = o.zone.y; }
+      moveEnemy(p, dt);
+      const tx = free ? p.x : zp.x, ty = free ? p.y : zp.y, kz = 1 - Math.exp(-dt * (free ? 14 : 10));
+      o.zone.x += (tx - o.zone.x) * kz; o.zone.y += (ty - o.zone.y) * kz; o.zone.z = free ? 1 : zp.z;
+      if (!free) { p.x = o.zone.x; p.y = o.zone.y; }
+      e.x = o.zone.x; e.y = o.zone.y; // ce qui mord, c'est la zone dense (le Squale qui charge)
+    } else {
+      o.zone = null;
+      e.x = hx; e.y = hy; // la gueule mord : le boss (invisible) est la tête
+    }
+    // les anneaux : seuls ceux de devant se touchent ; pendant un écho, seulement la zone dense (sauf derrière le trou noir)
+    let hpLeft = 0;
+    const bh = o.bh;
+    for (const n of o.rings) {
+      const zn = ec && n === ec.ring && o.zone, s = zn || segs[n.i];
+      n.x = s.x; n.y = s.y;
+      const behind = (zn ? zn.z : s.z) < 0 && Math.hypot(n.x - bh.x, n.y - bh.y) < bh.r + 6; // derrière, il reste touchable, sauf caché par l'ombre du trou noir (v4.0.27 : le dernier anneau n'était touchable que 26 % du temps)
+      n.hidden = n.st === 'dead' || n.st === 'wait' || o.appear < 1 || behind || n.x < 12 || n.x > W - 12 || (ec ? n !== ec.ring : o.smoke > 0.3); // hors de l'écran : intouchable
+      hpLeft += n.st === 'live' ? Math.max(0, n.hp) + o.again : n.st === 'echo' || n.st === 'wait' ? Math.max(0, n.hp) : 0;
+    }
+    e.hp = Math.max(1, hpLeft);
+    // hors écho, serpent reformé : salves de six éventails visés depuis la gueule (Edouard : 6 au lieu de 3, cadence d'origine)
+    if (!ec && !o.wait && o.smoke <= 0 && o.appear >= 1) {
+      o.fanT -= dt;
+      if (o.fanT <= 0) {
+        const a0 = Math.atan2(player.y - hy, player.x - hx);
+        for (let i = 0; i < 5; i++) bossBullet(e, a0 + (i - 2) * 0.2, 180); // la vitesse des éventails visés des autres boss (Edouard)
+        sfx('bossShot'); o.mouth = 1;
+        o.fanN = (o.fanN + 1) % 6;
+        o.fanT = o.fanN ? 0.7 : sigCd(1.8);
+      }
+    }
+    ouroSurge(e, dt);
+    // braises de la partie chaude, givre de la queue
+    if (Math.random() < 0.5 * (1 - o.smoke)) { const s = segs[Math.floor(Math.random() * 28)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-12, 12), vy: rand(-28, -6), life: rand(0.4, 0.9), max: 0.9, color: '#ffb050', size: 1.5 }); }
+    if (Math.random() < 0.3 * (1 - o.smoke)) { const s = segs[OURO_N - 1 - Math.floor(Math.random() * 16)]; if (s.z >= 0) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-6, 6), vy: rand(-6, 6), life: rand(0.3, 0.6), max: 0.6, color: '#d8f8ff', size: 1.5 }); }
+  }
+
+  // Onde du trou noir : annonce (ondes, ombre gonflée, couloir), puis la vague d'éclats du disque à une seule brèche.
+  function ouroSurge(e, dt) {
+    const o = ouro, S = OURO_SURGE, bh = o.bh;
+    // les anneaux laser lancés : ils s'étendent ; touché si le vaisseau est dans l'épaisseur, hors de la brèche
+    const far = Math.hypot(Math.max(bh.x, W - bh.x), H - bh.y) + 30;
+    for (const wv of o.waves) {
+      wv.R += S.v * runDiff.shot * dt;
+      const dx = player.x - bh.x, dy = player.y - bh.y, d = Math.hypot(dx, dy);
+      if (player.inv <= 0 && Math.abs(d - wv.R) < S.w / 2 + 2 && Math.abs(angDiff(Math.atan2(dy, dx), wv.lane)) > S.gap) { damagePlayer("Onde de l'Ouroboros"); if (state !== 'playing') return; }
+    }
+    o.waves = o.waves.filter((wv) => wv.R < far);
+    ouroSuckStep(dt); if (state !== 'playing') return;
+    ouroOrbitStep(dt); if (state !== 'playing') return;
+    let s = o.surge;
+    if (!s) {
+      if (o.appear < 1 || o.gone > 0 || o.echo || (o.wait && !o.pre) || o.smoke > 0) return; // pendant les échos, les attaques du serpent s'arrêtent (Edouard) ; anneau abattu : on finit seulement l'attaque en cours
+      if (o.surT > 0 && (o.surT -= dt) > 0) return;
+      if (!(o.pre && o.pre.done)) { // d'abord l'aspiration ou les orbites, l'une après l'autre
+        if (!o.pre) { o.preK = (o.preK || 0) + 1; if (o.preK % 2) o.pre = o.suck = { T: 0, n: 0, comets: [], done: false }; else { ouroOrbitStart(); o.pre = o.orbit; } }
+        return;
+      }
+      o.pre = null;
+      o.surT = 0;
+      s = o.surge = { T: 0, warn: sigWarn(S.warn), left: S.n, lane: 0, pulse: 0 }; // 3 anneaux laser à la suite (Edouard)
+      ouroLane(s, 0);
+    }
+    s.T += dt;
+    if (s.T < s.warn) { // le trou noir tressaille : une onde toutes les 0,4 s, de plus en plus forte
+      const k = s.T / s.warn;
+      if (s.T >= s.pulse) {
+        s.pulse += 0.4;
+        rings.push({ x: bh.x, y: bh.y, r: bh.r, max: 90 + 110 * k, life: 0.55, color: k > 0.6 ? '#e0b8ff' : '#c07bff', flat: OURO_FLAT }); // violet, dans le plan du disque
+        shake = Math.max(shake, 2 + 4 * k); vibrate(Math.round(20 + 40 * k)); sfx('charge');
+      }
+      if (ouroBg) { ouroBg.hr = ouroBg.hr0 * (1 + 0.3 * k * (0.7 + 0.3 * Math.sin(s.T * 30))); ouroBg.dirty = true; }
+      return;
+    }
+    // la vague : un anneau laser part du bord de l'ombre, sauf dans la brèche, et emporte des éclats du disque
+    if (ouroBg) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
+    o.waves.push({ R: bh.r + 6, lane: s.lane });
+    for (let i = 0; i < 46; i++) {
+      const a = -0.3 + Math.random() * (Math.PI + 0.6); if (Math.abs(angDiff(a, s.lane)) < S.gap) continue;
+      const v = S.v * rand(0.85, 1), c = Math.cos(a), sn = Math.sin(a);
+      particles.push({ x: bh.x + c * bh.r * 2.2, y: bh.y + sn * bh.r * 0.5, vx: c * v, vy: sn * v, life: rand(0.8, 1.6), max: 1.6, color: ['#ffffff', '#ffd27a', '#ff8a3a'][i % 3], size: rand(1.5, 3) });
+    }
+    rings.push({ x: bh.x, y: bh.y, r: bh.r, max: 320, life: 0.6, color: '#ffffff' });
+    shake = Math.max(shake, 9); freeze = Math.max(freeze, 0.05); sfx('blast'); vibrate([80, 30, 60]);
+    if (--s.left > 0) { // la réplique : brèche décalée, annonce plus courte
+      s.T = 0; s.pulse = 0; s.warn = sigWarn(S.again);
+      ouroLane(s, (Math.random() < 0.5 ? 1 : -1) * rand(S.shift[0], S.shift[1]));
+    } else { o.surge = null; o.surT = sigCd(o.echo ? S.echoCd : S.cd); }
+  }
+  // ---------------------------------------------------------------------------
+  // Aspiration (Edouard, 2026-12-18 : « l'immobilité doit être punie » ; « le trou noir qui aspire des particules qui nous
+  // font mal, des trajectoires comme les comètes, en plasma, bleu puis jaune orangé juste avant d'être englouties ; 2 à la
+  // fois, 3 vagues »). Avant chaque onde laser : 3 vagues de 3 traînées de plasma (2 à l'origine, 3 demandées par Edouard) qui partent de derrière le vaisseau (bas
+  // et flancs) et filent en courbe vers le trou noir, en accélérant. Chaque vague est annoncée (bande pointillée) ; une des
+  // deux passe par le vaisseau au début de l'annonce (règle des zones), l'autre ailleurs dans le bas de l'écran.
+  // ---------------------------------------------------------------------------
+  const OURO_SUCK = { waves: 3, n: 3, gap: 1.0, warn: 0.8, fly: 1.35, band: 30, hit: 9, tail: 16 };
+  function ouroSuckLane(through) { // une courbe (Bézier) d'un bord bas vers le bord de l'ombre, qui passe par « through » à mi-chemin
+    const bh = ouro.bh, side = Math.random();
+    const S = side < 0.5 ? [rand(30, W - 30), H + 30] : side < 0.75 ? [-30, rand(H * 0.55, H - 30)] : [W + 30, rand(H * 0.55, H - 30)];
+    const E = [bh.x + rand(-0.5, 0.5) * bh.r, bh.y + bh.r * 0.4];
+    const C = [2 * through[0] - (S[0] + E[0]) / 2, 2 * through[1] - (S[1] + E[1]) / 2];
+    const path = []; for (let k = 0; k <= 40; k++) path.push(ouroBez(S, C, E, k / 40));
+    return { S, C, E, path };
+  }
+  function ouroBez(S, C, E, u) { const v = 1 - u; return [v * v * S[0] + 2 * v * u * C[0] + u * u * E[0], v * v * S[1] + 2 * v * u * C[1] + u * u * E[1]]; }
+  function ouroSuckWave() {
+    const o = ouro, sk = o.suck, warn = sigWarn(OURO_SUCK.warn);
+    const a = ouroSuckLane([player.x, player.y]); // celle-ci passe par le vaisseau
+    const lanes = [a], xs = [player.x]; // les autres : ailleurs dans le bas de l'écran, écartées les unes des autres
+    for (let j = 1; j < OURO_SUCK.n; j++) {
+      let p = [rand(30, W - 30), rand(H * 0.5, H - 60)];
+      for (let k = 0; k < 12 && xs.some((x) => Math.abs(p[0] - x) < 70); k++) p = [rand(30, W - 30), rand(H * 0.5, H - 60)];
+      xs.push(p[0]); lanes.push(ouroSuckLane(p));
+    }
+    for (const L of lanes) sk.comets.push({ ...L, t: -warn, warn, hist: [], x: L.S[0], y: L.S[1], u: 0, aim: L === a ? [player.x, player.y] : null });
+    sfx('charge'); vibrate(30);
+  }
+  function ouroSuckStep(dt) {
+    const o = ouro, sk = o.suck, S = OURO_SUCK, bh = o.bh;
+    if (!sk) return;
+    sk.T += dt;
+    if (sk.n < S.waves && sk.T >= sk.n * S.gap) { sk.n += 1; ouroSuckWave(); }
+    for (const c of sk.comets) {
+      c.t += dt;
+      if (c.t < 0) continue;
+      if (!c.flying) { c.flying = true; sfx('whoosh'); }
+      c.u = Math.min(1, (c.t / (S.fly / runDiff.shot)) ** 1.7); // lent au départ, de plus en plus vite vers le trou
+      [c.x, c.y] = ouroBez(c.S, c.C, c.E, c.u);
+      c.hist.unshift([c.x, c.y]); if (c.hist.length > S.tail) c.hist.pop();
+      if (c.u >= 1) { // englouti
+        c.dead = true; rings.push({ x: c.E[0], y: c.E[1], r: 4, max: 40, life: 0.4, color: '#ffd27a' }); explode(c.E[0], c.E[1], '#ff8a3a', 10, 120); shake = Math.max(shake, 3);
+        if (ouroBg) { ouroBg.hr = ouroBg.hr0 * 1.06; ouroBg.dirty = true; }
+        continue;
+      }
+      if (Math.random() < 0.6) particles.push({ x: c.x + rand(-3, 3), y: c.y + rand(-3, 3), vx: (bh.x - c.x) * 0.3, vy: (bh.y - c.y) * 0.3, life: rand(0.2, 0.4), max: 0.4, color: ouroPlasmaC(c.u, 0), size: 2 });
+      if (player.inv <= 0) { // la tête et le début de la traînée brûlent
+        let hit = (c.x - player.x) ** 2 + (c.y - player.y) ** 2 < (player.r + S.hit) ** 2;
+        for (let k = 2; k < 8 && !hit && k < c.hist.length; k += 2) hit = (c.hist[k][0] - player.x) ** 2 + (c.hist[k][1] - player.y) ** 2 < (player.r + 2) ** 2;
+        if (hit) { damagePlayer('Plasma aspiré'); if (state !== 'playing') return; }
+      }
+    }
+    sk.comets = sk.comets.filter((c) => !c.dead);
+    if (ouroBg && ouroBg.hr0 != null && ouroBg.hr > ouroBg.hr0 && !o.surge) { ouroBg.hr = Math.max(ouroBg.hr0, ouroBg.hr - dt * 4); ouroBg.dirty = true; }
+    if (!sk.done && sk.n >= S.waves && sk.T >= (S.waves - 1) * S.gap + sigWarn(S.warn)) sk.done = true; // la dernière vague vole : l'onde laser peut s'annoncer
+    if (sk.done && !sk.comets.length) o.suck = null;
+  }
+  // bleu de glace au départ, plasma jaune puis orangé juste avant l'horizon ; layer : 0 cœur, 1 bord
+  function ouroPlasmaC(u, layer) {
+    const st = layer ? [[0, '#3e7eb0'], [0.45, '#3e7eb0'], [0.8, '#d86a10'], [1, '#ff4a08']] : [[0, '#9fe8ff'], [0.45, '#9fe8ff'], [0.8, '#ffd27a'], [1, '#ff8a3a']];
+    u = clamp(u, 0, 1); let i = 1; while (i < st.length - 1 && u > st[i][0]) i++;
+    return mixHex(st[i - 1][1], st[i][1], clamp((u - st[i - 1][0]) / (st[i][0] - st[i - 1][0]), 0, 1));
+  }
+  function drawOuroSuck() {
+    const sk = ouro && ouro.suck; if (!sk) return;
+    const t = performance.now() / 1000, blink = Math.floor(t * 10) % 2;
+    for (const c of sk.comets) {
+      if (c.t < 0) { // annonce : la bande, ses bords en tirets, le cœur pointillé, le viseur sur le vaisseau
+        const k = 1 + c.t / c.warn, P = c.path, hw = OURO_SUCK.band / 2;
+        fx.globalAlpha = 0.25 + 0.35 * k;
+        for (let i = 0; i + 1 < P.length; i += 2) {
+          const q = P[i + 1], dx = q[0] - P[i][0], dy = q[1] - P[i][1], m = Math.hypot(dx, dy) || 1;
+          for (const sg of [1, -1]) { fx.fillStyle = blink ? '#ffd27a' : '#9fe8ff'; fx.fillRect(Math.round((P[i][0] - sg * dy / m * hw) / 2), Math.round((P[i][1] + sg * dx / m * hw) / 2), 1, 1); }
+        }
+        fx.globalAlpha = 0.5 + 0.5 * k; dotted(P, blink ? '#ffffff' : '#9fe8ff', t, 5);
+        if (c.aim) viseur(c.aim[0], c.aim[1], blink ? '#ffffff' : '#9fe8ff');
+        fx.globalAlpha = 1;
+        continue;
+      }
+      const h = c.hist; // traînée : plus large à la tête, la couleur suit la chaleur
+      for (let i = h.length - 1; i >= 1; i--) { const f = 1 - i / h.length; fx.globalAlpha = 0.85 * f; pxEllipse(h[i][0] / 2, h[i][1] / 2, 0.8 + 3.6 * f, 0.8 + 3.6 * f, ouroPlasmaC(c.u - i * 0.01, i > 4 ? 1 : 0)); }
+      fx.globalAlpha = 1;
+      const X = c.x / 2, Y = c.y / 2;
+      pxEllipse(X, Y, 6, 6, ouroPlasmaC(c.u, 1)); pxEllipse(X - 0.5, Y - 0.5, 4.4, 4.4, ouroPlasmaC(c.u, 0)); pxEllipse(X - 1, Y - 1, 2.2, 2.2, '#ffffff');
+    }
+    fx.globalAlpha = 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Orbites (Edouard, 2026-12-18) : 3 comètes passent d'un bord à l'autre en arc de cercle autour du trou noir, 4 fois,
+  // chaque passage sur un arc plus serré ; au dernier, l'arc plonge dans le trou. Elles partent l'une après l'autre : la
+  // suivante prend l'arc que la précédente vient de quitter. Elles ne visent pas le vaisseau. Chaque arc est annoncé en
+  // pointillé pendant que la comète fait demi-tour hors de l'écran.
+  // ---------------------------------------------------------------------------
+  const OURO_ORBIT = { n: 3, passes: 4, pass: 0.85, turn: 0.45, hit: 9, tail: 64, low: 60 };
+  function ouroOrbitR(j) { // rayon de l'arc j : du bas de l'écran vers un peu plus d'un demi-écran
+    const bh = ouro.bh, R0 = H - OURO_ORBIT.low - bh.y, R3 = W / 2 + 40;
+    return R0 - (R0 - R3) * j / (OURO_ORBIT.passes - 1);
+  }
+  function ouroOrbitArc(R) { // angles d'entrée et de sortie (bord droit, bord gauche) d'un arc de rayon R
+    const bh = ouro.bh;
+    return [Math.acos(clamp((W + 30 - bh.x) / R, -1, 1)), Math.acos(clamp((-30 - bh.x) / R, -1, 1))];
+  }
+  function ouroOrbitPos(c, j, p) { // comète c au passage j, avancement p (0 à 1)
+    const bh = ouro.bh, O = OURO_ORBIT, R = ouroOrbitR(j), [a0, a1] = ouroOrbitArc(R), dir = c.side ? -1 : 1; // toutes dans le même sens (Edouard)
+    const a = dir > 0 ? a0 + (a1 - a0) * p : a1 + (a0 - a1) * p;
+    let r = R;
+    if (j === O.passes - 1) r = R - (R - bh.r * 0.5) * hzEase((p - 0.15) / 0.75); // le dernier arc plonge dans le trou noir
+    return [bh.x + Math.cos(a) * r, bh.y + Math.sin(a) * r];
+  }
+  function ouroOrbitStart() {
+    const O = OURO_ORBIT, side = Math.random() < 0.5 ? 0 : 1, step = (O.pass + O.turn) / runDiff.shot;
+    ouro.orbit = { T: 0, done: false, comets: Array.from({ length: O.n }, (_, k) => ({ t: -k * step - O.turn, side, hist: [], x: -99, y: -99, j: 0, p: 0, on: false })) };
+    sfx('charge');
+  }
+  function ouroOrbitStep(dt) {
+    const o = ouro, ob = o.orbit, O = OURO_ORBIT;
+    if (!ob) return;
+    const step = (O.pass + O.turn) / runDiff.shot, pass = O.pass / runDiff.shot;
+    for (const c of ob.comets) {
+      c.t += dt;
+      if (c.t < 0) { c.on = false; c.j = 0; c.p = 0; continue; } // pas encore là : son premier arc est annoncé
+      c.j = Math.floor(c.t / step); const tt = c.t - c.j * step;
+      if (c.j >= O.passes) { c.dead = true; continue; }
+      c.on = tt < pass; c.p = Math.min(1, tt / pass);
+      if (!c.on) { c.hist.length = 0; if (c.j === O.passes - 1) { c.dead = true; o.orbit.sunk = (o.orbit.sunk || 0) + 1; const bh = o.bh; rings.push({ x: bh.x, y: bh.y + bh.r * 0.4, r: 4, max: 50, life: 0.45, color: '#ffd27a' }); explode(bh.x, bh.y + bh.r * 0.4, '#ff8a3a', 12, 130); shake = Math.max(shake, 4); } continue; }
+      if (tt < dt * 1.5) sfx('whoosh');
+      c.heat = c.j === O.passes - 1 ? 0.8 + 0.2 * c.p : 0.45 + 0.35 * c.j / (O.passes - 1); // plus l'arc est serré, plus elle vire au jaune
+      [c.x, c.y] = ouroOrbitPos(c, c.j, c.p);
+      c.hist.unshift([c.x, c.y]); if (c.hist.length > O.tail) c.hist.pop();
+      if (player.inv <= 0) {
+        let hit = (c.x - player.x) ** 2 + (c.y - player.y) ** 2 < (player.r + O.hit) ** 2;
+        for (let k = 2; k < 8 && !hit && k < c.hist.length; k += 2) hit = (c.hist[k][0] - player.x) ** 2 + (c.hist[k][1] - player.y) ** 2 < (player.r + 2) ** 2;
+        if (hit) { damagePlayer('Comète en orbite'); if (state !== 'playing') return; }
+      }
+    }
+    ob.comets = ob.comets.filter((c) => !c.dead);
+    const last = ob.comets[ob.comets.length - 1];
+    if (!ob.done && (!last || (last.j === O.passes - 1 && last.on))) ob.done = true; // la dernière plonge : l'onde laser peut s'annoncer
+    if (!ob.comets.length) o.orbit = null;
+  }
+  function drawOuroOrbit() {
+    const ob = ouro && ouro.orbit; if (!ob) return;
+    const O = OURO_ORBIT, t = performance.now() / 1000, blink = Math.floor(t * 10) % 2;
+    for (const c of ob.comets) { // l'arc à venir, en pointillé, pendant le demi-tour hors de l'écran
+      if (c.on) continue;
+      const j = c.t < 0 ? 0 : c.j + 1; if (j >= O.passes) continue;
+      const P = []; for (let k = 0; k <= 48; k++) P.push(ouroOrbitPos(c, j, k / 48));
+      fx.globalAlpha = 0.8; dotted(P, blink ? '#ffffff' : '#9fe8ff', t, 5); fx.globalAlpha = 1;
+    }
+    for (const c of ob.comets) {
+      if (!c.on) continue;
+      const h = c.hist;
+      for (let i = h.length - 1; i >= 1; i--) { const f = 1 - i / h.length; fx.globalAlpha = 0.85 * f; pxEllipse(h[i][0] / 2, h[i][1] / 2, 0.8 + 3.6 * f, 0.8 + 3.6 * f, ouroPlasmaC(c.heat - i * 0.01, i > 4 ? 1 : 0)); }
+      fx.globalAlpha = 1;
+      const X = c.x / 2, Y = c.y / 2;
+      pxEllipse(X, Y, 6, 6, ouroPlasmaC(c.heat, 1)); pxEllipse(X - 0.5, Y - 0.5, 4.4, 4.4, ouroPlasmaC(c.heat, 0)); pxEllipse(X - 1, Y - 1, 2.2, 2.2, '#ffffff');
+    }
+    fx.globalAlpha = 1;
+  }
+
+  // La brèche : décalée du vaisseau (il doit bouger), toujours dans l'écran ; d : décalage voulu par rapport à la précédente.
+  function ouroLane(s, d) {
+    const bh = ouro.bh, toShip = Math.atan2(player.y - bh.y, player.x - bh.x);
+    let a = d ? s.lane + d : toShip + (Math.random() < 0.5 ? 1 : -1) * rand(0.3, 0.5);
+    const lo = Math.atan2(H - 40 - bh.y, W - 30 - bh.x), hi = Math.atan2(H - 40 - bh.y, 30 - bh.x); // la brèche doit sortir par le bas de l'écran
+    if (a < lo || a > hi) a = d ? s.lane - d : toShip - (a - toShip);
+    s.lane = clamp(a, lo, hi);
+  }
+
+  // Un anneau tombe : la première fois il se reforme et l'écho commence ; la seconde, il est perdu pour de bon.
+  function ouroRingDown(n) {
+    const o = ouro;
+    n.hp = 0;
+    if (!o) { n.dead = true; return; }
+    explode(n.x, n.y, n.st === 'echo' ? '#ffffff' : OURO_RING_C.live, 30, 260);
+    rings.push({ x: n.x, y: n.y, r: 8, max: 90, life: 0.4, color: '#ffffff' });
+    shake = Math.max(shake, 10); freeze = 0.08; sfx('bigExplode'); vibrate([60, 30, 90]);
+    if (n.st === 'live') {
+      o.down += 1; n.st = 'wait'; n.hp = n.maxHp = o.again;
+      o.wait = { ring: n, world: Math.min(4, o.down), T: -1 }; // l'attaque en cours finit, la fumée tourne, puis l'écho (updateOuro)
+    } else {
+      n.st = 'dead'; n.dead = true; n.killed = true; n.hidden = true;
+      if (o.wait && o.wait.ring === n) o.wait = null;
+      ouroDismiss(o.echo && o.echo.p);
+      o.echo = null; o.fanT = OURO_SMOKE_T + sigCd(1.5); o.surT = OURO_SMOKE_T + sigCd(1.5); // la fumée redevient serpent, puis il attaque
+      o.banner = { text: 'ANNEAU BRISÉ', sub: o.rings.filter((r) => r.st !== 'dead').length + ' / 4', c: '#fff0c0', t: 1.6 };
+      if (o.rings.every((r) => r.st === 'dead')) hzStart(); // forme 2 : dans l'horizon
+    }
+  }
+
+  // Le pantin de l'écho : un boss du monde, en rage, que personne ne voit ni ne touche ; collé à la zone dense de la fumée.
+  function ouroEchoSpawn(ec, pattern) {
+    const z = ouro.zone || ec.ring, kind = ouroEchoKind(pattern), p = spawnEnemy(kind, clamp(z.x, 30, W - 30), 0);
+    if (enemies[enemies.length - 1] === p) enemies.pop(); // hors de la liste : ni cible, ni dégâts, ni dessin
+    const named = BOSS_NAMES[pattern];
+    Object.assign(p, {
+      boss: true, echo: true, entered: true, hp: 400, maxHp: 1000, credits: 0, score: 0, // en rage : moins de la moitié de sa vie
+      targetY: kind === 'boss' ? 140 : 118, attackCd: 1.2, charge: 0, step: 0, burst: 0, burstT: 0,
+      spiral: 0, spiralT: 0, spiralA: 0, arms: 2, pattern, name: 'Ouroboros', fem: false,
+      phase: 'patrol', phaseT: 0, glow: 0, patrolT: 0, zoneCd: 1.5, shotCd: 2, escortCd: 0,
+    });
+    p.def = { ...p.def, color: (named && named.color) || p.def.color };
+    if (runDiff.over) Object.assign(p, { over: true, overCd: 1.5, pinceCd: 0 }); // Geek galactique : l'écho joue aussi l'attaque de surcharge du boss (Edouard, v5.0.0)
+    p.y = z.y;
+    if (pattern === 'torchere') { // la station passe directement à sa deuxième forme
+      p.targetY = p.y = TORCH_Y; p.r = 46;
+      updateTorchere(p, 0, false);
+      for (const m of enemies) if (m.owner === p) m.dead = true;
+      Object.assign(p, { form: 2, broken: {}, tst: 'deploy', tT: 0, rot: 2, rotFrom: 2, rotTo: 2, lastSlot: -1 });
+      spawnModules4(p);
+    }
+    ec.p = p; // pas de bandeau ni de sirène : on rejoue seulement les attaques (Edouard)
+  }
+  // Fin d'un pantin : ses zones annoncées et ses aides disparaissent avec lui (ses tirs déjà lancés restent).
+  function ouroDismiss(p) {
+    if (!p || p.dead) return;
+    p.dead = true;
+    hazards = hazards.filter((h) => h.owner !== p);
+    for (const x of enemies) if (x.owner === p && !x.dead) { x.dead = true; explode(x.x, x.y, '#c07bff', 8, 120); }
+    for (const x of enemies) if (x.float) x.float = false; // la glace en suspension retombe
+  }
+  function ouroDefeated() {
+    const o = ouro, e = o.e;
+    if (o.surge && ouroBg) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
+    o.surge = null; o.waves = []; o.suck = null; o.orbit = null; o.pre = null;
+    e.dead = true; e.killed = true;
+    kills += 1; score += e.score; runCredits += e.credits;
+    bossKilled(e);
+    save.ouroWins = (save.ouroWins || 0) + 1; writeSave();
+    for (const x of enemies) if (!x.dead && x !== e) { x.dead = true; explode(x.x, x.y, '#c07bff', 8, 140); } // ce qu'il a fait naître s'efface avec lui
+    o.gone = 0.001;
+    for (let i = 0; i < OURO_N; i += 4) explode(o.segs[i].x, o.segs[i].y, i % 8 ? '#ff9a3a' : '#d8c8ff', 6, 160);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cinématique de fin (piste D « le saut dans le passé », validée par Edouard le 2026-12-11)
+  // Dans le noir, le vaisseau seul : le Général félicite par radio. Puis le temps se distord, ralentit et s'arrête
+  // (cadran de la Dilatation autour du vaisseau, poussière qui se fige, silence). Un point blanc, un trou blanc, grossit
+  // jusqu'à remplir l'écran ; on en sort au hangar, avant la mission : le Général demande où on était passé (réplique
+  // selon le nombre de victoires, GENERAL_LINES.dejavu), puis l'écran de victoire et la phrase de fin (FIN_PHRASE).
+  // ---------------------------------------------------------------------------
+  const FIN = { RADIO: 1.2, LOST: 2.2, FREE: 6, WHITE: 3.4, AFTER: 0.5, SIZE: 14, LH: 19 };
+  // La radio du Général, de plus en plus lente : il cherche à joindre le pilote, puis plus de signal (Edouard, v4.0.31).
+  const FIN_RADIO = "Pilote ! Bravo, il est tombé ! Pilote, tu me reçois ? … Pilote ? Réponds… Je n'ai plus de signal…";
+  let fin = null;
+  function finStart() {
+    if (ouro) { ouro.banner = null; if (ouro.hz) ouro.hz.flash = 0; } // plus de bandeau ni de flash figé : le noir, le vaisseau seul
+    const lines = wrap(FIN_RADIO, W - 70, FIN.SIZE, '500');
+    fin = { ph: 'wait', t: 0, T: 0, msg: FIN_RADIO, lines, typed: 0, acc: 0, px: W / 2, py: Math.min(player.y, H * 0.62), fade: 0,
+      dust: Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(6, 24), l: rand(0.5, 1) })) };
+    setTrack('main', 5); // la musique d'intro du boss de fin (music5), qui repart du début
+  }
+  function finPhase(ph) { fin.ph = ph; fin.t = 0; }
+  function finStep(dt) {
+    const F = fin; F.t += dt; F.T += dt;
+    const P = player; P.inv = Math.max(P.inv, 1); enemyBullets.length = 0; // plus rien ne le menace
+    const z = ouro && ouro.hz; if (z) { z.sa += (0 - z.sa) * (1 - Math.exp(-dt * 1.6)); z.sh = 1; z.ss = 0; } // le vaisseau se remet droit (il était retourné depuis le miroir)
+    if (F.ph === 'wait' || F.ph === 'type') { P.x += (F.px - P.x) * (1 - Math.exp(-dt * 2)); P.y += (F.py - P.y) * (1 - Math.exp(-dt * 2)); } // pendant la radio, il dérive ; ensuite, il est à toi
+    if (F.ph === 'wait') { if (F.t >= FIN.RADIO) finPhase('type'); }
+    else if (F.ph === 'type') { // chaque lettre arrive plus lentement que la précédente : le signal se perd
+      F.acc += dt; const total = [...F.msg].length;
+      while (F.typed < total) {
+        const u = F.typed / total, prev = F.msg[F.typed - 1];
+        const delay = (1 / 30) * (1 + 8 * u ** 2.2) + (/[.!?…]/.test(prev) && F.msg[F.typed] === ' ' ? 0.25 + 0.6 * u : 0);
+        if (F.acc < delay) break; F.acc -= delay; F.typed++; if (F.msg[F.typed - 1] !== ' ') sfx('type');
+      }
+      if (F.typed >= total) finPhase('lost');
+    } else if (F.ph === 'lost') { F.fade = clamp(F.t / FIN.LOST, 0, 1); if (F.t >= FIN.LOST) finPhase('free'); }
+    else if (F.ph === 'free') { if (F.t >= FIN.FREE) { finPhase('white'); sfx('world'); } } // il ne se passe rien
+    else if (F.ph === 'white') { if (F.t >= FIN.WHITE) finPhase('out'); shake = Math.max(shake, 3 * clamp(F.t / FIN.WHITE, 0, 1)); }
+    else if (F.ph === 'out' && F.t >= FIN.AFTER) finEnd();
+    for (const d of F.dust) { d.y += d.v * dt; if (d.y > H + 4) { d.y = -4; d.x = rand(0, W); } }
+  }
+  function finEnd() {
+    fin = null;
+    endRun(BETA_CAUSE);
+    lastRun.ouroWin = true;
+    const n = Math.max(1, save.ouroWins || 1), L = GENERAL_LINES.dejavu;
+    openBrief('dejavu', L[Math.min(n, L.length) - 1]);
+  }
+  function drawFin() {
+    const F = fin;
+    for (const d of F.dust) { ctx.fillStyle = `rgba(232,220,255,${0.3 * d.l})`; ctx.fillRect(d.x, d.y, 1.5, 1.5); } // la poussière d'étoiles dérive doucement
+    // la radio du Général, qui perd le signal
+    if ((F.ph !== 'wait' || F.t > FIN.RADIO - 0.4) && F.ph !== 'free' && F.ph !== 'white' && F.ph !== 'out') {
+      const a = F.ph === 'wait' ? clamp((F.t - FIN.RADIO + 0.4) / 0.4, 0, 1) : 1 - F.fade;
+      const top = Math.max(70, H * 0.16), hgt = 44 + F.lines.length * FIN.LH, u = F.typed / [...F.msg].length;
+      ctx.save(); ctx.globalAlpha = a * (u > 0.5 && Math.random() < 0.25 * u ? 0.55 : 1); // la liaison grésille
+      ctx.fillStyle = 'rgba(10,8,24,0.85)'; roundRect(20, top, W - 40, hgt, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,0.35)'; ctx.lineWidth = 1; roundRect(20, top, W - 40, hgt, 10); ctx.stroke();
+      drawGeneralAvatar(40, top + 20, 10);
+      text(GENERAL.toUpperCase(), 58, top + 20, 12, '#ffd166', 'left', '800');
+      const lost = F.ph === 'lost';
+      text(lost ? 'SIGNAL PERDU' : 'RADIO', W - 32, top + 20, 10, lost ? '#ff6a6a' : 'rgba(255,255,255,0.4)', 'right', '700');
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i < Math.ceil(4 * (1 - u)) && !lost ? '#5dff8a' : 'rgba(255,255,255,0.15)'; ctx.fillRect(W - 112 + i * 5, top + 23 - 3 * (i + 1), 3, 3 * (i + 1)); } // barres de réception
+      let left = F.typed;
+      F.lines.forEach((l, i) => {
+        if (left <= 0) return; const ch = [...l];
+        text(ch.slice(0, left).join(''), 34, top + 44 + i * FIN.LH, FIN.SIZE, '#ffffff', 'left', '500');
+        left -= ch.length + 1;
+      });
+      ctx.restore();
+    }
+    // le trou blanc : un point qui grossit jusqu'à remplir l'écran
+    if (F.ph === 'white' || F.ph === 'out') {
+      const p = F.ph === 'out' ? 1 : clamp(F.t / FIN.WHITE, 0, 1), cx = W / 2, cy = H * 0.36;
+      const R = 1.5 + Math.hypot(W, H) * 1.1 * p ** 3;
+      ctx.save();
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.2 + 6);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(R / (R * 2.2 + 6), 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(232,220,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (p < 0.85) for (let i = 0; i < 8; i++) { // des rayons fins qui tournent lentement
+        const an = i * Math.PI / 4 + F.t * 0.3, len = 20 + 260 * p;
+        ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - p)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(an) * len, cy + Math.sin(an) * len); ctx.stroke();
+      }
+      if (p > 0.9) { ctx.fillStyle = `rgba(255,255,255,${(p - 0.9) * 10})`; ctx.fillRect(0, 0, W, H); }
+      ctx.restore();
+    }
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Forme 2 : dans l'horizon (maquette validée ouroboros-forme2-horizon, idée d'Edouard du 2026-12-13 ; jeu 2026-12-18)
+  // Le dernier anneau tombé, le serpent retourne en fumée et on tombe dans le trou noir. Dedans : un ∞ de fumée sur tout
+  // l'écran, coupé en deux par une frontière qu'on ne traverse pas. Le serpent, plus petit, tourne dans la boucle d'en face
+  // et ne se montre qu'après un flash ; 1 coup = 1 tir dans la tête (le corps arrête les tirs). 3 coups : le vaisseau est
+  // aspiré vers la frontière et passe de l'autre côté comme dans un miroir (en haut, il tire vers le bas). 3 coups encore :
+  // le serpent grandit, mange sa queue devenue fumée, le cercle se resserre ; écran noir, vaisseau seul, fin de la bêta.
+  // Ici, les armes du vaisseau se taisent : il tire un double trait (hz.shots). Rien ne menace le vaisseau (maquette).
+  // ---------------------------------------------------------------------------
+  const hzCoups = () => runDiff.over ? 5 : HZ.COUPS; // coups de chaque côté de l'∞ : 5 en Geek galactique (Edouard, v5.0.0)
+  const HZ = { SMOKE: 4, FALL: 9, OPEN: 4.5, MIRROR: 3, MORPH: 2.2, EAT: 5.2, BLACK: 3.5, COUPS: 3, N: 24, K: 0.55, SP: 9, V: 80, WARN: 0.75, IN: 0.3, ON: 2.6, OUT: 0.4, R0: 140, BODYF: 0.55,
+    FAN: { first: 1.2, n: 5, spread: 0.2, v: 144, salvo: 4, gap: 0.6, pause: 1.6 } }; // FAN : éventails du reflet (v4.0.29)
+  const hzBgK = () => { const z = ouro && ouro.hz; return !z || z.st === 'smoke' ? 1 : 0; }; // l'éclat du disque : dans la chute, il grossit avec le décor (hzDrawFall)
+  const hzEase = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  const hzLemA = () => H / 2 - 26;
+  function hzLem(t) { const s = Math.sin(t), c = Math.cos(t), d = 1 + s * s, a = hzLemA(); return { x: W / 2 + 1.42 * a * s * c / d, y: H / 2 + a * c / d }; } // ∞ debout, croisement au milieu
+  function hzLemN(t) { const p = hzLem(t - 0.002), q = hzLem(t + 0.002), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; return { x: -dy / d, y: dx / d }; }
+  let hzLobe = null;
+  function hzBuildLobe() { // la boucle du haut, resserrée vers son centre, parcourue à vitesse constante
+    if (hzLobe && hzLobe.H === H) return hzLobe;
+    const M = 360, pts = []; let cx = 0, cy = 0;
+    for (let j = 0; j < M; j++) { const p = hzLem(Math.PI / 2 + Math.PI * j / M); pts.push(p); cx += p.x; cy += p.y; }
+    cx /= M; cy /= M;
+    const q = pts.map((p) => ({ x: cx + (p.x - cx) * 0.68, y: cy + (p.y - cy) * 0.68 }));
+    const acc = [0]; for (let j = 1; j <= M; j++) { const a = q[j - 1], b = q[j % M]; acc.push(acc[j - 1] + Math.hypot(b.x - a.x, b.y - a.y)); }
+    return (hzLobe = { H, q, acc, L: acc[M], M });
+  }
+  function hzLobeAt(d, side) {
+    const L = hzBuildLobe(); d = ((d % L.L) + L.L) % L.L; let lo = 0, hi = L.M;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L.acc[m] <= d) lo = m; else hi = m; }
+    const a = L.q[lo], b = L.q[(lo + 1) % L.M], u = (d - L.acc[lo]) / ((L.acc[lo + 1] - L.acc[lo]) || 1);
+    const p = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; if (side === 'bot') p.y = H - p.y; return p;
+  }
+  function hzStart() {
+    const o = ouro;
+    ouroDismiss(o.echo && o.echo.p); o.echo = null; o.wait = null; o.surge = null; o.waves = []; o.suck = null; o.orbit = null; o.pre = null;
+    if (ouroBg && ouroBg.hr0 != null) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
+    hazards = []; enemyBullets = []; bossFx = []; activeBoss = null;
+    bullets = []; missiles = []; fields = []; beams = []; lines = []; vapors = []; fireCols = []; frostWaves = []; flames = []; sparks = []; superFx = { nova: 0, zero: 0, storm: 0, stormCd: 0, death: 0, deathCd: 0 }; // dans l'∞, on perd tout : plus rien de ses pouvoirs ne reste en vol
+    const smoke = []; for (let k = 0; k < 420; k++) smoke.push({ u: Math.random(), off: Math.random() + Math.random() - 1, sz: rand(0.6, 1.35), st: Math.random(), tw: rand(0, Math.PI * 2), v: rand(0.008, 0.02), j: rand(0, Math.PI * 2), e: Math.random() });
+    o.hz = { st: 'smoke', t: 0, side: 'top', coups: { top: 0, bot: 0 }, d: 0, vis: 'hidden', vt: 2, vd: 2, k: HZ.K, segs: [], puffs: [], smoke, shots: [], fire: 0, rev: 0, inside: 0, push: 0, hit: 0, next: 0, quake: 0, sa: 0, mir: null, E: null, ss: 0, sh: 1, caught: false, dust: [], boost: 0, flash: 0, flashC: '#ffffff', gone: new Array(OURO_N).fill(false) };
+    const h = o.segs[0]; shake = Math.max(shake, 12); hzFlash(0.15, '#d8c8ff'); rings.push({ x: h.x, y: h.y, r: 8, max: 60, life: 0.5, color: '#ffffff' });
+    hzSegs();
+  }
+  const hzFlash = (t, c) => { const z = ouro.hz; z.flash = Math.max(z.flash, t); z.flashC = c; };
+  function hzSegs() { const z = ouro.hz, sp = HZ.SP * z.k / HZ.K; z.segs = []; for (let i = 0; i < HZ.N; i++) z.segs.push(hzLobeAt(z.d - i * sp, z.side)); }
+  function hzAlpha() { const z = ouro.hz, u = 1 - z.vt / z.vd; return z.vis === 'in' ? u : z.vis === 'on' ? 1 : z.vis === 'out' ? 1 - u : 0; }
+  function hzPuff(x, y, n) { const bh = ouro.bh; for (let k = 0; k < n; k++) { const dx = x + rand(-6, 6) - bh.x, dy = (y + rand(-5, 5) - bh.y) / 0.5; ouro.hz.puffs.push({ r: Math.hypot(dx, dy), a: Math.atan2(dy, dx), age: 0, sz: rand(0.7, 1.4), st: Math.random(), tw: rand(0, Math.PI * 2) }); } }
+  function hzToPlay() {
+    const z = ouro.hz; z.st = 'play'; z.t = 0; z.sh = 1; z.ss = 0; z.boost = 0; z.inside = 1; z.rev = 1; z.vis = 'hidden'; z.vt = z.vd = 1.6; z.puffs = []; z.quake = 0;
+    if (z.side === 'top') { player.y = Math.max(player.y, H / 2 + 60); } // plus de bandeau dans l'∞ (Edouard, v4.0.32)
+    hzSegs();
+  }
+  function hzCross() { // passage du miroir
+    const z = ouro.hz; if (z.mir.crossed) return; z.mir.crossed = true; z.side = 'bot'; z.d = rand(0, 400); z.fanT = HZ.FAN.first; z.fanN = 0;
+    for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#e8dcff', 3, 60); } // le miroir efface les tirs du reflet
+    hzFlash(0.25, '#ffffff'); shake = Math.max(shake, 14); sfx('bigExplode'); vibrate([80, 40, 120]);
+    rings.push({ x: player.x, y: H / 2, r: 8, max: 140, life: 0.7, color: '#ffffff' }, { x: player.x, y: H / 2, r: 8, max: 220, life: 1.1, color: '#c07bff' }); explode(player.x, H / 2, '#e8dcff', 30, 200);
+  }
+  function hzPuffSnake(n) { for (const s of ouro.hz.segs) for (let k = 0; k < n; k++) particles.push({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-25, 25), vy: rand(-25, 25), life: rand(0.3, 0.7), max: 0.7, color: Math.random() < 0.3 ? '#ffffff' : '#9a7ae0', size: 2 }); }
+  function hzCoup() {
+    const z = ouro.hz; if (z.next > 0 || z.st !== 'play') return;
+    z.inv = 1.2; // deux tirs coup sur coup ne comptent qu'une fois (Edouard)
+    const h = z.segs[0], n = ++z.coups[z.side];
+    z.hit = 0.3; z.vis = 'out'; z.vt = z.vd = HZ.OUT; shake = Math.max(shake, 12); ouro.mouth = 1;
+    rings.push({ x: h.x, y: h.y, r: 6, max: 70, life: 0.5, color: '#ffffff' }, { x: h.x, y: h.y, r: 6, max: 130, life: 0.8, color: '#c07bff' });
+    explode(h.x, h.y, '#fff0c0', 26, 220); hzPuffSnake(2); sfx('bigExplode'); vibrate([60, 30, 90]);
+    // (plus de bandeau « TOUCHÉ n/3 » : Edouard ne veut pas d'indication du nombre de coups)
+    if (n >= hzCoups()) z.next = 1;
+  }
+  function hzBoom() {
+    const z = ouro.hz, cx = W / 2, cy = H / 2;
+    z.st = 'black'; z.t = 0; z.E = null; shake = Math.max(shake, 18); hzFlash(0.3, '#ffffff'); sfx('bigExplode'); vibrate([120, 60, 200]);
+    rings.push({ x: cx, y: cy, r: 8, max: 90, life: 0.6, color: '#ffffff' }, { x: cx, y: cy, r: 8, max: 200, life: 1.2, color: '#d8c8ff' }, { x: cx, y: cy, r: 8, max: 300, life: 1.6, color: '#ff8a3d' });
+    explode(cx, cy, '#ffffff', 50, 260);
+  }
+  function hzClamp() {
+    const z = ouro.hz, m = H / 2, lim = 18; let f = false; player.x = clamp(player.x, 10, W - 10);
+    if (z.side === 'top') { if (player.y < m + lim) { player.y = m + lim; f = true; } player.y = Math.min(player.y, H - 24); }
+    else { if (player.y > m - lim) { player.y = m - lim; f = true; } player.y = Math.max(player.y, 34); }
+    if (f && z.push <= 0) { // on bute contre la frontière
+      z.push = 0.2; rings.push({ x: player.x, y: m, r: 4, max: 28, life: 0.45, color: '#c8a8ff' });
+      for (let k = 0; k < 5; k++) particles.push({ x: player.x + rand(-8, 8), y: m, vx: rand(-60, 60), vy: rand(-15, 15), life: rand(0.2, 0.45), max: 0.45, color: '#e8dcff', size: 2 });
+    }
+  }
+  function hzGeo(t) { const bh = ouro.bh, e = clamp(t / HZ.FALL, 0, 1), zm = Math.exp(Math.log(30) * e ** 2.2), cy = bh.y + (H / 2 - bh.y) * hzEase(e * 1.4); return { e, zm, cy, r: bh.r * zm }; }
+  function hzStep(e, dt) {
+    const o = ouro, z = o.hz, bh = o.bh; z.t += dt; const t = z.t, P = player;
+    z.push -= dt; z.hit = Math.max(0, z.hit - dt); z.flash = Math.max(0, z.flash - dt); z.inv = Math.max(0, (z.inv || 0) - dt);
+    z.refl = clamp((z.refl || 0) + (z.st === 'play' && !(z.next > 0) ? dt : -dt * 2) / 0.8, 0, 1); // le reflet n'existe que pendant le jeu
+    o.mouth = Math.max(0, o.mouth - dt * 1.5); o.smoke = Math.max(0, o.smoke - dt / OURO_SMOKE_T);
+    e.x = -999; e.y = -999; e.hidden = true;
+    for (const p of z.smoke) p.u = (p.u + p.v * dt) % 1; // la fumée coule sans fin dans le ∞
+    z.sa += ((z.st === 'fall' || z.side === 'bot' ? Math.PI : 0) - z.sa) * (1 - Math.exp(-dt * (z.st === 'fall' ? 2.5 : z.st === 'open' ? 1.8 : 10))); // dans la chute, il fait demi-tour pour fuir
+    const fallK = z.st === 'fall' ? clamp(t / HZ.FALL, 0, 1) : 0;
+    for (let k = z.puffs.length - 1; k >= 0; k--) { const p = z.puffs[k]; p.age += dt; p.a += dt * (0.6 + 50 / (p.r + 20)); p.r -= dt * (5 + 80 * fallK); if (p.r < bh.r * 0.8) z.puffs.splice(k, 1); }
+    if (z.st === 'smoke') { // le serpent retourne en fumée, de la queue à la tête
+      o.ph += dt * 0.6;
+      for (let i = 0; i < OURO_N; i++) Object.assign(o.segs[i], ouroLoop(i));
+      const cnt = Math.floor(OURO_N * clamp((t - 0.2) / (HZ.SMOKE - 0.5), 0, 1));
+      for (let i = OURO_N - 1; i >= OURO_N - cnt; i--) if (!z.gone[i]) { z.gone[i] = true; const s = o.segs[i]; hzPuff(s.x, s.y, i ? 4 : 14); if (!i) { rings.push({ x: s.x, y: s.y, r: 6, max: 60, life: 0.5, color: '#ffffff' }); hzFlash(0.12, '#d8c8ff'); } }
+      if (t >= HZ.SMOKE) { z.st = 'fall'; z.t = 0; }
+    } else if (z.st === 'fall') { // le vaisseau fait demi-tour et pousse ses réacteurs ; le trou noir l'aspire et grossit malgré tout
+      const G = hzGeo(t), yF = H - 40;
+      shake = Math.max(shake, 2 + 8 * fallK * fallK);
+      if (z.y0 == null) z.y0 = P.y;
+      P.x += (W / 2 - P.x) * (1 - Math.exp(-dt * 0.6));
+      z.boost = clamp(t / 0.8, 0, 1) * (z.caught ? Math.max(0, 1 - z.ss * 2) : 1);
+      if (!z.caught) {
+        const q = clamp((t - 1.4) / (HZ.FALL - 1.4), 0, 1) ** 1.8, fl = hzEase(t / 1.4); // il gagne un peu de terrain, puis le perd
+        const base = z.y0 + (yF - z.y0) * fl;
+        P.y = base - (yF - H / 2) * q + 9 * Math.sin(t * 2.6) * (1 - q) * fl + rand(-1, 1) * fallK * 2;
+        if (P.y - G.cy < G.r * 1.04) { z.caught = true; shake = Math.max(shake, 12); hzFlash(0.12, '#ffffff'); }
+      } else { z.ss = Math.min(1, z.ss + dt / 0.9); P.y += (G.cy - P.y) * (1 - Math.exp(-dt * 1.6 * (1 + 3 * z.ss))); z.sh = 1 - z.ss; } // pris : il s'étire vers le centre et disparaît
+      for (let k = 0; k < 2 + 4 * fallK; k++) { const a = rand(0, Math.PI * 2), d = rand(G.r + 40, 520); z.dust.push({ x: bh.x + Math.cos(a) * d, y: G.cy + Math.sin(a) * d, px: null, py: null, v: rand(20, 50) }); }
+      for (let k = z.dust.length - 1; k >= 0; k--) { const d = z.dust[k], dx = bh.x - d.x, dy = G.cy - d.y, dd = Math.hypot(dx, dy) || 1; d.px = d.x; d.py = d.y; d.v += dt * (60 + 9000 / (dd + 30)) * (0.5 + fallK); d.x += dx / dd * d.v * dt + dy / dd * d.v * dt * 0.25; d.y += dy / dd * d.v * dt - dx / dd * d.v * dt * 0.25; if (dd < G.r * 0.98 || z.dust.length > 260) z.dust.splice(k, 1); }
+      if (t >= HZ.FALL) { z.st = 'open'; z.t = 0; z.dust = []; z.ss = 0; z.sh = 0; P.x = W / 2; P.y = H / 2; hzFlash(0.3, '#d8c8ff'); rings.push({ x: W / 2, y: H / 2, r: 8, max: 120, life: 0.8, color: '#ffffff' }, { x: W / 2, y: H / 2, r: 8, max: 260, life: 1.4, color: '#c07bff' }); }
+    } else if (z.st === 'open') { // dedans : le ∞ de fumée naît au croisement et s'étend
+      z.inside = hzEase(t / 2); z.rev = hzEase((t - 0.5) / 3.5);
+      z.sh = clamp((t - 0.3) / 0.8, 0, 1); P.x = W / 2; P.y = t > 0.6 ? P.y + (H - 90 - P.y) * (1 - Math.exp(-dt * 1.2)) : H / 2; // il ressort du croisement
+      if (t >= HZ.OPEN) hzToPlay();
+    } else if (z.st === 'play') {
+      hzClamp();
+      z.fire -= dt; if (z.fire <= 0) { z.fire = 0.1; const dir = z.side === 'top' ? -1 : 1; z.shots.push({ x: P.x - 4, y: P.y + 8 * dir, v: 640 * dir }, { x: P.x + 4, y: P.y + 8 * dir, v: 640 * dir }); }
+      z.d += HZ.V * dt; hzSegs();
+      if (z.next > 0) { z.next -= dt; if (z.vis === 'hidden') z.vt = 9;
+        if (z.next <= 0) {
+          if (z.side === 'top') { z.st = 'mirror'; z.t = 0; z.mir = { y0: P.y, crossed: false }; z.shots = []; }
+          else { z.st = 'eat'; z.t = 0; for (const b of enemyBullets) if (!b.dead) { b.dead = true; explode(b.x, b.y, '#e8dcff', 3, 60); } const h = z.segs[0]; z.E = { th: Math.atan2(h.y - H / 2, h.x - W / 2), R: HZ.R0, m: 0, p: 0 }; hzFlash(0.2, '#ffffff'); rings.push({ x: h.x, y: h.y, r: 6, max: 80, life: 0.6, color: '#ffffff' }); }
+        }
+      } else hzVis(dt);
+    } else if (z.st === 'mirror') { // l'écran tremble, le vaisseau est aspiré vers la frontière et passe de l'autre côté
+      const m = H / 2, y0 = z.mir.y0;
+      z.quake = t < 1.6 ? clamp(t / 1.2, 0, 1) : Math.max(0, 1 - (t - 1.6) / 0.8);
+      if (t < 1.4) { shake = Math.max(shake, 4 + 9 * t / 1.4); P.y = y0 + (m - y0) * (t / 1.4) ** 2.2; }
+      else { hzCross(); P.y = m - (y0 - m) * hzEase((t - 1.4) / 1.1); }
+      if (t >= HZ.MIRROR) { z.st = 'play'; z.t = 0; z.vis = 'hidden'; z.vt = z.vd = 1.4; z.mir = null; z.quake = 0; }
+    } else if (z.st === 'eat') { // il grandit, le ∞ se referme en cercle, il mange sa queue devenue fumée
+      const E = z.E, mo = hzEase(t / HZ.MORPH), p = clamp((t - HZ.MORPH * 0.7) / HZ.EAT, 0, 1);
+      E.m = mo; E.p = p; E.R = HZ.R0 * (1 - p) ** 0.85;
+      z.k = (HZ.K + (1.1 - HZ.K) * mo) * Math.max(0.03, E.R / HZ.R0);
+      E.th += dt * Math.min(9, (40 + 140 * p) / Math.max(E.R, 12));
+      z.d += HZ.V * dt * (1 - mo); if (p > 0) o.mouth = 1;
+      const dth = HZ.BODYF * Math.PI * 2 / HZ.N; z.segs = [];
+      for (let i = 0; i < HZ.N; i++) { const a = hzLobeAt(z.d - i * HZ.SP, 'bot'), an = E.th - i * dth, b = { x: W / 2 + Math.cos(an) * E.R, y: H / 2 + Math.sin(an) * E.R }; z.segs.push({ x: a.x + (b.x - a.x) * mo, y: a.y + (b.y - a.y) * mo }); }
+      z.vis = 'on'; z.vt = z.vd = 1;
+      shake = Math.max(shake, 1.5 + 5 * p);
+      if (mo > 0.5 && Math.random() < 0.7) { const s = z.segs[HZ.N - 1]; particles.push({ x: s.x + rand(-4, 4), y: s.y + rand(-4, 4), vx: rand(-15, 15), vy: rand(-15, 15), life: rand(0.3, 0.6), max: 0.6, color: '#9a7ae0', size: 2 }); } // la queue part en fumée
+      if (p >= 1) hzBoom();
+    } else if (z.st === 'black') {
+      z.inside = Math.max(0, 1 - t / 0.8);
+      P.x += (W / 2 - P.x) * (1 - Math.exp(-dt * 0.8));
+      if (t >= HZ.BLACK) { z.st = 'done'; ouroDefeated(); finStart(); }
+    }
+    if (z.st !== 'play') { P.x = clamp(P.x, 10, W - 10); }
+    // le reflet : le serpent d'en face, en miroir dans la boucle du vaisseau ; il mord et arrête les tirs (Edouard, 2026-12-18)
+    const R = z.refl > 0.5 ? hzRefl() : null, rb = 7 * z.k / HZ.K;
+    if (R && z.refl >= 1 && P.inv <= 0) {
+      let bite = (R[0].x - P.x) ** 2 + (R[0].y - P.y) ** 2 < (P.r + 6) ** 2;
+      for (let i = 1; i < HZ.N && !bite; i++) bite = hzSegDist(P.x, P.y, R[i - 1].x, R[i - 1].y, R[i].x, R[i].y) < rb + P.r * 0.55;
+      if (bite) { hzPuffRefl(P.x, P.y); damagePlayer("Reflet de l'Ouroboros"); if (state !== 'playing') return; }
+    }
+    // le reflet crache : salves d'éventails visés, comme la gueule en forme 1 (Edouard : « je ne suis pas en danger »)
+    if (R && z.refl >= 1) {
+      if (z.fanT == null) z.fanT = HZ.FAN.first;
+      if ((z.fanT -= dt) <= 0) {
+        const h = R[0], a0 = Math.atan2(P.y - h.y, P.x - h.x), src = { x: h.x, y: h.y, r: 0, name: "Reflet de l'Ouroboros" };
+        for (let i = 0; i < HZ.FAN.n; i++) bossBullet(src, a0 + (i - (HZ.FAN.n - 1) / 2) * HZ.FAN.spread, HZ.FAN.v);
+        sfx('bossShot'); hzPuffRefl(h.x, h.y);
+        z.fanN = ((z.fanN || 0) + 1) % HZ.FAN.salvo;
+        z.fanT = z.fanN ? HZ.FAN.gap : sigCd(HZ.FAN.pause);
+      }
+    } else if (z.st !== 'play') z.fanT = HZ.FAN.first;
+    // tirs du vaisseau : ils traversent la frontière, eux (sauf à travers le reflet)
+    const A = hzAlpha();
+    for (let k = z.shots.length - 1; k >= 0; k--) {
+      const s = z.shots[k]; s.y += s.v * dt;
+      if (s.y < -10 || s.y > H + 10) { z.shots.splice(k, 1); continue; }
+      if (R) { let blk = false; for (let i = 1; i < HZ.N && !blk; i++) blk = hzSegDist(s.x, s.y, R[i - 1].x, R[i - 1].y, R[i].x, R[i].y) < rb; if (blk) { z.shots.splice(k, 1); hzPuffRefl(s.x, s.y); continue; } }
+      if (A < 0.5 || z.st !== 'play' || z.next > 0) continue;
+      const h = z.segs[0], hr = 14 * z.k / HZ.K;
+      if ((s.x - h.x) ** 2 + (s.y - h.y) ** 2 < hr * hr) { z.shots.splice(k, 1); if (z.inv <= 0) hzCoup(); continue; } // après un coup, la tête est invulnérable un moment
+      const br = 7 * z.k / HZ.K; let hit2 = false;
+      for (let i = 1; i < HZ.N && !hit2; i++) { const a = z.segs[i - 1], b = z.segs[i]; hit2 = hzSegDist(s.x, s.y, a.x, a.y, b.x, b.y) < br; }
+      if (hit2) { z.shots.splice(k, 1); explode(s.x, s.y, '#9a7ae0', 2, 60); } // le corps arrête les tirs : il faut la tête
+    }
+  }
+  function hzRefl() { return ouro.hz.segs.map((p) => ({ x: p.x, y: H - p.y })); } // le reflet : la même bête, de l'autre côté de la frontière
+  function hzPuffRefl(x, y) { for (let k = 0; k < 4; k++) particles.push({ x: x + rand(-3, 3), y: y + rand(-3, 3), vx: rand(-40, 40), vy: rand(-40, 40), life: rand(0.25, 0.5), max: 0.5, color: Math.random() < 0.3 ? '#ffffff' : '#8a7ab8', size: 2 }); }
+  function hzSegDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, u = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return Math.hypot(px - ax - dx * u, py - ay - dy * u); }
+  function hzVis(dt) { // caché → flash → il prend forme → visible → il redevient fumée
+    const z = ouro.hz; z.vt -= dt; if (z.vt > 0) return;
+    const nx = { hidden: ['warn', HZ.WARN], warn: ['in', HZ.IN], in: ['on', HZ.ON], on: ['out', HZ.OUT], out: ['hidden', rand(1.4, 2.6)] }[z.vis];
+    z.vis = nx[0]; z.vt = z.vd = nx[1]; const h = z.segs[0];
+    if (z.vis === 'warn') rings.push({ x: h.x, y: h.y, r: 4, max: 40, life: 0.5, color: '#ffffff' });
+    if (z.vis === 'in') { hzFlash(0.14, '#e8dcff'); rings.push({ x: h.x, y: h.y, r: 6, max: 70, life: 0.45, color: '#ffffff' }, { x: h.x, y: h.y, r: 6, max: 130, life: 0.8, color: '#c07bff' }); hzPuffSnake(1); sfx('charge'); }
+    if (z.vis === 'out') hzPuffSnake(1);
+  }
+
+  // ----- dessin de la forme 2 (calque du serpent, grille ×2 ; halos dans le premier plan) -----
+  function hzDrawPuffs(g, front) {
+    const z = ouro.hz, bh = ouro.bh, S = OURO_SMOKE;
+    for (const p of z.puffs) {
+      if ((Math.sin(p.a) >= 0) !== front) continue;
+      const x = bh.x + Math.cos(p.a) * p.r, y = bh.y + Math.sin(p.a) * p.r * 0.5, r = 7 * p.sz, f = clamp(p.age / 0.3, 0, 1) * clamp((p.r - bh.r) / 30, 0, 1);
+      g.globalAlpha = 0.55 * f; g.drawImage(S.dark, x - r, y - r, r * 2, r * 2);
+      g.globalAlpha = 0.3 * f; g.drawImage(S.light, x - r * 0.6, y - r * 0.8, r, r);
+      if (p.st < 0.4) { g.globalAlpha = f * (0.5 + 0.5 * Math.sin(ouro.t * 5 + p.tw * 3)); g.fillStyle = OURO_PUFF_STAR[Math.floor(p.st * 50) % 5]; g.fillRect(Math.round(x), Math.round(y), 2, 2); }
+    }
+    g.globalAlpha = 1;
+  }
+  function hzDrawFall(g) {
+    const z = ouro.hz, bh = ouro.bh, { e, zm, cy } = hzGeo(z.t);
+    g.fillStyle = '#000'; g.fillRect(-20, -20, W + 40, H + 40);
+    if (ouroBg) { // le décor de la fin du passage grossit autour du trou noir, puis s'éteint
+      g.save(); g.translate(bh.x, cy); g.scale(zm, zm); g.translate(-bh.x, -bh.y); g.imageSmoothingEnabled = zm > 3; // de près, le pixel se lisse
+      g.globalAlpha = 1 - 0.8 * e; g.drawImage(ouroBg.c, 0, 0, ouroBg.c.width * 2, ouroBg.c.height * 2);
+      g.globalAlpha = (1 - e) * 0.8; g.globalCompositeOperation = 'lighter'; g.drawImage(ouroBg.gc, 0, 0, ouroBg.gc.width * 2, ouroBg.gc.height * 2);
+      g.restore();
+    }
+    g.lineCap = 'round'; g.strokeStyle = '#cfd8ff'; g.lineWidth = 1.2;
+    for (const d of z.dust) { if (d.px == null) continue; g.globalAlpha = 0.35 + 0.4 * e; g.beginPath(); g.moveTo(d.px - (d.x - d.px) * 2, d.py - (d.y - d.py) * 2); g.lineTo(d.x, d.y); g.stroke(); } // la poussière file vers le trou
+    g.lineCap = 'butt'; g.globalAlpha = 1;
+    g.save(); g.translate(bh.x, cy); g.scale(zm, zm); g.translate(-bh.x, -bh.y);
+    hzDrawPuffs(g, false);
+    const gr = g.createRadialGradient(bh.x, bh.y, bh.r, bh.x, bh.y, bh.r * 2.4); gr.addColorStop(0, 'rgba(255,150,60,0.55)'); gr.addColorStop(0.4, 'rgba(160,60,140,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = 1 - hzEase((e - 0.25) / 0.3) * 0.7; g.fillStyle = gr; g.fillRect(bh.x - bh.r * 2.5, bh.y - bh.r * 2.5, bh.r * 5, bh.r * 5); g.globalAlpha = 1; // l'éclat du disque, qui s'efface en grossissant
+    g.fillStyle = '#000'; g.beginPath(); g.arc(bh.x, bh.y, bh.r * 0.99, 0, Math.PI * 2); g.fill(); // ombre nette
+    g.globalAlpha = 0.9; g.strokeStyle = '#fff0d0'; g.lineWidth = 1.2 / Math.sqrt(zm); g.beginPath(); g.arc(bh.x, bh.y, bh.r + 1.2, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; // anneau de photons
+    hzDrawPuffs(g, true);
+    g.restore();
+  }
+  function hzDrawFrontier(g, a) {
+    if (a <= 0.01) return; const m = H / 2, T = ouro.t;
+    for (let x = 0; x < W; x += 2) { const f = 0.5 + 0.5 * Math.sin(x * 0.09 + T * 2.2) * Math.sin(x * 0.031 - T * 1.3); g.globalAlpha = a * (0.2 + 0.45 * f); g.fillStyle = f > 0.72 ? '#e8dcff' : '#7a5ac0'; g.fillRect(x, m - 1, 2, 2); }
+    for (let k = 0; k < 3; k++) { const gx = (((T * (50 + 20 * k) * (k % 2 ? 1 : -1) + k * 137) % W) + W) % W; g.globalAlpha = a * 0.9; g.fillStyle = '#ffffff'; g.fillRect(gx - 1, m - 1, 2, 2); g.globalAlpha = a * 0.45; g.fillStyle = '#d8c8ff'; g.fillRect(gx - 3, m - 1, 2, 2); g.fillRect(gx + 1, m - 1, 2, 2); }
+    g.globalAlpha = 1;
+  }
+  function hzDrawSmoke(g) {
+    const z = ouro.hz, E = z.E, A = z.inside, S = OURO_SMOKE, T = ouro.t; if (A <= 0.01) return;
+    const mo = E ? E.m || 0 : 0, Rk = E ? E.R / HZ.R0 : 1, arc = Math.PI * 2 * (1 - HZ.BODYF) - 0.2;
+    for (const p of z.smoke) {
+      const dc = Math.min(Math.abs(p.u - 0.25), Math.abs(p.u - 0.75)); if (dc > z.rev * 0.26) continue;
+      const t = p.u * Math.PI * 2, L = hzLem(t), n = hzLemN(t), w = Math.sin(T * 1.3 + p.j) * 3 + (z.quake ? Math.sin(T * 37 + p.j * 7) * 7 * z.quake : 0);
+      let x = L.x + n.x * (p.off * 12 + w), y = L.y + n.y * (p.off * 12 + w), r = 6 + 7 * p.sz, al = A;
+      if (E && mo > 0) { // le ∞ se referme en un cercle ; devant la gueule, la fumée est avalée
+        const an = E.th + 0.1 + p.e * arc, rr = E.R + (p.off * 12 + w) * Rk, bx = W / 2 + Math.cos(an) * rr, by = H / 2 + Math.sin(an) * rr;
+        x += (bx - x) * mo; y += (by - y) * mo; r *= 1 - mo + mo * (0.35 + 0.65 * Rk); al *= 1 - mo + mo * clamp(p.e * arc / 0.6, 0, 1);
+      }
+      g.globalAlpha = 0.45 * al; g.drawImage(S.dark, x - r, y - r, r * 2, r * 2);
+      g.globalAlpha = 0.22 * al; g.drawImage(S.light, x - r * 0.6, y - r * 0.8, r, r);
+      if (p.st < 0.32) { const tw = 0.5 + 0.5 * Math.sin(T * 4 + p.tw * 3); g.globalAlpha = Math.min(1, al * 1.4) * (0.35 + 0.65 * tw); g.fillStyle = OURO_PUFF_STAR[Math.floor(p.st * 50) % 5]; g.fillRect(Math.round(x + Math.cos(p.tw) * r * 0.4), Math.round(y + Math.sin(p.tw) * r * 0.3), 2, 2); }
+    }
+    g.globalAlpha = 1;
+  }
+  function hzDrawRefl(g) { // le reflet : pâle, en fumée, sans éclat doré ; toujours visible
+    const z = ouro.hz; if (!(z.refl > 0.01) || !z.segs.length) return;
+    const R = hzRefl(), k = z.k, n = HZ.N, T = ouro.t, S = OURO_SMOKE, light = { x: W / 2 / k, y: H / 2 / k, r: ouro.bh.r };
+    for (let i = n - 1; i >= 0; i -= 1) { const p = R[i], r = (9 - 4 * i / n) * k / HZ.K * 1.6; g.globalAlpha = 0.35 * z.refl; g.drawImage(S.dark, p.x - r, p.y - r, r * 2, r * 2); g.globalAlpha = 0.28 * z.refl; g.drawImage(S.light, p.x - r * 0.7, p.y - r * 0.7, r * 1.4, r * 1.4); }
+    g.save(); g.scale(k, k);
+    for (let i = n - 1; i >= 1; i--) { const s = R[i], a = R[i - 1], b = R[Math.min(n - 1, i + 1)]; g.globalAlpha = 0.3 * z.refl; OURO_ART.plate(g, light, T, s.x / k, s.y / k, Math.atan2(a.y - b.y, a.x - b.x), i / (n - 1), true, i, '#8a7ab8'); }
+    const h = R[0], n1 = R[1]; g.globalAlpha = 0.32 * z.refl; OURO_ART.head(g, h.x / k, h.y / k, h.x - n1.x, h.y - n1.y + 0.01, 0.3, T);
+    g.restore(); g.globalAlpha = 1;
+  }
+  function hzDrawSerpent(g) {
+    const z = ouro.hz, A = hzAlpha(); if (A <= 0.01 || !z.segs.length) return;
+    const k = z.k, n = HZ.N, segs = z.segs, T = ouro.t, light = { x: W / 2 / k, y: H / 2 / k, r: ouro.bh.r }; // éclairé depuis le croisement
+    g.save(); g.scale(k, k);
+    for (let i = n - 1; i >= 1; i--) {
+      const s = segs[i], a = segs[i - 1], b = segs[Math.min(n - 1, i + 1)];
+      const tail = z.E && z.E.m > 0.5 ? clamp((n - 1 - i) / 5 + 0.1, 0, 1) : 1;
+      g.globalAlpha = A * tail; OURO_ART.plate(g, light, T, s.x / k, s.y / k, Math.atan2(a.y - b.y, a.x - b.x), i / (n - 1), true, i, z.hit > 0 ? '#ffffff' : null);
+    }
+    const h = segs[0], n1 = segs[1]; g.globalAlpha = A; OURO_ART.head(g, h.x / k, h.y / k, h.x - n1.x, h.y - n1.y + 0.01, ouro.mouth, T);
+    g.restore(); g.globalAlpha = 1;
+    const r = 20 * k / HZ.K, gr = fx.createRadialGradient(h.x / 2, h.y / 2, 1, h.x / 2, h.y / 2, r); gr.addColorStop(0, z.hit > 0 ? '#ffffff' : '#b080ff'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    fx.globalAlpha = A * (z.hit > 0 ? 0.8 : 0.3); fx.fillStyle = gr; fx.fillRect(h.x / 2 - r, h.y / 2 - r, 2 * r, 2 * r); fx.globalAlpha = 1;
+  }
+  function hzDrawFx() { // premier plan : le flash d'annonce là où va surgir la tête, et les tirs du vaisseau
+    const z = ouro.hz;
+    if (z.vis === 'warn' && z.st === 'play') {
+      const u = 1 - z.vt / z.vd, h = z.segs[0], X = Math.round(h.x / 2), Y = Math.round(h.y / 2), L = 2 + 8 * u, fl = 0.6 + 0.4 * Math.sin(ouro.t * 40);
+      fx.globalAlpha = fl; fx.fillStyle = '#ffffff'; fx.fillRect(X - 1, Y - 1, 2, 2);
+      for (let s = 1; s < L; s++) { fx.globalAlpha = fl * (1 - s / L); fx.fillStyle = s < L * 0.4 ? '#ffffff' : '#d8c8ff'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) fx.fillRect(X + dx * s, Y + dy * s, 1, 1); }
+      const r = 25 * u + 3, gr = fx.createRadialGradient(X, Y, 1, X, Y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      fx.globalAlpha = 0.6 * u; fx.fillStyle = gr; fx.fillRect(X - r, Y - r, 2 * r, 2 * r); fx.globalAlpha = 1;
+    }
+    for (const s of z.shots) { const X = Math.round(s.x / 2), Y = Math.round(s.y / 2), dn = s.v > 0; fx.fillStyle = '#3fa9ff'; fx.fillRect(X, dn ? Y - 2 : Y, 1, 3); fx.fillStyle = '#aef6ff'; fx.fillRect(X, dn ? Y : Y - 1, 1, 2); fx.fillStyle = '#ffffff'; fx.fillRect(X, dn ? Y + 1 : Y - 1, 1, 1); }
+  }
+  function drawHz(g) { // sur le calque du serpent, transformé en unités du jeu
+    const z = ouro.hz;
+    if (z.st === 'smoke') { hzDrawPuffs(g, false); hzDrawPuffs(g, true); return false; } // le serpent se dessine encore (ses plaques partent en fumée)
+    if (z.st === 'fall') hzDrawFall(g);
+    else { g.fillStyle = '#000'; g.fillRect(-20, -20, W + 40, H + 40); hzDrawFrontier(g, z.inside * (z.E ? 1 - (z.E.m || 0) : 1)); hzDrawSmoke(g); if (z.st !== 'black' && z.st !== 'done') { hzDrawRefl(g); hzDrawSerpent(g); } }
+    hzDrawFx();
+    return true;
+  }
+  function drawHzHud() { // forme 2 : l'astuce du premier passage, le flash (plus de compteur de coups : Edouard, v4.0.31)
+    const z = ouro && ouro.hz; if (!z) return;
+    if (z.st === 'play' || z.st === 'mirror' || z.st === 'eat') {
+      if (z.st === 'play' && z.t < 5 && z.coups.top === 0 && z.side === 'top') { ctx.globalAlpha = clamp(Math.min(z.t - 1.5, 5 - z.t), 0, 1); text("Il n'apparaît qu'après un flash : visez la tête", W / 2, H / 2 + 34, 13, '#d8c8ff', 'center', '700'); ctx.globalAlpha = 1; }
+    }
+    if (z.flash > 0) { ctx.globalAlpha = Math.min(0.6, z.flash * 3); ctx.fillStyle = z.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  }
+
+  // ----- Dessin du serpent (repris de la maquette validée : ouroboros-combat-embelli, tête bélier violet nuit) -----
+  const OURO_ART = (() => {
+    const TAU = Math.PI * 2, D = '#0d0604', Q = 2 / OURO_K; // Q : un pixel de la grille du serpent, en unités du jeu
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const STARC = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe8c0', '#d8c8ff'];
+    const SKY = Array.from({ length: 23 }, () => Array.from({ length: 2 + Math.floor(Math.random() * 4) }, () => [rnd(-0.85, 0.85), rnd(-0.9, 0.9), Math.random(), STARC[Math.floor(Math.random() * 5)], rnd(0.8, 3)]));
+    const HEADSKY = Array.from({ length: 16 }, () => [rnd(-14, 18), rnd(-9, 9), Math.random(), STARC[Math.floor(Math.random() * 5)], rnd(0.8, 3)]);
+    const HORN = { base: '#1c1528', tip: '#ff9a40', ring: '#ff6a1a' }; // obsidienne à anneaux de lave (validée)
+    const poly = (g, pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); g.fill(); };
+    const sc = (pts, k) => pts.map(([x, y]) => [x * k, y * k]);
+    const mir = (pts) => pts.concat(pts.slice(1, -1).reverse().map(([x, y]) => [x, -y]));
+    const segColor = (u) => `hsl(${265 - 30 * u},${45 - 15 * u}%,${9 - 1.5 * u}%)`;
+    const segLight = (u) => `hsl(${262 - 30 * u},40%,${15 - 3 * u}%)`;
+    // Une plaque du corps, orientée vers la tête ; bh : le trou noir (son disque éclaire le serpent) ; col : couleur d'un anneau.
+    function plate(g, bh, time, x, y, ang, u, front, i, col) {
+      const bk = 1 + Math.max(0.45, 1 - u * 2.2), w = (front ? 1 : 0.8) * (20 - 11 * u) * bk, L = 17 * (front ? 1 : 0.85) * Math.sqrt(bk), flip = i % 2 ? 1 : -1;
+      const shape = [[-L * 0.62, 0], [-L * 0.32, -w * 0.6], [L * 0.42, -w * 0.52], [L * 0.62, 0], [L * 0.42, w * 0.52], [-L * 0.32, w * 0.6]];
+      const dxb = bh.x - x, dyb = bh.y - y, db = Math.hypot(dxb, dyb) || 1, ca = Math.cos(ang), sa = Math.sin(ang);
+      const lx = (dxb * ca + dyb * sa) / db, ly = (dyb * ca - dxb * sa) / db, rimK = clamp(1.3 - db / 300, 0.35, 1);
+      g.save(); g.translate(x, y); g.rotate(ang);
+      const sl = 3 + 6 * (1 - u), sp = i % 2 ? 1 : 0.7; // épines latérales, en alternance
+      for (const s of [1, -1]) {
+        g.fillStyle = D; poly(g, [[-L * 0.15, s * w * 0.48], [-L * 0.6, s * (w * 0.5 + sl * sp)], [L * 0.12, s * w * 0.42]]);
+        g.fillStyle = u > 0.68 ? '#9fd8f0' : '#3a2850'; poly(g, [[-L * 0.2, s * w * 0.5], [-L * 0.5, s * (w * 0.5 + sl * sp * 0.75)], [L * 0.02, s * w * 0.46]]);
+      }
+      g.fillStyle = D; poly(g, sc(shape, 1.16));
+      const la = 0.6 + 0.4 * Math.sin(time * 3.4 + i * 0.6), J = 0.22; // la lave, en fil fin dans la jointure
+      const a0 = g.globalAlpha;
+      g.fillStyle = col || '#ff4a08'; g.globalAlpha = a0 * (0.5 + 0.3 * la); poly(g, [[-L * (0.5 + 0.28 * J), -w * 0.5], [-L * 0.5, -w * 0.6], [-L * 0.5, w * 0.6], [-L * (0.5 + 0.28 * J), w * 0.5]]); g.globalAlpha = a0;
+      g.fillStyle = col ? '#ffffff' : '#ffb048'; poly(g, [[-L * (0.5 + 0.2 * J), -w * 0.44], [-L * 0.5, -w * 0.54], [-L * 0.5, w * 0.54], [-L * (0.5 + 0.2 * J), w * 0.44]]);
+      g.save(); g.translate(lx * 1.5, ly * 1.5); g.globalAlpha = a0 * rimK * 0.75; g.fillStyle = '#ff8a3a'; poly(g, shape); g.restore();
+      g.save(); g.translate(-lx * 1.3, -ly * 1.3); g.globalAlpha = a0 * 0.9; g.fillStyle = '#2a3474'; poly(g, shape); g.restore();
+      g.fillStyle = segColor(u); poly(g, shape);
+      g.fillStyle = segLight(u); g.save(); g.translate(lx * w * 0.17, ly * w * 0.17); poly(g, sc(shape, 0.55)); g.restore();
+      g.fillStyle = 'rgba(6,2,12,0.42)'; g.save(); g.translate(-lx * w * 0.22, -ly * w * 0.22); poly(g, sc(shape, 0.45)); g.restore();
+      for (const [sx, sy, sb, sc_, spd] of SKY[i % SKY.length]) { // serpent du cosmos : des étoiles sur le dos
+        const tw = 0.45 + 0.55 * Math.abs(Math.sin(time * spd + sb * 9)), z = Q * (sb > 0.92 ? 1.5 : 1);
+        g.globalAlpha = a0 * tw; g.fillStyle = col || sc_; g.fillRect(sx * L * 0.5, sy * w * 0.42, z, z);
+      }
+      g.globalAlpha = a0;
+      if (u > 0.66) for (const s of [1, -1]) { // éclats de glace sur la queue
+        const bx = -L * 0.05 + s * L * 0.12, by = s * flip * w * 0.32, h = 3 + 5 * (u - 0.66) / 0.34;
+        g.fillStyle = '#0d1a24'; poly(g, [[bx - 2.2, by], [bx, by - s * flip * (h + 1.5)], [bx + 2.2, by]]);
+        g.fillStyle = '#d8faff'; poly(g, [[bx - 1.3, by], [bx, by - s * flip * h], [bx + 1.3, by]]);
+      }
+      const ds = 3 + 6 * (1 - u); // arête dorsale
+      g.fillStyle = D; poly(g, [[-2.5, 0], [L * 0.1 - ds, -1.7], [L * 0.1 - ds, 1.7]]);
+      g.fillStyle = u > 0.7 ? '#bfe8ff' : '#6a58a0'; poly(g, [[-1.5, 0], [L * 0.1 - ds + 1, -0.8], [L * 0.1 - ds + 1, 0.8]]);
+      g.strokeStyle = col || '#ffcf7a'; g.globalAlpha = a0 * (0.55 + 0.45 * Math.sin(time * 6 + i * 0.7)); g.lineWidth = col ? 1.1 : 0.7; // jointure incandescente
+      g.beginPath(); g.moveTo(-L * 0.55, -w * 0.45); g.lineTo(-L * 0.6, 0); g.lineTo(-L * 0.55, w * 0.45); g.stroke();
+      g.restore();
+      g.globalAlpha = a0;
+    }
+    // ----- tête : bélier violet nuit, cornes en spirale, masque (planche des têtes, F6 + F3 / G2) -----
+    const VIPER = mir([[-17, 0], [-16, -4.2], [-12, -6], [-6, -10.5], [3, -12.5], [11, -9.8], [17, -5.8], [21, -2.2], [22.5, 0]]);
+    const PAL = { base: '#120a22', mid: '#1c1236', spec: 'rgba(200,160,255,0.35)', brow: '#07040e' };
+    function lit(g, shape) {
+      g.fillStyle = D; poly(g, sc(shape, 1.1));
+      g.save(); g.translate(0.7, -1.1); g.fillStyle = '#ff9a40'; poly(g, shape); g.restore();
+      g.save(); g.translate(-0.5, 0.9); g.fillStyle = '#3a4a80'; poly(g, shape); g.restore();
+      g.fillStyle = PAL.base; poly(g, shape);
+      g.fillStyle = PAL.mid; poly(g, sc(shape, 0.8).map(([x, y]) => [x + 1, y - 0.6]));
+    }
+    function seams(g, lines, t) {
+      const a = 0.55 + 0.45 * Math.sin(t * 4.2), a0 = g.globalAlpha;
+      g.lineCap = 'round';
+      g.strokeStyle = '#ff8a2a'; g.lineWidth = 1.6; g.globalAlpha = a0 * 0.35 * a; g.beginPath(); for (const l of lines) { g.moveTo(l[0][0], l[0][1]); for (const p of l.slice(1)) g.lineTo(p[0], p[1]); } g.stroke();
+      g.strokeStyle = '#ffd890'; g.lineWidth = 0.6; g.globalAlpha = a0 * (0.6 + 0.4 * a); g.stroke();
+      g.globalAlpha = a0; g.lineCap = 'butt';
+    }
+    function slit(g, x, y, s, len) { // œil réduit à une fente de feu, sous une arcade lourde
+      g.fillStyle = D; poly(g, [[x - len * 0.7, (y + 1.6) * s], [x + len * 0.7, (y - 0.9) * s], [x + len * 0.7, (y - 0.1) * s], [x - len * 0.7, (y + 2.6) * s]]);
+      g.strokeStyle = '#ff4a10'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - len / 2, (y + 0.9) * s); g.lineTo(x + len / 2, (y - 0.5) * s); g.stroke();
+      g.strokeStyle = '#fff2b0'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - len * 0.35, (y + 0.7) * s); g.lineTo(x + len * 0.35, (y - 0.3) * s); g.stroke();
+    }
+    function fangs(g, mo, x) { if (mo > 0.2) for (const s of [1, -1]) { g.fillStyle = D; poly(g, [[x - 4, 2.2 * s], [x + 6 * mo, 1.2 * s], [x - 4, 3.8 * s]]); g.fillStyle = '#fff6e6'; poly(g, [[x - 3.5, 2.5 * s], [x - 0.5 + 6 * mo, 1.4 * s], [x - 3.5, 3.3 * s]]); } }
+    function maw(g, mo, shape) { if (mo > 0.1) { const a0 = g.globalAlpha; g.fillStyle = '#ff6a1a'; g.globalAlpha = a0 * mo; poly(g, shape); g.globalAlpha = a0; } }
+    function smoke(g, x, t) { const a0 = g.globalAlpha; for (let k = 0; k < 6; k++) { const p = (t * 0.6 + k / 6) % 1; g.globalAlpha = a0 * 0.35 * (1 - p); g.fillStyle = '#8a7a72'; g.beginPath(); g.arc(x + p * 12, (k % 2 ? 1 : -1) * (1 + p * 4), 0.8 + p * 2.2, 0, TAU); g.fill(); } g.globalAlpha = a0; }
+    function horn(g, h, s) {
+      const P = (u) => { const v = 1 - u, f = (k) => v * v * v * h.r[k] + 3 * v * v * u * h.c1[k] + 3 * v * u * u * h.c2[k] + u * u * u * h.t[k]; return [f(0), f(1) * s]; };
+      const n = 12, L = [], R = [], mid = [];
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, p = P(u), q = P(Math.min(1, u + 0.01)), o = P(Math.max(0, u - 0.01)), dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1;
+        const w = h.w * Math.pow(1 - u, 0.75) + 0.05;
+        L.push([p[0] - dy / d * w, p[1] + dx / d * w]); R.push([p[0] + dy / d * w, p[1] - dx / d * w]); mid.push([p, -dy / d * w, dx / d * w]);
+      }
+      const shape = L.concat([P(1)], R.reverse());
+      g.fillStyle = D; poly(g, shape.map(([x, y], k) => [x + (k < L.length ? -0.5 : 0.5) * 0.6, y]));
+      g.lineWidth = 1.4; g.strokeStyle = D; g.beginPath(); g.moveTo(shape[0][0], shape[0][1]); for (const p of shape) g.lineTo(p[0], p[1]); g.closePath(); g.stroke();
+      g.fillStyle = HORN.base; poly(g, shape);
+      g.strokeStyle = 'rgba(255,170,90,0.55)'; g.lineWidth = 0.5; g.beginPath(); for (let k = 0; k < mid.length; k++) { const [p, nx, ny] = mid[k], x = p[0] + nx * 0.5, y = p[1] + ny * 0.5; if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+      g.strokeStyle = HORN.ring; g.lineWidth = 0.6; for (let k = 2; k < n - 1; k += 2) { const [p, nx, ny] = mid[k]; g.beginPath(); g.moveTo(p[0] + nx, p[1] + ny); g.lineTo(p[0] - nx, p[1] - ny); g.stroke(); }
+      const a = P(0.8), b = P(1), a0 = g.globalAlpha; g.strokeStyle = HORN.tip; g.lineWidth = 0.9; g.globalAlpha = a0 * 0.85; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.globalAlpha = a0;
+    }
+    const H3 = (r, c1, c2, t, w) => ({ r, c1, c2, t, w });
+    const SPIRAL = [H3([-2, 9], [-19, 25], [7, 31], [5, 16], 3.6), H3([-10, 5], [-16, 7], [-21, 8], [-26, 8], 1.4)];
+    const SEAMS = [[[-12, -5], [-4, -9.6]], [[-12, 5], [-4, 9.6]], [[-3, -10.6], [0, -2]], [[-3, 10.6], [0, 2]], [[6, -10], [8, -2.4]], [[6, 10], [8, 2.4]], [[-15, 0], [20, 0]]];
+    function headArt(g, mo, t) {
+      const tip = 21.5, ex = 11.5;
+      for (const s of [1, -1]) for (const h of SPIRAL) horn(g, h, s);
+      fangs(g, mo, tip); maw(g, mo, mir([[6, 0], [12, -9.8], [tip - 2.5, -4.4], [tip + 1, 0]]));
+      lit(g, VIPER);
+      g.save(); g.beginPath(); g.moveTo(VIPER[0][0], VIPER[0][1]); for (const p of VIPER) g.lineTo(p[0], p[1]); g.closePath(); g.clip();
+      for (const s of [1, -1]) { // masque nuit
+        g.fillStyle = '#04040a'; poly(g, [[ex + 5, 4.2 * s], [ex + 1, 8.8 * s], [-2, 11 * s], [-12, 8 * s], [-8, 6.4 * s], [2, 6.2 * s], [ex + 2, 3.6 * s]]);
+        g.fillStyle = 'rgba(255,110,30,0.75)'; poly(g, [[ex + 4, 4.4 * s], [ex + 2, 5 * s], [-6, 6.8 * s], [-8, 6.4 * s], [2, 6 * s]]);
+      }
+      const a0 = g.globalAlpha;
+      for (const [sx, sy, sb, sc_, sp] of HEADSKY) { const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * sp + sb * 9)), q = Q / 2.1; g.globalAlpha = a0 * tw; g.fillStyle = sc_; g.fillRect(sx, sy, q, q); }
+      g.globalAlpha = a0;
+      g.restore();
+      seams(g, SEAMS, t);
+      g.fillStyle = PAL.spec; poly(g, [[-4, -7.6], [8, -9], [15, -5.6], [7, -5.6]]);
+      for (const s of [1, -1]) { g.fillStyle = PAL.brow; poly(g, [[ex - 4.5, 8.6 * s], [ex + 4, 6.6 * s], [ex + 3.5, 5.4 * s], [ex - 3.5, 6.6 * s]].map(([x, y]) => [x, y * 0.92])); slit(g, ex, 6.2, s, 6); }
+      g.fillStyle = D; for (const s of [1, -1]) g.fillRect(tip - 2, 1.3 * s - 0.4, 1.2, 0.8);
+      smoke(g, tip + 0.5, t);
+    }
+    function head(g, x, y, dx, dy, mo, t) {
+      g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx)); g.scale(2.1, 2.1);
+      headArt(g, mo, t);
+      g.restore();
+    }
+    return { plate, head, Q };
+  })();
+
+  // La fumée étoilée des échos : bouffées pré-rendues (sombres et claires) et étoiles fixées le long de la boucle.
+  const OURO_SMOKE = (() => {
+    const puff = (inner, outer) => {
+      const c = mkCanvas(32, 32), g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, inner); gr.addColorStop(0.55, outer); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      return c;
+    };
+    const rnd = (a, b) => a + Math.random() * (b - a), STARC = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe8c0', '#d8c8ff'];
+    return {
+      dark: puff('rgba(70,40,130,0.85)', 'rgba(40,22,84,0.45)'),
+      light: puff('rgba(205,180,255,0.7)', 'rgba(140,110,220,0.22)'),
+      puffs: Array.from({ length: OURO_N * 2 }, (_, k) => ({ i: k / 2, off: rnd(-0.7, 0.7), r: rnd(0.75, 1.25), sp: rnd(0.6, 1.6), ph: rnd(0, 6.3), light: Math.random() < 0.35 })),
+      stars: Array.from({ length: 170 }, () => ({ i: rnd(0, OURO_N), off: rnd(-1, 1), sp: rnd(0.8, 3), ph: rnd(0, 6.3), c: STARC[Math.floor(Math.random() * 5)], big: Math.random() < 0.12 })),
+      dense: Array.from({ length: 90 }, () => ({ a: rnd(0, 6.3), d: Math.sqrt(Math.random()), sp: rnd(1, 4), ph: rnd(0, 6.3), big: Math.random() < 0.25, white: Math.random() < 0.45 })),
+    };
+  })();
+  function drawOuroSmoke(g, a) {
+    const o = ouro, bh = o.bh, t = o.t, S = OURO_SMOKE, Q = OURO_ART.Q, ec = o.echo;
+    const hid = (p) => (p.x - bh.x) ** 2 + (p.y - bh.y) ** 2 < (bh.r + 1) ** 2;
+    const zi = ec ? ec.ring.i : -99, zc = ec && ec.p ? ec.p.def.color : '#c07bff';
+    for (const front of [false, true]) {
+      for (const pf of S.puffs) {
+        const p = ouroSmokeLoop(pf.i), q = ouroSmokeLoop(pf.i, 0.6);
+        if ((p.z >= 0) !== front || hid(p)) continue;
+        const u = pf.i / OURO_N, w = 20 - 9 * u, nx = -(q.y - p.y), ny = q.x - p.x, nd = Math.hypot(nx, ny) || 1;
+        const off = pf.off + 0.25 * Math.sin(t * pf.sp + pf.ph), x = p.x + nx / nd * off * w * 0.6, y = p.y + ny / nd * off * w * 0.6;
+        const r = w * pf.r * (1 + 0.15 * Math.sin(t * pf.sp * 1.3 + pf.ph)) * 1.2;
+        g.globalAlpha = a * (front ? 0.85 : 0.45) * (pf.light ? 0.7 : 1);
+        g.drawImage(pf.light ? S.light : S.dark, x - r, y - r, 2 * r, 2 * r);
+      }
+      for (const st of S.stars) {
+        const p = ouroSmokeLoop(st.i);
+        if ((p.z >= 0) !== front || hid(p)) continue;
+        const u = st.i / OURO_N, w = 20 - 9 * u, tw = 0.35 + 0.65 * Math.abs(Math.sin(t * st.sp + st.ph)), z = Q * (st.big ? 2 : 1);
+        g.globalAlpha = a * tw * (front ? 1 : 0.5); g.fillStyle = st.c;
+        g.fillRect(Math.round((p.x + st.off * w * 0.7) / Q) * Q, Math.round((p.y + st.off * w * 0.35) / Q) * Q, z, z);
+      }
+      // la zone dense : l'anneau à toucher, d'où partent les attaques
+      const zn = o.zone;
+      if (ec && zn && (zn.z >= 0) === front && !hid(zn)) {
+        const pulse = 1 + 0.12 * Math.sin(t * 5), R = 28 * pulse;
+        g.globalAlpha = a; g.drawImage(S.dark, zn.x - R * 1.4, zn.y - R * 1.4, R * 2.8, R * 2.8);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const gr = g.createRadialGradient(zn.x, zn.y, 0, zn.x, zn.y, R);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, zc); gr.addColorStop(0.55, zc + '55'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = a * (0.8 + 0.2 * Math.sin(t * 7)); g.fillStyle = gr; g.fillRect(zn.x - R, zn.y - R, 2 * R, 2 * R);
+        g.restore();
+        for (const d of S.dense) {
+          const ang = d.a + t * 0.8 * (d.d < 0.5 ? 1.6 : 1), rr = d.d * R * 0.95, tw = 0.4 + 0.6 * Math.abs(Math.sin(t * d.sp + d.ph)), z = Q * (d.big ? 2 : 1);
+          g.globalAlpha = a * tw; g.fillStyle = d.white ? '#ffffff' : zc;
+          g.fillRect(Math.round((zn.x + Math.cos(ang) * rr) / Q) * Q, Math.round((zn.y + Math.sin(ang) * rr * 0.75) / Q) * Q, z, z);
+        }
+        if (front && ec.ring.flash > 0.03) { g.globalAlpha = a * 0.8; g.drawImage(S.light, zn.x - R, zn.y - R, 2 * R, 2 * R); }
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // La fumée de l'apparition : bouffées (sombre et reflet clair) qui sortent de l'ombre en spirale, s'étoilent, puis se
+  // resserrent sur la boucle et s'effacent à mesure que le serpent prend forme. Derrière le trou noir : cachées par l'ombre.
+  const OURO_PUFF_STAR = ['#ffffff', '#ffffff', '#d8c8ff', '#ffe8c0', '#cfe0ff'];
+  function drawOuroIntro(g) {
+    const o = ouro, I = o.intro, X = OURO_INTRO, bh = o.bh, t = I.t, c = ouroIntroC(t), sv = clamp((t - X.STARS) / 1.4, 0, 1);
+    const hr = ouroBg && ouroBg.hr0 != null ? bh.r * ouroBg.hr / ouroBg.hr0 : bh.r;
+    for (const front of [false, true]) for (const p of I.puffs) {
+      const q = ouroPuffPos(p, c), fr = q.k < 0.3 || q.z >= 0; if (fr !== front) continue;
+      if (!front && (q.x - bh.x) ** 2 + (q.y - bh.y) ** 2 < (hr + 1) ** 2) continue;
+      const fade = clamp(p.age / 0.5, 0, 1) * (1 - c) ** 1.3; if (fade <= 0.01) continue;
+      const r = (5 + 20 * q.k) * p.sz * (1 - 0.55 * c);
+      g.globalAlpha = 0.6 * fade; g.drawImage(OURO_SMOKE.dark, q.x - r, q.y - r, r * 2, r * 2);
+      g.globalAlpha = 0.35 * fade; g.drawImage(OURO_SMOKE.light, q.x - r * 0.7, q.y - r * 0.85, r * 0.9, r * 0.9); // reflet du disque sur la fumée
+      if (p.st < sv * 0.85) {
+        const tw = 0.5 + 0.5 * Math.sin(o.t * 4 + p.tw * 3);
+        g.globalAlpha = Math.min(1, fade * 1.6) * (0.35 + 0.65 * tw); g.fillStyle = OURO_PUFF_STAR[Math.floor(p.st * 50) % 5];
+        g.fillRect(Math.round(q.x + Math.cos(p.tw) * r * 0.45), Math.round(q.y + Math.sin(p.tw) * r * 0.3), 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
+    if (I.sw > 0.05) { // liseré chaud du soubresaut, au bord de l'ombre gonflée
+      g.globalAlpha = 0.8 * I.sw; g.strokeStyle = '#ffb060'; g.lineWidth = 3;
+      g.beginPath(); g.arc(bh.x, bh.y, hr + 2, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+
+  // Le serpent sur son calque (grille ×2, HD), et le halo des anneaux et des yeux dans le premier plan (il brille).
+  function drawOuro() {
+    const o = ouro, g = ouroX;
+    if (!o || !g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, layer.ouro.width, layer.ouro.height);
+    const k = OURO_K / 2, sx = shake > 0 ? rand(-shake, shake) * 0.6 : 0, sy = shake > 0 ? rand(-shake, shake) * 0.6 : 0;
+    g.setTransform(k, 0, 0, k, sx * k, sy * k);
+    if (o.hz && drawHz(g)) return; // forme 2 : dans l'horizon
+    if (o.gone >= 1) return;
+    const segs = o.segs, bh = o.bh, t = o.t, ec = o.echo, fade = 1 - o.gone, solid = 1 - o.smoke;
+    const hid = (p) => (p.x - bh.x) ** 2 + (p.y - bh.y) ** 2 < (bh.r + 1) ** 2;
+    const showA = (i) => (o.hz && o.hz.gone[i] ? 0 : 1) * clamp((o.appear * 1.3 - (1 - i / (OURO_N - 1))) / 0.3, 0, 1) * fade * solid; // apparition : la queue d'abord ; forme 2 : il part en fumée
+    const ringCol = (n) => {
+      if (n.st === 'dead') return null;
+      if (n.flash > 0.03) return '#ffffff';
+      if (ec || o.wait) return OURO_RING_C.lock;
+      return OURO_RING_C.live;
+    };
+    if (o.smoke > 0) drawOuroSmoke(g, o.smoke * fade);
+    if (o.intro) drawOuroIntro(g);
+    for (const front of [false, true]) {
+      if (solid > 0.01) for (let i = OURO_N - 1; i >= 1; i--) {
+        const s = segs[i];
+        if ((s.z >= 0) !== front || hid(s)) continue;
+        const a = segs[i - 1], b = segs[Math.min(OURO_N - 1, i + 1)];
+        let col = null;
+        for (const n of o.rings) if (Math.abs(i - n.i) <= 2) col = ringCol(n);
+        g.globalAlpha = (front ? 1 : 0.55) * showA(i);
+        if (g.globalAlpha > 0.01) OURO_ART.plate(g, bh, t, s.x, s.y, Math.atan2(a.y - b.y, a.x - b.x), i / (OURO_N - 1), front, i, col);
+      }
+      g.globalAlpha = 1;
+      for (const n of o.rings) { // vie de l'anneau, sous lui (pendant l'écho : sous la zone dense)
+        const zn = ec && n === ec.ring ? o.zone : null, s = zn || segs[n.i];
+        if (!front || !s || n.st === 'dead' || hid(s) || (ec ? !zn : n.hidden || showA(n.i) < 0.6)) continue;
+        const Q = OURO_ART.Q, sn = (v) => Math.round(v / Q) * Q, bw = sn(26), bhh = sn(2), x0 = sn(s.x - bw / 2), y0 = sn(s.y + 28);
+        g.globalAlpha = zn ? o.smoke : 1;
+        g.fillStyle = '#05030a'; g.fillRect(x0 - Q, y0 - Q, bw + 2 * Q, bhh + 2 * Q);
+        g.fillStyle = '#2a1530'; g.fillRect(x0, y0, bw, bhh);
+        g.fillStyle = zn ? ec.p.def.color : OURO_RING_C.live; g.fillRect(x0, y0, Math.max(0, sn(bw * n.hp / n.maxHp)), bhh);
+        g.globalAlpha = 1;
+      }
+      const h = segs[0], n1 = segs[1];
+      if (solid > 0.01 && (h.z >= 0) === front && !hid(h)) {
+        g.globalAlpha = (front ? 1 : 0.55) * showA(0);
+        OURO_ART.head(g, h.x, h.y, h.x - n1.x, h.y - n1.y + 0.01, Math.max(o.mouth, Math.max(0, Math.sin(t * 1.1)) ** 3 * 0.35), t);
+        g.globalAlpha = 1;
+      }
+    }
+    // halos (premier plan : ils reçoivent le bloom)
+    for (const n of o.rings) {
+      const s = segs[n.i], c = ringCol(n);
+      if (!c || c === OURO_RING_C.lock || n.hidden || hid(s) || showA(n.i) < 0.6) continue;
+      const r = 13, gr = fx.createRadialGradient(s.x / 2, s.y / 2, 1, s.x / 2, s.y / 2, r);
+      gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      fx.globalAlpha = (0.34 + 0.1 * Math.sin(t * 3 + n.i)) * solid * (s.z < 0 ? 0.6 : 1); // derrière : plus faible, mais touchable
+      fx.fillStyle = gr; fx.fillRect(s.x / 2 - r, s.y / 2 - r, 2 * r, 2 * r);
+    }
+    const zn = o.zone;
+    if (ec && zn && !hid(zn) && o.smoke > 0.2) { // la zone dense brille
+      const r = 16, gr = fx.createRadialGradient(zn.x / 2, zn.y / 2, 1, zn.x / 2, zn.y / 2, r);
+      gr.addColorStop(0, ec.p.def.color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      fx.globalAlpha = o.smoke * (zn.z < 0 ? 0.3 : 0.6) * (0.85 + 0.15 * Math.sin(t * 5));
+      fx.fillStyle = gr; fx.fillRect(zn.x / 2 - r, zn.y / 2 - r, 2 * r, 2 * r);
+    }
+    for (const wv of o.waves) { // l'anneau laser : halo orangé, cœur blanc, ouvert sur la brèche
+      const g0 = wv.lane + OURO_SURGE.gap, g1 = wv.lane - OURO_SURGE.gap + Math.PI * 2, cx = bh.x / 2, cy = bh.y / 2, R = wv.R / 2, flick = Math.floor(t * 30) % 2 ? 1 : 0.85;
+      fx.lineCap = 'butt';
+      for (const [lw, col, al] of [[OURO_SURGE.w / 2 + 2, '#ff6a1a', 0.45], [OURO_SURGE.w / 2, '#ffb050', 0.8], [2, '#ffffff', 1]]) {
+        fx.globalAlpha = al * flick; fx.strokeStyle = col; fx.lineWidth = lw;
+        fx.beginPath(); fx.arc(cx, cy, R, g0, g1); fx.stroke();
+      }
+      fx.globalAlpha = 1;
+    }
+    drawOuroOrbit(); drawOuroSuck(); // les orbites ; l'aspiration : plasma qui file vers le trou noir
+    const su = o.surge;
+    if (su && su.T < su.warn && o.gone <= 0) { // la brèche annoncée : deux filets pointillés depuis le trou noir
+      const blink = Math.floor(t * 10) % 2, p = su.T / su.warn;
+      for (const sg of [-1, 1]) {
+        const a = su.lane + sg * OURO_SURGE.gap * 0.8;
+        for (let r = bh.r + 12; r < 900; r += 8) {
+          const X = Math.round((bh.x + Math.cos(a) * r) / 2), Y = Math.round((bh.y + Math.sin(a) * r) / 2);
+          if (Y > PH) break;
+          fx.globalAlpha = 0.6 + 0.4 * p; fx.fillStyle = blink ? '#ffffff' : '#ffd090'; fx.fillRect(X, Y, 1, 1);
+        }
+      }
+      fx.globalAlpha = 1;
+    }
+    if (showA(0) > 0.5 && segs[0].z >= 0) { // les yeux de feu
+      const h = segs[0], n1 = segs[1], a = Math.atan2(h.y - n1.y, h.x - n1.x), c = Math.cos(a), s = Math.sin(a);
+      fx.fillStyle = '#ff5a14';
+      for (const sg of [1, -1]) { const ex = h.x + (11.5 * c - 6.2 * sg * s) * 2.1, ey = h.y + (11.5 * s + 6.2 * sg * c) * 2.1; fx.globalAlpha = 0.7 * solid; fx.fillRect(Math.round(ex / 2) - 1, Math.round(ey / 2) - 1, 2, 2); }
+    }
+    fx.globalAlpha = 1;
+  }
+  // « Anneau brisé », comme les bandeaux d'attaque de la maquette : entre deux filets (les échos, eux, ne s'annoncent pas).
+  function drawOuroBanner() {
+    const b = ouro && ouro.banner;
+    if (!b) return;
+    const a = clamp(Math.min(b.t * 3, 1), 0, 1), y = H * 0.42;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = b.c; const nl = Array.isArray(b.sub) ? b.sub.length : 1;
+    ctx.fillRect(W * 0.18, y - 22, W * 0.64, 1.5); ctx.fillRect(W * 0.18, y + 24 + 13 * (nl - 1), W * 0.64, 1.5);
+    text(b.text, W / 2, y, 20, b.c, 'center', '800');
+    if (b.sub) (Array.isArray(b.sub) ? b.sub : [b.sub]).forEach((l, k) => text(l, W / 2, y + 15 + 13 * k, 12, '#ffffff', 'center', '700'));
+    ctx.globalAlpha = 1;
+  }
+  function ouroState() {
+    const o = ouro;
+    if (!o) return null;
+    return { orbit: o.orbit && o.orbit.comets.map((c) => [Math.round(c.t * 10) / 10, c.j, Math.round(c.x), Math.round(c.y)]), suck: o.suck && o.suck.comets.map((c) => [Math.round(c.t * 10) / 10, Math.round(c.u * 100) / 100, Math.round(c.x), Math.round(c.y)]), down: o.down, appear: Math.round(o.appear * 100) / 100, head: [Math.round(o.head.x), Math.round(o.head.y)], hp: Math.round(o.e.hp), maxHp: o.e.maxHp, dead: !!o.e.dead,
+      rings: o.rings.map((n) => ({ i: n.i, st: n.st, hp: Math.round(n.hp), hidden: !!n.hidden, x: Math.round(n.x), y: Math.round(n.y) })),
+      echo: o.echo && { world: o.echo.world, pattern: o.echo.p.pattern, T: Math.round(o.echo.T * 10) / 10, p: [Math.round(o.echo.p.x), Math.round(o.echo.p.y)] },
+      hazards: hazards.length, bullets: enemyBullets.length };
+  }
+
+  // ---------------------------------------------------------------------------
   // Passage d'un monde à l'autre (après le boss de la vague 10, 20…)
   // Tronc commun : le vaisseau se place, charge, saute en hyperespace (les étoiles s'étirent).
   // Puis une arrivée propre au monde : vers le monde 2, on sort du saut au milieu des rochers
@@ -7181,6 +8444,7 @@
     flames = []; sparks = []; frostWaves = []; vapors = []; fireCols = [];
     for (const g of gems) g.pulled = true; // on ramasse tout avant de partir
     if (to === 4) nebula.fade = 0;
+    if (to === 5) warp.prep = prepSwallow5(); // le passage vers le monde 5 se prépare pendant que le vaisseau se place
   }
 
   function updateWarp(dt) {
@@ -7202,7 +8466,12 @@
       const u = easeInOut(Math.min(1, w.t / 0.9));
       player.x = w.sx + (homeX - w.sx) * u;
       player.y = w.sy + (homeY - w.sy) * u;
-      if (w.t >= 0.9 && gems.length === 0) { w.t = 0; if (w.to === 4) { w.phase = 'quake'; startQuake4(w); } else { w.phase = 'charge'; sfx('warpCharge'); } }
+      if (w.to === 5) warmSwallow5(w);
+      if (w.t >= 0.9 && gems.length === 0) { w.t = 0; if (w.to === 4) { w.phase = 'quake'; startQuake4(w); } else if (w.to === 5) { w.phase = 'swallow'; startSwallow5(w); } else { w.phase = 'charge'; sfx('warpCharge'); } }
+    } else if (w.phase === 'swallow') { // monde 5 : la géante avalée ; la bêta s'arrête là (le monde 5 reste à faire)
+      updateSwallow5(w, dt);
+      if (w.sw.t >= SW5.TITLE && !w.over) { w.over = true; ouroBg = w.sw; warp = null; startWave(OURO_WAVE); } // le décor reste : l'Ouroboros arrive (sans titre du monde : Edouard, on attaque droit sur le boss)
+      return;
     } else if (w.phase === 'quake') {
       updateQuake4(w, dt, homeX, homeY);
     } else if (w.phase === 'reveal') {
@@ -7393,6 +8662,466 @@
     } finally { fx = keep; }
   }
 
+  // Monde 5 : la géante avalée (vague 40, après la Torchère). Ni saut ni changement de décor : celui du monde 4 continue
+  // et bascule. La marée du trou noir s'empare de la géante : elle s'étire, glisse vers lui et s'y vide en spirale ;
+  // l'anneau se défait autour de lui. Le courant gagne le vaisseau : il se retourne, réacteurs à fond, et tient presque.
+  // Ses sursauts lui font regagner un peu de terrain, de moins en moins ; ses réacteurs toussent et le courant l'emporte,
+  // lentement d'abord, de plus en plus vite, sans jamais filer. Le trou noir grossit de ce qu'il avale et gagne le haut
+  // de l'écran (sa place au monde 5). La géante engloutie, le courant tombe ; le temps hésite (tout ralentit), le titre
+  // du monde 5 tombe, le vaisseau se remet face au trou noir. Validé sur maquette (2026-12-17) ; v4.0.12 : départ lent
+  // puis accéléré, lutte à quasi égalité, décor du monde 4 sans fondu (demande d'Edouard).
+  // Rendu : celui du monde 4 (buildRing4 puis drawRing4), refait à chaque image avec la géante, l'anneau et le trou noir
+  // qui changent ; la première image redonne le décor du monde 4 au pixel près. Coût d'une image : celui de drawRing4.
+  // Deux horloges : t, le temps vrai ; tau, celui de l'histoire, qui ralentit quand le temps hésite.
+  const SW5 = {
+    TUG: 0.25, TURN: 1.25, IGNITE: 1.95, // la marée tire ; le vaisseau se retourne (0,7 s) et met les réacteurs à fond
+    SURGE: [4.0, 5.45, 6.75, 7.8], GAIN: [16, 10, 5, -4], // sursauts de poussée, et ce qu'ils font regagner (px/s au plus fort) : de moins en moins
+    SPUTTER: 8.5, GULP: 9.7, // les réacteurs toussent ; la géante est engloutie
+    HES: 9.85, HES_END: 11.5, TITLE: 10.0, // le temps hésite, le titre tombe (temps vrai)
+    BACK: 11.3, END: 13.5, // le vaisseau se remet face au trou noir, là où le courant l'a laissé ; fin de la bêta (temps vrai)
+    P0: 9, PM: 45, PK: 1.8, T0: 12, // courant (px/s : premier tiraillement, croissance, exposant) ; poussée des réacteurs
+    HR: 17, E: 31, // horizon et rayon d'Einstein à la fin (basse résolution ; vague 40 : 10 et 23)
+  };
+  const sw5Smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  const sw5Hump = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2);
+  const sw5Eaten = (tau) => clamp((tau - 0.3) / (SW5.GULP - 0.3), 0, 1) ** 1.75; // part de la géante déjà avalée
+  // Le courant (px/s) : il tire doucement, puis de plus en plus fort ; il tombe quand la géante est avalée.
+  const sw5Pull = (tau) => (SW5.P0 * sw5Smooth((tau - SW5.TUG) / 1.5) + SW5.PM * clamp((tau - 2.1) / (SW5.GULP - 2.1), 0, 1) ** SW5.PK) * (1 - sw5Smooth((tau - SW5.GULP) / 0.9));
+  function sw5Thrust(tau) { // les réacteurs : à fond, plus les sursauts, moins la quinte de toux
+    if (tau < SW5.IGNITE) return 0;
+    let T = SW5.T0 * sw5Smooth((tau - SW5.IGNITE) / 0.35);
+    SW5.SURGE.forEach((s, i) => { T += Math.max(0, sw5Pull(s) - SW5.T0 + SW5.GAIN[i]) * sw5Hump((tau - s) / 0.85); });
+    return (T - 11 * sw5Hump((tau - SW5.SPUTTER) / 0.45)) * (1 - sw5Smooth((tau - SW5.GULP - 0.1) / 0.6)); // le courant tombé, il relâche
+  }
+  const sw5Hes = (t) => { const u = clamp((t - SW5.HES) / (SW5.HES_END - SW5.HES), 0, 1); return 1 - 0.85 * Math.sin(Math.PI * u) ** 0.7; }; // le temps hésite
+  const SW5_GAS = ['#5a9a4c', '#3e7034', '#2a4e22'].map(rgba32), SW5_ICE = ['#c4d4ec', '#7a8cac', '#3c4860'].map(rgba32), SW5_OLIVE = rgba32('#8a8a2a');
+  const SW5_HEAT = [...HEAT4, '#fff0c0'], SW5_HEAT32 = SW5_HEAT.map(rgba32); // la chaleur du monde 4, plus le blanc de la fin
+  const SW5_FLOW = ['#7a8cac', '#3e7034', '#b8401a'];
+  const sw5Glow = (h, a) => ((Math.round(a * 255) << 24) | (rgba32(h) & 0xffffff)) >>> 0; // couleur du halo, avec son intensité
+  const sw5Mix = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b), c = x.map((v, i) => Math.round(v + (y[i] - v) * t)); return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; };
+  // Ce qui bouge pendant le passage, à son départ (startSwallow5)
+  const SW5_START = { t: 0, tau: 0, ts: 1, v: 0, L: 0, flip: 1, stars: 1, starsB: 1, thrust: 0, pull: 0, strain: 0, cur: 0, emF: 0, eng: 0, flame: 0, lag: 0.012 };
+  // Un grain de matière arrachée. Tous les grains ont la même forme d'objet, et le passage se rode à blanc avant de
+  // partir (warmSwallow5) : le moteur JS n'a rien à recompiler en route, d'où pas de hoquet sur les téléphones lents.
+  const sw5Grain = (kind, sp, u, w, j, d0, a0) => ({ kind, sp, u, w, j, d0, a0 });
+  const SW5_WARM = [0.6, 2.6, 5.2, 8.1, 9.5, 10.3, 12]; // moments de l'histoire où le rendu se rode (tous ses chemins)
+
+  // Le lourd (zones de l'anneau hors de l'écran, calques, tampons) se prépare dès la fin du combat, pendant que le vaisseau
+  // se place et ramasse les cristaux ; le rendu du passage s'y rode à blanc, quelques lignes par image : pas de hoquet au départ.
+  function prepSwallow5() {
+    const key = ring4.variant + 10 + 'x' + PH;
+    if (ring4.key !== key || !ring4.ridx) { buildRing4(ring4.variant, 10); ring4.key = key; }
+    const R = ring4, T = R.tex, [bxw, byw] = bh4Pos(R.variant);
+    const B1 = [PW / 2, H * 0.05]; // sa place au monde 5, en haut au centre
+    const dX = bxw - B1[0], dY = byw - B1[1], ox = Math.min(0, Math.floor(dX)) - 1, oy = Math.min(0, Math.floor(dY)) - 1;
+    const WW = PW + Math.ceil(Math.abs(dX)) + 3, WH = PH + Math.ceil(Math.abs(dY)) + 3;
+    // L'anneau, calculé une fois sur une zone plus grande que l'écran (le cadre glisse avec le trou noir) :
+    // l'écran du monde 4 est repris tel quel, le reste se calcule petit à petit (sw.mapY).
+    const ridx = new Int32Array(WW * WH).fill(-1), vv = new Uint16Array(WW * WH), band = new Uint8Array(WW * WH);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x, j = (y - oy) * WW + x - ox; ridx[j] = R.ridx[i]; vv[j] = R.vv[i]; band[j] = R.band[i]; }
+    const c = mkCanvas(PW, PH), cg = c.getContext('2d'), img = cg.createImageData(PW, PH);
+    const gc = mkCanvas(PW, PH), gg = gc.getContext('2d'), gimg = gg.createImageData(PW, PH);
+    const n = PW * PH, gx0 = PW + RING4.dx, gy0 = PH * RING4.cy, dh = Math.hypot(bxw - gx0, byw - gy0);
+    sw5Palette();
+    const sw = {
+      beats: 0, warm: 0, wRows: 6, dirty: true, wy: 0, tex: T.tex, pal: R.pal, bandK: Float64Array.from(T.bands, (b) => b.k),
+      ridx, vv, band, WW, WH, ox, oy, mapY: 0, bw: [bxw, byw], D: [dX, dY], pan: [0, 0],
+      G0: [gx0, gy0], U: [(bxw - gx0) / dh, (byw - gy0) / dh], c, cg, img, out: new Uint32Array(img.data.buffer), gc, gg, gimg, g32: new Uint32Array(gimg.data.buffer),
+      fr: new Uint8Array(n), pm: new Uint8Array(n), dn: new Uint8Array(n), off: new Int32Array(T.bands.length),
+      hA: new Float32Array(n), hR: new Float32Array(n), hG: new Float32Array(n), hB: new Float32Array(n), hot: new Int32Array(n),
+      dense: Uint8Array.from(T.bands, (b) => (b.d >= 0.45 ? 1 : 0)), clk: nebula.y / 10, grains: [], flow: [], starts: [[], []], n0: [0, 0],
+      hr: BH4.r[10], E: BH4.E[10], x0: player.x, y0: player.y,
+    };
+    for (const k in SW5_START) sw[k] = SW5_START[k] + 0.5; // à virgule dès la création : l'objet ne change plus de forme ensuite
+    sw5Scene(sw);
+    return sw;
+  }
+  function warmSwallow5(w) { // pendant que le vaisseau se place : l'anneau hors de l'écran, et le rendu qui se rode
+    const sw = w.prep;
+    if (!sw) return;
+    if (sw.mapY < sw.WH) sw5Map(sw, Math.max(4, Math.ceil(sw.WH / 40)));
+    if (sw.warm++ === 0) return; // la première image a déjà tout préparé
+    // à blanc, à différents moments de l'histoire (anneau rongé, géante étirée, disque chaud, géante avalée), avec
+    // quelques grains, sur des lignes qui passent par la géante, par le trou noir, ou au hasard
+    sw.tau = SW5_WARM[sw.warm % SW5_WARM.length]; sw.clk = nebula.y / 10;
+    sw5Scene(sw);
+    sw5Grains(sw, 1 / 60, 16);
+    const k = sw.warm % 3, rows = sw.wRows;
+    sw.wy = clamp(Math.round((k === 0 ? sw.giant.y - sw.pan[1] : k === 1 ? sw.hy : rand(0, PH)) - rows / 2), 0, PH - rows);
+    const t0 = performance.now();
+    renderSwallow5(sw, rows);
+    const ms = performance.now() - t0; // moins de lignes sur un téléphone lent (le vaisseau doit rester fluide), plus sinon
+    sw.wRows = clamp(Math.round(rows * (ms > 5 ? 0.6 : ms < 2 ? 1.5 : 1)), 4, 24);
+  }
+  function startSwallow5(w) {
+    const sw = w.prep || prepSwallow5(), R = ring4, [bxw, byw] = sw.bw;
+    w.prep = null;
+    Object.assign(sw, SW5_START, { beats: 0, clk: nebula.y / 10, x0: player.x, y0: player.y, dirty: true, grains: [], flow: [] });
+    // La matière déjà arrachée (vagues 35 à 40) reprend là où drawStreams4 l'a laissée.
+    const phi = nebula.y / 10;
+    for (const [kind, starts, seed, N] of [[0, R.pStarts, 1, STREAM4.planet.n[10]], [1, R.rStarts, 2, STREAM4.ring.n[10]]]) {
+      if (!starts.length) continue;
+      for (let k = 0; k < N; k++) {
+        const s0 = starts[Math.floor(hash2(k, seed * 17) * starts.length)], sp = 0.04 + hash2(k, seed * 29) * 0.03;
+        sw.grains.push(sw5Grain(kind, sp, (hash2(k, seed * 5) + phi * sp + 2) % 1, 2.2, (hash2(k, seed * 3) - 0.5) * 2.5, Math.hypot(s0[0] - bxw, s0[1] - byw), Math.atan2(s0[1] - byw, s0[0] - bxw)));
+      }
+    }
+    sw.n0 = [STREAM4.planet.n[10], STREAM4.ring.n[10]];
+    sw.starts = [R.pStarts.slice(), R.rStarts.slice()];
+    R.key = 'passage'; // le décor du monde 4 sera recalculé à neuf la prochaine fois (le passage change ring4)
+    w.sw = sw;
+    sw5Scene(sw);
+    sw5Lens(sw);
+  }
+
+  // L'anneau hors de l'écran du monde 4, quelques lignes par image (même calcul que buildRing4).
+  function sw5Map(sw, rows) {
+    const T = ring4.tex, L = RING4.L, [cx, py] = sw.G0;
+    for (let k = 0; k < rows && sw.mapY < sw.WH; k++, sw.mapY++) {
+      const Y = sw.mapY + sw.oy;
+      for (let j = 0; j < sw.WW; j++) {
+        const X = j + sw.ox;
+        if (X >= 0 && X < PW && Y >= 0 && Y < PH) continue; // déjà repris du monde 4
+        const qx = X + 0.5 - cx, qy = Y + 0.5 - py, r = Math.sqrt(qx * qx + qy * qy);
+        if (r < T.r0 || r >= T.r1 + 1) continue;
+        const ri = Math.min(T.r1, Math.floor(r)), i = sw.mapY * sw.WW + j;
+        let v = Math.round(r * Math.atan2(-qy, -qx)) % L; if (v < 0) v += L;
+        sw.ridx[i] = (ri - T.r0) * L; sw.vv[i] = v; sw.band[i] = T.bandOf[ri - T.r0];
+      }
+    }
+  }
+
+  // Ce que l'histoire dit à l'instant tau : géante, anneau, trou noir, cadre.
+  function sw5Scene(sw) {
+    const tau = sw.tau, g = sw5Eaten(tau), gk = g ** 0.85, [bxw, byw] = sw.bw;
+    const m = sw5Smooth((tau - 2.4) / 8.2), p = m * m * (3 - 2 * m); // le cadre suit le trou noir : lent, puis plus vite, puis il se pose
+    sw.pan = [Math.round(sw.D[0] * p), Math.round(sw.D[1] * p)];
+    sw.g = g; sw.hr = BH4.r[10] + (SW5.HR - BH4.r[10]) * gk; sw.E = BH4.E[10] + (SW5.E - BH4.E[10]) * gk;
+    sw.hx = bxw - sw.pan[0]; sw.hy = byw - sw.pan[1]; // le trou noir à l'écran
+    // La géante : elle rétrécit (elle se vide), s'étire et glisse vers le trou noir sans jamais couvrir l'horizon.
+    // Sa goutte s'allonge vers lui (ext) et s'amincit sur les flancs (sq) : elle finit en fuseau.
+    const Rp = RING4.Rp * (1 - g) ** 0.75, tid = TIDE4[10] + 3 * g ** 0.8, ext = 0.3 * g ** 1.2, sq = 0.3 * g;
+    const D = Rp * (1 + tid * (0.02 + TIDE4.tip + ext)) + sw.hr + 7.6 * (1 - g);
+    sw.giant = { Rp, tid, ext, sq, x: bxw - sw.U[0] * D, y: byw - sw.U[1] * D, c0: 0.9 - 0.3 * g };
+    // L'anneau se défait autour du trou noir, de plus en plus loin ; à la fin, ce qu'il en reste s'efface.
+    sw.Rf = 300 * clamp((tau - 1) / (SW5.GULP - 0.7), 0, 1) ** 1.9;
+    sw.dg = sw5Smooth((tau - SW5.GULP + 0.6) / 1.3);
+    sw.heat = sw5Smooth((tau - 1) / (SW5.GULP - 1)) * 0.22 + 0.3 * sw5Hump((tau - SW5.GULP + 0.15) / 0.9); // le disque chauffe ; éclat quand la géante y tombe
+  }
+  const sw5Lens = (sw) => Object.assign(ring4, { hx: sw.hx, hy: sw.hy, hr: sw.hr, E: sw.E }); // les étoiles qui défilent se courbent autour de lui
+
+  function updateSwallow5(w, dt) {
+    const sw = w.sw;
+    sw.t += dt;
+    const t = sw.t, ts = t < SW5.HES ? 1 : sw5Hes(t), dd = dt * ts;
+    sw.ts = ts; sw.tau += dd; sw.clk += dd * (1 + 2.5 * (sw.g || 0));
+    const tau = sw.tau;
+    if (sw.mapY < sw.WH) sw5Map(sw, Math.max(4, Math.ceil(sw.WH / 40)));
+    sw5Scene(sw);
+    sw5Lens(sw);
+    // sons, vibrations et secousses aux étapes
+    const at = (k, s, tt = tau) => { if (tt >= s && sw.beats < k) { sw.beats = k; return true; } return false; };
+    if (at(1, SW5.TUG)) { sfx('thump'); vibrate(30); }
+    if (at(2, SW5.TURN + 0.1)) sfx('whoosh');
+    if (at(3, SW5.IGNITE)) { sfx('warpCharge'); vibrate(60); }
+    for (let i = 0; i < SW5.SURGE.length; i++) if (at(4 + i, SW5.SURGE[i] + 0.1)) { sfx('surge'); vibrate(35 + 10 * i); }
+    if (at(8, SW5.SPUTTER)) { sfx('sputter'); vibrate([20, 40, 20, 40, 30]); }
+    if (at(9, SW5.GULP - 0.25)) { sfx('gulp'); sfx('thump'); vibrate([40, 30, 140]); }
+    if (at(10, SW5.HES + 0.3, t)) sfx('warpExit');
+    if (at(11, SW5.BACK, t)) sfx('whoosh');
+    // la lutte : le courant contre les réacteurs ; v > 0, le vaisseau perd du terrain
+    const pull = sw5Pull(tau), thrust = t < SW5.BACK ? sw5Thrust(tau) : 0;
+    sw.pull = pull; sw.thrust = thrust;
+    sw.strain = tau < SW5.IGNITE ? 0 : clamp((pull - 4) / 40, 0, 1);
+    if (t < SW5.BACK) sw.v += (pull - thrust - sw.v) * Math.min(1, dd * 5);
+    else sw.v *= Math.max(0, 1 - dt * 2.5); // face au trou noir, il amortit ce qui reste de son élan
+    sw.L += sw.v * dd;
+    if (tau > SW5.IGNITE && tau < SW5.GULP + 0.4) { // le grondement des réacteurs, plus rauque à mesure qu'ils peinent
+      sw.eng -= dd;
+      if (sw.eng <= 0 && thrust > 3) { sw.eng = 0.2; sfx('engine', clamp(thrust / SW5.T0, 0.3, 2.2) * (0.6 + 0.6 * sw.strain)); }
+    }
+    if (tau > SW5.TUG && tau < SW5.GULP + 0.2) shake = Math.max(shake, 0.4 + 2.2 * sw.strain + 3 * sw5Hump((tau - SW5.GULP + 0.5) / 1));
+    // les étoiles : elles défilent (on avance), s'arrêtent presque quand le vaisseau tient, repartent quand il perd
+    const cruise = 1 - sw5Smooth((tau - SW5.IGNITE) / 1.3);
+    if (t < SW5.BACK) sw.stars = sw.starsB = (cruise + sw.v / 26) * ts;
+    else sw.stars = sw.starsB + (1 - sw.starsB) * sw5Smooth((t - SW5.BACK) / 1.5); // face au trou noir, il reprend sa route
+    // le vaisseau : il se retourne pour fuir et perd du terrain vers le trou noir ; le courant tombé, il se remet face à lui,
+    // là où il a été emporté (il ne regagne pas sa place : le trou noir a gagné)
+    const bhx = sw.hx * 2, bhy = sw.hy * 2;
+    let dx = (bhx - sw.x0) * 0.5, dy = bhy - sw.y0; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    sw.flip = t < SW5.BACK ? Math.cos(Math.PI * clamp((tau - SW5.TURN) / 0.7, 0, 1)) : -Math.cos(Math.PI * clamp((t - SW5.BACK) / 0.6, 0, 1));
+    const a = t >= SW5.BACK ? 0 : tau < SW5.IGNITE ? 0.25 * sw5Smooth((tau - SW5.TUG) / 1) : 0.35 + 0.9 * sw.strain; // il vibre sous l'effort
+    const q = Math.floor(sw.clk * 30);
+    player.x = sw.x0 + dx * sw.L + (Math.sin(tau * 41) + 0.7 * Math.sin(tau * 23.3)) * a * 0.6 + (hash2(q, 3) - 0.5) * a * 0.5;
+    player.y = sw.y0 + dy * sw.L + Math.sin(tau * 37 + 1) * a * 0.5;
+    // flamme des réacteurs, vers le trou noir : plus longue aux sursauts, hachée quand ils toussent
+    const fq = Math.floor(sw.clk * 24), sput = sw5Hump((tau - SW5.SPUTTER) / 0.45);
+    sw.flame = sw.flip < 0 && t < SW5.BACK && thrust > 0.5 ? (sput > 0.15 && hash2(fq, 9) < 0.55 * sput + 0.2 ? 1 + 3 * hash2(fq, 4) : 8 + 7 * thrust / SW5.T0 + 3 * hash2(fq, 5)) : 0;
+    if (sw.flame > 4) {
+      const hot = thrust > SW5.T0 * 1.6, cur = 1 + pull / 20;
+      for (const s of player.model === 'intercepteur' ? [-4, 4] : [0]) if (Math.random() < 0.9 * ts)
+        particles.push({ x: player.x + s + rand(-1, 1), y: player.y - exhaustY(), vx: rand(-10, 10), vy: -rand(150, 240) * cur * ts, life: 0.22, max: 0.25, color: hot && Math.random() < 0.4 ? '#fff6d8' : Math.random() < 0.5 ? '#ff9d3a' : '#ffd166', size: rand(1.5, 2.6) });
+    } else if (sw.flame > 0 && Math.random() < 0.3) particles.push({ x: player.x + rand(-3, 3), y: player.y - exhaustY(), vx: rand(-15, 15), vy: -rand(60, 120), life: 0.35, max: 0.4, color: Math.random() < 0.5 ? '#6a5a5a' : '#a04018', size: rand(1.5, 3) }); // fumée de la toux
+    // le courant au premier plan : des débris qui filent vers le trou noir, rares et lents au début
+    const cur = clamp(pull / 50, 0, 1.2);
+    sw.cur = Math.min(1, cur);
+    sw.emF += dd * 75 * cur;
+    while (sw.emF >= 1) {
+      sw.emF--;
+      const side = Math.random(), x = side < 0.6 ? rand(0, W) : side < 0.8 ? -6 : W + 6, y = side < 0.6 ? H + 8 : rand(H * 0.35, H);
+      sw.flow.push({ x, y, v: rand(0.7, 1.3), c: SW5_FLOW[Math.random() < 0.55 ? 0 : Math.random() < 0.6 ? 1 : 2], l: rand(5, 14) });
+    }
+    const fv = 120 + 560 * cur;
+    for (const f of sw.flow) { const dx = bhx - f.x, dy = bhy - f.y, d = Math.hypot(dx, dy) || 1; f.x += dx / d * f.v * fv * dd; f.y += dy / d * f.v * fv * dd; f.d = d; f.s = f.v * fv; }
+    sw.flow = sw.flow.filter((f) => f.d > sw.hr * 2 + 8);
+    sw5Grains(sw, dd);
+    sw.dirty = true;
+  }
+
+  // La matière arrachée : chaque grain garde le chemin de drawStreams4 (il part de sa source, s'enroule de 2,2 radians
+  // en tombant et chauffe en approchant), mais il avance de plus en plus vite et repart de la source du moment.
+  function sw5Grains(sw, dd, cap = Infinity) { // cap : nombre de grains au plus, par source (rodage)
+    const g = sw.g, tau = sw.tau, mult = 1 + 7 * clamp((tau - 0.3) / 9, 0, 1) ** 1.6; // de plus en plus vite, et ça ne retombe pas
+    const alive = [g < 0.995 && sw.giant.Rp > 1.5, sw.dg < 0.9]; // les sources tarissent : la géante avalée, l'anneau défait
+    const want = [sw.n0[0] + Math.round(440 * sw5Smooth((tau - 0.6) / 7.5)), sw.n0[1] + Math.round(240 * sw5Smooth((tau - 1.5) / 7))].map((n) => Math.min(n, cap));
+    const count = [0, 0], from = (kind, sp, u) => { // un grain qui part de la source du moment
+      const S = sw.starts[kind];
+      if (!S.length) return null;
+      const s0 = S[Math.floor(Math.random() * S.length)];
+      // départ un peu étalé autour du point trouvé, enroulement et écart propres au grain : un courant, pas un fil
+      const d0 = Math.hypot(s0[0] - sw.hx, s0[1] - sw.hy) * (1 + (Math.random() - 0.5) * 0.12), a0 = Math.atan2(s0[1] - sw.hy, s0[0] - sw.hx) + (Math.random() - 0.5) * 0.12;
+      return sw5Grain(kind, sp, u, 2.2 * (0.65 + 0.7 * Math.random()), (Math.random() - 0.5) * 2.5 * (1 + d0 / 40), d0, a0);
+    };
+    let n = 0;
+    for (let gr of sw.grains) {
+      gr.u += gr.sp * mult * dd;
+      if (gr.u >= 1) { gr = alive[gr.kind] ? from(gr.kind, gr.sp, gr.u - 1) : null; if (!gr) continue; } // il repart de la source
+      count[gr.kind]++;
+      sw.grains[n++] = gr;
+    }
+    sw.grains.length = n;
+    for (const kind of [0, 1]) {
+      if (!alive[kind]) continue;
+      for (let k = count[kind]; k < want[kind]; k++) {
+        const gr = from(kind, 0.04 + Math.random() * 0.03, Math.random() * 0.04);
+        if (gr) sw.grains.push(gr);
+      }
+    }
+    sw.lag = 0.012 * (1 + (mult - 1) * 0.35); // traînées plus longues quand ça file
+  }
+
+  // Le décor du passage (dans bx), à la place de drawRing4 : même calcul, refait à chaque image.
+  function drawSwallow5Back(sw) {
+    if (sw.dirty) { renderSwallow5(sw); sw.dirty = false; }
+    bx.globalAlpha = 1;
+    bx.drawImage(sw.c, 0, 0);
+  }
+  function renderSwallow5(sw, warm) { // warm : à blanc, sur ce nombre de lignes seulement, rien n'est affiché
+    const L = RING4.L, out = sw.out, fr = sw.fr, pm = sw.pm, dn = sw.dn, g32 = sw.g32, pal = sw.pal, tex = sw.tex, bandK = sw.bandK;
+    const [px, py] = sw.pan, [hxw, hyw] = sw.bw, hr = sw.hr, E = sw.E, E2 = E * E, hr2 = hr * hr, pr1 = (hr + 1.3) ** 2, pr0 = (hr + 0.6) ** 2;
+    const gx = hxw + 8, gy = hyw - 4, nr = E * 1.5 + 8, Rf = sw.Rf, dg = sw.dg, eroding = Rf > 0 || dg > 0, Wf = 40;
+    const GI = sw.giant, Rp = GI.Rp, tid = GI.tid, tip = TIDE4.tip, ext = GI.ext, sq = GI.sq, [ux, uy] = sw.U, Rmax = Rp * (1 + tid * (0.02 + tip + ext)), Rm2 = Rmax * Rmax, c0 = GI.c0;
+    const ridx = sw.ridx, vvA = sw.vv, bandA = sw.band, off = sw.off, denseA = sw.dense, WW = sw.WW, GX = GI.x, GY = GI.y;
+    const P5 = sw5Palette(), sk = P5.sky, gal = P5.gal, giantPal = P5.giant, rimC = P5.rim, h5 = P5.h5, t11 = P5.t11, d23 = P5.d23, noise = P5.noise;
+    const ph = sw.g; // le liseré de photons prend la couleur du disque qui chauffe
+    const phA = sw5Mix('#3a4460', '#ffb070', clamp(ph * 1.4, 0, 1)), phB = sw5Mix('#242b3e', '#7a3a1a', clamp(ph * 1.4, 0, 1));
+    for (let b = 0; b < bandK.length; b++) off[b] = Math.floor(nebula.y * 1.6 * bandK[b]);
+    g32.fill(0);
+    const ya = warm ? sw.wy : 0, yb = warm ? Math.min(PH, ya + warm) : PH;
+    if (warm) sw.wy = yb % PH;
+    for (let y = ya; y < yb; y++) {
+      const Y = y + py, wy = Y + 0.5, brow = BAYER[Y & 3], ey = wy - hyw, ey2 = ey * ey, gqy = wy - GY, mrow = (Y - sw.oy) * WW - sw.ox + px;
+      let gxa = 1, gxb = 0; // colonnes où la géante peut se trouver
+      if (Rp > 0.5 && gqy * gqy < Rm2) { const hw = Math.sqrt(Rm2 - gqy * gqy); gxa = Math.floor(GX - hw - px) - 1; gxb = Math.ceil(GX + hw - px) + 1; }
+      for (let x = 0; x < PW; x++) {
+        const i = y * PW + x, X = x + px, wx = X + 0.5, bt = brow[X & 3] / 16, ex = wx - hxw, d2 = ex * ex + ey2;
+        let c = 0, front = 0, giant = 0, dense = 0;
+        if (x >= gxa && x <= gxb && d2 > pr1) { // la géante, de nuit : bandes sombres, croissant vert en contre-jour
+          const qx = wx - GX, r2 = qx * qx + gqy * gqy;
+          if (r2 < Rm2) {
+            const r = Math.sqrt(r2), cc = (qx * ux + gqy * uy) / r, c6 = cc > 0 ? (cc * cc * cc) ** 2 : 0;
+            const Rb = Rp * (1 + tid * (0.02 * cc * cc + tip * c6 + (cc > 0 ? ext * cc * cc * Math.sqrt(cc) : 0))) * (1 - sq * (1 - cc * cc)), fray = tid * Math.max(0, (cc - c0) / (1 - c0)) * 5;
+            if (r < Rb && !(r > Rb - fray && bt > (Rb - r) / fray)) {
+              const e = Rb - r, lx = Math.max(0, -qx / r), w = 3.4 * lx * lx + 0.5;
+              giant = 1;
+              if (e < w * 0.35 + fray * 0.3) { c = rimC[0]; g32[i] = rimC[4]; }
+              else if (e < w * 0.7 + fray * 0.5) { c = rimC[1]; g32[i] = rimC[5]; }
+              else if (e < w + fray * 0.6) c = rimC[2];
+              else if (e < w + 2.5 && bt < 0.5) c = rimC[3];
+              else {
+                const rr = r * RING4.Rp / Rb, q = rr + 2.2 * Math.sin(rr * 0.17), k = Math.floor(q / 4.3) + 2;
+                const tone = Math.max(0, Math.min(2, t11[k] - (e > 14 + bt * 10 ? 1 : 0) - (e > 30 + bt * 12 ? 1 : 0)));
+                c = d23[k] && q % 4.3 < 0.9 ? giantPal[6] : giantPal[(h5[k] < 0.55 ? 0 : 3) + tone];
+              }
+            }
+          }
+        }
+        const mi = mrow + x, ri = ridx[mi];
+        if (ri >= 0) { // l'anneau, devant la géante (elle s'enfonce vers le trou noir) et devant le trou noir
+          const b = bandA[mi], v = (vvA[mi] + off[b]) & (L - 1), lv = tex[ri + v];
+          if (lv) {
+            const nn = d2 < (nr * (0.75 + 0.5 * bt)) ** 2 ? ((X + Y) & 1 ? 2 : 1) : 0; // près du trou noir, on voit à travers la poussière fine
+            if (!(nn && (lv === 1 || (lv === 2 && nn === 1)))) {
+              let keep = true;
+              if (eroding) { const dis = (Rf - Math.sqrt(d2)) / Wf + dg * 1.2; if (dis > 0 && noise[ri + v] < dis * 256) keep = false; }
+              if (keep) { c = pal[12 + lv - 1]; front = 1; dense = denseA[b]; if (giant) g32[i] = 0; }
+            }
+          }
+        }
+        if (giant) front = 1;
+        else if (!front) { // le trou noir, son liseré de photons, et le ciel qu'il dévie
+          if (d2 < hr2) c = 0xff000000;
+          else if (hr >= 1 && d2 < pr1 && (X + Y) % 3) c = d2 < pr0 ? phA : phB;
+          else {
+            const f = 1 - E2 / (d2 > 0.25 ? d2 : 0.25), sx = hxw + ex * f, sy = hyw + ey * f;
+            const ci = Math.floor(sx / 4), cj = Math.floor(sy / 4), h = hash2(ci + 1000, cj + 1000);
+            if (h < 0.33) {
+              const ox = ci * 4 + hash2(ci + 99, cj) * 4 - sx, oy = cj * 4 + hash2(ci, cj + 77) * 4 - sy;
+              if (ox * ox + oy * oy < 0.45) c = sk[h < 0.03 ? 2 : h < 0.12 ? 1 : 0];
+            }
+            if (!c) {
+              const ax = sx - gx, ay = sy - gy, bs = BAYER[Math.floor(sy) & 3][Math.floor(sx) & 3];
+              if (ax * ax + ay * ay > 500) c = bs === 15 ? gal[0] : 0; // loin d'elle : exp(-a) < 0,001
+              else {
+                const u1 = ax * 0.8 + ay * 0.6, u2 = -ax * 0.6 + ay * 0.8, a = u1 * u1 / 70 + u2 * u2 / 12, val = Math.exp(-a) + (bs / 16 - 0.5) * 0.3;
+                c = val > 0.8 ? gal[3] : val > 0.5 ? gal[2] : val > 0.28 ? gal[1] : val > 0.12 ? gal[0] : 0;
+              }
+            }
+          }
+        }
+        out[i] = c; fr[i] = front; pm[i] = giant; dn[i] = dense;
+      }
+    }
+    sw5Starts(sw);
+    // la matière qui tombe, puis le disque, derrière la géante et les grains de l'anneau
+    // Comme drawRing4 : la géante et l'anneau repassent devant ce qui tombe, dans une boîte autour du trou noir
+    // (elle s'étend à tout l'écran dans les deux premières secondes : la matière vient de plus loin).
+    const hx = sw.hx, hy = sw.hy, fb = 52 + 400 * sw5Smooth(sw.tau / 2), b0x = Math.floor(hx - fb), b1x = Math.ceil(hx + fb), b0y = Math.floor(hy - fb), b1y = Math.ceil(hy + fb);
+    // Halo de la matière chaude : comme les hot4 de drawRing4, chaque passage sur un pixel s'ajoute (opacité 0,3).
+    const hA = sw.hA, hR = sw.hR, hG = sw.hG, hB = sw.hB, hot = sw.hot;
+    let nh = 0;
+    const put = (x, y, col, glow) => {
+      if (x < 0 || y < 0 || x >= PW || y >= PH) return;
+      const i = y * PW + x;
+      if (fr[i] && x >= b0x && x < b1x && y >= b0y && y < b1y) return;
+      out[i] = col;
+      if (glow && !fr[i]) { // pas de halo pour la matière cachée derrière
+        if (hA[i] === 0) hot[nh++] = i;
+        hA[i] = hA[i] * 0.7 + 0.3; hR[i] = hR[i] * 0.7 + 0.3 * (glow & 255); hG[i] = hG[i] * 0.7 + 0.3 * ((glow >> 8) & 255); hB[i] = hB[i] * 0.7 + 0.3 * ((glow >> 16) & 255);
+      }
+    };
+    const rEnd = Math.max(hr * 2.1, 2.5), huK = 0.55 + 0.09 * (5 + 3 * sw.g), lag = sw.lag;
+    const kd = hr + 0.8, bLim = E2 > kd * kd ? ((E2 - kd * kd) / kd) ** 2 : -1; // au-delà, l'image secondaire reste sous l'horizon
+    const lensDot5 = (x, y, col, glow) => { // un grain, et son image de l'autre côté du trou noir (comme lensDot)
+      put(Math.floor(x), Math.floor(y), col, glow);
+      const ex = x - hx, ey = y - hy, b2 = ex * ex + ey * ey;
+      if (b2 >= bLim) return;
+      const b = Math.sqrt(b2) || 0.01, dm = (Math.sqrt(b * b + 4 * E2) - b) / 2;
+      if (dm < kd) return;
+      const a0 = Math.atan2(ey, ex) + Math.PI, len = Math.min(4, 1 + Math.round(dm / b * 3));
+      for (let j = 0; j < len; j++) { const a = a0 + (j - (len - 1) / 2) / dm; put(Math.floor(hx + Math.cos(a) * dm), Math.floor(hy + Math.sin(a) * dm), col, 0); }
+    };
+    for (const gr of sw.grains) {
+      const S = gr.kind ? SW5_ICE : SW5_GAS, trail = gr.kind ? 4 : 2;
+      for (let m = 0; m < trail; m++) {
+        const u = (gr.u - m * lag + 2) % 1, rho = gr.d0 + (rEnd - gr.d0) * u ** 0.8, ang = gr.a0 + u * gr.w, jj = gr.j * (1 - u);
+        const x = hx + Math.cos(ang) * (rho + jj), y = hy + Math.sin(ang) * (rho + jj) * (1 - 0.65 * u * u);
+        if ((x - hx) ** 2 + (y - hy) ** 2 < hr2) continue;
+        const hu = (u - 0.5) / 0.5 * huK - m * 0.12;
+        let col = S[m >= 2 ? 2 : m === 1 || u > 0.4 ? 1 : 0], hi = -1;
+        if (hu > 0.08) { if (hu < 0.22) col = SW5_OLIVE; else { hi = Math.max(0, Math.min(5, Math.round((0.45 + hu * 0.6) * 5))); col = SW5_HEAT32[hi]; } }
+        lensDot5(x, y, col, hu > 0.45 ? col : 0);
+      }
+    }
+    // le disque (drawDisk4) : il s'élargit, s'épaissit et chauffe de ce qu'il reçoit
+    const g = sw.g, base = 0.52 + sw.heat, rIn = hr * 1.55, rOut = hr * (2.7 + 0.75 * g), flat = 0.16 + 0.07 * g, t = sw.clk;
+    const heat = (x, y, h) => { const k = Math.max(0, Math.min(6, Math.round(h * 5))); put(x, y, SW5_HEAT32[k], h > 0.76 ? SW5_HEAT32[k] : 0); };
+    const hh = (hr + 0.5) ** 2;
+    for (let rx = rIn; rx <= rOut; rx += 0.8) {
+      const steps = Math.ceil(rx * 7), inner = 1 - (rx - rIn) / Math.max(1, rOut - rIn), da = Math.PI * 2 / steps, cd = Math.cos(da), sd = Math.sin(da), h0 = base + inner * 0.3;
+      let ca = 1, sa = 0;
+      for (let s = 0; s < steps; s++) {
+        if (s) { const c2 = ca * cd - sa * sd; sa = sa * cd + ca * sd; ca = c2; }
+        const a = s / steps * Math.PI * 2, ox = ca * rx, oy = sa * rx * flat;
+        if (sa < 0 && ox * ox + oy * oy < hh) continue; // moitié arrière, cachée par l'horizon
+        const zone = Math.floor(a * 3 - t * 0.6 + rx * 0.4), zm = zone - 3 * Math.floor(zone / 3); // 0, 1 ou 2 (sans le -0 de -3 % 3, qui fait recompiler)
+        heat(Math.floor(hx + ox), Math.floor(hy + oy), h0 + (zm - 1) * 0.08);
+      }
+    }
+    const kk = Math.max(1, hr / BH4.r[10]);
+    for (const [f0, f1, rr, n0] of [[1.02, 1.98, hr + 1.6, 80], [0.12, 0.88, hr + 0.9, 50]]) { // l'arrière du disque, dévié par-dessus l'horizon
+      const n = Math.round(n0 * kk);
+      for (let s = 0; s < n; s++) {
+        const a = Math.PI * (f0 + (f1 - f0) * s / (n - 1)), h = base + 0.15 + (((Math.floor(s / (6 * kk) + t * 0.3) % 3) + 3) % 3 - 1) * 0.08;
+        heat(Math.floor(hx + Math.cos(a) * rr), Math.floor(hy + Math.sin(a) * rr), h);
+        if (n0 === 80 && Math.abs(Math.cos(a)) < 0.85) heat(Math.floor(hx + Math.cos(a) * (rr + 1)), Math.floor(hy + Math.sin(a) * (rr + 1)), h - 0.15);
+      }
+    }
+    for (let k = 0; k < nh; k++) {
+      const i = hot[k], a = hA[i];
+      g32[i] = ((Math.round(a * 255) << 24) | (Math.round(hB[i] / a) << 16) | (Math.round(hG[i] / a) << 8) | Math.round(hR[i] / a)) >>> 0;
+      hA[i] = hR[i] = hG[i] = hB[i] = 0;
+    }
+    sw.cg.putImageData(sw.img, 0, 0); // aussi à blanc : ces calques ne s'affichent qu'une fois le passage lancé
+    sw.gg.putImageData(sw.gimg, 0, 0);
+  }
+  // Couleurs du monde 4 en entiers (une seule fois)
+  let sw5Pal = null;
+  function sw5Palette() {
+    if (sw5Pal) return sw5Pal;
+    const K = 80, kk = (f) => Float32Array.from({ length: K }, (_, k) => f(k - 2)); // bandes de la géante (k de -2 à 77), comme buildRing4
+    const T = ring4.tex, noise = new Uint8Array(T.tex.length); // bruit propre à chaque grain de l'anneau : l'ordre dans lequel il s'efface
+    for (let r = 0; r <= T.r1 - T.r0; r++) for (let v = 0; v < RING4.L; v++) noise[r * RING4.L + v] = Math.floor(hash2(r * RING4.L + 7, v) * 256);
+    return (sw5Pal = {
+      sky: SKY4.map(rgba32), gal: GAL4.map(rgba32), giant: [...GIANT4[0], ...GIANT4[1], '#08140e'].map(rgba32),
+      rim: [...['#c6f2a4', '#78c066', '#3e7034', '#1e3a1c'].map(rgba32), sw5Glow('#6cb85a', 0.35), sw5Glow('#2a4e22', 0.35)],
+      h5: kk((k) => hash2(k, 5)), t11: kk((k) => Math.floor(hash2(k, 11) * 3)), d23: kk((k) => (hash2(k, 23) < 0.18 ? 1 : 0)), noise,
+    });
+  }
+  // Points de départ de la matière : le bord de la géante tourné vers le trou noir, et le bord de ce qui reste de l'anneau
+  // (comme buildRing4 : on part du trou noir et on avance jusqu'à toucher).
+  function sw5Starts(sw) {
+    const hx = sw.hx, hy = sw.hy, hr = sw.hr, GI = sw.giant;
+    const march = (ang, test, dMin) => {
+      for (let d = Math.max(hr + 1, dMin); d < 200; d += 0.5) {
+        const x = Math.floor(hx + Math.cos(ang) * d), y = Math.floor(hy + Math.sin(ang) * d);
+        if (x < 0 || y < 0 || x >= PW || y >= PH) return null;
+        if (test(y * PW + x)) return [x + 0.5, y + 0.5];
+      }
+      return null;
+    };
+    const aP = Math.atan2(GI.y - sw.pan[1] - hy, GI.x - sw.pan[0] - hx), aR = aP + Math.PI, wR = 0.07 * (1 + 4 * sw5Smooth((sw.tau - 1.5) / 6));
+    const ps = [], rs = [];
+    for (let j = -7; j <= 7; j++) {
+      if (GI.Rp > 1.5) { const p = march(aP + j * 0.07 * (1 + sw.g), (k) => sw.pm[k] === 1, 0); if (p) ps.push(p); }
+      const r = march(aR + j * wR, (k) => sw.dn[k] === 1, RING4.rDmin); if (r) rs.push(r);
+    }
+    sw.starts = [ps, rs];
+  }
+
+  function drawSwallow5Front(sw) { // le courant qui file vers le trou noir, au premier plan (il brille)
+    const bhx = sw.hx * 2, bhy = sw.hy * 2;
+    for (const f of sw.flow) {
+      const dx = bhx - f.x, dy = bhy - f.y, d = Math.hypot(dx, dy) || 1, l = f.l * (0.5 + f.s / 500);
+      fx.fillStyle = f.c;
+      for (let k = 0; k < l; k += 2) { fx.globalAlpha = (0.3 + 0.25 * sw.cur) * (1 - k / l); fx.fillRect(Math.round((f.x - dx / d * k) / 2), Math.round((f.y - dy / d * k) / 2), 1, 1); }
+    }
+    fx.globalAlpha = 1;
+  }
+  // Le titre du monde 5, sur deux lignes, et sa phrase dessous ; orange comme le disque (validé sur maquette)
+  function drawSwallow5Title(sw) {
+    const age = sw.t - SW5.TITLE;
+    if (age < 0) return;
+    const a = clamp(Math.min(age * 2.5, (SW5.END + 0.4 - sw.t) * 1.5), 0, 1), hue = 30, e = 1 - (1 - clamp(age / 0.5, 0, 1)) ** 3;
+    const lines = worldTitleLines(WORLD_TITLES[5]), big = Math.min(36, Math.floor((W - 24) / (Math.max(...lines.map((l) => l.length)) * 0.62)));
+    let y = H * 0.3;
+    ctx.globalAlpha = a;
+    for (const l of lines) { text(l, W / 2 + (1 - e) * 10, y, big, `hsl(${hue},90%,72%)`, 'center', '800'); y += big + 6; }
+    ctx.globalAlpha = a * clamp((age - 0.6) / 0.6, 0, 1);
+    for (const l of bannerLines(WORLD_LINES[5], 13)) { text(l, W / 2, y + 4, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 17; }
+    ctx.globalAlpha = 1;
+  }
+
   function endWarp() {
     const to = warp.to;
     warp = null;
@@ -7405,6 +9134,7 @@
     const w = warp;
     if (!w) return;
     if (w.to === 4) { if (w.lev) drawLev4(w); return; } // sortie du Léviathan : ni étoiles filantes ni flamme
+    if (w.to === 5) { if (w.sw) { drawSwallow5Front(w.sw); if (w.sw.flame >= 1) warpFlame(Math.round(w.sw.flame), -1); } return; } // monde 5 : le courant, la flamme vers le trou noir
     const pal = WARP_TINT[w.swapped ? w.to : w.from] || WARP_TINT[1];
     const len = 2 + w.speed * 60;
     for (const s of w.streaks) {
@@ -7414,22 +9144,25 @@
       fx.fillRect(Math.round(s.x / 2), Math.round(s.y / 2 - len * s.k), 1, Math.max(1, Math.round(len * s.k)));
     }
     fx.globalAlpha = 1;
-    if (w.speed > 0.1) { // flamme du réacteur qui s'allonge
-      const sk = runSkin(), sp = sk.ship && sprite(sk.ship), L = Math.round(4 + w.speed * 18), cols = sk.warp || WARP_FIRE;
-      const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? Math.floor(sp.height / 2) : sp.height / 2;
-      const jw = player.model === 'intercepteur' ? SHIP_FX[sk.ship].flames.map((f) => [f.x - Math.floor(sp.width / 2), f.w, f.y != null ? f.y - sp.height : 0]) : [[-1, 2, 0]];
-      const oy = Math.round(player.y / 2 + half);
-      for (const [col, cw, dy] of jw) for (let i = 0; i < L; i++) {
-        fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
-        fx.fillRect(ox + col, oy + dy + i, cw, 1);
-      }
-    }
+    if (w.speed > 0.1) warpFlame(Math.round(4 + w.speed * 18), 1); // flamme du réacteur qui s'allonge
     for (const r of w.rocks) {
       fx.save();
       fx.translate(Math.round(r.x / 2), Math.round(r.y / 2));
       fx.rotate(Math.round(r.a * 4) / 4);
       fx.drawImage(r.img, -Math.round(r.img.width / 2), -Math.round(r.img.height / 2));
       fx.restore();
+    }
+  }
+
+  // Flamme du réacteur, longue de L pixels : vers le bas (dir = 1) ou, vaisseau retourné, vers le haut (dir = -1).
+  function warpFlame(L, dir) {
+    const sk = runSkin(), sp = sk.ship && sprite(sk.ship), cols = sk.warp || WARP_FIRE;
+    const ox = Math.round(player.x / 2), half = player.model === 'froleur' ? SAUCER_N / 2 : player.model === 'escadrille' ? Math.floor(sp.height / 2) : sp.height / 2;
+    const jw = player.model === 'intercepteur' ? SHIP_FX[sk.ship].flames.map((f) => [f.x - Math.floor(sp.width / 2), f.w, f.y != null ? f.y - sp.height : 0]) : [[-1, 2, 0]];
+    const oy = Math.round(player.y / 2 + half * dir);
+    for (const [col, cw, dy] of jw) for (let i = 0; i < L; i++) {
+      fx.fillStyle = cols[Math.min(cols.length - 1, Math.floor(i / L * cols.length))];
+      fx.fillRect(ox + col, dir > 0 ? oy + dy + i : oy - dy - i - 1, cw, 1);
     }
   }
 
@@ -7484,6 +9217,7 @@
     if (!warp) return;
     if (warp.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${warp.flash * 0.7})`; ctx.fillRect(0, 0, W, H); }
     if (warp.black > 0) { ctx.fillStyle = `rgba(2,8,7,${warp.black})`; ctx.fillRect(0, 0, W, H); }
+    // plus de titre du monde 5 (Edouard, 2026-12-18) : l'apparition de l'Ouroboros suit l'engloutissement
   }
 
   // ---------------------------------------------------------------------------
@@ -7526,7 +9260,7 @@
   function damagePlayer(cause) {
     if (bench && bench.invT <= 0 && player.inv <= 0) { bench.hits[cause] = (bench.hits[cause] || 0) + 1; bench.invT = 1.2; } // banc d'essai
     if (player.inv > 0 || godMode) return;
-    if (player.shieldCharges > 0) {
+    if (player.shieldCharges > 0 && !(ouro && ouro.hz)) { // dans l'∞, on perd ses pouvoirs, boucliers compris : il ne reste que les cœurs (Edouard)
       player.shieldCharges -= 1;
       player.inv = 0.6;
       shake = 4;
@@ -7850,7 +9584,7 @@
   }
   const superActive = () => superFx.zero > 0 || superFx.storm > 0 || superFx.death > 0;
   function triggerSuper() {
-    if (state !== 'playing' || !player.superId || player.superG < 1 || superActive() || warp) return false;
+    if (state !== 'playing' || !player.superId || player.superG < 1 || superActive() || warp || (ouro && ouro.hz)) return false; // pas de super-pouvoir dans l'∞
     const sp = BONUS_BY_ID[player.superId], P = famPower(sp.fam), d = player.dmgMult;
     player.superG = 0; player.superFull = false; player.superUsed = (player.superUsed || 0) + 1;
     tapStats.fired += 1;
@@ -8234,9 +9968,10 @@
     if (freeze > 0) { freeze -= dt; return; }
     for (const f of floats) { f.y -= 30 * dt; f.life -= dt; }
     floats = floats.filter((f) => f.life > 0);
+    const sf = warp && warp.sw ? warp.sw.stars : 1; // passage vers le monde 5 : elles s'arrêtent presque, reculent, repartent
     for (const s of stars) {
-      s.y += s.speed * dt / H;
-      if (s.y > 1) { s.y -= 1; s.x = Math.random(); }
+      s.y += s.speed * sf * dt / H;
+      if (s.y > 1) { s.y -= 1; s.x = Math.random(); } else if (s.y < 0) { s.y += 1; s.x = Math.random(); }
     }
     for (const p of particles) {
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -8317,7 +10052,8 @@
       if (nextWaveTimer <= 0) {
         score += wave * 20;
         runCredits += 3 + wave;
-        if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; endRun(BETA_CAUSE); return; } // fin de la bêta après le boss du monde 4 (le monde 5 reste à faire)
+        if (wave === OURO_WAVE) { if (fin) { nextWaveTimer = 1; return; } endRun(BETA_CAUSE); return; } // l'Ouroboros vaincu : la cinématique de fin finit la partie (finEnd)
+        if (wave === BETA_LAST_WAVE) { save.mbeat = { ...save.mbeat, [player.model]: true }; startWarp(5); return; } // fin de la bêta après le boss du monde 4 : le passage vers le monde 5 (la géante avalée), puis la fin
         if (wave % 5 === 0) {
           // Après chaque boss et mini-boss (toutes les 5 vagues)
           const msgs = [];
@@ -8370,6 +10106,8 @@
     updateSchools(dt);
     // Givre : −15 % de vitesse par cumul (−5 % pour les boss), gel = immobile et sans tir
     // Zéro absolu : ennemis et boss figés (leurs tirs déjà lancés continuent)
+    if (ouro && ouro.gone > 0) ouro.gone = Math.min(1, ouro.gone + dt / 1.5); // l'Ouroboros vaincu s'efface
+    if (fin) finStep(dt);
     for (const e of enemies) moveEnemy(e, superFx.zero > 0 || e.frozen > 0 ? 0 : dt * (1 - (e.boss ? 0.05 : 0.15) * e.frost));
     updateRocks(dt);
     updateRibs(dt);
@@ -8406,8 +10144,7 @@
     }
 
     updateGraze(dt);
-    updateWeapons(dt);
-    updateDuosSupers(dt);
+    if (!(ouro && ouro.hz)) { updateWeapons(dt); updateDuosSupers(dt); } // dans l'horizon, le vaisseau tire son double trait (hzStep)
 
     // Tirs du joueur → ennemis (effet de la famille, perforation du Laser)
     for (const b of bullets) {
@@ -9785,6 +11522,13 @@
     fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
     pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
   }
+  // Morceau du disque d'accrétion (onde de l'Ouroboros) : braise brûlante à traînée, lisible sur le fond noir.
+  const DISC5_C = [['#ffffff', '#ffb050', '#a0401a'], ['#fff0c0', '#ff8a3a', '#7a2a12'], ['#ffffff', '#ffd27a', '#b0561c']];
+  function discShard5(b) {
+    const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, C = DISC5_C[b.hue || 0];
+    for (let k = 4; k >= 1; k--) { fx.fillStyle = k > 2 ? C[2] : C[1]; fx.fillRect(Math.round(X - ux * k * 2), Math.round(Y - uy * k * 2), 2, 2); }
+    pxEllipse(X, Y, 2.6, 2.6, C[2]); fx.fillStyle = C[1]; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = C[0]; fx.fillRect(X, Y - 1, 1, 2);
+  }
   // ----- Maquettes v2.6.1 : menaces par les côtés et par derrière (monde 4), dessin seul : debug.mockS(id, f, x, y) -----
   // Vagues : 'convoi' (train de glace sur une bande de l'anneau), 'patineur' (glisse le long d'un bord, tire en travers),
   // 'meteore' (bloc chauffé qui double le vaisseau par derrière), 'flanc' (Berger qui entre par le côté, files horizontales).
@@ -10511,6 +12255,7 @@
       for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); }
       pxEllipse(x, y, 3, 3, cold ? NP.b : '#5aa04a'); pxEllipse(x, y, 2.2, 2.2, '#9be08a'); fx.fillStyle = '#eaffc8'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
     } else if (b.kind === 'eclat4' || b.kind === 'eru4') debris4(b); // éclats de la grue et de l'Éruption : halo bleu, lisibles
+    else if (b.kind === 'disc5') discShard5(b); // morceaux du disque arrachés par l'onde de l'Ouroboros
     else if (b.kind === 'trait4') { pxLine(x - ux * 5, y - uy * 5, x, y, cold ? NP.b : '#ff3d6e'); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
     else if (b.kind === 'banq') { // éclat de la Banquise : glaçon moyen qui tourne, traînée bleue
       b.fr = (b.fr || 0) + (b.spin || 0) / 60;
@@ -10538,6 +12283,7 @@
   }
 
   function drawEnemy(e) {
+    if (e.type === 'ouroNode' || e.pattern === 'ouroboros') return; // dessinés avec le serpent (drawOuro)
     if (e.boss) { drawBossTinted(e); drawStatus(e); return; }
     const variant = e.flash > 0 ? 'flash' : e.frozen > 0 ? 'ice' : (e.burn > 0 ? 'burn' : '');
     if (e.type === 'drone') drawEssaim(e, variant);
@@ -10976,7 +12722,7 @@
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
       } else if (b.kind === 'gaz' || b.kind === 'fronde' || b.kind === 'bloc' || b.kind === 'copeau') drawBullet4(b);
-      else if (b.kind === 'cyan4' || b.kind === 'rouge4' || b.kind === 'brandon' || b.kind === 'eclat4' || b.kind === 'trait4' || b.kind === 'banq' || b.kind === 'eru4') drawBulletT4(b);
+      else if (b.kind === 'cyan4' || b.kind === 'rouge4' || b.kind === 'brandon' || b.kind === 'eclat4' || b.kind === 'trait4' || b.kind === 'banq' || b.kind === 'eru4' || b.kind === 'disc5') drawBulletT4(b);
       else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
     }
     // Éclairs (Foudre) et traits (Laser)
@@ -10996,7 +12742,10 @@
     drawRockWarnings();
     if (state !== 'gameover') {
       const blink = player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0, sk = runSkin();
-      for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
+      const hz = ouro && ouro.hz, flip = warp && warp.sw ? warp.sw.flip : hz ? Math.cos(hz.sa) : 1; // passage vers le monde 5, chute dans l'horizon : le vaisseau se retourne
+      if (hz && hz.boost > 0.05) warpFlame(Math.round(4 + 6 * hz.boost + rand(0, 2)), -1); // chute : réacteurs à fond pour fuir le trou noir
+      if (flip !== 1 || (hz && hz.ss > 0)) { const py = Math.round(player.y / 2), ss = hz ? hz.ss : 0; fx.save(); fx.translate(player.x / 2, py); fx.scale(1 - 0.6 * ss, (Math.abs(flip) < 0.15 ? 0.15 * (flip < 0 ? -1 : 1) : flip) * (1 + 2.5 * ss)); fx.translate(-player.x / 2, -py); }
+      for (const w of (hz ? [] : player.wings)) { // Escadrille : ailiers (aucun dans l'∞ : on y perd tout) ; un ailier abattu laisse sa place en pointillés
         if (w.down > 0) {
           const f = 1 - w.down / wingBack(metaLvl('ailiers'));
           fx.globalAlpha = 0.25 + 0.35 * f;
@@ -11006,12 +12755,14 @@
             fx.fillRect(Math.round(w.tx / 2 + Math.cos(a) * 4), Math.round(w.ty / 2 + Math.sin(a) * 4), 1, 1);
           }
           fx.globalAlpha = 1;
-        } else drawShipFx(sk.wing, w.x, w.y, blink ? 0.3 : 0.9);
+        } else drawShipFx(sk.wing, w.x, w.y, (blink ? 0.3 : 0.9) * (hz ? hz.sh : 1));
       }
-      if (player.model === 'froleur') { fx.globalAlpha = blink ? 0.3 : 1; fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
-      else if (player.model === 'escadrille') drawShipFx(sk.ship, player.x, player.y, blink ? 0.3 : 1);
-      else drawLance(player.x, player.y, 1, blink ? 0.3 : 1, sk.ship);
-      if (state === 'playing' && player.fireCd > player.fireRate * 0.55) {
+      if (player.model === 'froleur') { fx.globalAlpha = (blink ? 0.3 : 1) * (hz ? hz.sh : 1); fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      else if (player.model === 'escadrille') drawShipFx(sk.ship, player.x, player.y, (blink ? 0.3 : 1) * (hz ? hz.sh : 1));
+      else drawLance(player.x, player.y, 1, (blink ? 0.3 : 1) * (hz ? hz.sh : 1), sk.ship);
+      if (flip !== 1 || (hz && hz.ss > 0)) fx.restore();
+      fx.globalAlpha = 1;
+      if (state === 'playing' && !warp && !hz && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
         const top = player.model === 'froleur' ? 19 : SHIP_FX[sk.ship].flash;
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
@@ -11027,14 +12778,14 @@
         }
         pxPoly(pts, col);
       };
-      for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol);
-      if (sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
+      if (!hz) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol); // dans l'∞, plus de boucliers (v4.0.34)
+      if (!hz && sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
         const k = player.shieldRegen / shieldRegenT(sh);
         fx.globalAlpha = 0.15 + 0.45 * k * (0.75 + 0.25 * Math.sin(performance.now() / 90));
         hexAt(player.shieldCharges, shCol);
         fx.globalAlpha = 1;
       }
-      if (sh && sh.fam === 'glace') { // Stase : halo en pointillés qui tourne lentement
+      if (!hz && sh && sh.fam === 'glace') { // Stase : halo en pointillés qui tourne lentement
         const R = haloR(sh) / 2, ph = performance.now() / 2600;
         fx.globalAlpha = 0.6;
         fx.fillStyle = '#bff6ff';
@@ -11045,7 +12796,7 @@
         }
         fx.globalAlpha = 1;
       }
-      const esFam = famOf('escort');
+      const esFam = hz ? null : famOf('escort'); // dans l'∞, plus de drones
       if (esFam === 'foudre') { // Relais : l'arc qui relie les drones
         for (const [a, b] of relaySegments()) {
           const mx = (a.x + b.x) / 4 + rand(-3, 3), my = (a.y + b.y) / 4 + rand(-3, 3);
@@ -11056,10 +12807,10 @@
       if (esFam === 'glace') { // Cristaux : une traînée de givre relie le vaisseau au premier cristal
         fx.globalAlpha = 0.35;
         let prev = player;
-        for (const o of player.drones) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
+        for (const o of (hz ? [] : player.drones)) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
         fx.globalAlpha = 1;
       }
-      for (const o of player.drones) {
+      for (const o of (hz ? [] : player.drones)) {
         if (o.mode === 'reform') { // Braises : le drone se reforme, braises qui se rassemblent
           if (Math.random() < 0.5) {
             fx.fillStyle = Math.random() < 0.5 ? NP.o : NP.y;
@@ -11155,7 +12906,10 @@
   function drawEffects() {
     for (const r of rings) {
       fx.globalAlpha = Math.max(0, r.life / 0.3);
-      pxCircle(r.x / 2, r.y / 2, r.r / 2, r.color || '#ff8c42');
+      if (r.flat) { // onde couchée dans le plan d'un disque (trou noir de l'Ouroboros) : ellipse d'un pixel
+        const rx = r.r / 2, ry = rx * r.flat, n = Math.max(24, Math.round(rx * 2.4)); fx.fillStyle = r.color || '#c07bff';
+        for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; fx.fillRect(Math.round(r.x / 2 + Math.cos(a) * rx), Math.round(r.y / 2 + Math.sin(a) * ry), 2, 1); }
+      } else pxCircle(r.x / 2, r.y / 2, r.r / 2, r.color || '#ff8c42');
     }
     for (const p of pops) {
       fx.globalAlpha = 1;
@@ -13010,7 +14764,10 @@
     ctx.fillRect(0, 0, W, H);
     const beta = !!lastRun.beta;
     const y0 = Math.max(60, H * 0.12) + (beta ? 40 : 0);
-    if (beta) {
+    if (beta && lastRun.ouroWin) { // le jeu est fini : l'Ouroboros vaincu, retour avant la mission
+      text('VICTOIRE', W / 2, y0 - 46, 30, '#ffd166', 'center', '800');
+      wrap(FIN_PHRASE, W - 60, 14, '600').forEach((l, i) => text(l, W / 2, y0 - 12 + i * 18, 14, 'rgba(232,220,255,0.9)', 'center', '600'));
+    } else if (beta) {
       text('VERSION BÊTA', W / 2, y0 - 46, 26, '#4de8ff', 'center', '800');
       wrap('Je travaille sur la suite mais j\'ai pas assez de crédit Claude pour aller plus vite.', W - 60, 14, '600')
         .forEach((l, i) => text(l, W / 2, y0 - 14 + i * 18, 14, 'rgba(255,255,255,0.85)', 'center', '600'));
@@ -13024,7 +14781,7 @@
       ['Niveau', String(lastRun.level)],
       ['Ennemis détruits', String(lastRun.kills)],
       ['Durée', formatTime(lastRun.duration)],
-      beta ? ['Monde ' + worldOf(BETA_LAST_WAVE), 'terminé !'] : ['Abattu par', lastRun.cause],
+      beta ? ['Monde ' + worldOf(Math.max(BETA_LAST_WAVE, lastRun.wave || 0)), 'terminé !'] : ['Abattu par', lastRun.cause],
       ['Niveau', fit(DIFFS[lastRun.diff || DIFF_DEFAULT].name, 150, 14, '700')],
       ['Meilleur score', String(best)],
     ].filter(Boolean);
@@ -13110,6 +14867,7 @@
     drawPlanetGlow();
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawWarpBack();
+    if (ouro) { ouro.drawn = inRun; if (inRun) drawOuro(); }
     if (inRun) drawEntities();
     if (onTitle) { const b = titleButtons(); drawLance(W / 2, (b.diff.y + b.diff.h + b.play.y) / 2 + 4 + Math.sin(performance.now() / 500) * 5, 2); } // entre le niveau et DÉCOLLAGE
     drawEffects();
@@ -13159,10 +14917,10 @@
         if ((wave - 1) % 10 === 0) {
           const hue = WORLD_HUES[(worldOf(wave) - 1) % WORLD_HUES.length];
           // Le nom du monde en grand (le HUD dit déjà « MONDE N »), sa ligne au format du sous-titre.
-          const title = WORLD_TITLES[worldOf(wave)] || 'MONDE ' + worldOf(wave);
-          const big = Math.min(36, Math.floor((W - 24) / (title.length * 0.62)));
-          text(title, W / 2, H * 0.38, big, `hsl(${hue},90%,72%)`, 'center', '800');
-          let y = H * 0.38 + 34;
+          const tl = worldTitleLines(WORLD_TITLES[worldOf(wave)] || 'MONDE ' + worldOf(wave));
+          const big = Math.min(36, Math.floor((W - 24) / (Math.max(...tl.map((l) => l.length)) * 0.62)));
+          tl.forEach((l, i) => text(l, W / 2, H * 0.38 + i * (big + 6), big, `hsl(${hue},90%,72%)`, 'center', '800'));
+          let y = H * 0.38 + 34 + (tl.length - 1) * (big + 6);
           for (const l of bannerLines(WORLD_LINES[worldOf(wave)] || '', 13)) {
             text(l, W / 2, y, 13, `hsl(${hue},70%,80%)`, 'center', '800'); y += 17;
           }
@@ -13174,6 +14932,8 @@
       }
       if (state === 'playing' && bossWarning > 0) drawBossWarning();
       if (state === 'playing' && defeatBanner) drawDefeatBanner();
+      if (state === 'playing' && ouro) { drawOuroBanner(); drawHzHud(); }
+      if (state === 'playing' && fin) drawFin();
       if (state === 'levelup') drawLevelUp();
       if (state === 'paused') drawPause();
       if (state === 'gameover' && lastRun && debriefWait <= 0) {
@@ -13320,7 +15080,7 @@
         bosses: Object.keys(BOSS_LINES).map((p) => ({ p, name: (BOSS_NAMES[p] || ENEMY.boss).name, lines: bannerLines(BOSS_LINES[p], 14) })),
         defeat: defeatBanner && { ...defeatBanner },
       }),
-      wave(n) { if (player) { defeatBanner = null; clearThreats(); enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; startWave(n); } },
+      wave(n) { if (player) { defeatBanner = null; clearThreats(); enemies = []; enemyBullets = []; hazards = []; bossFx = []; wrecks = []; eggClusters = []; wasps = []; rockWarnings = []; ribs = []; schools = []; activeBoss = null; bossFight = null; bossWarning = 0; warp = null; ouro = null; startWave(n); } },
       // Passage vers un monde (2 ou 3), comme après le boss du monde précédent : warp(3)
       warp(to = 2) { if (player) { this.wave((to - 1) * 10); bossWarning = 0; spawnQueue = []; startWarp(to); } },
       warpState: () => warp && { phase: warp.phase, t: Math.round(warp.t * 100) / 100, speed: Math.round(warp.speed * 100) / 100, jaw: Math.round(warp.jaw * 100) / 100, black: Math.round(warp.black * 100) / 100 },
@@ -13569,6 +15329,59 @@
       gaz4() { return enemyBullets.filter((b) => b.kind === 'gaz').length; },
       fronde() { return { shots: enemyBullets.filter((b) => b.grav).map((b) => [Math.round(b.x), Math.round(b.y)]), aims: enemies.filter((o) => o.type === 'frondeur' && o.target).map((o) => o.target.map(Math.round)), bh: bh4World().map(Math.round) }; },
       ice4() { return enemies.filter((o) => o.type === 'glacon' && !o.dead).map((o) => ({ size: o.size, x: Math.round(o.x), y: Math.round(o.y), vx: Math.round(o.vx), vy: Math.round(o.vy), herd: !!o.herd })); },
+      // Passage vers le monde 5 (la géante avalée) : comme après la Torchère, depuis la vague 40 ; la partie finit ensuite (fin de la bêta)
+      passage5() { if (!player) return null; startWave(BETA_LAST_WAVE); clearThreats(); enemies = []; enemyBullets = []; hazards = []; bossFx = []; spawnQueue = []; bossWarning = 0; activeBoss = null; bossFight = null; waveBanner = 0; setTrack('main', 5); startWarp(5); return { wave, phase: warp.phase }; },
+      passage5State() {
+        const w = warp, sw = w && w.sw, r = (v, k = 10) => Math.round(v * k) / k;
+        return sw ? { phase: w.phase, t: r(sw.t, 100), tau: r(sw.tau, 100), flip: r(sw.flip, 100), x: r(player.x), y: r(player.y), perte: r(sw.L), v: r(sw.v), courant: r(sw.pull), poussee: r(sw.thrust), etoiles: r(sw.stars, 100),
+          geante: r(sw.giant.Rp), horizon: r(sw.hr), cadre: sw.pan.slice(), grains: sw.grains.length, debris: sw.flow.length, state } : { warp: !!w, phase: w && w.phase, state };
+      },
+      // Passage figé à l'instant t (en secondes) : la simulation avance pas à pas jusque-là, puis s'arrête (hold) ; passage5At() relâche.
+      // Ouroboros (monde 5) : ouro() saute à la fin du passage, le combat commence ; ouro('vite') : sans l'écran d'alerte ;
+      // ouro() pendant le combat : son état (anneaux, écho en cours) ; ouroRing(k) : abat l'anneau k (0 à 3) ;
+      // ouroEcho(monde, 0|1) : force l'écho d'un monde (boss 0, mini-boss 1) sur le premier anneau encore en vie.
+      ouro(cmd) {
+        if (cmd == null && ouro) return ouroState();
+        if ((cmd === 'orbites' || cmd === 'aspiration') && ouro && !ouro.intro) { ouro.surT = 0; ouro.surge = null; ouro.preK = cmd === 'orbites' ? 1 : 0; ouro.pre = null; ouro.suck = null; ouro.orbit = null; return ouroState(); } // prochaine attaque avant l'onde laser
+        if (!player) this.start(true);
+        if (!ouro || ouro.e.dead) { this.passage5At(SW5.TITLE - 0.02); debugHold = false; for (let k = 0; k < 5 && wave !== OURO_WAVE; k++) update(1 / 60); }
+        if (cmd === 'vite' && ouro && ouro.intro) ouroBite(true); // sans l'apparition
+        return ouroState() || { wave, bossWarning };
+      },
+      music: () => ({ demandee: currentTrack, jouee: activeTrack(), chargees: Object.keys(tracks).filter((k) => tracks[k].el) }), // musique demandée, jouée (chargée), morceaux chargés
+      // ouroHz() : saute à la forme 2 (dans l'horizon), en tuant les 4 anneaux ; ouroHz(st) : état ; ouroHz('coup') : touche la tête
+      ouroHz(cmd) {
+        if (!ouro) return null;
+        if (cmd === 'coup' && ouro.hz) hzCoup();
+        if (!ouro.hz && !cmd) { ouro.intro = null; if (!activeBoss) ouroBite(true); for (const n of ouro.rings) { n.st = 'echo'; } for (const n of ouro.rings) killEnemy(n); }
+        const z = ouro.hz; return z && { st: z.st, t: Math.round(z.t * 10) / 10, side: z.side, coups: { ...z.coups }, vis: z.vis, player: [Math.round(player.x), Math.round(player.y)], gone: ouro.gone };
+      },
+      fin(phase) { // cinématique de fin : fin() saute au noir de la forme 2 ; fin('x') rend l'état ; fin('blanc') saute au trou blanc
+        if (phase === 'x') return fin && { ph: fin.ph, t: Math.round(fin.t * 10) / 10, player: [Math.round(player.x), Math.round(player.y)], typed: fin.typed, msg: fin.msg, state, brief: brief && brief.msg, wins: save.ouroWins };
+        if (fin && phase === 'blanc') { fin.typed = [...fin.msg].length; finPhase('white'); return true; }
+        const D = window.nebuleuse.debug;
+        if (!ouro) D.ouro('vite');
+        if (!ouro.hz) D.ouroHz();
+        const z = ouro.hz; z.st = 'black'; z.t = HZ.BLACK - 0.05; z.side = 'bot'; z.sa = Math.PI; return true; // comme en vrai : après le miroir, vaisseau retourné
+      },
+      ouroRing(k = 0) { const n = ouro && ouro.rings[k]; if (!n || n.st === 'dead') return null; killEnemy(n); return ouroState(); },
+      ouroEcho(world = 1, k = 0) {
+        const o = ouro; if (!o) return null;
+        const n = (o.echo && o.echo.ring) || o.rings.find((r) => r.st === 'live'); if (!n) return null;
+        if (o.echo) ouroDismiss(o.echo.p);
+        n.st = 'echo'; n.hp = n.maxHp = o.again; o.down = Math.max(o.down, world);
+        o.echo = { ring: n, world, k, T: 0, age: 0, p: null }; o.appear = 1;
+        ouroEchoSpawn(o.echo, OURO_ECHO[world][k]);
+        return ouroState();
+      },
+      passage5At(t) {
+        if (t == null) { debugHold = false; return this.passage5State(); }
+        debugHold = false;
+        if (!(warp && warp.sw) || warp.sw.t > t) this.passage5();
+        for (let k = 0; k < 4000 && !(warp && warp.sw && warp.sw.t >= t) && state === 'playing'; k++) update(1 / 60);
+        debugHold = true;
+        return this.passage5State();
+      },
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
@@ -13587,9 +15400,28 @@
   // ?boss=torchere (&modele=…, &arme=…) : droit au boss pour tester la fluidité sur téléphone (voir urlTest).
   if (urlTest.boss) {
     const D = window.nebuleuse.debug;
+    if (readResume()) { pstore.set('resume', null); D.start(true); } // une adresse de test passe avant une partie à reprendre (sinon on retombait sur la vague mémorisée)
     if (MODEL_BY_ID[urlTest.modele]) { D.start(); save.model = urlTest.modele; writeSave(); D.start(true); }
-    D.bossTest(urlTest.boss);
-    D.god(true);
+    if (urlTest.boss === 'ouroboros') D.ouro(); else D.bossTest(urlTest.boss); // ?boss=ouroboros ou #ouroboros : le passage fini, l'Ouroboros
+    if (urlTest.fin) setTimeout(() => { D.ouro('vite'); D.ouroHz(); setTimeout(() => D.fin(), 200); }, 300); // #fin : droit à la cinématique de fin
+    else if (urlTest.horizon) setTimeout(() => { D.ouro('vite'); D.ouroHz(); }, 300); // #horizon (ou &horizon) : droit à la forme 2, dans l'horizon
+    if (!urlTest.vrai) D.god(true); // &vrai (ou #vrai : l'Ouroboros, vaisseau boosté) : le vrai combat, sans mode dieu
     if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
+    // &boost (ou #boost : l'Ouroboros) : vaisseau au maximum, les quatre emplacements de la famille (foudre sans &arme)
+    // en épique niveau 6, Cadence, Puissance, Coque et Aimant au maximum, le talent et le super-pouvoir de la famille.
+    if (urlTest.boost) {
+      const f = FAM_BY_ID[urlTest.arme] ? urlTest.arme : 'foudre';
+      for (const c of ['canon', 'second', 'shield', 'escort']) D.grant(c, f, 'E', SLOT_MAX);
+      for (const m of MODULES) D.grant(m.id, m.max);
+      for (const b of [...TALENTS, ...SUPERS]) if (b.fam === f) D.grant(b.id);
+      player.hp = player.maxHp;
+    }
+  }
+  // ?passage=5 ou #passage : le passage vers le monde 5, comme après la Torchère (voir urlTest).
+  else if (urlTest.passage) {
+    const D = window.nebuleuse.debug;
+    if (readResume()) pstore.set('resume', null);
+    D.start(); if (MODEL_BY_ID[urlTest.modele]) save.model = urlTest.modele; writeSave(); D.start(true);
+    D.god(true); D.passage5();
   }
 })();

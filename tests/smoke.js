@@ -139,6 +139,40 @@ async function browserChecks() {
     }
     noErrors('passages de monde');
 
+    // Ouroboros (monde 5) : arrivée après le passage, échos des huit boss, anneaux à abattre deux fois, fin de la bêta
+    await dbg("d.start(true)"); await dbg('d.god(true)');
+    const o0 = await dbg("d.ouro('vite')");
+    ok(o0 && o0.rings && o0.rings.length === 4 && o0.down === 0, 'Ouroboros : le combat commence avec 4 anneaux');
+    for (const w of [1, 2, 3, 4]) for (const k of [0, 1]) {
+      const o = await dbg(`d.ouroEcho(${w}, ${k})`);
+      await sleep(1500);
+      ok(o && o.echo && o.echo.world === w, `Ouroboros : écho du monde ${w} (${o && o.echo && o.echo.pattern})`);
+    }
+    for (const k of [0, 1, 2, 3]) { await dbg(`d.ouroRing(${k})`); await dbg(`d.ouroRing(${k})`); }
+    await sleep(1000);
+    const z0 = await dbg('d.ouroHz()');
+    ok(z0 && z0.st && z0.st !== 'done' && (await dbg('d.state()')) === 'playing', `Ouroboros : les quatre anneaux perdus, forme 2 dans l'horizon (${z0 && z0.st})`);
+    let z = z0;
+    for (let i = 0; i < 120 && z && z.st !== 'play'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    ok(z && z.st === 'play', "Ouroboros : chute dans l'horizon, le ∞ s'ouvre");
+    for (let i = 0; i < 3; i++) await dbg("d.ouroHz('coup')");
+    for (let i = 0; i < 40 && z.side !== 'bot'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    ok(z.side === 'bot', 'Ouroboros : trois coups, passage du miroir');
+    for (let i = 0; i < 20 && z.st !== 'play'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    for (let i = 0; i < 3; i++) await dbg("d.ouroHz('coup')");
+    let st = 'playing', fz = null;
+    for (let i = 0; i < 60 && !fz; i++) { await sleep(250); fz = await dbg("d.fin('x')"); }
+    ok(fz && fz.msg, 'Ouroboros : trois coups en bas, il se mange, la cinématique de fin commence');
+    for (let i = 0; i < 140 && st !== 'briefing'; i++) { await sleep(250); st = await dbg('d.state()'); }
+    const fb = await dbg("d.fin('x')") || {};
+    ok(st === 'briefing', 'Ouroboros : temps figé, trou blanc, puis le Général au hangar');
+    await sleep(7000);
+    const vp = page.viewportSize() || { width: 360, height: 640 };
+    await page.mouse.click(vp.width / 2, vp.height / 2);
+    for (let i = 0; i < 20 && st !== 'gameover'; i++) { await sleep(250); st = await dbg('d.state()'); }
+    ok(st === 'gameover', 'Ouroboros : un toucher et c\'est l\'écran de victoire');
+    noErrors('Ouroboros');
+
     // Reprise de partie : l'appli tuée en arrière-plan reprend au début de la vague, en pause, PV perdus compris
     const reload = async () => { await page.reload(); await page.waitForFunction(() => window.nebuleuse && window.nebuleuse.debug, null, { timeout: 5000 }); await sleep(300); };
     await dbg('d.diff(1)'); await dbg('d.start(true)'); await dbg('d.god(false)');
