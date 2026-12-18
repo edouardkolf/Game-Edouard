@@ -149,8 +149,20 @@ async function browserChecks() {
       ok(o && o.echo && o.echo.world === w, `Ouroboros : écho du monde ${w} (${o && o.echo && o.echo.pattern})`);
     }
     for (const k of [0, 1, 2, 3]) { await dbg(`d.ouroRing(${k})`); await dbg(`d.ouroRing(${k})`); }
-    await sleep(4500);
-    ok((await dbg('d.state()')) === 'gameover', 'Ouroboros : les quatre anneaux perdus, fin de la bêta');
+    await sleep(1000);
+    const z0 = await dbg('d.ouroHz()');
+    ok(z0 && z0.st && z0.st !== 'done' && (await dbg('d.state()')) === 'playing', `Ouroboros : les quatre anneaux perdus, forme 2 dans l'horizon (${z0 && z0.st})`);
+    let z = z0;
+    for (let i = 0; i < 120 && z && z.st !== 'play'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    ok(z && z.st === 'play', "Ouroboros : chute dans l'horizon, le ∞ s'ouvre");
+    for (let i = 0; i < 3; i++) await dbg("d.ouroHz('coup')");
+    for (let i = 0; i < 40 && z.side !== 'bot'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    ok(z.side === 'bot', 'Ouroboros : trois coups, passage du miroir');
+    for (let i = 0; i < 20 && z.st !== 'play'; i++) { await sleep(250); z = await dbg("d.ouroHz('x')"); }
+    for (let i = 0; i < 3; i++) await dbg("d.ouroHz('coup')");
+    let st = 'playing';
+    for (let i = 0; i < 100 && st !== 'gameover'; i++) { await sleep(250); st = await dbg('d.state()'); }
+    ok(st === 'gameover', 'Ouroboros : trois coups en bas, il se mange et c\'est la fin de la bêta');
     noErrors('Ouroboros');
 
     // Reprise de partie : l'appli tuée en arrière-plan reprend au début de la vague, en pause, PV perdus compris
