@@ -5538,7 +5538,7 @@
   const urlTest = (() => {
     try {
       const q = new URLSearchParams(location.search), h = location.hash.slice(1);
-      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' || h === 'vrai' ? 'ouroboros' : null), vrai: q.has('vrai') || h === 'vrai', modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost' || h === 'vrai', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
+      return { fond: q.get('fond') !== '0', boss: q.get('boss') || (h === 'torchere' || h === 'ouroboros' ? h : h === 'boost' || h === 'vrai' || h === 'horizon' ? 'ouroboros' : null), vrai: q.has('vrai') || h === 'vrai', horizon: q.has('horizon') || h === 'horizon', modele: q.get('modele'), arme: q.get('arme'), boost: q.has('boost') || h === 'boost' || h === 'vrai', passage: q.has('passage') || h === 'passage', fps: q.has('fps') || q.has('fond') || q.has('boss') || h === 'torchere' || h === 'ouroboros' || h === 'boost' };
     } catch (e) { return { fond: true, fps: false }; }
   })();
   // Compteur d'images (test) : sur la dernière seconde, images/s, pire image, images de plus de 20 ms (sauts visibles).
@@ -15072,6 +15072,7 @@
     const D = window.nebuleuse.debug;
     if (MODEL_BY_ID[urlTest.modele]) { D.start(); save.model = urlTest.modele; writeSave(); D.start(true); }
     if (urlTest.boss === 'ouroboros') D.ouro(); else D.bossTest(urlTest.boss); // ?boss=ouroboros ou #ouroboros : le passage fini, l'Ouroboros
+    if (urlTest.horizon) setTimeout(() => { D.ouro('vite'); D.ouroHz(); }, 300); // #horizon (ou &horizon) : droit à la forme 2, dans l'horizon
     if (!urlTest.vrai) D.god(true); // &vrai (ou #vrai : l'Ouroboros, vaisseau boosté) : le vrai combat, sans mode dieu
     if (FAM_BY_ID[urlTest.arme]) { D.grant('canon', urlTest.arme, 'E', 6); D.grant('second', urlTest.arme, 'E', 4); D.grant('escort', urlTest.arme, 'R', 4); }
     // &boost (ou #boost : l'Ouroboros) : vaisseau au maximum, les quatre emplacements de la famille (foudre sans &arme)
