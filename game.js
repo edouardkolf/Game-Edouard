@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.33 : les adresses de test (#horizon, #fin, #vrai…) passent avant une partie à reprendre (elles rouvraient la vague mémorisée)
+// Nébuleuse — v5.0.0 : le monde 5 et la fin du jeu : l'Ouroboros (échos des anciens boss, forme 2 dans l'∞ sans pouvoirs, reflet), cinématique de fin ; Geek galactique : PV ×2, échos en surcharge, 5 coups par côté
 (() => {
-  const VERSION = 'v4.0.33';
+  const VERSION = 'v5.0.0';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7230,7 +7230,7 @@
   const OURO_WAVE = 41;
   const OURO_N = 72;                                   // plaques du corps
   const OURO_RINGS = [8, 24, 40, 56];                  // plaques des quatre anneaux
-  const OURO_HP = { ring: 4000, again: 3000 };         // PV d'un anneau (niveau 2), puis de l'anneau reformé
+  const OURO_HP = { ring: 4000, again: 3000, geek: 1.6 }; // PV d'un anneau (niveau 2), puis de l'anneau reformé ; geek : en plus des ×1,25 du niveau (soit ×2)
   const OURO_WAIT = 2; // anneau abattu : fin de l'attaque en cours, puis la fumée tourne ce temps-là avant l'écho (Edouard)
   const OURO_SWAP = 10;                                // un boss rejoué, puis l'autre
   const OURO_SMOKE_T = 0.9;                            // le serpent se défait en fumée (et se reforme) en 0,9 s
@@ -7264,7 +7264,8 @@
     e.boss = true; e.hidden = true; e.r = 15; e.entered = true; e.targetY = 0;
     e.pattern = 'ouroboros'; e.name = 'Ouroboros'; e.fem = false;
     e.def = { ...e.def, name: 'Ouroboros', color: BOSS_NAMES.ouroboros.color };
-    const ringHp = Math.round(OURO_HP.ring * runDiff.hp), again = Math.round(OURO_HP.again * runDiff.hp);
+    const gk = runDiff.over ? OURO_HP.geek : 1; // Geek galactique : pas de renaissance pour lui, mais plus de vie (Edouard, v5.0.0)
+    const ringHp = Math.round(OURO_HP.ring * runDiff.hp * gk), again = Math.round(OURO_HP.again * runDiff.hp * gk);
     e.maxHp = e.hp = 4 * (ringHp + again);
     e.credits = e.def.credits + 6 * wave; e.score = e.def.score + 40 * wave;
     if (ouroBg && ouroBg.hr0 == null) ouroBg.hr0 = ouroBg.hr; // l'ombre, avant qu'elle ne se gonfle aux ondes
@@ -7671,6 +7672,7 @@
       phase: 'patrol', phaseT: 0, glow: 0, patrolT: 0, zoneCd: 1.5, shotCd: 2, escortCd: 0,
     });
     p.def = { ...p.def, color: (named && named.color) || p.def.color };
+    if (runDiff.over) Object.assign(p, { over: true, overCd: 1.5, pinceCd: 0 }); // Geek galactique : l'écho joue aussi l'attaque de surcharge du boss (Edouard, v5.0.0)
     p.y = z.y;
     if (pattern === 'torchere') { // la station passe directement à sa deuxième forme
       p.targetY = p.y = TORCH_Y; p.r = 46;
@@ -7799,6 +7801,7 @@
   // le serpent grandit, mange sa queue devenue fumée, le cercle se resserre ; écran noir, vaisseau seul, fin de la bêta.
   // Ici, les armes du vaisseau se taisent : il tire un double trait (hz.shots). Rien ne menace le vaisseau (maquette).
   // ---------------------------------------------------------------------------
+  const hzCoups = () => runDiff.over ? 5 : HZ.COUPS; // coups de chaque côté de l'∞ : 5 en Geek galactique (Edouard, v5.0.0)
   const HZ = { SMOKE: 4, FALL: 9, OPEN: 4.5, MIRROR: 3, MORPH: 2.2, EAT: 5.2, BLACK: 3.5, COUPS: 3, N: 24, K: 0.55, SP: 9, V: 80, WARN: 0.75, IN: 0.3, ON: 2.6, OUT: 0.4, R0: 140, BODYF: 0.55,
     FAN: { first: 1.2, n: 5, spread: 0.2, v: 144, salvo: 4, gap: 0.6, pause: 1.6 } }; // FAN : éventails du reflet (v4.0.29)
   const hzBgK = () => { const z = ouro && ouro.hz; return !z || z.st === 'smoke' ? 1 : 0; }; // l'éclat du disque : dans la chute, il grossit avec le décor (hzDrawFall)
@@ -7827,6 +7830,7 @@
     ouroDismiss(o.echo && o.echo.p); o.echo = null; o.wait = null; o.surge = null; o.waves = []; o.suck = null; o.orbit = null; o.pre = null;
     if (ouroBg && ouroBg.hr0 != null) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
     hazards = []; enemyBullets = []; bossFx = []; activeBoss = null;
+    bullets = []; missiles = []; fields = []; beams = []; lines = []; vapors = []; fireCols = []; frostWaves = []; flames = []; sparks = []; superFx = { nova: 0, zero: 0, storm: 0, stormCd: 0, death: 0, deathCd: 0 }; // dans l'∞, on perd tout : plus rien de ses pouvoirs ne reste en vol
     const smoke = []; for (let k = 0; k < 420; k++) smoke.push({ u: Math.random(), off: Math.random() + Math.random() - 1, sz: rand(0.6, 1.35), st: Math.random(), tw: rand(0, Math.PI * 2), v: rand(0.008, 0.02), j: rand(0, Math.PI * 2), e: Math.random() });
     o.hz = { st: 'smoke', t: 0, side: 'top', coups: { top: 0, bot: 0 }, d: 0, vis: 'hidden', vt: 2, vd: 2, k: HZ.K, segs: [], puffs: [], smoke, shots: [], fire: 0, rev: 0, inside: 0, push: 0, hit: 0, next: 0, quake: 0, sa: 0, mir: null, E: null, ss: 0, sh: 1, caught: false, dust: [], boost: 0, flash: 0, flashC: '#ffffff', gone: new Array(OURO_N).fill(false) };
     const h = o.segs[0]; shake = Math.max(shake, 12); hzFlash(0.15, '#d8c8ff'); rings.push({ x: h.x, y: h.y, r: 8, max: 60, life: 0.5, color: '#ffffff' });
@@ -7856,7 +7860,7 @@
     rings.push({ x: h.x, y: h.y, r: 6, max: 70, life: 0.5, color: '#ffffff' }, { x: h.x, y: h.y, r: 6, max: 130, life: 0.8, color: '#c07bff' });
     explode(h.x, h.y, '#fff0c0', 26, 220); hzPuffSnake(2); sfx('bigExplode'); vibrate([60, 30, 90]);
     // (plus de bandeau « TOUCHÉ n/3 » : Edouard ne veut pas d'indication du nombre de coups)
-    if (n >= HZ.COUPS) z.next = 1;
+    if (n >= hzCoups()) z.next = 1;
   }
   function hzBoom() {
     const z = ouro.hz, cx = W / 2, cy = H / 2;
@@ -9256,7 +9260,7 @@
   function damagePlayer(cause) {
     if (bench && bench.invT <= 0 && player.inv <= 0) { bench.hits[cause] = (bench.hits[cause] || 0) + 1; bench.invT = 1.2; } // banc d'essai
     if (player.inv > 0 || godMode) return;
-    if (player.shieldCharges > 0) {
+    if (player.shieldCharges > 0 && !(ouro && ouro.hz)) { // dans l'∞, on perd ses pouvoirs, boucliers compris : il ne reste que les cœurs (Edouard)
       player.shieldCharges -= 1;
       player.inv = 0.6;
       shake = 4;
@@ -9580,7 +9584,7 @@
   }
   const superActive = () => superFx.zero > 0 || superFx.storm > 0 || superFx.death > 0;
   function triggerSuper() {
-    if (state !== 'playing' || !player.superId || player.superG < 1 || superActive() || warp) return false;
+    if (state !== 'playing' || !player.superId || player.superG < 1 || superActive() || warp || (ouro && ouro.hz)) return false; // pas de super-pouvoir dans l'∞
     const sp = BONUS_BY_ID[player.superId], P = famPower(sp.fam), d = player.dmgMult;
     player.superG = 0; player.superFull = false; player.superUsed = (player.superUsed || 0) + 1;
     tapStats.fired += 1;
@@ -12741,7 +12745,7 @@
       const hz = ouro && ouro.hz, flip = warp && warp.sw ? warp.sw.flip : hz ? Math.cos(hz.sa) : 1; // passage vers le monde 5, chute dans l'horizon : le vaisseau se retourne
       if (hz && hz.boost > 0.05) warpFlame(Math.round(4 + 6 * hz.boost + rand(0, 2)), -1); // chute : réacteurs à fond pour fuir le trou noir
       if (flip !== 1 || (hz && hz.ss > 0)) { const py = Math.round(player.y / 2), ss = hz ? hz.ss : 0; fx.save(); fx.translate(player.x / 2, py); fx.scale(1 - 0.6 * ss, (Math.abs(flip) < 0.15 ? 0.15 * (flip < 0 ? -1 : 1) : flip) * (1 + 2.5 * ss)); fx.translate(-player.x / 2, -py); }
-      for (const w of player.wings) { // Escadrille : ailiers ; un ailier abattu laisse sa place en pointillés
+      for (const w of (hz ? [] : player.wings)) { // Escadrille : ailiers (aucun dans l'∞ : on y perd tout) ; un ailier abattu laisse sa place en pointillés
         if (w.down > 0) {
           const f = 1 - w.down / wingBack(metaLvl('ailiers'));
           fx.globalAlpha = 0.25 + 0.35 * f;
@@ -12774,14 +12778,14 @@
         }
         pxPoly(pts, col);
       };
-      if (!hz || hz.sh > 0.5) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol);
-      if (sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
+      if (!hz) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol); // dans l'∞, plus de boucliers (v4.0.34)
+      if (!hz && sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
         const k = player.shieldRegen / shieldRegenT(sh);
         fx.globalAlpha = 0.15 + 0.45 * k * (0.75 + 0.25 * Math.sin(performance.now() / 90));
         hexAt(player.shieldCharges, shCol);
         fx.globalAlpha = 1;
       }
-      if (sh && sh.fam === 'glace') { // Stase : halo en pointillés qui tourne lentement
+      if (!hz && sh && sh.fam === 'glace') { // Stase : halo en pointillés qui tourne lentement
         const R = haloR(sh) / 2, ph = performance.now() / 2600;
         fx.globalAlpha = 0.6;
         fx.fillStyle = '#bff6ff';
@@ -12792,7 +12796,7 @@
         }
         fx.globalAlpha = 1;
       }
-      const esFam = famOf('escort');
+      const esFam = hz ? null : famOf('escort'); // dans l'∞, plus de drones
       if (esFam === 'foudre') { // Relais : l'arc qui relie les drones
         for (const [a, b] of relaySegments()) {
           const mx = (a.x + b.x) / 4 + rand(-3, 3), my = (a.y + b.y) / 4 + rand(-3, 3);
@@ -12803,10 +12807,10 @@
       if (esFam === 'glace') { // Cristaux : une traînée de givre relie le vaisseau au premier cristal
         fx.globalAlpha = 0.35;
         let prev = player;
-        for (const o of player.drones) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
+        for (const o of (hz ? [] : player.drones)) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
         fx.globalAlpha = 1;
       }
-      for (const o of player.drones) {
+      for (const o of (hz ? [] : player.drones)) {
         if (o.mode === 'reform') { // Braises : le drone se reforme, braises qui se rassemblent
           if (Math.random() < 0.5) {
             fx.fillStyle = Math.random() < 0.5 ? NP.o : NP.y;
