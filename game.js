@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.19 : Ouroboros, forme 2 de la maquette (le serpent part en fumée, chute dans le trou noir, ∞ de fumée coupé par une frontière, tête visible après un flash, 3 coups, miroir, 3 coups, il se mange et le cercle se resserre), puis fin de la bêta ; v4.0.18 : Ouroboros, apparition de la maquette (soubresauts du trou noir, fumée étoilée, serpent qui se condense, morsure = titre et musique du boss) ; plus de titre du monde 5 ; l'onde du trou noir devient un anneau laser qui s'étend (les drones ne l'arrêtent pas) ; v4.0.17 : Ouroboros, l'onde du trou noir remplace les rayons de la gueule (ondes et ombre qui se gonfle, un couloir annoncé, puis une vague d'éclats du disque à une seule brèche ; réplique dès deux anneaux perdus) ; adresse #vrai (vrai combat, vaisseau boosté) ; v4.0.16 : Ouroboros, rayons tirés de la gueule de temps en temps (deux en éventail dès deux anneaux perdus, aussi pendant les échos) ; v4.0.15 : Ouroboros, pendant les échos le serpent se défait en fumée étoilée qui tourne plus vite que lui ; la zone dense et colorée est l'anneau à toucher, les attaques en partent ; échos sans bandeau ; serpent en HD ; v4.0.14 : musiques du monde 5 (Under the Weight of Iron de la chute de la Torchère à l'arrivée de l'Ouroboros, Last Credit Standing pendant le combat) ; v4.0.13 : l'Ouroboros arrive après le passage (forme 1 : quatre anneaux à détruire deux fois, chaque anneau abattu fait rejouer au serpent le pattern d'un boss passé en rage, boss puis mini-boss du monde ; coque et boucliers réparés au début du combat), puis fin de la bêta ; v4.0.12 : passage vers le monde 5 repris (départ lent puis de plus en plus vite, les réacteurs tiennent presque tête au courant puis cèdent, décor du monde 4 sans fondu, sans hoquet sur téléphone) ; v4.0.11 : après la Torchère, la géante avalée (passage vers le monde 5 : la géante et l'anneau tombent dans le trou noir, le vaisseau fuit mais le courant l'emporte, titre « L'HORIZON DES ÉVÉNEMENTS »), puis fin de la bêta ; v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
+// Nébuleuse — v4.0.20 : Ouroboros, avant chaque onde laser (hors échos) le trou noir aspire 3 vagues de 2 traînées de plasma qui partent de derrière le vaisseau, bleues puis jaune orangé avant l'horizon (l'une passe par le vaisseau) ; v4.0.19 : Ouroboros, forme 2 de la maquette (le serpent part en fumée, chute dans le trou noir, ∞ de fumée coupé par une frontière, tête visible après un flash, 3 coups, miroir, 3 coups, il se mange et le cercle se resserre), puis fin de la bêta ; v4.0.18 : Ouroboros, apparition de la maquette (soubresauts du trou noir, fumée étoilée, serpent qui se condense, morsure = titre et musique du boss) ; plus de titre du monde 5 ; l'onde du trou noir devient un anneau laser qui s'étend (les drones ne l'arrêtent pas) ; v4.0.17 : Ouroboros, l'onde du trou noir remplace les rayons de la gueule (ondes et ombre qui se gonfle, un couloir annoncé, puis une vague d'éclats du disque à une seule brèche ; réplique dès deux anneaux perdus) ; adresse #vrai (vrai combat, vaisseau boosté) ; v4.0.16 : Ouroboros, rayons tirés de la gueule de temps en temps (deux en éventail dès deux anneaux perdus, aussi pendant les échos) ; v4.0.15 : Ouroboros, pendant les échos le serpent se défait en fumée étoilée qui tourne plus vite que lui ; la zone dense et colorée est l'anneau à toucher, les attaques en partent ; échos sans bandeau ; serpent en HD ; v4.0.14 : musiques du monde 5 (Under the Weight of Iron de la chute de la Torchère à l'arrivée de l'Ouroboros, Last Credit Standing pendant le combat) ; v4.0.13 : l'Ouroboros arrive après le passage (forme 1 : quatre anneaux à détruire deux fois, chaque anneau abattu fait rejouer au serpent le pattern d'un boss passé en rage, boss puis mini-boss du monde ; coque et boucliers réparés au début du combat), puis fin de la bêta ; v4.0.12 : passage vers le monde 5 repris (départ lent puis de plus en plus vite, les réacteurs tiennent presque tête au courant puis cèdent, décor du monde 4 sans fondu, sans hoquet sur téléphone) ; v4.0.11 : après la Torchère, la géante avalée (passage vers le monde 5 : la géante et l'anneau tombent dans le trou noir, le vaisseau fuit mais le courant l'emporte, titre « L'HORIZON DES ÉVÉNEMENTS »), puis fin de la bêta ; v4.0.10 : Torchère, ligne d'alerte raccourcie (« Son IA vous a chiffré : pas rentable. ») ; v4.0.9 : boss réécrits (la Tisseuse devient la Recluse ; nouvelles lignes pour Cuirassé, Recluse, Éclipse, Squale, Broyeuse, Torchère) ; v4.0.8 : les skins pas encore débloqués défendent la base 2 fois moins souvent qu'un skin débloqué (3 fois avant) ; v4.0.7 : le vaisseau qui défend la base porte n'importe quel skin (débloqués à chances égales ; « un skin pas encore débloqué » sort 3 fois moins qu'un skin débloqué, puis l'un d'eux au hasard) ; v4.0.6 : la base est attaquée plus souvent (3 à 12 s entre deux attaques, loi exponentielle, traîneau compris) ; v4.0.5 : Torchère, les modules tournent autour de la station sur des bras de longueur fixe sans jamais la toucher, un module percuté n'est plus détruit ; test de fluidité par l'adresse (?fond=0, ?boss=torchere, compteur d'images) ; v4.0.4 : reprise de partie (l'appli tuée en arrière-plan par Android reprend au début de la vague, en pause, PV perdus compris) ; v4.0.3 : en décembre, le traîneau du père Noël passe à la place d'une attaque de la base sur 4 ; v4.0.2 : monde 4 rééquilibré (Carambolage à un seul disque de débris sous le niveau Geek, comètes annoncées une seconde par toute leur bande, comme la Lamproie) ; v4.0.1 : nouvelle icône de l'appli (le Gagarine Y-1 plonge vers le trou noir, en néon pixel) ; v4.0 : le hangar devient un lieu (couloir de quatre portes sous une baie vitrée : planète qui tourne, attaques de la base, traîneau en décembre), atelier peinture et skins, Journal de bord, écran de départ DÉCOLLAGE ; v3.0.5 : l'équipement (Blindage, Collecteur, Nanorobots, Fortune) se remonte une fois par vaisseau, L'Hydre et Trompe-la-mort repartent de zéro ; v3.0.4 : Trompe-la-mort redessinée (tête de mort sous la coupole), particules du réacteur sous le dessin de chaque modèle ; v3.0.3 : Gagarine Y-1 redessiné (aile delta à petit empennage) ; v3.0.2 : numéro de version plus gros et en retrait, mises à jour reçues sans attendre le cache du navigateur ; v3.0.1 : L'Hydre redessinée (aile en flèche inversée, ailiers assortis) ; v3.0 : les modèles de vaisseau (Gagarine Y-1, L'Hydre, Trompe-la-mort), débloqués par des exploits, écran Modèle et hangar par modèle, dernier niveau lié au boss IV vaincu par le modèle, Adrénaline de Trompe-la-mort en % (halo en trois zones, vidée par un coup reçu), retour des ailiers un par un, pilote d'essai (?essai=min|max), regroupant les v2.9 à v2.9.5 ; v2.9.5 : description coupée dépliable sur l'écran Modèle (chevron), hangar d'un modèle verrouillé réduit à sa description ; v2.9.4 : la phrase du modèle à l'honneur passe sous sa case, en plus gros, dans un cartouche doré ; v2.9.3 : modèle à l'honneur présenté par une phrase tirée au hasard parmi 30, ruban « SURPRIME +25 % » ; v2.9.2 : les modèles ont leur nom et leur dessin (Gagarine Y-1, Trompe-la-mort en soucoupe rose et bleu, L'Hydre en chevron) ; v2.9 : modèles de vaisseau (Intercepteur, Frôleur, Escadrille), choisis avant la partie, ligne du hangar propre à chaque modèle, modèle à l'honneur +25 % de crédits ; v2.8.1 : Pilote de poussette, 3 cœurs au départ, +2 après un mini-boss, +3 après un boss, Coque renforcée à 2 cœurs ; v2.8 : Torchère en deux phases (tous les modules, puis le cœur, vulnérable seulement quand il aspire, derrière un iris), glace annoncée par les bords, Carambolage pendant l'Éruption ; petits tirs du monde 4 en débris à halo bleu ; v2.7 : monde 4 plus dangereux (PV × 1,5, comètes et carambolages dans les vagues, Boulet et Débâcle en 3 éclats pour la Broyeuse) ; v2.6 : noms et lignes des mondes et des boss à leur arrivée, bandeau « vaincu(e) » à la mort d'un boss ; v2.5 : monde 4 « l'anneau » (géante gazeuse et trou noir, blocs de glace, Berger, Bulle, Frondeur ; Broyeuse ; Torchère en deux formes ; sortie du Léviathan par une plaie), fin de la bêta après la vague 40 ; v2.4 : 2 cartes par niveau, 3 avec le bonus du hangar (3ᵉ emplacement verrouillé affiché) ; v2.3.2 : Squale, son ombre repasse au-dessus du vaisseau avant son retour ; v2.3.1 : Reine, seconde salve de la phase 2 annoncée 1,5 s ; v2.3 : musiques du monde 2 (Beyond the Abandoned Moon, boss : Sector Lockdown) ; v2.2.4 : Reine, seconde salve de la phase 2 annoncée 2 s au lieu d'un temps mort ; v2.2.3 : Reine, alvéoles un peu plus fréquentes mais répit d'une seconde entre les deux salves de la phase 2 ; œufs sur les 2/3 des côtes côté colonne ; v2.2.2 : amas d'œufs accrochés aux côtes ; v2.2.1 : une guêpe éclot des œufs qui grouillent et fuit dans le fond ; épaves tirées 2 fois chacune par tour ; v2.2 : monde 3 dans la chair du Léviathan (fond rouge, épaves, œufs qui grouillent de vague en vague, Reine guêpe parasite qui pond ses ouvrières) ; v2.1.1 : musiques du monde 3 (Seven Miles Down, boss : The Leviathan's Path) ; v2.1 : niveaux de difficulté (poussette, dimanche, geek ; surcharge des boss au niveau 3) ; v2.0 : nouvel arsenal (canon et secondaire par famille, icônes pixel, cartes chiffrées avant → après), duos de familles et super-pouvoirs au double tap ; v1.6.1 : textes des cartes sans pixels ; v1.6 : boucliers et escortes différenciés par famille ; v1.5 : animations de passage entre les mondes (saut en hyperespace ; rochers vers le monde 2, gueule du Léviathan vers le monde 3) ; v1.4 : monde 3 « le Léviathan » (Lamproie, Banc, Nautile, côtes) ; v1.3.5 : barre de Fissure sous la vie des ennemis, flamme sur la vie d'un boss qui brûle ; v1.3.4 : Méduse phase 2, rayon visé + rayon à 15° ; v1.3.3 : Méduse, rayon visé en phase 1 et plus de creux sûr en phase 2 ; v1.3.2 : la Méduse tire de là où elle est ; v1.3.1 : Méduse −1/3 PV ; v1.3 : échange seulement après les boss ; v1.2.1 : confirmation de suppression d'un pilote ; v1.2 : le Général Castagne (briefing et débriefing) ; v1.1 : fond du monde 2, la planète éventrée ; v1.0 : pouvoirs par catégories × familles ; boss des mondes 2 et 3 (Tisseuse, Éclipse ; Squale, Reine) ; monde 2 « champ d'astéroïdes », fin de la bêta après le boss 2.
 (() => {
-  const VERSION = 'v4.0.19';
+  const VERSION = 'v4.0.20';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -7404,10 +7404,13 @@
       if (player.inv <= 0 && Math.abs(d - wv.R) < S.w / 2 + 2 && Math.abs(angDiff(Math.atan2(dy, dx), wv.lane)) > S.gap) { damagePlayer("Onde de l'Ouroboros"); if (state !== 'playing') return; }
     }
     o.waves = o.waves.filter((wv) => wv.R < far);
+    ouroSuckStep(dt); if (state !== 'playing') return;
     let s = o.surge;
     if (!s) {
       if (o.appear < 1 || o.gone > 0 || (!o.echo && o.smoke > 0)) return;
-      if ((o.surT -= dt) > 0) return;
+      if (o.surT > 0 && (o.surT -= dt) > 0) return;
+      if (!o.echo && !(o.suck && o.suck.done)) { if (!o.suck) o.suck = { T: 0, n: 0, comets: [], done: false }; return; } // d'abord l'aspiration (hors échos)
+      o.surT = 0;
       const lost = o.rings.filter((n) => n.st === 'dead').length;
       s = o.surge = { T: 0, warn: sigWarn(S.warn), left: lost >= 2 ? 2 : 1, lane: 0, pulse: 0 };
       ouroLane(s, 0);
@@ -7438,6 +7441,92 @@
       ouroLane(s, (Math.random() < 0.5 ? 1 : -1) * rand(S.shift[0], S.shift[1]));
     } else { o.surge = null; o.surT = sigCd(o.echo ? S.echoCd : S.cd); }
   }
+  // ---------------------------------------------------------------------------
+  // Aspiration (Edouard, 2026-12-18 : « l'immobilité doit être punie » ; « le trou noir qui aspire des particules qui nous
+  // font mal, des trajectoires comme les comètes, en plasma, bleu puis jaune orangé juste avant d'être englouties ; 2 à la
+  // fois, 3 vagues »). Avant chaque onde laser : 3 vagues de 2 traînées de plasma qui partent de derrière le vaisseau (bas
+  // et flancs) et filent en courbe vers le trou noir, en accélérant. Chaque vague est annoncée (bande pointillée) ; une des
+  // deux passe par le vaisseau au début de l'annonce (règle des zones), l'autre ailleurs dans le bas de l'écran.
+  // ---------------------------------------------------------------------------
+  const OURO_SUCK = { waves: 3, gap: 1.5, warn: 1.1, fly: 1.35, band: 30, hit: 9, tail: 16 };
+  function ouroSuckLane(through) { // une courbe (Bézier) d'un bord bas vers le bord de l'ombre, qui passe par « through » à mi-chemin
+    const bh = ouro.bh, side = Math.random();
+    const S = side < 0.5 ? [rand(30, W - 30), H + 30] : side < 0.75 ? [-30, rand(H * 0.55, H - 30)] : [W + 30, rand(H * 0.55, H - 30)];
+    const E = [bh.x + rand(-0.5, 0.5) * bh.r, bh.y + bh.r * 0.4];
+    const C = [2 * through[0] - (S[0] + E[0]) / 2, 2 * through[1] - (S[1] + E[1]) / 2];
+    const path = []; for (let k = 0; k <= 40; k++) path.push(ouroBez(S, C, E, k / 40));
+    return { S, C, E, path };
+  }
+  function ouroBez(S, C, E, u) { const v = 1 - u; return [v * v * S[0] + 2 * v * u * C[0] + u * u * E[0], v * v * S[1] + 2 * v * u * C[1] + u * u * E[1]]; }
+  function ouroSuckWave() {
+    const o = ouro, sk = o.suck, warn = sigWarn(OURO_SUCK.warn);
+    const a = ouroSuckLane([player.x, player.y]); // celle-ci passe par le vaisseau
+    let p = [rand(30, W - 30), rand(H * 0.5, H - 60)]; // l'autre : ailleurs dans le bas de l'écran
+    for (let k = 0; k < 8 && Math.abs(p[0] - player.x) < 70; k++) p = [rand(30, W - 30), rand(H * 0.5, H - 60)];
+    const b = ouroSuckLane(p);
+    for (const L of [a, b]) sk.comets.push({ ...L, t: -warn, warn, hist: [], x: L.S[0], y: L.S[1], u: 0, aim: L === a ? [player.x, player.y] : null });
+    sfx('charge'); vibrate(30);
+  }
+  function ouroSuckStep(dt) {
+    const o = ouro, sk = o.suck, S = OURO_SUCK, bh = o.bh;
+    if (!sk) return;
+    sk.T += dt;
+    if (sk.n < S.waves && sk.T >= sk.n * S.gap) { sk.n += 1; ouroSuckWave(); }
+    for (const c of sk.comets) {
+      c.t += dt;
+      if (c.t < 0) continue;
+      if (!c.flying) { c.flying = true; sfx('whoosh'); }
+      c.u = Math.min(1, (c.t / (S.fly / runDiff.shot)) ** 1.7); // lent au départ, de plus en plus vite vers le trou
+      [c.x, c.y] = ouroBez(c.S, c.C, c.E, c.u);
+      c.hist.unshift([c.x, c.y]); if (c.hist.length > S.tail) c.hist.pop();
+      if (c.u >= 1) { // englouti
+        c.dead = true; rings.push({ x: c.E[0], y: c.E[1], r: 4, max: 40, life: 0.4, color: '#ffd27a' }); explode(c.E[0], c.E[1], '#ff8a3a', 10, 120); shake = Math.max(shake, 3);
+        if (ouroBg) { ouroBg.hr = ouroBg.hr0 * 1.06; ouroBg.dirty = true; }
+        continue;
+      }
+      if (Math.random() < 0.6) particles.push({ x: c.x + rand(-3, 3), y: c.y + rand(-3, 3), vx: (bh.x - c.x) * 0.3, vy: (bh.y - c.y) * 0.3, life: rand(0.2, 0.4), max: 0.4, color: ouroPlasmaC(c.u, 0), size: 2 });
+      if (player.inv <= 0) { // la tête et le début de la traînée brûlent
+        let hit = (c.x - player.x) ** 2 + (c.y - player.y) ** 2 < (player.r + S.hit) ** 2;
+        for (let k = 2; k < 8 && !hit && k < c.hist.length; k += 2) hit = (c.hist[k][0] - player.x) ** 2 + (c.hist[k][1] - player.y) ** 2 < (player.r + 2) ** 2;
+        if (hit) { damagePlayer('Plasma aspiré'); if (state !== 'playing') return; }
+      }
+    }
+    sk.comets = sk.comets.filter((c) => !c.dead);
+    if (ouroBg && ouroBg.hr0 != null && ouroBg.hr > ouroBg.hr0 && !o.surge) { ouroBg.hr = Math.max(ouroBg.hr0, ouroBg.hr - dt * 4); ouroBg.dirty = true; }
+    if (!sk.done && sk.n >= S.waves && sk.T >= (S.waves - 1) * S.gap + sigWarn(S.warn)) sk.done = true; // la dernière vague vole : l'onde laser peut s'annoncer
+    if (sk.done && !sk.comets.length) o.suck = null;
+  }
+  // bleu de glace au départ, plasma jaune puis orangé juste avant l'horizon ; layer : 0 cœur, 1 bord
+  function ouroPlasmaC(u, layer) {
+    const st = layer ? [[0, '#3e7eb0'], [0.45, '#3e7eb0'], [0.8, '#d86a10'], [1, '#ff4a08']] : [[0, '#9fe8ff'], [0.45, '#9fe8ff'], [0.8, '#ffd27a'], [1, '#ff8a3a']];
+    u = clamp(u, 0, 1); let i = 1; while (i < st.length - 1 && u > st[i][0]) i++;
+    return mixHex(st[i - 1][1], st[i][1], clamp((u - st[i - 1][0]) / (st[i][0] - st[i - 1][0]), 0, 1));
+  }
+  function drawOuroSuck() {
+    const sk = ouro && ouro.suck; if (!sk) return;
+    const t = performance.now() / 1000, blink = Math.floor(t * 10) % 2;
+    for (const c of sk.comets) {
+      if (c.t < 0) { // annonce : la bande, ses bords en tirets, le cœur pointillé, le viseur sur le vaisseau
+        const k = 1 + c.t / c.warn, P = c.path, hw = OURO_SUCK.band / 2;
+        fx.globalAlpha = 0.25 + 0.35 * k;
+        for (let i = 0; i + 1 < P.length; i += 2) {
+          const q = P[i + 1], dx = q[0] - P[i][0], dy = q[1] - P[i][1], m = Math.hypot(dx, dy) || 1;
+          for (const sg of [1, -1]) { fx.fillStyle = blink ? '#ffd27a' : '#9fe8ff'; fx.fillRect(Math.round((P[i][0] - sg * dy / m * hw) / 2), Math.round((P[i][1] + sg * dx / m * hw) / 2), 1, 1); }
+        }
+        fx.globalAlpha = 0.5 + 0.5 * k; dotted(P, blink ? '#ffffff' : '#9fe8ff', t, 5);
+        if (c.aim) viseur(c.aim[0], c.aim[1], blink ? '#ffffff' : '#9fe8ff');
+        fx.globalAlpha = 1;
+        continue;
+      }
+      const h = c.hist; // traînée : plus large à la tête, la couleur suit la chaleur
+      for (let i = h.length - 1; i >= 1; i--) { const f = 1 - i / h.length; fx.globalAlpha = 0.85 * f; pxEllipse(h[i][0] / 2, h[i][1] / 2, 0.8 + 3.6 * f, 0.8 + 3.6 * f, ouroPlasmaC(c.u - i * 0.01, i > 4 ? 1 : 0)); }
+      fx.globalAlpha = 1;
+      const X = c.x / 2, Y = c.y / 2;
+      pxEllipse(X, Y, 6, 6, ouroPlasmaC(c.u, 1)); pxEllipse(X - 0.5, Y - 0.5, 4.4, 4.4, ouroPlasmaC(c.u, 0)); pxEllipse(X - 1, Y - 1, 2.2, 2.2, '#ffffff');
+    }
+    fx.globalAlpha = 1;
+  }
+
   // La brèche : décalée du vaisseau (il doit bouger), toujours dans l'écran ; d : décalage voulu par rapport à la précédente.
   function ouroLane(s, d) {
     const bh = ouro.bh, toShip = Math.atan2(player.y - bh.y, player.x - bh.x);
@@ -7501,7 +7590,7 @@
   function ouroDefeated() {
     const o = ouro, e = o.e;
     if (o.surge && ouroBg) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
-    o.surge = null; o.waves = [];
+    o.surge = null; o.waves = []; o.suck = null;
     e.dead = true; e.killed = true;
     kills += 1; score += e.score; runCredits += e.credits;
     bossKilled(e);
@@ -7543,7 +7632,7 @@
   }
   function hzStart() {
     const o = ouro;
-    ouroDismiss(o.echo && o.echo.p); o.echo = null; o.surge = null; o.waves = [];
+    ouroDismiss(o.echo && o.echo.p); o.echo = null; o.surge = null; o.waves = []; o.suck = null;
     if (ouroBg && ouroBg.hr0 != null) { ouroBg.hr = ouroBg.hr0; ouroBg.dirty = true; }
     hazards = []; enemyBullets = []; bossFx = []; activeBoss = null;
     const smoke = []; for (let k = 0; k < 420; k++) smoke.push({ u: Math.random(), off: Math.random() + Math.random() - 1, sz: rand(0.6, 1.35), st: Math.random(), tw: rand(0, Math.PI * 2), v: rand(0.008, 0.02), j: rand(0, Math.PI * 2), e: Math.random() });
@@ -8069,6 +8158,7 @@
       }
       fx.globalAlpha = 1;
     }
+    drawOuroSuck(); // l'aspiration : plasma qui file vers le trou noir
     const su = o.surge;
     if (su && su.T < su.warn && o.gone <= 0) { // la brèche annoncée : deux filets pointillés depuis le trou noir
       const blink = Math.floor(t * 10) % 2, p = su.T / su.warn;
@@ -8104,7 +8194,7 @@
   function ouroState() {
     const o = ouro;
     if (!o) return null;
-    return { down: o.down, appear: Math.round(o.appear * 100) / 100, head: [Math.round(o.head.x), Math.round(o.head.y)], hp: Math.round(o.e.hp), maxHp: o.e.maxHp, dead: !!o.e.dead,
+    return { suck: o.suck && o.suck.comets.map((c) => [Math.round(c.t * 10) / 10, Math.round(c.u * 100) / 100, Math.round(c.x), Math.round(c.y)]), down: o.down, appear: Math.round(o.appear * 100) / 100, head: [Math.round(o.head.x), Math.round(o.head.y)], hp: Math.round(o.e.hp), maxHp: o.e.maxHp, dead: !!o.e.dead,
       rings: o.rings.map((n) => ({ i: n.i, st: n.st, hp: Math.round(n.hp), hidden: !!n.hidden, x: Math.round(n.x), y: Math.round(n.y) })),
       echo: o.echo && { world: o.echo.world, pattern: o.echo.p.pattern, T: Math.round(o.echo.T * 10) / 10, p: [Math.round(o.echo.p.x), Math.round(o.echo.p.y)] },
       hazards: hazards.length, bullets: enemyBullets.length };
