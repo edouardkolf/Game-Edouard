@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v4.0.32 : ∞ sans bandeaux (DANS L'HORIZON, MIROIR, TOUCHÉ n/3), tirs roses du reflet à 80 % (144), vaisseau qui se remet droit pendant la fin
+// Nébuleuse — v4.0.33 : les adresses de test (#horizon, #fin, #vrai…) passent avant une partie à reprendre (elles rouvraient la vague mémorisée)
 (() => {
-  const VERSION = 'v4.0.32';
+  const VERSION = 'v4.0.33';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -15396,6 +15396,7 @@
   // ?boss=torchere (&modele=…, &arme=…) : droit au boss pour tester la fluidité sur téléphone (voir urlTest).
   if (urlTest.boss) {
     const D = window.nebuleuse.debug;
+    if (readResume()) { pstore.set('resume', null); D.start(true); } // une adresse de test passe avant une partie à reprendre (sinon on retombait sur la vague mémorisée)
     if (MODEL_BY_ID[urlTest.modele]) { D.start(); save.model = urlTest.modele; writeSave(); D.start(true); }
     if (urlTest.boss === 'ouroboros') D.ouro(); else D.bossTest(urlTest.boss); // ?boss=ouroboros ou #ouroboros : le passage fini, l'Ouroboros
     if (urlTest.fin) setTimeout(() => { D.ouro('vite'); D.ouroHz(); setTimeout(() => D.fin(), 200); }, 300); // #fin : droit à la cinématique de fin
@@ -15415,6 +15416,7 @@
   // ?passage=5 ou #passage : le passage vers le monde 5, comme après la Torchère (voir urlTest).
   else if (urlTest.passage) {
     const D = window.nebuleuse.debug;
+    if (readResume()) pstore.set('resume', null);
     D.start(); if (MODEL_BY_ID[urlTest.modele]) save.model = urlTest.modele; writeSave(); D.start(true);
     D.god(true); D.passage5();
   }
