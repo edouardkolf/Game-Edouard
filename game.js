@@ -6126,6 +6126,15 @@
   for (const f of ['base', 'plasma', 'glace', 'foudre', 'laser']) HD_FILES['drone_' + f] = HD_F3('drone_' + f);
   for (const k of ['ebul', 'ebulL', 'refl', 'shard']) HD_FILES[k] = HD_F3(k);
   HD_FILES.eventail = ['tirs/eventail'];
+  // Monde 2 (hd/monde2/) : regards précalculés (9 directions de lookDir), clignements, quarts de tour des astéroïdes.
+  const HD_L9 = (n, suf = '') => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => 'monde2/' + n + '_l' + i + suf);
+  HD_FILES.grappe = HD_L9('grappe').concat([0, 1, 2].map((c) => 'monde2/grappe_b' + c));
+  HD_FILES.gardien = HD_L9('gardien', '_a0').concat(HD_L9('gardien', '_a1'));
+  HD_FILES.mineur = [0, 1].flatMap((m) => [0, 1, 2].map((l) => 'monde2/mineur_m' + m + '_l' + l));
+  HD_FILES.mine = ['monde2/mine_on', 'monde2/mine_off'];
+  HD_FILES.essaim_violet = ['monde2/essaim_violet_up', 'monde2/essaim_violet_down', 'monde2/essaim_violet_blink'];
+  for (const z of ['small', 'medium', 'large']) for (const sh of [0, 1]) HD_FILES['rock_' + z + '_' + sh] = [0, 1, 2, 3].map((q) => 'monde2/rock_' + z + '_' + sh + '_q' + q);
+  const hdLook = (x, y) => { const [dx, dy] = lookDir(x, y); return (dy + 1) * 3 + dx + 1; };
   // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine (le centre de l'image s'il n'est pas donné).
   const HD_ANCHOR = { gagarine: [22.5, 21], hydre: [25.5, 16.5], ailier: [10.5, 6], essaim: [19.5, 18], frelon: [16.5, 21], sentinelle: [22.5, 22.5], meduse: [60.5, 39], cuirasse: [81, 56] };
   const hdImg = {};
@@ -10544,7 +10553,7 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
-    if (!e.armored && hdDraw('essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
+    if ((!e.armored || e.armored === 'violet') && hdDraw(e.armored ? 'essaim_violet' : 'essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
     const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || e.armored || '');
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant === 'flash') return;
@@ -12743,6 +12752,11 @@
 
   // Grappe (Amas) : trois cellules dont les yeux suivent le joueur et clignent chacun à leur tour.
   function drawGrappe(e, variant) {
+    const blinkC = [0, 1, 2].find((i) => (e.t + i * 1.1) % 3.2 < 0.12);
+    if (hdDraw('grappe', blinkC !== undefined ? 9 + blinkC : hdLook(e.x, e.y), e.x / 2, e.y / 2, 1, variant)) {
+      hpBar(Math.round(e.x / 2 - 8.5), Math.round(e.y / 2 - 6), 17, e, NP.m);
+      return;
+    }
     const [ox, oy] = blit(sprite('grappe', variant), e.x, e.y);
     if (variant !== 'flash') {
       const [dx, dy] = lookDir(e.x, e.y);
@@ -12756,6 +12770,7 @@
 
   // Mineur (Barge) : la visière balaie le sol ; la prochaine mine pend sous la coque.
   function drawMineur(e, variant) {
+    if (hdDraw('mineur', (e.drops < 4 ? 3 : 0) + 1 + Math.round(Math.sin(e.t * 2.2)), e.x / 2, e.y / 2, 1, variant)) return;
     const [ox, oy] = blit(sprite('mineur', variant), e.x, e.y);
     if (variant === 'flash') return;
     const sweep = Math.round(Math.sin(e.t * 2.2) * 2);
@@ -12770,9 +12785,10 @@
 
   // Mine : le cœur clignote de plus en plus vite ; les points rouges autour sont le compte à rebours.
   function drawMine(e) {
-    const [ox, oy] = blit(sprite('mine', e.flash > 0 ? 'flash' : ''), e.x, e.y);
     const on = Math.sin(e.t * (6 + 18 * (1 - e.life / 5))) > -0.2;
-    fx.fillStyle = on ? NP.r : NP.k; fx.fillRect(ox + 3, oy + 3, 1, 1);
+    const hdM = hdDraw('mine', on ? 0 : 1, e.x / 2, e.y / 2, 1, e.flash > 0 ? 'flash' : '');
+    const [ox, oy] = hdM ? [Math.round(e.x / 2 - 3.5), Math.round(e.y / 2 - 3.5)] : blit(sprite('mine', e.flash > 0 ? 'flash' : ''), e.x, e.y);
+    if (!hdM) { fx.fillStyle = on ? NP.r : NP.k; fx.fillRect(ox + 3, oy + 3, 1, 1); }
     const n = 14, lit = Math.ceil(n * Math.max(0, e.life) / 5);
     fx.fillStyle = NP.R;
     for (let k = 0; k < lit; k++) {
@@ -12783,6 +12799,10 @@
 
   // Gardien (Anneau) : halo qui flotte, œil qui s'éclaire quand on le touche.
   function drawGardien(e, variant) {
+    if (hdDraw('gardien', hdLook(e.x, e.y) + (e.t - e.alertT < 1.2 ? 9 : 0), e.x / 2, e.y / 2 + Math.round(Math.sin(e.t * 2.5)) / 3, 1, variant)) {
+      hpBar(Math.round(e.x / 2 - 7.5), Math.round(e.y / 2 - 7), 15, e, NP.i);
+      return;
+    }
     const [ox, oy] = blit(sprite('gardien', variant), e.x, e.y);
     if (variant === 'flash') return;
     const bob = Math.round(Math.sin(e.t * 2.5));
@@ -12871,6 +12891,11 @@
   }
   function drawRock(e, variant) {
     const q = ((Math.floor(e.spin) % 4) + 4) % 4;
+    if (hdDraw('rock_' + e.size + '_' + (e.shape ? 1 : 0), q, e.x / 2, e.y / 2, 1, variant === 'flash' ? 'flash' : '')) {
+      const R = ROCK_SIZES[e.size].r / 2;
+      if (e.size !== 'small') hpBar(Math.round(e.x / 2 - R) + 2, Math.round(e.y / 2 - R) + 1, Math.max(6, Math.round(e.r * 0.8)), e, '#c4bde6');
+      return;
+    }
     const [ox, oy] = blit(rockFrame(e.size, e.shape, q, variant === 'flash'), e.x, e.y);
     if (e.size !== 'small') hpBar(ox + 2, oy + 1, Math.max(6, Math.round(e.r * 0.8)), e, '#c4bde6');
   }
