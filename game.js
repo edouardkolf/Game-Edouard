@@ -6246,8 +6246,10 @@
   const HD_STAR_C = ['#9fb4ff', '#ffffff', '#ffe3b0', '#bfe8ff'];
   // Dessine le fond du monde 1 dans hdBg.c ; rend false si le fond d'origine doit servir.
   function drawBackgroundHD() {
-    hdBg.on = false;
-    if (!HD_ON || !HD_BG || nebula.world !== 1 || nebula.fade > 0 || !nebula.grid) return false;
+    hdBg.on = false; hdW.on = 0;
+    if (!HD_ON || !HD_BG || nebula.fade > 0) return false;
+    if (nebula.world === 2 || nebula.world === 3) return drawBg23HD(); // mondes 2 et 3 : voir plus bas
+    if (nebula.world !== 1 || !nebula.grid) return false;
     hdBgReady();
     const g = hdBg.g, K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now();
     g.globalAlpha = 1; g.fillStyle = WORLD_BASE[1]; g.fillRect(0, 0, Wd, Hd);
@@ -6307,6 +6309,434 @@
     }
     g.globalAlpha = 1;
     hdBg.on = true;
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fonds HD des mondes 2 et 3 (version d'essai), même principe que le monde 1 : tout sur la grille ×3, sous le calque du fond.
+  // Monde 2 : poussière chaude et brume froide, cailloux et rochers du fond, planète éventrée refaite en ×3 avec sa lueur, braises.
+  // Monde 3 : chair en fibres, veines qui s'éclairent au battement, colonne et côtes en ×3 ; épaves, œufs et guêpes
+  // gardent leurs dessins, posés sur la grille ×3. ?fond23=0 : fonds d'origine des mondes 2 et 3.
+  // ---------------------------------------------------------------------------
+  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 1 : +v || 0; } catch (e) { return 1; } })();
+  const hdW = { key: '', on: 0 };
+  // Image à remplir pixel par pixel ; put avec alpha optionnel (0 à 255).
+  function hdPix(w, h) {
+    const c = mkCanvas(w, h), g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    return {
+      c, g, d,
+      put(x, y, col, a = 255) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = a; },
+      done() { g.putImageData(img, 0, 0); return c; },
+    };
+  }
+  const hdRgb = new Map();
+  const rgbOf = (h) => { let c = hdRgb.get(h); if (!c) { c = hexRgb(h); hdRgb.set(h, c); } return c; };
+  // Liseré chaud sur un rocher : les pixels dont le voisin (dx, dy) est vide prennent la couleur col.
+  function rimRock(c, col, dx, dy) {
+    const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, src = new Uint8ClampedArray(d), rgb = rgbOf(col);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (!src[i + 3]) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && src[(ny * w + nx) * 4 + 3]) continue;
+      d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2];
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  // Flou fait une fois (lueurs) : le canevas c, flouté de r pixels.
+  function hdBlur(c, r) {
+    const o = mkCanvas(c.width, c.height), g = o.getContext('2d');
+    if ('filter' in g) { g.filter = `blur(${r}px)`; g.drawImage(c, 0, 0); g.filter = 'none'; }
+    return o;
+  }
+  const hdTile = (g, c, off) => { const th = c.height, oy = ((Math.floor(off) % th) + th) % th; for (let y = oy - th; y < g.canvas.height; y += th) g.drawImage(c, 0, y); };
+
+  // ----- Monde 2 (fond HD) -----
+  // Rocher du fond sur la grille ×3 : contour bosselé, modelé (lumière en haut à gauche), cratères, liseré chaud.
+  function makeRockHD(R, seed, ramp, rim) {
+    const rnd = seeded(seed), n = 9, bumps = Array.from({ length: n }, () => 0.78 + rnd() * 0.22);
+    const rad = (a) => { const f = (a / (Math.PI * 2)) * n, i = Math.floor(f), t = f - i, u = t * t * (3 - 2 * t); return R * (bumps[((i % n) + n) % n] * (1 - u) + bumps[(i + 1) % n] * u); };
+    const size = Math.ceil(R * 2) + 3, c = size / 2, P = hdPix(size, size), nz = hdNoise(seed % 997, 40, 40);
+    const inside = (i, j) => { const x = i + 0.5 - c, y = j + 0.5 - c; return Math.hypot(x, y) <= rad(Math.atan2(y, x) + Math.PI); };
+    const craters = Array.from({ length: R > 12 ? 4 : R > 5 ? 2 : 0 }, () => ({ x: c + (rnd() - 0.5) * R, y: c + (rnd() - 0.5) * R, r: 1 + rnd() * R * 0.22 }));
+    const cols = ramp.map(hexRgb), rc = rgbOf(rim);
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      if (!inside(i, j)) continue;
+      if (!inside(i - 1, j - 1) && (!inside(i - 1, j) || !inside(i, j - 1))) { P.put(i, j, rc); continue; }
+      const x = (i + 0.5 - c) / R, y = (j + 0.5 - c) / R, z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+      let lum = -x * 0.5 - y * 0.4 + z * 0.55 + (nz(i / 2, j / 2) - 0.5) * 0.35 + (BAYER[j & 3][i & 3] / 16 - 0.5) * 0.2;
+      for (const k of craters) {
+        const dx = i + 0.5 - k.x, dy = j + 0.5 - k.y, d = Math.hypot(dx, dy);
+        if (d < k.r) lum = 0.05 + (dx + dy) / k.r * 0.15; else if (d < k.r + 1.2 && dx + dy > 0) lum += 0.25;
+      }
+      if (!inside(i + 1, j + 1)) lum = Math.min(lum, 0.08);
+      P.put(i, j, cols[clamp(Math.floor(lum * cols.length * 0.9 + 1), 0, cols.length - 1)]);
+    }
+    return P.done();
+  }
+  const ROCK_HD = ['#080405', '#0e080a', '#150d10', '#1c1215', '#251a1c', '#2e2224'];
+  function makeDust2HD() {
+    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K, P = hdPix(Wd, Th);
+    const rnd = seeded(4242); // mêmes nuages et mêmes cailloux que le fond d'origine
+    const blobs = [];
+    for (let i = 0; i < 5; i++) blobs.push({ x: rnd() * Wd, y: rnd() * Th, r: (35 + rnd() * 60) * K });
+    const cy = Math.max(2, Math.round(Th / 160));
+    const n1 = hdNoise(101, 5, cy * 2), n2 = hdNoise(131, 10, cy * 4), n3 = hdNoise(151, 20, cy * 8), nh = hdNoise(171, 3, cy), nc = hdNoise(191, 3, cy);
+    const pal = new Map();
+    for (let y = 0; y < Th; y++) for (let x = 0; x < Wd; x++) {
+      let v = 0;
+      for (const b of blobs) for (const dy of [-Th, 0, Th]) { const dd = Math.hypot(x - b.x, y - b.y - dy); if (dd < b.r) v += 1 - dd / b.r; }
+      const u = x / Wd, w = y / Th, t = BAYER[y & 3][x & 3] / 16;
+      const f = n1(u * 5, w * cy * 2) * 0.5 + n2(u * 10, w * cy * 4) * 0.3 + n3(u * 20, w * cy * 8) * 0.2;
+      const v2 = v * 0.8 + (f - 0.45) * 0.9 * Math.min(1, v + 0.2);
+      const q = Math.floor(Math.max(0, v2) * 4.2 + t * 0.95);
+      if (q > 0 && !(q === 1 && ((x + y) & 1))) { // poussière chaude : rouille → ocre au cœur des nuages
+        const lv = Math.min(q, 7), hs = Math.round((nh(u * 3, w * cy) - 0.5) * 4), key = lv * 10 + hs + 50;
+        let col = pal.get(key);
+        if (!col) { col = hslRgb(12 + lv * 3 + hs * 4, 0.5 - lv * 0.02, 0.04 + lv * 0.027); pal.set(key, col); }
+        P.put(x, y, col);
+        continue;
+      }
+      const cold = nc(u * 3, w * cy), qc = Math.floor(Math.max(0, cold - 0.5) * 7 + t * 0.95); // brume froide, très discrète, entre les nuages
+      if (qc <= 0 || (qc === 1 && ((x + y) & 1))) continue;
+      P.put(x, y, hslRgb(282, 0.32, 0.03 + Math.min(qc, 3) * 0.016));
+    }
+    const c = P.done(), g = c.getContext('2d');
+    for (let i = 0; i < 26; i++) {
+      const r = makeRockHD((0.8 + rnd() * 1.6) * K, 77 + i * 131, ROCK_HD, '#4e2c22'), x = Math.floor(rnd() * PW) * K, y = Math.floor(rnd() * th) * K;
+      for (const dy of [-Th, 0, Th]) g.drawImage(r, x, y + dy);
+    }
+    return c;
+  }
+  function makeRocks2HD() {
+    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
+    const c = mkCanvas(Wd, Th), g = c.getContext('2d'), rnd = seeded(991);
+    for (let i = 0; i < 9; i++) {
+      const r = makeRockHD((3 + rnd() * 6) * K, 501 + i * 977, ROCK_HD, '#5a2c1c');
+      const x = Math.floor(rnd() * PW) * K - r.width / 2, y = Math.floor(rnd() * th) * K;
+      for (const dy of [-Th, 0, Th]) g.drawImage(r, x, y + dy);
+    }
+    return c;
+  }
+  // La planète éventrée, même plan que makePlanet, calculée sur la grille ×3 ; cadrée sur sa bande (y0, hauteur).
+  function makePlanetHD() {
+    const P = PLANET, K = HD_K, rnd = seeded(P.seed);
+    const R = P.R * K, cx = Math.round(PW * P.cx) * K, cy = Math.round(PH * P.cy) * K;
+    const bx0 = cx + Math.cos(P.bite.a) * P.bite.d * R, by0 = cy + Math.sin(P.bite.a) * P.bite.d * R, br = P.bite.r * R;
+    const inner = 0.8 * R;
+    const ll = Math.hypot(P.light[0], P.light[1], 0.6), L = [P.light[0] / ll, P.light[1] / ll, 0.6 / ll];
+    const Wd = PW * K, y0 = Math.max(0, Math.floor(cy - R - 24 * K)), hh = Math.min(PH * K, Math.ceil(cy + R + 40 * K)) - y0;
+    const B = hdPix(Wd, hh), G = hdPix(Wd, hh);
+    const put = (x, y, col) => B.put(x, y - y0, rgbOf(col)), glow = (x, y, col) => G.put(x, y - y0, rgbOf(col));
+    const kind = new Uint8Array(Wd * hh);
+    const nA = hdNoise(313, 64, 64), nB = hdNoise(353, 128, 128);
+    const crn = seeded(777), craters = [];
+    for (let i = 0; i < 14; i++) { const a = crn() * 6.283, r = Math.sqrt(crn()) * R * 0.92; craters.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: (1.2 + crn() * 3.2) * K }); }
+    const CRUST = ['#030102', '#080405', '#0e080a', '#150d10', '#1c1215', '#24181c', '#2e2024', '#3a2a2e'];
+    for (let y = y0; y < y0 + hh; y++) for (let x = 0; x < Wd; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), db = Math.hypot(x + 0.5 - bx0, y + 0.5 - by0);
+      const t = BAYER[y & 3][x & 3] / 16;
+      if (d > R || (db < br && d > inner)) { // le vide ; une lueur au ras de la plaie
+        if (db < br + K) {
+          const near = (d - inner) / K;
+          if (near < 1.2) { put(x, y, near < 0.6 ? '#7a2a10' : '#4a160c'); glow(x, y, '#4a160c'); }
+          else if (near < 2.5 + t * 2 && ((x + y) & 1)) put(x, y, '#2a0c09');
+        }
+        continue;
+      }
+      const tex = nA(x / 6, y / 6) * 0.6 + nB(x / 2.5, y / 2.5) * 0.4;
+      if (db < br) { // la plaie : strates jusqu'au cœur
+        kind[(y - y0) * Wd + x] = 2;
+        const heat = 1 - d / inner + (t - 0.5) * 0.06 + (tex - 0.5) * 0.12;
+        const k = heat > 0.86 ? 6 : heat > 0.78 ? 5 : heat > 0.62 ? 4 : heat > 0.44 ? 3 : heat > 0.27 ? 2 : heat > 0.12 ? 1 : 0;
+        const strata = Math.sin(d / K * 1.7 + tex * 3) > 0.6;
+        const col = k === 0 ? (strata ? '#2e0e0b' : ((x * 7 + y * 3) % 5 === 0 ? '#3a100c' : '#1a0c0c')) : k === 6 ? '#fff6d0' : LAVA[strata && k < 4 ? k - 1 : k];
+        put(x, y, col);
+        if (k >= 3) glow(x, y, k === 6 ? '#fff0b0' : LAVA[k]);
+        continue;
+      }
+      kind[(y - y0) * Wd + x] = 1;
+      const nx = dx / R, ny = dy / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      let lum = nx * L[0] + ny * L[1] + nz * L[2] + (t - 0.5) * 0.1 + (tex - 0.5) * 0.22;
+      for (const c of craters) { // cratères : creux sombre, bord éclairé du côté opposé à la lumière
+        const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey);
+        if (de < c.r) lum += -0.18 + ((ex * L[0] + ey * L[1]) / c.r < -0.4 ? 0 : 0) - ((ex * L[0] + ey * L[1]) / c.r) * 0.25;
+        else if (de < c.r + K * 0.7 && (ex * L[0] + ey * L[1]) < 0) lum += 0.12;
+      }
+      let col = CRUST[clamp(Math.floor((lum + 0.04) / 0.12), 0, 7)];
+      if (d > R - 2 && nx * L[0] + ny * L[1] > 0.3) col = '#5e484c'; // liseré éclairé, fin
+      else if (d > R - 4 && nx * L[0] + ny * L[1] > 0.45) col = '#44343a';
+      const e = (db - br) / K; // lèvre de la plaie, encore rougeoyante
+      if (e < 0.6) { col = LAVA[4]; glow(x, y, LAVA[3]); }
+      else if (e < 1.3) { col = LAVA[3]; glow(x, y, LAVA[2]); }
+      else if (e < 2.2) col = LAVA[2];
+      else if (e < 3.4) col = LAVA[1];
+      else if (e < 7 && t < 0.45 - (e - 3.4) * 0.1) col = '#3a100c';
+      put(x, y, col);
+    }
+    // Rivières de lave : mêmes tracés que le fond d'origine (même suite aléatoire), affinés.
+    const walk = (x, y, a, len, hot) => {
+      let da = 0;
+      for (let i = 0; i < len; i++) {
+        da = da * 0.5 + (rnd() - 0.5) * 0.34; a += da;
+        const h = hot * (1 - i / len), k = h > 0.75 ? 3 : h > 0.45 ? 2 : h > 0.2 ? 1 : 0;
+        for (let s = 0; s < K; s++) {
+          x += Math.cos(a); y += Math.sin(a);
+          const ix = Math.floor(x), iy = Math.floor(y);
+          if (ix < 0 || iy < y0 || ix >= Wd || iy >= y0 + hh || kind[(iy - y0) * Wd + ix] !== 1) return;
+          if (Math.hypot(ix + 0.5 - cx, iy + 0.5 - cy) > R - 2) return;
+          put(ix, iy, LAVA[k + (k >= 2 ? 1 : 0)]);
+          if (h > 0.4) { put(ix + 1, iy, LAVA[k]); put(ix, iy + 1, LAVA[Math.max(0, k - 1)]); } // les rivières chaudes sont plus larges
+          if (k >= 2) glow(ix, iy, LAVA[k]);
+        }
+        if (rnd() < 0.018 && len - i > 10) walk(x, y, a + (rnd() < 0.5 ? 0.9 : -0.9), Math.floor((len - i) * 0.6), h);
+      }
+    };
+    const R1 = P.R;
+    for (let i = 0; i < 9; i++) {
+      const a = P.bite.a + Math.PI + (rnd() - 0.5) * 2.4;
+      walk(bx0 + Math.cos(a) * (br + 2 * K), by0 + Math.sin(a) * (br + 2 * K), a + (rnd() - 0.5) * 0.6, Math.floor(R1 * (0.5 + rnd() * 0.9)), 1);
+    }
+    for (let i = 0; i < Math.round(R1 / 14); i++) {
+      const a = rnd() * Math.PI * 2, r = rnd() * R * 0.85;
+      walk(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd() * Math.PI * 2, Math.floor(R1 * (0.3 + rnd() * 0.5)), 0.45);
+    }
+    const base = B.done(), gl = G.done(), g = base.getContext('2d'), gg = gl.getContext('2d');
+    // Débris qui s'échappent de la plaie, puis braises.
+    const sx = cx + Math.cos(P.bite.a) * R * 0.95, sy = cy + Math.sin(P.bite.a) * R * 0.95;
+    for (let i = 0; i < P.stream.n; i++) {
+      const f = (i + rnd()) / P.stream.n, a = P.stream.a + (rnd() - 0.5) * P.stream.spread * (0.4 + f);
+      const x = sx + Math.cos(a) * f * P.stream.len * K, y = sy + Math.sin(a) * f * P.stream.len * K;
+      const rr = Math.max(0.8, (1 - f * 0.75) * (1.2 + rnd() * 3.2) * R1 / 66 * 1.4) * K;
+      let rock = makeRock(rr, 301 + i * 613, f < 0.4 ? HOT_PAL : ROCK_BG_PAL);
+      if (f >= 0.4) rock = rimRock(rock, f < 0.7 ? '#7a2a14' : '#4a2018', -1, -1); // face tournée vers la planète, encore chaude
+      g.drawImage(rock, Math.round(x - rock.width / 2), Math.round(y - rock.height / 2 - y0));
+      if (f < 0.4) { gg.globalAlpha = 0.6; gg.drawImage(rock, Math.round(x - rock.width / 2), Math.round(y - rock.height / 2 - y0)); gg.globalAlpha = 1; }
+    }
+    for (let i = 0; i < P.stream.n * 2; i++) {
+      const f = rnd() ** 1.5, a = P.stream.a + (rnd() - 0.5) * P.stream.spread * (0.4 + f);
+      const x = Math.round(sx + Math.cos(a) * f * P.stream.len * 0.7 * K), y = Math.round(sy + Math.sin(a) * f * P.stream.len * 0.7 * K) - y0;
+      const col = f < 0.25 ? LAVA[4] : f < 0.5 ? LAVA[3] : LAVA[2];
+      g.fillStyle = col; g.fillRect(x, y, 2, 2);
+      if (f < 0.25) { g.fillStyle = '#fff0b0'; g.fillRect(x, y, 1, 1); }
+      if (f < 0.5) { gg.fillStyle = col; gg.fillRect(x - 1, y - 1, 4, 4); }
+    }
+    if (P.chunk) { // le morceau arraché, face en fusion tournée vers la planète
+      const kx = cx + Math.cos(P.chunk.a) * P.chunk.d * R, ky = cy + Math.sin(P.chunk.a) * P.chunk.d * R;
+      const rock = rimRock(makeRock(P.chunk.r * K, 4441, ROCK_BG_PAL), '#3a2a2e', -2, -2), hot = makeRock(P.chunk.r * K, 4441, HOT_PAL);
+      const ox = Math.round(kx - rock.width / 2), oy = Math.round(ky - rock.height / 2) - y0;
+      g.drawImage(rock, ox, oy);
+      const to = Math.atan2(cy - ky, cx - kx), w = rock.width;
+      const hc = hot.getContext('2d').getImageData(0, 0, w, w), rc = g.getImageData(ox, oy, w, w);
+      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+        const k = (j * w + i) * 4;
+        if (!hc.data[k + 3]) continue;
+        const side = (i - w / 2) * Math.cos(to) + (j - w / 2) * Math.sin(to);
+        if (side > w * 0.1) {
+          const hs = (side - w * 0.1) / (w * 0.4), tt = BAYER[j & 3][i & 3] / 16;
+          const lv = hs + tt * 0.25 > 0.75 ? 4 : hs + tt * 0.25 > 0.45 ? 3 : hs + tt * 0.25 > 0.2 ? 2 : -1;
+          const col = lv >= 0 ? rgbOf(LAVA[lv]) : [hc.data[k], hc.data[k + 1], hc.data[k + 2]];
+          rc.data[k] = col[0]; rc.data[k + 1] = col[1]; rc.data[k + 2] = col[2]; rc.data[k + 3] = 255;
+          if (lv >= 3) { gg.fillStyle = LAVA[lv]; gg.fillRect(ox + i, oy + j, 1, 1); }
+        }
+      }
+      g.putImageData(rc, ox, oy);
+    }
+    return { base, glow: gl, bloom: hdBlur(gl, 9), y0 };
+  }
+  function hdWorldReady(world) {
+    const key = PW + 'x' + PH + ':' + world + ':' + HD_BG23;
+    if (hdW.key === key) return;
+    hdW.key = key;
+    Object.assign(hdW, { dust: null, rocks: null, planet: null, flesh: null, veins: null, spine: null });
+    if (world === 2) { hdW.dust = makeDust2HD(); hdW.rocks = makeRocks2HD(); hdW.planet = makePlanetHD(); }
+    else { const f = makeFlesh3HD(); hdW.flesh = f.c; hdW.veins = f.glow; hdW.spine = makeSpine3HD(); }
+    hdW.motes = Array.from({ length: world === 2 ? 16 : 26 }, () => ({ x: Math.random(), y: Math.random(), v: 0.4 + Math.random(), ph: Math.random() * 6.3, s: Math.random() }));
+  }
+  const HD_STAR_W = ['#ffd6ae', '#ffffff', '#ffb894', '#d8ccff'];
+  function hdStars(g, cols, now, warm) {
+    const K = HD_K, Wd = PW * K, Hd = PH * K;
+    for (const s of stars) {
+      const x = Math.floor(s.x * Wd), y = Math.floor(s.y * Hd);
+      if (s.hc === undefined) { s.hc = Math.floor(Math.random() * 4); s.ph = Math.random() * 6.3; s.cross = Math.random() < 0.3; }
+      const tw = 0.65 + 0.35 * Math.sin(now / 420 + s.ph);
+      g.fillStyle = cols[s.hc];
+      if (s.layer === 0) { g.globalAlpha = 0.5 * tw; g.fillRect(x, y, 1, 1); }
+      else if (s.layer === 1) { g.globalAlpha = 0.8 * tw; g.fillRect(x, y, 2, 2); g.globalAlpha = 0.25 * tw; g.fillRect(x - 1, y - 1, 4, 4); }
+      else {
+        g.globalAlpha = 0.3; g.fillRect(x, y - 5, 1, 4);
+        g.globalAlpha = 0.85 * tw; g.fillRect(x - 1, y - 1, 4, 4);
+        if (s.cross && warm) { g.globalAlpha = 0.4 * tw; g.fillRect(x - 4, y, 3, 2); g.fillRect(x + 3, y, 3, 2); g.fillRect(x, y - 4, 2, 3); g.fillRect(x, y + 3, 2, 3); }
+        g.globalAlpha = 1; g.fillStyle = warm ? '#ffffff' : cols[3]; g.fillRect(x, y, 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  function drawBg2HD(g, now) {
+    const K = HD_K, Wd = PW * K, Hd = PH * K, sec = now / 1000;
+    g.globalAlpha = 1; g.fillStyle = WORLD_BASE[2]; g.fillRect(0, 0, Wd, Hd);
+    hdTile(g, hdW.dust, nebula.y / 2 * K);
+    hdStars(g, HD_STAR_W, now, true);
+    const pl = hdW.planet, py = pl.y0 + planetDrift() * K;
+    g.drawImage(pl.base, 0, py);
+    g.globalCompositeOperation = 'lighter'; // la lueur de la lave respire
+    g.globalAlpha = 0.55 + 0.15 * Math.sin(now / 900); g.drawImage(pl.bloom, 0, py);
+    g.globalAlpha = 0.22 + 0.08 * Math.sin(now / 900); g.drawImage(pl.glow, 0, py);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    hdTile(g, hdW.rocks, nebula.y * 2.6 / 2 * K);
+    for (const m of hdW.motes) { // braises qui dérivent, très petites
+      const x = Math.floor(((m.x + Math.sin(sec * 0.3 + m.ph) * 0.02) % 1) * Wd), y = Math.floor((((m.y + sec * 0.012 * m.v + nebula.y / PH * 0.8) % 1) + 1) % 1 * Hd);
+      g.globalAlpha = (0.35 + 0.35 * Math.sin(sec * 3 + m.ph * 4)) * (0.6 + m.s * 0.4);
+      g.fillStyle = m.s > 0.7 ? '#ffb43a' : '#ff6a1a'; g.fillRect(x, y, m.s > 0.5 ? 2 : 1, m.s > 0.5 ? 2 : 1);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // ----- Monde 3 -----
+  // Chair : nuages d'origine + replis (bruit) + fibres verticales ; veines (mêmes tracés) affinées, avec leur lueur à part.
+  function makeFlesh3HD() {
+    const K = HD_K, th = 260, Wd = PW * K, Th = th * K;
+    const rnd = seeded(5151), blobs = [];
+    for (let i = 0; i < 8; i++) blobs.push({ x: rnd() * Wd, y: rnd() * Th, r: (35 + rnd() * 70) * K });
+    const P = hdPix(Wd, Th), Gl = hdPix(Wd, Th);
+    const cy = 5, n1 = hdNoise(401, 4, cy * 2), n2 = hdNoise(433, 8, cy * 4), n3 = hdNoise(457, 16, cy * 8), nf = hdNoise(479, 12, cy * 2), nw = hdNoise(491, 6, cy * 3);
+    const pal = new Map();
+    for (let y = 0; y < Th; y++) for (let x = 0; x < Wd; x++) {
+      let v = 0;
+      for (const b of blobs) for (const dy of [-Th, 0, Th]) { const dd = Math.hypot(x - b.x, y - b.y - dy); if (dd < b.r) v += 1 - dd / b.r; }
+      const u = x / Wd, w = y / Th, t = BAYER[y & 3][x & 3] / 16;
+      const f = n1(u * 4, w * cy * 2) * 0.5 + n2(u * 8, w * cy * 4) * 0.3 + n3(u * 16, w * cy * 8) * 0.2;
+      const warp = nw(u * 6, w * cy * 3) * 3; // les fibres ondulent
+      const fib = Math.sin((x / 7 + warp * 2 + nf(u * 12, w * cy * 2) * 3) * Math.PI); // fibres fines qui ondulent
+      const val = v * 0.75 + (f - 0.45) * 0.8 + fib * 0.11;
+      const q = Math.floor(Math.max(0, val + 0.25) * 3.4 + t * 0.95);
+      if (q <= 0) continue;
+      const wet = false; // (reflets humides : faisaient des pointillés)
+      const lv = Math.min(q, 7), key = lv * 2 + (wet ? 1 : 0);
+      let col = pal.get(key);
+      if (!col) { col = wet ? hslRgb(350, 0.55, 0.13 + lv * 0.018) : hslRgb(353 + lv, 0.58, 0.045 + lv * 0.021); pal.set(key, col); }
+      P.put(x, y, col);
+    }
+    // Veines : mêmes marches aléatoires que le fond d'origine, sur la grille ×3, plus des capillaires.
+    const VE = ['#2a0619', '#3b0b25', '#561238'].map(hexRgb), GL = ['#5a1040', '#a02868', '#e0508a'].map(hexRgb);
+    const at = (x, y, col, g) => { const yy = ((Math.round(y) % Th) + Th) % Th; P.put(Math.round(x), yy, col); if (g) Gl.put(Math.round(x), yy, g); };
+    const stroke = (x0, y0, x1, y1, wdt, core) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      for (let s = 0; s < n; s++) {
+        const x = x0 + (x1 - x0) * s / n, y = y0 + (y1 - y0) * s / n;
+        for (let k = 0; k < wdt; k++) at(x + k - (wdt >> 1), y, k === (wdt >> 1) ? VE[core] : VE[0], k === (wdt >> 1) ? GL[core] : GL[0]);
+      }
+    };
+    for (let k = 0; k < 5; k++) {
+      let x = 30 + rnd() * (PW - 40), y = rnd() * th, dx = (rnd() - 0.5) * 0.6;
+      const len = 60 + rnd() * 120;
+      for (let s = 0; s < len; s++) {
+        const px = x, py = y;
+        y += 1; x += dx + (rnd() - 0.5) * 0.9; dx = clamp(dx + (rnd() - 0.5) * 0.15, -0.6, 0.6);
+        stroke(px * K, py * K, x * K, y * K, s < len * 0.4 ? 3 : 2, s % 9 === 0 ? 2 : 1);
+        if (rnd() < 0.025) {
+          let bx2 = x, by = y;
+          const bd = rnd() < 0.5 ? -1 : 1;
+          for (let j = 0; j < 10 + rnd() * 16; j++) { const ox = bx2, oy = by; bx2 += bd * (0.6 + rnd() * 0.6); by += rnd() < 0.6 ? 1 : 0; stroke(ox * K, oy * K, bx2 * K, by * K, 1, 1); }
+        }
+      }
+    }
+    const cr = seeded(6161);
+    for (let k = 0; k < 18; k++) { // capillaires : fins, courts, plus sombres
+      let x = cr() * Wd, y = cr() * Th, a = cr() * 6.283;
+      for (let s = 0; s < 40 + cr() * 80; s++) { a += (cr() - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); at(x, y, VE[0], (s & 1) ? null : GL[0]); }
+    }
+    return { c: P.done(), glow: Gl.done() };
+  }
+  // Colonne et côtes sur la grille ×3 : mêmes formes que makeSpine, os modelé (arête claire en haut, ombre en dessous).
+  const BONE_HD = ['#100405', '#180909', '#22100d', '#2c1813', '#38201a', '#462a21', '#56362a', '#664434'];
+  function makeSpine3HD() {
+    const K = HD_K, sp = RIB_SP, th = sp * 10, Wd = PW * K, Th = th * K;
+    const P = hdPix(Wd, Th), nz = hdNoise(521, 60, 60);
+    const put = (x, y, lum) => {
+      x = Math.round(x); y = Math.round(y);
+      const t = BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] / 16;
+      const col = rgbOf(BONE_HD[clamp(Math.floor(lum * 7.99 + (t - 0.5) * 0.9), 0, 7)]);
+      for (const dy of [-Th, 0, Th]) P.put(x, y + dy, col);
+    };
+    for (let j = 0; j < 10; j++) { // côtes
+      const y0 = j * sp + 11;
+      for (let s = 0; s <= 1; s += 1 / 700) {
+        const x = ribX(s) * K, yc = (y0 - 11 + ribY(s)) * K, hw = 2.6 * (1 - s * 0.7) * K;
+        for (let k = Math.round(-hw); k <= Math.round(hw); k++) {
+          const r = k / Math.max(1, hw); // -1 en haut, 1 en bas
+          let lum = 0.44 - r * 0.28 - (r > 0.55 ? 0.25 : 0) + (r < -0.7 ? 0.2 : 0) - s * 0.12 + (nz(x / 3, (yc + k) / 3) - 0.5) * 0.18;
+          if (r > 0.85) lum = 0.05;
+          put(x, yc + k, clamp(lum, 0, 0.99));
+        }
+      }
+    }
+    for (let j = 0; j < 10; j++) { // vertèbres : corps en sablier modelé, apophyses, disque sombre
+      const y = j * sp;
+      for (let Y = 4 * K; Y < 19 * K; Y++) {
+        const yy = Y / K, pinch = 1 - 0.28 * Math.sin((yy - 4) / 15 * Math.PI), half = (7 * (1.18 - pinch * 0.45) + 1) * K;
+        for (let X = Math.round(15 * K - half); X <= Math.round(15 * K + half); X++) {
+          const nx = (X - 15 * K) / half, ny = (yy - 11.5) / 7.5;
+          const cr = nx * nx + (Math.max(0, Math.abs(ny) - 0.55) / 0.45) ** 2; // coins arrondis
+          if (cr > 1) continue;
+          let lum = 0.58 - nx * 0.25 - ny * 0.2 - cr * 0.3 + (nz(X / 2.5, (y * K + Y) / 2.5) - 0.5) * 0.2;
+          if (yy < 5.4 && cr < 0.8) lum += 0.15; // plateau supérieur, éclairé
+          if (cr > 0.86) lum = nx < 0 && ny < 0.3 ? 0.62 : 0.06; // arête claire côté lumière, ombre de l'autre
+          put(X, y * K + Y, clamp(lum, 0, 0.99));
+        }
+      }
+      for (let X = 2 * K; X < 6 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10) * K + k, k < K * 0.6 ? 0.6 : k > K * 1.4 ? 0.12 : 0.38);
+      for (let X = 25 * K; X < 31 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10 + (X / K - 25) * 0.25) * K + k, k < K * 0.6 ? 0.75 : k > K * 1.4 ? 0.12 : 0.45);
+      for (let X = Math.round(10 * K); X < 21 * K; X++) for (let k = 0; k < 2 * K; k++) {
+        const yy = (y + 20) * K + k;
+        for (const dy of [-Th, 0, Th]) P.put(X, yy + dy, k < K ? rgbOf('#140506') : rgbOf(k < K * 1.5 ? '#3a1216' : '#1e0b0a')); // disque, un peu de cartilage rosé
+      }
+    }
+    return P.done();
+  }
+  function drawBg3HD(g, now) {
+    const K = HD_K, Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = heartbeat(sec), a = 1 - nebula.fade;
+    g.globalAlpha = 1; g.fillStyle = WORLD_BASE[3]; g.fillRect(0, 0, Wd, Hd);
+    const off = nebula.y / 2 * K;
+    hdTile(g, hdW.flesh, off);
+    g.globalCompositeOperation = 'lighter'; // les veines s'allument au battement
+    g.globalAlpha = 0.1 + hb * 0.45; hdTile(g, hdW.veins, off);
+    g.globalCompositeOperation = 'source-over';
+    for (const s of stars) { // particules en suspension dans la chair
+      const x = Math.floor(s.x * Wd), y = Math.floor(s.y * Hd);
+      if (s.ph === undefined) s.ph = Math.random() * 6.3;
+      if (s.layer === 0) { g.globalAlpha = 0.5; g.fillStyle = '#4a1418'; g.fillRect(x, y, 1, 1); }
+      else if (s.layer === 1) { g.globalAlpha = 0.7; g.fillStyle = '#6e2426'; g.fillRect(x, y, 2, 2); }
+      else { g.globalAlpha = 0.3; g.fillStyle = '#9a4a40'; g.fillRect(x - 1, y - 1, 4, 4); g.globalAlpha = 0.8; g.fillStyle = '#c07060'; g.fillRect(x, y, 2, 2); }
+    }
+    for (const m of hdW.motes) { // spores qui luisent doucement
+      const x = Math.floor(((m.x + Math.sin(sec * 0.4 + m.ph) * 0.015) % 1) * Wd), y = Math.floor((((m.y + sec * 0.01 * m.v + nebula.y / PH * 0.7) % 1) + 1) % 1 * Hd);
+      g.globalAlpha = (0.25 + 0.25 * Math.sin(sec * 1.7 + m.ph)) + hb * 0.25;
+      g.fillStyle = m.s > 0.6 ? '#ff7aa8' : '#c0406a'; g.fillRect(x, y, m.s > 0.8 ? 2 : 1, m.s > 0.8 ? 2 : 1);
+    }
+    g.globalAlpha = 1;
+    // Épaves, puis la colonne, puis les amas d'œufs et les guêpes : dessins d'origine, posés sur la grille ×3.
+    const keepB = bx;
+    g.save(); g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false;
+    bx = g; drawFleshBack(); bx = keepB;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a;
+    hdTile(g, hdW.spine, (Math.floor(nebula.y * RIB_SCROLL) % (RIB_SP * 10)) * K);
+    g.globalAlpha = 1; g.setTransform(K, 0, 0, K, 0, 0);
+    bx = g; drawFleshFront(); bx = keepB;
+    g.restore();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = hb * 0.4; g.fillStyle = '#1e0306'; g.fillRect(0, 0, Wd, Hd);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  function drawBg23HD() {
+    if (!HD_BG23) return false;
+    const w = nebula.world, K = HD_K, Wd = PW * K, Hd = PH * K;
+    if (!hdBg.c || hdBg.c.width !== Wd || hdBg.c.height !== Hd) { hdBg.c = mkCanvas(Wd, Hd); hdBg.g = hdBg.c.getContext('2d'); hdBg.key = ''; }
+    hdWorldReady(w);
+    const g = hdBg.g, now = performance.now();
+    if (w === 2) drawBg2HD(g, now); else drawBg3HD(g, now);
+    hdW.on = w; hdBg.on = true;
     return true;
   }
 
@@ -7327,7 +7757,7 @@
       fx.globalAlpha = 1;
     }
     const pl = nebula.planet || (nebula.fade > 0 ? nebula.prevPlanet : null);
-    if (!pl) return;
+    if (!pl || hdW.on === 2) return; // fond HD du monde 2 : la lueur est dessinée avec la planète
     const vis = nebula.planet ? 1 - nebula.fade : nebula.fade;
     fx.globalAlpha = vis * (0.3 + 0.1 * Math.sin(performance.now() / 900));
     fx.drawImage(pl.glow, 0, planetDrift());
