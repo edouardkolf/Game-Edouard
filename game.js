@@ -82,6 +82,7 @@
     musicVol: rawSettings.musicVol ?? (rawSettings.music === false ? 0 : 0.7),
     sfxVol: rawSettings.sfxVol ?? (rawSettings.sfx === false ? 0 : 0.8),
     vibration: rawSettings.vibration ?? true,
+    graphics: rawSettings.graphics === 'classique' ? 'classique' : 'hd', // graphismes : 'hd' (redessinés, par défaut) ou 'classique'
   };
   // Courbe perceptive : un curseur à 50 % sonne vraiment « à moitié ».
   const gainOf = (v) => v * v;
@@ -4134,6 +4135,7 @@
   const titleSettingsBtn = () => ({ x: W / 2 - 70, y: H - 68, w: 140, h: 40 });
   const pilot0 = () => !!activeProfile();
   const pauseSettingsBtn = () => ({ x: W / 2 - 80, y: pauseButtons().resume.y - 56, w: 160, h: 40 });
+  const GFX_OPTION = false; // réglage « Graphismes » masqué pour l'instant (décision d'Edouard) : la HD reste active
   function settingsLayout() {
     return {
       sliders: [
@@ -4141,7 +4143,8 @@
         { key: 'sfxVol', label: 'Effets sonores', color: '#4de8ff', x: 40, y: 290, w: W - 80 },
       ],
       vib: { x: 30, y: 350, w: W - 60, h: 50 },
-      back: { x: 40, y: H - 120, w: W - 80, h: 52 },
+      gfx: GFX_OPTION ? { x: 30, y: 404, w: W - 60, h: 50 } : null,
+      back: { x: 40, y: GFX_OPTION ? Math.max(H - 120, 472) : H - 120, w: W - 80, h: 52 },
     };
   }
   const sliderZone = (sl) => ({ x: sl.x - 20, y: sl.y - 50, w: sl.w + 40, h: 76 });
@@ -4155,7 +4158,12 @@
     for (const sl of L.sliders) {
       if (inRect(p, sliderZone(sl))) { sliderDrag = sl; setSlider(sl, p.x); return; }
     }
-    if (inRect(p, L.vib)) {
+    if (L.gfx && inRect(p, L.gfx)) {
+      const R = L.gfx.x + L.gfx.w - 10; // pastilles : HD à droite, CLASSIQUE à sa gauche ; toucher le libellé bascule
+      settings.graphics = p.x >= R - 60 ? 'hd' : p.x >= R - 168 ? 'classique' : settings.graphics === 'hd' ? 'classique' : 'hd';
+      writeSettings();
+      sfx('click');
+    } else if (inRect(p, L.vib)) {
       settings.vibration = !settings.vibration;
       writeSettings();
       if (settings.vibration) vibrate(40);
@@ -6098,7 +6106,8 @@
   // (1 pixel = 2/3 d'unité), sur leur propre calque `layer.hd`, composé sous le premier plan.
   // ?hd=0 : graphismes d'origine, pour comparer.
   // ---------------------------------------------------------------------------
-  const HD_ON = (() => { try { return new URLSearchParams(location.search).get('hd') !== '0'; } catch (e) { return true; } })();
+  const HD_URL = (() => { try { return new URLSearchParams(location.search).get('hd') !== '0'; } catch (e) { return true; } })();
+  const hdOn = () => HD_URL && settings.graphics === 'hd'; // réglage « Graphismes » des Options
   const HD_K = 3;
   const HD_FILES = {
     gagarine: ['gagarine_f0', 'gagarine_f1', 'gagarine_f2'],
@@ -6120,12 +6129,12 @@
   // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine (le centre de l'image s'il n'est pas donné).
   const HD_ANCHOR = { gagarine: [22.5, 21], hydre: [25.5, 16.5], ailier: [10.5, 6], essaim: [19.5, 18], frelon: [16.5, 21], sentinelle: [22.5, 22.5], meduse: [60.5, 39], cuirasse: [81, 56] };
   const hdImg = {};
-  if (HD_ON) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
+  if (HD_URL) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
   let hdX = null, hdMainFx = null, hdUsed = false;
   const hdTintCache = new Map();
   // Le dessin HD ne vaut que sur le premier plan du jeu (pas dans la baie du hangar ni sur le calque de surcharge).
   function hdReady(key, i) {
-    if (!HD_ON || !hdX || fx !== hdMainFx) return null;
+    if (!hdOn() || !hdX || fx !== hdMainFx) return null;
     const im = hdImg[key] && hdImg[key][i];
     return im && im.complete && im.naturalWidth ? im : null;
   }
@@ -6247,7 +6256,7 @@
   // Dessine le fond du monde 1 dans hdBg.c ; rend false si le fond d'origine doit servir.
   function drawBackgroundHD() {
     hdBg.on = false;
-    if (!HD_ON || !HD_BG || nebula.world !== 1 || nebula.fade > 0 || !nebula.grid) return false;
+    if (!hdOn() || !HD_BG || nebula.world !== 1 || nebula.fade > 0 || !nebula.grid) return false;
     hdBgReady();
     const g = hdBg.g, K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now();
     g.globalAlpha = 1; g.fillStyle = WORLD_BASE[1]; g.fillRect(0, 0, Wd, Hd);
@@ -14078,8 +14087,20 @@
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillRect((settings.vibration ? sx + 38 : sx + 14) - 10, sy + 4, 20, 20);
-    wrap('Un son d\'essai joue quand on relâche le curseur des effets.', W - 80, 12, '500')
-      .forEach((l, i) => text(l, W / 2, vb.y + 90 + i * 17, 12, 'rgba(255,255,255,0.4)', 'center', '500'));
+    const gb = L.gfx || vb; // Graphismes : deux pastilles, CLASSIQUE et HD
+    if (L.gfx) {
+    text('Graphismes', gb.x + 10, gb.y + gb.h / 2, 15, '#ffffff', 'left', '700');
+    const gR = gb.x + gb.w - 10;
+    [['classique', 'CLASSIQUE', gR - 164, 100], ['hd', 'HD', gR - 56, 56]].forEach(([id, lab, x, w]) => {
+      const on = settings.graphics === id;
+      ctx.fillStyle = on ? '#5ef2c2' : 'rgba(255,255,255,0.12)';
+      roundRect(x, gb.y + gb.h / 2 - 14, w, 28, 14); ctx.fill();
+      text(lab, x + w / 2, gb.y + gb.h / 2, 11, on ? '#05060f' : 'rgba(255,255,255,0.6)', 'center', '800');
+    });
+    }
+    const hintY = L.gfx ? gb.y + gb.h + 30 : vb.y + 90;
+    if (hintY + 20 < L.back.y) wrap('Un son d\'essai joue quand on relâche le curseur des effets.', W - 80, 12, '500')
+      .forEach((l, i) => text(l, W / 2, hintY + i * 17, 12, 'rgba(255,255,255,0.4)', 'center', '500'));
     button(L.back, 'RETOUR', 17, '#4de8ff', '#05060f');
     const cy = L.back.y + L.back.h + 26;
     text('Crédits : icônes game-icons.net (Lorc, Delapouite,', W / 2, cy, 10, 'rgba(255,255,255,0.35)', 'center', '500');
