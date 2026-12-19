@@ -6326,9 +6326,10 @@
   // Monde 2 : poussière chaude et brume froide, cailloux et rochers du fond, planète éventrée refaite en ×3 avec sa lueur, braises.
   // Monde 3 : chair en fibres, veines qui s'éclairent au battement, colonne et côtes en ×3 ; épaves, œufs et guêpes
   // gardent leurs dessins, posés sur la grille ×3. ?fond23=0 : fonds d'origine des mondes 2 et 3 ; ?fond23=1 : itération 1
-  // (itération 2 : planète rugueuse et plus chaude, os plus clairs sous une membrane).
+  // (itération 2 : planète rugueuse et plus chaude, os plus clairs sous une membrane ; itération 3 : lave au fond de failles,
+  // rugosité plus faible et variable selon les régions).
   // ---------------------------------------------------------------------------
-  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 2 : +v || 0; } catch (e) { return 2; } })(); // 2 : itération 2 ; 1 : itération 1
+  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 3 : +v || 0; } catch (e) { return 3; } })(); // 3 : itération 3 ; 2 et 1 : les précédentes
   const hdW = { key: '', on: 0 };
   // Image à remplir pixel par pixel ; put avec alpha optionnel (0 à 255).
   function hdPix(w, h) {
@@ -6443,11 +6444,13 @@
     const nA = hdNoise(313, 64, 64), nB = hdNoise(353, 128, 128);
     const crn = seeded(777), craters = [];
     for (let i = 0; i < 14; i++) { const a = crn() * 6.283, r = Math.sqrt(crn()) * R * 0.92; craters.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: (1.2 + crn() * 3.2) * K }); }
-    const it2 = HD_BG23 >= 2;
+    const it2 = HD_BG23 >= 2, it3 = HD_BG23 >= 3;
     const CRUST = it2 ? ['#040202', '#0a0504', '#110907', '#190e0b', '#22140f', '#2c1a13', '#382218', '#462b1e', '#55361f']
       : ['#030102', '#080405', '#0e080a', '#150d10', '#1c1215', '#24181c', '#2e2024', '#3a2a2e'];
     // Relief (itération 2) : hauteur = bruit à plusieurs échelles + crêtes ; éclairé par sa pente (lumière en haut à gauche).
-    const nC = hdNoise(379, 32, 32), nD = hdNoise(397, 200, 200), nE = hdNoise(419, 16, 16);
+    const nC = hdNoise(379, 32, 32), nD = hdNoise(397, 200, 200), nE = hdNoise(419, 16, 16), nM = hdNoise(433, 12, 12), nG = hdNoise(449, 80, 80);
+    // Itération 3 : rugosité par régions (plaines lisses, hauts plateaux rugueux), plus forte au bord de la plaie.
+    const roughAt = (x, y) => { const m = nM(x / 45, y / 45), sm = clamp((m - 0.3) / 0.4, 0, 1); return 0.15 + sm * sm * (3 - 2 * sm) * 0.85; };
     const relief = (x, y) => {
       const r = 1 - Math.abs(2 * nC(x / 9, y / 9) - 1);
       return nA(x / 6, y / 6) * 0.35 + nB(x / 2.5, y / 2.5) * 0.25 + nD(x / 1.2, y / 1.2) * 0.15 + r * r * 0.45;
@@ -6482,9 +6485,10 @@
       const nx = dx / R, ny = dy / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       let lum = nx * L[0] + ny * L[1] + nz * L[2] + (t - 0.5) * 0.1 + (tex - 0.5) * (it2 ? 0.1 : 0.22);
       if (it2) { // pente du relief : les faces tournées vers la lumière s'éclairent, les autres plongent dans l'ombre
-        const slope = (relief(x - 1.5, y - 1.5) - relief(x + 1.5, y + 1.5)) * 1.5, lit = clamp(lum + 0.25, 0, 1);
-        lum += slope * lit + (relief(x, y) - 0.5) * 0.08 * lit;
-        for (const c of pits) { const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey); if (de < c.r) lum -= 0.22; else if (de < c.r + 1 && ex + ey > 0) lum += 0.12; }
+        const rg = it3 ? Math.max(roughAt(x, y), clamp(1 - (db - br) / (14 * K), 0, 1) * 0.8) : 1; // près de la plaie : croûte fracturée
+        const slope = (relief(x - 1.5, y - 1.5) - relief(x + 1.5, y + 1.5)) * (it3 ? 1.05 * rg : 1.5), lit = clamp(lum + 0.25, 0, 1);
+        lum += slope * lit + (relief(x, y) - 0.5) * (it3 ? 0.05 * rg : 0.08) * lit;
+        if (!it3 || rg > 0.45) for (const c of pits) { const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey); if (de < c.r) lum -= 0.22; else if (de < c.r + 1 && ex + ey > 0) lum += 0.12; }
       }
       for (const c of craters) { // cratères : creux sombre, bord éclairé du côté opposé à la lumière
         const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey);
@@ -6503,6 +6507,8 @@
       put(x, y, col);
     }
     // Rivières de lave : mêmes tracés que le fond d'origine (même suite aléatoire), affinés.
+    // Itération 3 : la lave coule au fond de failles creusées dans la croûte (voir après les tracés).
+    const cracks = [];
     const walk = (x, y, a, len, hot) => {
       let da = 0;
       for (let i = 0; i < len; i++) {
@@ -6513,6 +6519,7 @@
           const ix = Math.floor(x), iy = Math.floor(y);
           if (ix < 0 || iy < y0 || ix >= Wd || iy >= y0 + hh || kind[(iy - y0) * Wd + ix] !== 1) return;
           if (Math.hypot(ix + 0.5 - cx, iy + 0.5 - cy) > R - 2) return;
+          if (it3) { cracks.push(ix, iy, k, h); continue; }
           put(ix, iy, LAVA[k + (k >= 2 ? 1 : 0)]);
           if (h > 0.4) { put(ix + 1, iy, LAVA[k]); put(ix, iy + 1, LAVA[Math.max(0, k - 1)]); } // les rivières chaudes sont plus larges
           if (k >= 2) glow(ix, iy, LAVA[k]);
@@ -6528,6 +6535,26 @@
     for (let i = 0; i < Math.round(R1 / 14); i++) {
       const a = rnd() * Math.PI * 2, r = rnd() * R * 0.85;
       walk(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rnd() * Math.PI * 2, Math.floor(R1 * (0.3 + rnd() * 0.5)), 0.45);
+    }
+    if (it3) { // failles : d'abord les parois (ombre côté lumière, paroi d'en face éclairée par le soleil et la lave), puis la lave au fond
+      const crust = (x, y) => x >= 0 && x < Wd && y >= y0 && y < y0 + hh && kind[(y - y0) * Wd + x] === 1;
+      for (let n = 0; n < cracks.length; n += 4) {
+        const x = cracks[n], y = cracks[n + 1], h = cracks[n + 3], rw = 1.2 + h * 1.8;
+        for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) {
+          const r = Math.hypot(ox, oy);
+          if (r > rw || !crust(x + ox, y + oy)) continue;
+          const side = (ox * -L[0] + oy * -L[1]) / Math.max(1, r); // > 0 : paroi tournée vers la lumière
+          const col = r < 0.8 ? '#0c0403' : side > 0.35 && r > rw - 1 ? (h > 0.45 ? '#5e2c16' : '#3a2216') : side < -0.3 && r > rw - 1.4 ? '#050202' : '#140806';
+          put(x + ox, y + oy, col);
+        }
+      }
+      for (let n = 0; n < cracks.length; n += 4) {
+        const x = cracks[n], y = cracks[n + 1], k = cracks[n + 2], h = cracks[n + 3];
+        if (h < 0.55 && nG(x / 5, y / 5) < 0.4) { put(x, y, '#3a1208'); continue; } // trop profond pour qu'on voie la lave
+        put(x, y, LAVA[k]);
+        if (h > 0.6) { put(x - Math.round(L[0]), y - Math.round(L[1]), LAVA[Math.max(0, k - 1)]); glow(x, y, LAVA[k]); }
+        else if (k >= 2) glow(x, y, LAVA[k - 1]);
+      }
     }
     const base = B.done(), gl = G.done(), g = base.getContext('2d'), gg = gl.getContext('2d');
     // Débris qui s'échappent de la plaie, puis braises.
