@@ -6325,9 +6325,10 @@
   // Fonds HD des mondes 2 et 3 (version d'essai), même principe que le monde 1 : tout sur la grille ×3, sous le calque du fond.
   // Monde 2 : poussière chaude et brume froide, cailloux et rochers du fond, planète éventrée refaite en ×3 avec sa lueur, braises.
   // Monde 3 : chair en fibres, veines qui s'éclairent au battement, colonne et côtes en ×3 ; épaves, œufs et guêpes
-  // gardent leurs dessins, posés sur la grille ×3. ?fond23=0 : fonds d'origine des mondes 2 et 3.
+  // gardent leurs dessins, posés sur la grille ×3. ?fond23=0 : fonds d'origine des mondes 2 et 3 ; ?fond23=1 : itération 1
+  // (itération 2 : planète rugueuse et plus chaude, os plus clairs sous une membrane).
   // ---------------------------------------------------------------------------
-  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 1 : +v || 0; } catch (e) { return 1; } })();
+  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 2 : +v || 0; } catch (e) { return 2; } })(); // 2 : itération 2 ; 1 : itération 1
   const hdW = { key: '', on: 0 };
   // Image à remplir pixel par pixel ; put avec alpha optionnel (0 à 255).
   function hdPix(w, h) {
@@ -6442,11 +6443,23 @@
     const nA = hdNoise(313, 64, 64), nB = hdNoise(353, 128, 128);
     const crn = seeded(777), craters = [];
     for (let i = 0; i < 14; i++) { const a = crn() * 6.283, r = Math.sqrt(crn()) * R * 0.92; craters.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: (1.2 + crn() * 3.2) * K }); }
-    const CRUST = ['#030102', '#080405', '#0e080a', '#150d10', '#1c1215', '#24181c', '#2e2024', '#3a2a2e'];
+    const it2 = HD_BG23 >= 2;
+    const CRUST = it2 ? ['#040202', '#0a0504', '#110907', '#190e0b', '#22140f', '#2c1a13', '#382218', '#462b1e', '#55361f']
+      : ['#030102', '#080405', '#0e080a', '#150d10', '#1c1215', '#24181c', '#2e2024', '#3a2a2e'];
+    // Relief (itération 2) : hauteur = bruit à plusieurs échelles + crêtes ; éclairé par sa pente (lumière en haut à gauche).
+    const nC = hdNoise(379, 32, 32), nD = hdNoise(397, 200, 200), nE = hdNoise(419, 16, 16);
+    const relief = (x, y) => {
+      const r = 1 - Math.abs(2 * nC(x / 9, y / 9) - 1);
+      return nA(x / 6, y / 6) * 0.35 + nB(x / 2.5, y / 2.5) * 0.25 + nD(x / 1.2, y / 1.2) * 0.15 + r * r * 0.45;
+    };
+    const rough = (a) => R * (1 + (nE(Math.cos(a) * 5 + 8, Math.sin(a) * 5 + 8) - 0.5) * 0.02 + (nB(Math.cos(a) * 30 + 40, Math.sin(a) * 30 + 40) - 0.5) * 0.008); // contour irrégulier
+    const pits = [];
+    if (it2) for (let i = 0; i < 70; i++) { const a = crn() * 6.283, r = Math.sqrt(crn()) * R * 0.95; pits.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: (0.5 + crn() * 1.3) * K }); }
     for (let y = y0; y < y0 + hh; y++) for (let x = 0; x < Wd; x++) {
       const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), db = Math.hypot(x + 0.5 - bx0, y + 0.5 - by0);
       const t = BAYER[y & 3][x & 3] / 16;
-      if (d > R || (db < br && d > inner)) { // le vide ; une lueur au ras de la plaie
+      const Rr = it2 ? rough(Math.atan2(dy, dx)) : R;
+      if (d > Rr || (db < br && d > inner)) { // le vide ; une lueur au ras de la plaie
         if (db < br + K) {
           const near = (d - inner) / K;
           if (near < 1.2) { put(x, y, near < 0.6 ? '#7a2a10' : '#4a160c'); glow(x, y, '#4a160c'); }
@@ -6467,15 +6480,20 @@
       }
       kind[(y - y0) * Wd + x] = 1;
       const nx = dx / R, ny = dy / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-      let lum = nx * L[0] + ny * L[1] + nz * L[2] + (t - 0.5) * 0.1 + (tex - 0.5) * 0.22;
+      let lum = nx * L[0] + ny * L[1] + nz * L[2] + (t - 0.5) * 0.1 + (tex - 0.5) * (it2 ? 0.1 : 0.22);
+      if (it2) { // pente du relief : les faces tournées vers la lumière s'éclairent, les autres plongent dans l'ombre
+        const slope = (relief(x - 1.5, y - 1.5) - relief(x + 1.5, y + 1.5)) * 1.5, lit = clamp(lum + 0.25, 0, 1);
+        lum += slope * lit + (relief(x, y) - 0.5) * 0.08 * lit;
+        for (const c of pits) { const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey); if (de < c.r) lum -= 0.22; else if (de < c.r + 1 && ex + ey > 0) lum += 0.12; }
+      }
       for (const c of craters) { // cratères : creux sombre, bord éclairé du côté opposé à la lumière
         const ex = x + 0.5 - c.x, ey = y + 0.5 - c.y, de = Math.hypot(ex, ey);
         if (de < c.r) lum += -0.18 + ((ex * L[0] + ey * L[1]) / c.r < -0.4 ? 0 : 0) - ((ex * L[0] + ey * L[1]) / c.r) * 0.25;
         else if (de < c.r + K * 0.7 && (ex * L[0] + ey * L[1]) < 0) lum += 0.12;
       }
-      let col = CRUST[clamp(Math.floor((lum + 0.04) / 0.12), 0, 7)];
-      if (d > R - 2 && nx * L[0] + ny * L[1] > 0.3) col = '#5e484c'; // liseré éclairé, fin
-      else if (d > R - 4 && nx * L[0] + ny * L[1] > 0.45) col = '#44343a';
+      let col = it2 ? CRUST[clamp(Math.floor((lum + 0.02) / 0.115), 0, 8)] : CRUST[clamp(Math.floor((lum + 0.04) / 0.12), 0, 7)];
+      if (d > Rr - 2 && nx * L[0] + ny * L[1] > 0.3) col = it2 ? '#6e4a36' : '#5e484c'; // liseré éclairé, fin
+      else if (d > Rr - 4 && nx * L[0] + ny * L[1] > 0.45) col = it2 ? '#4e3424' : '#44343a';
       const e = (db - br) / K; // lèvre de la plaie, encore rougeoyante
       if (e < 0.6) { col = LAVA[4]; glow(x, y, LAVA[3]); }
       else if (e < 1.3) { col = LAVA[3]; glow(x, y, LAVA[2]); }
@@ -6660,14 +6678,17 @@
   }
   // Colonne et côtes sur la grille ×3 : mêmes formes que makeSpine, os modelé (arête claire en haut, ombre en dessous).
   const BONE_HD = ['#100405', '#180909', '#22100d', '#2c1813', '#38201a', '#462a21', '#56362a', '#664434'];
+  const BONE_HD2 = ['#1c0a08', '#33190f', '#4e2c1c', '#6a422a', '#86603e', '#a07c56', '#b89670', '#ceb08a'];
   function makeSpine3HD() {
     const K = HD_K, sp = RIB_SP, th = sp * 10, Wd = PW * K, Th = th * K;
-    const P = hdPix(Wd, Th), nz = hdNoise(521, 60, 60);
-    const put = (x, y, lum) => {
+    const P = hdPix(Wd, Th), nz = hdNoise(521, 60, 60), it2 = HD_BG23 >= 2, RAMP = it2 ? BONE_HD2 : BONE_HD;
+    const edge = new Float32Array(Wd * Th).fill(-1), lumA = new Float32Array(Wd * Th); // pour la membrane : place dans l'os (0 au centre, 1 au bord)
+    const put = (x, y, lum, e = 0.5) => {
       x = Math.round(x); y = Math.round(y);
       const t = BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] / 16;
-      const col = rgbOf(BONE_HD[clamp(Math.floor(lum * 7.99 + (t - 0.5) * 0.9), 0, 7)]);
+      const col = rgbOf(RAMP[clamp(Math.floor(lum * 7.99 + (t - 0.5) * 0.9), 0, 7)]);
       for (const dy of [-Th, 0, Th]) P.put(x, y + dy, col);
+      if (x >= 0 && x < Wd) { const i = (((y % Th) + Th) % Th) * Wd + x; edge[i] = e; lumA[i] = lum; }
     };
     for (let j = 0; j < 10; j++) { // côtes
       const y0 = j * sp + 11;
@@ -6677,7 +6698,7 @@
           const r = k / Math.max(1, hw); // -1 en haut, 1 en bas
           let lum = 0.44 - r * 0.28 - (r > 0.55 ? 0.25 : 0) + (r < -0.7 ? 0.2 : 0) - s * 0.12 + (nz(x / 3, (yc + k) / 3) - 0.5) * 0.18;
           if (r > 0.85) lum = 0.05;
-          put(x, yc + k, clamp(lum, 0, 0.99));
+          put(x, yc + k, clamp(lum, 0, 0.99), Math.abs(r));
         }
       }
     }
@@ -6692,14 +6713,31 @@
           let lum = 0.58 - nx * 0.25 - ny * 0.2 - cr * 0.3 + (nz(X / 2.5, (y * K + Y) / 2.5) - 0.5) * 0.2;
           if (yy < 5.4 && cr < 0.8) lum += 0.15; // plateau supérieur, éclairé
           if (cr > 0.86) lum = nx < 0 && ny < 0.3 ? 0.62 : 0.06; // arête claire côté lumière, ombre de l'autre
-          put(X, y * K + Y, clamp(lum, 0, 0.99));
+          put(X, y * K + Y, clamp(lum, 0, 0.99), Math.sqrt(cr));
         }
       }
-      for (let X = 2 * K; X < 6 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10) * K + k, k < K * 0.6 ? 0.6 : k > K * 1.4 ? 0.12 : 0.38);
-      for (let X = 25 * K; X < 31 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10 + (X / K - 25) * 0.25) * K + k, k < K * 0.6 ? 0.75 : k > K * 1.4 ? 0.12 : 0.45);
+      for (let X = 2 * K; X < 6 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10) * K + k, k < K * 0.6 ? 0.6 : k > K * 1.4 ? 0.12 : 0.38, Math.abs(k / K - 1));
+      for (let X = 25 * K; X < 31 * K; X++) for (let k = 0; k < 2 * K; k++) put(X, (y + 10 + (X / K - 25) * 0.25) * K + k, k < K * 0.6 ? 0.75 : k > K * 1.4 ? 0.12 : 0.45, Math.abs(k / K - 1));
       for (let X = Math.round(10 * K); X < 21 * K; X++) for (let k = 0; k < 2 * K; k++) {
         const yy = (y + 20) * K + k;
         for (const dy of [-Th, 0, Th]) P.put(X, yy + dy, k < K ? rgbOf('#140506') : rgbOf(k < K * 1.5 ? '#3a1216' : '#1e0b0a')); // disque, un peu de cartilage rosé
+        if (it2) edge[(((yy % Th) + Th) % Th) * Wd + X] = -1;
+      }
+    }
+    if (it2) { // membrane : voile de chair translucide, plus épais sur les bords de l'os, capillaires et reflets humides
+      const nm = hdNoise(541, 36, 22), nv = hdNoise(557, 60, 40), d = P.d;
+      const MEM = hexRgb('#7a1a28'), MEM2 = hexRgb('#4a0c18'), CAP = hexRgb('#3a0614'), SPEC = hexRgb('#f0b4a8');
+      for (let y = 0; y < Th; y++) for (let x = 0; x < Wd; x++) {
+        const e = edge[y * Wd + x];
+        if (e < 0) continue;
+        const i = (y * Wd + x) * 4, u = x / Wd * 36, v = y / Th * 22, t = BAYER[y & 3][x & 3] / 16;
+        const m = nm(u, v), cap = 1 - Math.abs(2 * nv(x / Wd * 60, y / Th * 40) - 1);
+        let a = clamp(0.2 + e * e * 0.5 + (m - 0.5) * 0.3, 0.1, 0.8);
+        a = Math.round((a + (t - 0.5) * 0.1) * 8) / 8; // par paliers tramés, pour rester dans le pixel
+        const mc = m > 0.55 ? MEM : MEM2;
+        for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * (1 - a) + mc[c] * a);
+        if (cap > 0.94 && e < 0.9) for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * 0.35 + CAP[c] * 0.65);
+        else if (e < 0.45 && lumA[y * Wd + x] > 0.6 && m > 0.6 && t < 0.25) for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * 0.4 + SPEC[c] * 0.6);
       }
     }
     return P.done();
