@@ -6110,7 +6110,14 @@
     meduse: ['meduse_f0', 'meduse_f1', 'meduse_f2', 'meduse_f3', 'meduse_f4', 'meduse_f5', 'meduse_visee'],
     cuirasse: ['cuirasse_repos', 'cuirasse_canons', 'cuirasse_bouche', 'cuirasse_tir', 'cuirasse_repos_rage', 'cuirasse_canons_rage', 'cuirasse_bouche_rage', 'cuirasse_tir_rage'],
   };
-  // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine.
+  // Tirs et pouvoirs (hd/tirs/) : trois images chacun (flamme, crépitement, pulsation).
+  const HD_F3 = (n) => [0, 1, 2].map((f) => 'tirs/' + n + '_f' + f);
+  for (const f of ['none', 'plasma', 'glace', 'foudre', 'laser']) HD_FILES['canon_' + f] = HD_F3('canon_' + f);
+  for (const f of ['plasma', 'glace', 'foudre']) HD_FILES['missile_' + f] = HD_F3('missile_' + f);
+  for (const f of ['base', 'plasma', 'glace', 'foudre', 'laser']) HD_FILES['drone_' + f] = HD_F3('drone_' + f);
+  for (const k of ['ebul', 'ebulL', 'refl', 'shard']) HD_FILES[k] = HD_F3(k);
+  HD_FILES.eventail = ['tirs/eventail'];
+  // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine (le centre de l'image s'il n'est pas donné).
   const HD_ANCHOR = { gagarine: [22.5, 21], hydre: [25.5, 16.5], ailier: [10.5, 6], essaim: [19.5, 18], frelon: [16.5, 21], sentinelle: [22.5, 22.5], meduse: [60.5, 39], cuirasse: [81, 56] };
   const hdImg = {};
   if (HD_ON) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
@@ -6141,13 +6148,30 @@
   function hdDraw(key, i, x, y, alpha = 1, variant = '') {
     const im = hdReady(key, i);
     if (!im) return false;
-    const [ax, ay] = HD_ANCHOR[key], m = fx.getTransform();
+    const [ax, ay] = HD_ANCHOR[key] || [im.naturalWidth / 2, im.naturalHeight / 2], m = fx.getTransform();
     hdX.globalAlpha = alpha * fx.globalAlpha;
     hdX.drawImage(hdTinted(key, i, im, variant), Math.round((x + m.e) * HD_K - ax), Math.round((y + m.f) * HD_K - ay));
     hdX.globalAlpha = 1;
     hdUsed = true;
     return true;
   }
+  // Même chose, tourné de `ang` (0 : pointe vers le haut) autour du point (ax, ay) de l'image ; ay < 0 : centre.
+  function hdDrawRot(key, i, x, y, ang, ay = -1, alpha = 1, variant = '') {
+    if (Math.abs(ang) < 0.04) { const im = hdReady(key, i); if (!im) return false; if (ay >= 0) { HD_ANCHOR[key] = [im.naturalWidth / 2, ay]; } return hdDraw(key, i, x, y, alpha, variant); }
+    const im = hdReady(key, i);
+    if (!im) return false;
+    const m = fx.getTransform(), c = hdTinted(key, i, im, variant);
+    hdX.save();
+    hdX.imageSmoothingEnabled = false;
+    hdX.globalAlpha = alpha * fx.globalAlpha;
+    hdX.translate(Math.round((x + m.e) * HD_K), Math.round((y + m.f) * HD_K));
+    hdX.rotate(ang);
+    hdX.drawImage(c, -Math.round(im.naturalWidth / 2), -Math.round(ay >= 0 ? ay : im.naturalHeight / 2));
+    hdX.restore();
+    hdUsed = true;
+    return true;
+  }
+  const hdFrame = (ms) => Math.floor(performance.now() / ms) % 3;
 
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const hexA = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
@@ -12842,6 +12866,7 @@
     };
     for (const b of bullets) {
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      if (b.kind === 'ice' ? hdDraw('eventail', 0, b.x / 2, b.y / 2) : hdDrawRot('canon_' + (b.fam || 'none'), b.fam === 'plasma' || b.fam === 'foudre' ? Math.floor(Math.random() * 3) : 0, b.x / 2, b.y / 2, Math.atan2(uy, ux) + Math.PI / 2, 6)) continue;
       if (b.kind === 'ice') { // Éventail : losange de givre, traînée bleue
         const cx = Math.round(b.x / 2), cy = Math.round(b.y / 2);
         fx.fillStyle = NP.B; fx.fillRect(Math.round(cx - ux * 3), Math.round(cy - uy * 3), 1, 1);
@@ -12862,6 +12887,7 @@
     for (const m of missiles) {
       const [body, tip, fin] = MBODY[m.fam] || MBODY.plasma;
       const sp = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / sp, uy = m.vy / sp, nx = -uy, ny = ux;
+      if (hdDrawRot('missile_' + (MBODY[m.fam] ? m.fam : 'plasma'), Math.floor(Math.random() * 3), m.x / 2, m.y / 2, Math.atan2(uy, ux) + Math.PI / 2, 13)) continue;
       const cx = m.x / 2, cy = m.y / 2;
       const dot = (a, b, col, s = 1) => {
         fx.fillStyle = col;
@@ -12887,12 +12913,16 @@
       if (b.kind === 'shard') { // éclat de Grappe : une cellule qui fixe le joueur, avec sa traînée
         const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
         for (let k = 1; k <= 3; k++) { fx.fillStyle = k === 1 ? NP.m : NP.M; fx.fillRect(Math.round(b.x / 2 - ux * (2 + k)), Math.round(b.y / 2 - uy * (2 + k)), 1, 1); }
-        const [ox, oy] = blit(sprite('shard'), b.x, b.y);
+        const hdS = hdDraw('shard', 0, b.x / 2, b.y / 2, 1, b.slowed < 1 ? 'ice' : '');
+        const [ox, oy] = hdS ? [Math.round(b.x / 2 - 2.5), Math.round(b.y / 2 - 2.5)] : blit(sprite('shard'), b.x, b.y);
         const [dx, dy] = lookDir(b.x, b.y);
         fx.fillStyle = NP.k; fx.fillRect(ox + 2 + dx, oy + 2 + dy, 1, 1);
       } else if (b.kind === 'gaz' || b.kind === 'fronde' || b.kind === 'bloc' || b.kind === 'copeau') drawBullet4(b);
       else if (b.kind === 'cyan4' || b.kind === 'rouge4' || b.kind === 'brandon' || b.kind === 'eclat4' || b.kind === 'trait4' || b.kind === 'banq' || b.kind === 'eru4' || b.kind === 'disc5') drawBulletT4(b);
-      else blit(sprite(b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul', b.slowed < 1 ? 'ice' : ''), b.x, b.y);
+      else {
+        const k = b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul';
+        if (!hdDraw(k, (Math.floor(performance.now() / 110) + Math.round(b.x)) % 3, b.x / 2, b.y / 2, 1, b.slowed < 1 ? 'ice' : '')) blit(sprite(k, b.slowed < 1 ? 'ice' : ''), b.x, b.y);
+      }
     }
     // Éclairs (Foudre) et traits (Laser)
     for (const l of lines) {
@@ -12987,8 +13017,10 @@
           }
           continue;
         }
+        const dv = o.mode === 'dive' && Math.floor(performance.now() / 60) % 2;
+        if (hdDraw('drone_' + (esFam || 'base'), hdFrame(esFam === 'foudre' ? 60 : 140), o.x / 2, o.y / 2, 1, dv ? 'flash' : '')) continue;
         blit(sprite('orb', esFam || ''), o.x, o.y, esFam === 'glace' ? 2 : 1);
-        if (o.mode === 'dive' && Math.floor(performance.now() / 60) % 2) blit(sprite('orb', 'flash'), o.x, o.y, 1);
+        if (dv) blit(sprite('orb', 'flash'), o.x, o.y, 1);
       }
     }
   }
