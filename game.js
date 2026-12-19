@@ -6173,6 +6173,143 @@
   }
   const hdFrame = (ms) => Math.floor(performance.now() / ms) % 3;
 
+
+  // ---------------------------------------------------------------------------
+  // Fond HD du monde 1 (version d'essai) : nébuleuse, étoiles et grille sur la grille ×3, sous le calque du fond.
+  // ?fondhd=1 : itération 1 ; ?fondhd=0 : fond d'origine.
+  // ---------------------------------------------------------------------------
+  const HD_BG = (() => { try { const v = new URLSearchParams(location.search).get('fondhd'); return v === '0' ? 0 : v === '1' ? 1 : 2; } catch (e) { return 2; } })();
+  const hdBg = { key: '', on: false, neb: null, c: null, g: null };
+  // Bruit de valeur qui se répète (période px × py cases) : f(x, y) dans [0, 1].
+  function hdNoise(seed, px, py) {
+    let sd = seed; const r = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+    const v = []; for (let i = 0; i < px * py; i++) v.push(r());
+    const at = (i, j) => v[(((j % py) + py) % py) * px + (((i % px) + px) % px)];
+    const sm = (t) => t * t * (3 - 2 * t);
+    return (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), w = sm(y - j);
+      const a = at(i, j) + (at(i + 1, j) - at(i, j)) * u, b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * u;
+      return a + (b - a) * w;
+    };
+  }
+  function makeNebulaHD(it) {
+    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
+    const c = mkCanvas(Wd, Th), g = c.getContext('2d'), img = g.createImageData(Wd, Th), d = img.data;
+    const hue = WORLD_HUES[0];
+    let seed = 7919; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const blobs = []; // mêmes nuages que le fond d'origine, à la même place
+    for (let i = 0; i < 6; i++) blobs.push({ x: rnd() * Wd, y: rnd() * Th, r: (40 + rnd() * 75) * K, a: 0.7 + rnd() * 0.6 });
+    const cy = Math.max(2, Math.round(Th / 160)); // périodes verticales du bruit : la tuile se raccorde
+    const n1 = hdNoise(11, 6, cy * 2), n2 = hdNoise(23, 12, cy * 4), n3 = hdNoise(37, 24, cy * 8), nh = hdNoise(51, 4, cy), nd = hdNoise(73, 8, cy * 2);
+    const fbm = (x, y) => n1(x * 6, y * cy * 2) * 0.5 + n2(x * 12, y * cy * 4) * 0.3 + n3(x * 24, y * cy * 8) * 0.2;
+    const L1 = [null, hslRgb(hue, 0.55, 0.085), hslRgb(hue, 0.6, 0.115), hslRgb(hue + 8, 0.63, 0.145), hslRgb(hue + 16, 0.67, 0.18), hslRgb(hue + 25, 0.72, 0.225)];
+    const pal2 = new Map();
+    for (let y = 0; y < Th; y++) {
+      for (let x = 0; x < Wd; x++) {
+        let v = 0;
+        for (const b of blobs) for (const dy of [-Th, 0, Th]) { const dd = Math.hypot(x - b.x, y - b.y - dy); if (dd < b.r) v += (1 - dd / b.r) * b.a; }
+        const t = BAYER[y & 3][x & 3] / 16;
+        let col = null;
+        if (it === 1) {
+          const q = v + (t - 0.5) * 0.28;
+          const lvl = q > 1.5 ? 5 : q > 1.15 ? 4 : q > 0.8 ? 3 : q > 0.5 ? 2 : (q > 0.26 && ((x + y) & 1)) ? 1 : 0;
+          col = L1[lvl];
+        } else {
+          const u = x / Wd, w = y / Th, f = fbm(u, w);
+          let v2 = v * 0.9 + (f - 0.45) * 0.7 * Math.min(1, v + 0.15); // volutes de gaz, seulement dans les nuages
+          const lane = 1 - Math.abs(2 * nd(u * 8, w * cy * 2) - 1); // filets de poussière, discrets
+          if (lane > 0.97 && v > 0.9) v2 *= 0.9; // (les crêtes du bruit dessinaient des vers : presque rien)
+          const q = Math.floor(Math.max(0, v2) * 4 + t * 0.95); // niveaux tramés
+          if (q <= 0 || (q === 1 && ((x + y) & 1))) { d[(y * Wd + x) * 4 + 3] = 0; continue; }
+          const lv = Math.min(q, 8), hs = Math.round((nh(u * 4, w * cy) - 0.5) * 4); // teinte : sarcelle → bleu → violet, par paliers
+          const key = lv * 100 + hs;
+          col = pal2.get(key);
+          if (!col) {
+            const hh = hue + hs * 14 + (lv >= 6 ? 25 : 0), l = Math.min(0.42, 0.06 + lv * 0.03 + (lv >= 7 ? 0.05 : 0)), sat = lv >= 7 ? 0.6 : 0.68;
+            col = hslRgb(hh, sat, l); pal2.set(key, col);
+          }
+        }
+        if (!col) continue;
+        const i = (y * Wd + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  function hdBgReady() {
+    const key = PW + 'x' + PH + ':' + HD_BG;
+    if (hdBg.key === key) return true;
+    hdBg.key = key; hdBg.neb = makeNebulaHD(HD_BG); hdBg.gridY = -1;
+    hdBg.c = mkCanvas(PW * HD_K, PH * HD_K); hdBg.g = hdBg.c.getContext('2d');
+    return true;
+  }
+  const HD_STAR_C = ['#9fb4ff', '#ffffff', '#ffe3b0', '#bfe8ff'];
+  // Dessine le fond du monde 1 dans hdBg.c ; rend false si le fond d'origine doit servir.
+  function drawBackgroundHD() {
+    hdBg.on = false;
+    if (!HD_ON || !HD_BG || nebula.world !== 1 || nebula.fade > 0 || !nebula.grid) return false;
+    hdBgReady();
+    const g = hdBg.g, K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now();
+    g.globalAlpha = 1; g.fillStyle = WORLD_BASE[1]; g.fillRect(0, 0, Wd, Hd);
+    const neb = hdBg.neb, th = neb.height, oy = Math.floor((nebula.y / 2 * K) % th);
+    for (let y = oy - th; y < Hd; y += th) g.drawImage(neb, 0, y);
+    // Étoiles : trois plans ; en itération 2, couleurs, scintillement, croix de diffraction et traînée des plus proches
+    for (const s of stars) {
+      const x = Math.floor(s.x * Wd), y = Math.floor(s.y * Hd);
+      if (s.hc === undefined) { s.hc = Math.floor(Math.random() * 4); s.ph = Math.random() * 6.3; s.cross = Math.random() < 0.3; }
+      if (HD_BG === 1) {
+        g.fillStyle = ['#46518a', '#8f9ee0', '#c8d2ff'][s.layer];
+        if (s.layer === 0) g.fillRect(x, y, 1, 1); else if (s.layer === 1) g.fillRect(x, y, 2, 2);
+        else { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 4); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); }
+        continue;
+      }
+      const tw = 0.65 + 0.35 * Math.sin(now / 420 + s.ph);
+      if (s.layer === 0) { g.globalAlpha = 0.6 * tw; g.fillStyle = HD_STAR_C[s.hc]; g.fillRect(x, y, 1, 1); }
+      else if (s.layer === 1) { g.globalAlpha = 0.9 * tw; g.fillStyle = HD_STAR_C[s.hc]; g.fillRect(x, y, 2, 2); g.globalAlpha = 0.3 * tw; g.fillRect(x - 1, y - 1, 4, 4); }
+      else {
+        g.globalAlpha = 0.35; g.fillStyle = HD_STAR_C[s.hc]; g.fillRect(x, y - 5, 1, 4); // filé de la vitesse
+        g.globalAlpha = 0.9 * tw; g.fillRect(x - 1, y - 1, 4, 4);
+        if (s.cross) { g.globalAlpha = 0.45 * tw; g.fillRect(x - 4, y, 3, 2); g.fillRect(x + 3, y, 3, 2); g.fillRect(x, y - 4, 2, 3); g.fillRect(x, y + 3, 2, 3); }
+        g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(x, y, 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
+    // Grille de perspective : lignes fuyantes fixes et lignes horizontales qui défilent
+    const y0 = nebula.horizon * K, hue = WORLD_HUES[0], ph = (now / 5000) % 1;
+    if (HD_BG >= 2) { // lueur de l'horizon
+      const gr = g.createLinearGradient(0, y0 - 18, 0, y0 + 30);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.4, `hsla(${hue + 40},80%,45%,0.16)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, y0 - 18, Wd, 48);
+      g.fillStyle = `hsla(${hue + 40},90%,70%,0.35)`; g.fillRect(0, y0, Wd, 1);
+    }
+    if (hdBg.gridY !== y0) { // lignes fuyantes et ligne horizontale, calculées une fois
+      hdBg.gridY = y0;
+      const gc = mkCanvas(Wd, Hd), gg = gc.getContext('2d');
+      for (let i = -8; i <= 8; i++) {
+        for (let t = 0; t <= 1; t += 0.0035) {
+          const x = Math.round((PW / 2 + i * 9 * (1 - t) + i * 45 * t) * K), y = Math.round(y0 + (Hd - y0) * t);
+          if ((x + y) & 1) continue;
+          gg.fillStyle = HD_BG === 1 ? `hsl(${hue},58%,24%)` : `hsla(${hue + 10},${65 + 25 * t}%,${30 + 28 * t}%,${0.5 + 0.5 * t})`;
+          gg.fillRect(x, y, 1, 1);
+        }
+      }
+      hdBg.grid = gc;
+      const lc = mkCanvas(Wd, 2), lg = lc.getContext('2d');
+      lg.fillStyle = HD_BG === 1 ? `hsl(${hue},58%,24%)` : `hsl(${hue + 10},85%,50%)`;
+      for (let x = 0; x < Wd; x += 2) lg.fillRect(x, 0, 1, 2);
+      hdBg.line = lc;
+    }
+    g.drawImage(hdBg.grid, 0, 0);
+    for (let k = 0; k < 8; k++) {
+      const t = (k + ph) / 8, y = Math.round(y0 + (Hd - y0) * t ** 1.8), dep = t ** 1.8;
+      g.globalAlpha = HD_BG === 1 ? 1 : 0.3 + 0.7 * dep;
+      g.drawImage(hdBg.line, 0, 0, Wd, HD_BG >= 2 && dep > 0.55 ? 2 : 1, 0, y, Wd, HD_BG >= 2 && dep > 0.55 ? 2 : 1);
+    }
+    g.globalAlpha = 1;
+    hdBg.on = true;
+    return true;
+  }
+
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const hexA = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
   function hslRgb(h, s, l) {
@@ -7200,6 +7337,12 @@
     const sw = ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? (warp && warp.sw) || ouroBg : null; // pas sur les écrans d'après partie ; Ouroboros : le décor de la fin du passage
     if (!nebula.cur) setWorld(nebula.world || 1);
     bx.globalAlpha = 1;
+    if (!sw && drawBackgroundHD()) { // fond HD du monde 1 (essai) : le calque du fond ne garde que la vignette
+      bx.clearRect(0, 0, PW, PH);
+      drawSqualeShade();
+      bx.drawImage(layer.vig, 0, 0);
+      return;
+    }
     const mixT = 1 - nebula.fade, pw = nebula.prevWorld || nebula.world;
     bx.fillStyle = mixHex(WORLD_BASE[pw] || WORLD_BASE[1], WORLD_BASE[nebula.world] || WORLD_BASE[1], mixT);
     bx.fillRect(0, 0, PW, PH);
@@ -7245,6 +7388,7 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const h2 = PH * 2;
     ctx.imageSmoothingEnabled = false;
+    if (hdBg.on) ctx.drawImage(hdBg.c, 0, 0, W, h2); // fond HD du monde 1 (essai), sous le calque du fond
     ctx.drawImage(layer.bg, 0, 0, W, h2);
     if (ouro && ouro.drawn) ctx.drawImage(layer.ouro, 0, 0, layer.ouro.width * 2 / OURO_K, layer.ouro.height * 2 / OURO_K); // le serpent, net, sous le premier plan
     let src = layer.fg;
