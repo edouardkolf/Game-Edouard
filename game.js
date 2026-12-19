@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v5.0.1 : générique de fin après la victoire contre l'Ouroboros (neuf Claude, deux Gemini, Claude et Edouard Kolf)
 (() => {
-  const VERSION = 'v5.0.1';
+  const VERSION = 'v5.0.1.1'; // version d'essai : graphismes HD
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -6049,6 +6049,8 @@
   }
   // Vaisseau du joueur ou d'un ailier sur le calque basse résolution, centré en (x, y) unités logiques.
   function drawShipFx(name, x, y, alpha = 1) {
+    const hk = name === 'chevron' ? 'hydre' : name === 'chevronAilier' ? 'ailier' : '';
+    if (hk && hdDraw(hk, Math.floor(performance.now() / 70) % 3, x / 2, y / 2, alpha)) return;
     const s = sprite(name);
     fx.globalAlpha = alpha;
     paintShip(fx, name, Math.round(x / 2 - s.width / 2), Math.round(y / 2 - s.height / 2), 1);
@@ -6088,6 +6090,63 @@
     const ox = Math.round(x / 2 - c.width * k / 2), oy = Math.round(y / 2 - c.height * k / 2);
     fx.drawImage(c, ox, oy, c.width * k, c.height * k);
     return [ox, oy];
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Graphismes HD (version d'essai) : sprites redessinés sur une grille ×3
+  // (1 pixel = 2/3 d'unité), sur leur propre calque `layer.hd`, composé sous le premier plan.
+  // ?hd=0 : graphismes d'origine, pour comparer.
+  // ---------------------------------------------------------------------------
+  const HD_ON = (() => { try { return new URLSearchParams(location.search).get('hd') !== '0'; } catch (e) { return true; } })();
+  const HD_K = 3;
+  const HD_FILES = {
+    gagarine: ['gagarine_f0', 'gagarine_f1', 'gagarine_f2'],
+    hydre: ['hydre_f0', 'hydre_f1', 'hydre_f2'],
+    ailier: ['ailier_f0', 'ailier_f1', 'ailier_f2'],
+    essaim: ['essaim_up', 'essaim_down', 'essaim_blink'],
+    frelon: ['frelon_f0', 'frelon_f1', 'frelon_f2'],
+    sentinelle: ['sentinelle_f0', 'sentinelle_f1', 'sentinelle_f2', 'sentinelle_f3', 'sentinelle_charge'],
+    meduse: ['meduse_f0', 'meduse_f1', 'meduse_f2', 'meduse_f3', 'meduse_f4', 'meduse_f5', 'meduse_visee'],
+    cuirasse: ['cuirasse_repos', 'cuirasse_canons', 'cuirasse_bouche', 'cuirasse_tir', 'cuirasse_repos_rage', 'cuirasse_canons_rage', 'cuirasse_bouche_rage', 'cuirasse_tir_rage'],
+  };
+  // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine.
+  const HD_ANCHOR = { gagarine: [22.5, 21], hydre: [25.5, 16.5], ailier: [10.5, 6], essaim: [19.5, 18], frelon: [16.5, 21], sentinelle: [22.5, 22.5], meduse: [60.5, 39], cuirasse: [81, 56] };
+  const hdImg = {};
+  if (HD_ON) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
+  let hdX = null, hdMainFx = null, hdUsed = false;
+  const hdTintCache = new Map();
+  // Le dessin HD ne vaut que sur le premier plan du jeu (pas dans la baie du hangar ni sur le calque de surcharge).
+  function hdReady(key, i) {
+    if (!HD_ON || !hdX || fx !== hdMainFx) return null;
+    const im = hdImg[key] && hdImg[key][i];
+    return im && im.complete && im.naturalWidth ? im : null;
+  }
+  const HD_TINTS = { flash: ['#ffffff', 0.7], ice: ['#7fd8ff', 0.45], burn: ['#ff8a2a', 0.4] };
+  function hdTinted(key, i, im, variant) {
+    const t = HD_TINTS[variant];
+    if (!t) return im;
+    const id = key + i + variant;
+    let c = hdTintCache.get(id);
+    if (!c) {
+      c = mkCanvas(im.naturalWidth, im.naturalHeight);
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      g.globalCompositeOperation = 'source-atop'; g.globalAlpha = t[1]; g.fillStyle = t[0]; g.fillRect(0, 0, c.width, c.height);
+      hdTintCache.set(id, c);
+    }
+    return c;
+  }
+  // (x, y) en pixels du premier plan ; suit le décalage de la secousse d'écran.
+  function hdDraw(key, i, x, y, alpha = 1, variant = '') {
+    const im = hdReady(key, i);
+    if (!im) return false;
+    const [ax, ay] = HD_ANCHOR[key], m = fx.getTransform();
+    hdX.globalAlpha = alpha * fx.globalAlpha;
+    hdX.drawImage(hdTinted(key, i, im, variant), Math.round((x + m.e) * HD_K - ax), Math.round((y + m.f) * HD_K - ay));
+    hdX.globalAlpha = 1;
+    hdUsed = true;
+    return true;
   }
 
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -6171,6 +6230,7 @@
       g.imageSmoothingEnabled = true;
       return { c, g };
     });
+    layer.hd = mkCanvas(PW * HD_K, PH * HD_K); hdX = layer.hd.getContext('2d'); hdMainFx = fx; // graphismes HD (essai)
     layer.vig = mkCanvas(PW, PH);
     const v = layer.vig.getContext('2d');
     const grd = v.createRadialGradient(PW / 2, PH / 2, PH * 0.25, PW / 2, PH / 2, PH * 0.75);
@@ -7168,6 +7228,7 @@
       b.g.globalCompositeOperation = 'source-over';
       b.g.clearRect(0, 0, b.c.width, b.c.height);
       b.g.drawImage(src, 0, 0, b.c.width, b.c.height);
+      if (b === layer.blur[0] && hdUsed) b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); // les sprites HD brillent aussi
       if (b !== layer.blur[0]) { // la moyenne dilue les petits sprites : on ravive le halo
         b.g.globalCompositeOperation = 'lighter';
         b.g.drawImage(b.c, 0, 0);
@@ -7181,6 +7242,7 @@
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
+    if (hdUsed) ctx.drawImage(layer.hd, 0, 0, W, h2); // sprites HD, sous les tirs et les effets
     ctx.drawImage(layer.fg, 0, 0, W, h2);
     if (perf.quality) {
       ctx.fillStyle = scanPattern;
@@ -10295,6 +10357,7 @@
 
   // Lance, le vaisseau du joueur : double réacteur qui crachote, feux d'aile qui clignotent.
   function drawLance(x, y, k = 1, alpha = 1, name = 'lance') { // name : sprite du skin de Gagarine Y-1
+    if (k === 1 && name === 'lance' && hdDraw('gagarine', Math.floor(performance.now() / 70) % 3, x / 2, y / 2, alpha)) return;
     fx.globalAlpha = alpha;
     const s = sprite(name);
     const ox = Math.round(x / 2 - s.width * k / 2), oy = Math.round(y / 2 - s.height * k / 2);
@@ -10304,6 +10367,7 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
+    if (!e.armored && hdDraw('essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
     const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || e.armored || '');
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant === 'flash') return;
@@ -10322,6 +10386,7 @@
   // Frelon (kamikaze) : yeux en colère, flammes dentelées, il tremble de nervosité.
   function drawFrelon(e, variant) {
     const jitter = Math.random() < 0.3 ? (Math.random() < 0.5 ? -2 : 2) : 0;
+    if (hdDraw('frelon', Math.floor(Math.random() * 3), (e.x + jitter) / 2, e.y / 2, 1, variant)) return;
     const [ox, oy] = blit(sprite('frelon', variant), e.x + jitter, e.y);
     for (let i = 0; i < 4; i++) {
       fx.fillStyle = i < 2 ? NP.y : NP.o;
@@ -10338,6 +10403,12 @@
       pxLine(e.x / 2, e.y / 2, player.x / 2, player.y / 2, late ? NP.m : NP.M, 2, Math.floor(performance.now() / 50));
     }
     const s = sprite('sentinelle', variant);
+    if (hdDraw('sentinelle', charging ? 4 : Math.floor(e.t * 6) % 4, e.x / 2, e.y / 2, 1, variant)) {
+      const ox = Math.round(e.x / 2 - s.width / 2), oy = Math.round(e.y / 2 - s.height / 2);
+      e.barAt = [ox, oy - 3, 15];
+      if (e.hp < e.maxHp) { fx.fillStyle = NP.d; fx.fillRect(ox, oy - 3, 15, 1); fx.fillStyle = NP.v; fx.fillRect(ox, oy - 3, Math.max(0, Math.round(15 * e.hp / e.maxHp)), 1); }
+      return;
+    }
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant !== 'flash') {
       if (charging) { fx.fillStyle = '#ffffff'; fx.fillRect(ox + 5, oy + 4, 5, 2); }
@@ -10386,6 +10457,10 @@
   // et ses tentacules extérieurs s'écartent jusqu'aux bords exacts de la colonne.
   function drawMeduse(e) {
     const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    if (hdDraw('meduse', s.tele || s.firing || s.rage ? 6 : Math.floor(t * 8) % 6, x, y, 1, s.flash ? 'flash' : '')) {
+      if (s.tele) pxEllipse(x, y + 3, 1 + s.warnP * 2.5, 1 + s.warnP * 1.5, '#ffffff');
+      return;
+    }
     const pink = s.rage ? '#ff2a4a' : '#ff4fa3';
     const align = e.phase === 'align';
     const colHalf = (s.hz ? s.hz.w : (s.rage ? 96 : 76)) / 4;
@@ -10443,6 +10518,17 @@
     const amber = '#ffb340', dark = '#3a1c06', seam = '#a8661a';
     // Réacteurs (vers le haut)
     for (const ex of [-8, 8]) for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) P1(x + ex, y - 13 - i, ['#ffffff', NP.y, NP.o, NP.O][i]);
+    { // graphismes HD : canons tournés pendant l'annonce du barrage, bouche ouverte pour les éventails
+      const turned = s.firing || (s.tele && s.warnP > 0.25), cd = s.rage ? 1.3 : 1.8, open = e.shotCd > cd - 0.3 || e.shotCd < 0.15;
+      if (hdDraw('cuirasse', (turned ? 1 : 0) + (open ? 2 : 0) + (s.rage ? 4 : 0), x, y, 1, s.flash ? 'flash' : '')) {
+        for (const side of [-1, 1]) {
+          const tx = x + side * 28, ty = y + 2;
+          if (s.tele) pxEllipse(tx, ty, s.warnP * 2, s.warnP * 2, s.warnP > 0.6 && Math.floor(t * 20) % 2 ? '#ffffff' : NP.y);
+          if (s.firing) pxEllipse(tx, ty, 3, 3, '#ffffff');
+        }
+        return;
+      }
+    }
     const hull = [[-23, -4], [-15, -12], [15, -12], [23, -4], [19, 7], [7, 13], [-7, 13], [-19, 7]].map(([a, b]) => [x + a, y + b]);
     pxFillPoly(hull, col(dark));
     for (let dy = -11; dy <= 0; dy++) for (let dx = -20; dx <= 20; dx++) if (BAYER[(dy + 16) & 3][(dx + 16) & 3] < 4 - dy / 4) P1(x + dx, y + dy, col('#5a2e0a'));
@@ -14947,6 +15033,7 @@
     drawBackground();
     fx.setTransform(1, 0, 0, 1, 0, 0);
     fx.clearRect(0, 0, PW, PH);
+    if (hdUsed) { hdX.clearRect(0, 0, layer.hd.width, layer.hd.height); hdUsed = false; }
     drawPlanetGlow();
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawWarpBack();
