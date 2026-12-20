@@ -6133,6 +6133,14 @@
   HD_FILES.mineur = [0, 1].flatMap((m) => [0, 1, 2].map((l) => 'monde2/mineur_m' + m + '_l' + l));
   HD_FILES.mine = ['monde2/mine_on', 'monde2/mine_off'];
   HD_FILES.essaim_violet = ['monde2/essaim_violet_up', 'monde2/essaim_violet_down', 'monde2/essaim_violet_blink'];
+  // Monde 3 (hd/monde3/) : tête de la Lamproie (vers le haut / le bas, morsure × clignement) et ses anneaux, Banc en 8 directions,
+  // Nautile fermé (8 positions du reflet qui balaie la coquille) puis ouvert (9 regards × 4 temps des tentacules), Essaim ambre.
+  HD_FILES.lamproie = ['u', 'd'].flatMap((d) => [0, 1].flatMap((c) => [0, 1].map((b) => 'monde3/lamproie_h_' + d + '_c' + c + '_b' + b)));
+  HD_FILES.lamproie_a = [0, 1, 2, 3, 4, 5].map((k) => 'monde3/lamproie_a' + k);
+  HD_FILES.sardine = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 'monde3/sardine_d' + i);
+  HD_FILES.nautile = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => 'monde3/nautile_ferme_' + f)
+    .concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((l) => [0, 1, 2, 3].map((t) => 'monde3/nautile_l' + l + '_t' + t)));
+  HD_FILES.essaim_ambre = ['monde3/essaim_ambre_up', 'monde3/essaim_ambre_down', 'monde3/essaim_ambre_blink'];
   for (const z of ['small', 'medium', 'large']) for (const sh of [0, 1]) HD_FILES['rock_' + z + '_' + sh] = [0, 1, 2, 3].map((q) => 'monde2/rock_' + z + '_' + sh + '_q' + q);
   const hdLook = (x, y) => { const [dx, dy] = lookDir(x, y); return (dy + 1) * 3 + dx + 1; };
   // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine (le centre de l'image s'il n'est pas donné).
@@ -10553,7 +10561,7 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
-    if ((!e.armored || e.armored === 'violet') && hdDraw(e.armored ? 'essaim_violet' : 'essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
+    if (hdDraw(e.armored === 'ambre' ? 'essaim_ambre' : e.armored ? 'essaim_violet' : 'essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
     const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || e.armored || '');
     const [ox, oy] = blit(s, e.x, e.y);
     if (variant === 'flash') return;
@@ -12671,9 +12679,18 @@
   function drawLamproie(e, variant) {
     if (e.hidden) return;
     const col = tintOf(variant), dir = e.dir, segs = [4, 3.5, 3, 2.5, 2, 1.5], curl = e.curl || 0;
+    const segAt = (k) => [e.x / 2 + Math.sin(e.t * 9 - k * 0.9) * (0.6 + k * 0.35) + curl * (k + 1) * (k + 1) * 0.18,
+      e.y / 2 - dir * (5 + (k + 1) * 4.5) * (1 - Math.abs(curl) * 0.25)];
+    // HD : anneaux renflés, pincés à la jonction (de la queue vers la tête), puis la tête dans le sens de la nage.
+    const hdHead = (dir > 0 ? 4 : 0) + (Math.floor(e.t * 6) % 2) * 2 + ((e.t * 3) % 3 < 0.1 ? 1 : 0);
+    if (hdReady('lamproie', hdHead) && hdReady('lamproie_a', 0)) {
+      for (let k = segs.length - 1; k >= 0; k--) { const [sx, sy] = segAt(k); hdDraw('lamproie_a', k, sx, sy, 1, variant); }
+      hdDraw('lamproie_a', 0, e.x / 2, e.y / 2 - dir * 7.5, 1, variant); // la nuque relie la tête au premier anneau
+      hdDraw('lamproie', hdHead, e.x / 2, e.y / 2, 1, variant);
+      return;
+    }
     for (let k = segs.length - 1; k >= 0; k--) {
-      const sx = e.x / 2 + Math.sin(e.t * 9 - k * 0.9) * (0.6 + k * 0.35) + curl * (k + 1) * (k + 1) * 0.18;
-      const sy = e.y / 2 - dir * (5 + (k + 1) * 4.5) * (1 - Math.abs(curl) * 0.25), rr = segs[k];
+      const [sx, sy] = segAt(k), rr = segs[k];
       pxEllipse(sx, sy, rr, rr * 0.8, col('R'));
       if (variant !== 'flash') {
         fx.fillStyle = col('r'); fx.fillRect(Math.round(sx - rr * 0.5), Math.round(sy - 0.5), 1, 1);
@@ -12691,7 +12708,7 @@
   function drawSardine(e, variant) {
     const a = e.heading ?? Math.PI / 2;
     const i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
-    blit(rotated(i % 2 ? 'sardD' : 'sardH', variant, Math.floor(i / 2)), e.x, e.y);
+    if (!hdDraw('sardine', i, e.x / 2, e.y / 2, 1, variant)) blit(rotated(i % 2 ? 'sardD' : 'sardH', variant, Math.floor(i / 2)), e.x, e.y);
     if (e.dodgeFx > 0) {
       const ux = Math.cos(a), uy = Math.sin(a);
       fx.fillStyle = NP.w; fx.fillRect(Math.round(e.x / 2 - ux * 6), Math.round(e.y / 2 - uy * 6), 1, 1);
@@ -12700,6 +12717,9 @@
   }
   // Nautile : fermé, un reflet balaie la coquille (il renvoie les tirs) ; ouvert, un grand œil et des tentacules.
   function drawNautile(e, variant) {
+    // HD : fermé, le reflet balaie la coquille (il renvoie les tirs) ; ouvert, l'œil suit le joueur, les tentacules ondulent.
+    const hdN = e.open < 0.5 ? Math.floor(((e.t * 10) % 30) / 30 * 8) : 8 + hdLook(e.x, e.y) * 4 + Math.floor(e.t * 6 / (Math.PI * 2) * 4) % 4;
+    if (hdDraw('nautile', hdN, e.x / 2, (e.y - 3) / 2, 1, variant)) { hpBar(Math.round(e.x / 2 - 8.5), Math.round((e.y - 3) / 2 - 8), 17, e, NP.o); return; }
     const [ox, oy] = blit(sprite('nautile', variant), e.x, e.y - 3);
     if (variant !== 'flash') {
       const bx = ox + 8, by = oy + 13;
