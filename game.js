@@ -6199,6 +6199,151 @@
   }
   const hdFrame = (ms) => Math.floor(performance.now() / ms) % 3;
 
+  // ---------------------------------------------------------------------------
+  // Monde 1 en 3D (essai, ?3d=1 ou #3d) : modèles Blender rendus en planches (3d/), dessinés à la résolution réelle
+  // de l'écran. Les fonctions de dessin du jeu empilent des opérations dans `r3.q` (unités logiques) ; compose() les
+  // joue sous le premier plan, puis dans le halo. Ce qui n'a pas de modèle (Cuirassé, autres mondes) reste en pixels.
+  // ---------------------------------------------------------------------------
+  const R3_URL = (() => { try { return new URLSearchParams(location.search).get('3d') === '1' || /(^#|&)3d\b/.test(location.hash); } catch (e) { return false; } })();
+  // Planche : colonnes, taille d'une image (px), hauteur à l'écran (unités logiques), hauteur du point d'ancrage (0 à 1).
+  const R3_SHEETS = {
+    vaisseau: { n: 9, w: 160, h: 160, u: 40, ay: 0.4 }, meduse: { n: 6, w: 290, h: 416, u: 100, ay: 0.235 },
+    essaim: { n: 7, w: 144, h: 144, u: 36, ay: 0.5 }, frelon: { n: 6, w: 176, h: 176, u: 44, ay: 0.5 },
+    sentinelle: { n: 9, w: 144, h: 144, u: 36, ay: 0.5 }, objet: { n: 8, w: 80, h: 80, u: 20, ay: 0.5 },
+    planete: { n: 1, w: 700, h: 700, u: 330, ay: 0.5 }, fond: { n: 1, w: 540, h: 1200, u: 800, ay: 0 },
+  };
+  const R3_TINTS = { flash: ['#ffffff', 0.45], ice: ['#7fd8ff', 0.45], burn: ['#ff8a2a', 0.4] };
+  const R3_FAMC = { none: '#3af2ff', base: '#3af2ff', plasma: '#ff8a2a', glace: '#8fe4ff', foudre: '#ffe14d', laser: '#5dff9b' };
+  const r3 = { q: [], img: {}, tint: new Map(), glow: new Map(), roll: 0, px: null, at: 0, bg: false, vig: null };
+  if (R3_URL) for (const k of Object.keys(R3_SHEETS)) { const im = new Image(); im.src = '3d/' + k + '.webp'; r3.img[k] = im; }
+  const r3Has = (k) => r3.img[k] && r3.img[k].complete && r3.img[k].naturalWidth > 0;
+  const r3On = () => R3_URL && hdOn() && nebula.world === 1 && !warp && fx === hdMainFx && r3Has('vaisseau');
+  // Empile un dessin ; il suit l'opacité et la secousse d'écran du premier plan. `halo` : rejoué dans le flou lumineux.
+  function r3Push(fn, halo = true) { const m = fx.getTransform(); r3.q.push({ fn, halo, a: fx.globalAlpha, dx: m.e * 2, dy: m.f * 2 }); }
+  function r3Play(g, k, halo) {
+    for (const o of r3.q) {
+      if (halo && !o.halo) continue;
+      g.save(); g.setTransform(k, 0, 0, k, o.dx * k, o.dy * k); g.globalAlpha = o.a; g.imageSmoothingEnabled = true; o.fn(g); g.restore();
+    }
+  }
+  function r3Sheet(key, variant) {
+    const im = r3.img[key], t = R3_TINTS[variant];
+    if (!t) return im;
+    const id = key + variant;
+    if (!r3.tint.has(id)) {
+      const c = mkCanvas(im.naturalWidth, im.naturalHeight), g = c.getContext('2d');
+      g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = t[1]; g.fillStyle = t[0]; g.fillRect(0, 0, c.width, c.height);
+      r3.tint.set(id, c);
+    }
+    return r3.tint.get(id);
+  }
+  // Image i d'une planche, ancrée en (x, y) unités logiques.
+  function r3Draw(key, i, x, y, { ang = 0, k = 1, alpha = 1, variant = '' } = {}) {
+    if (!r3Has(key)) return false;
+    const s = R3_SHEETS[key], im = r3Sheet(key, variant), h = s.u * k, w = h * s.w / s.h;
+    r3Push((g) => {
+      g.globalAlpha *= alpha; g.translate(x, y); if (ang) g.rotate(ang);
+      g.drawImage(im, (i % s.n) * s.w, Math.floor(i / s.n) * s.h, s.w, s.h, -w / 2, -h * s.ay, w, h);
+    });
+    return true;
+  }
+  // Boule de lumière d'une couleur (dégradé précalculé), pour les étincelles, les tirs et les explosions.
+  function r3Glow(color) {
+    if (!r3.glow.has(color)) {
+      const c = mkCanvas(64, 64), g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      d.addColorStop(0, '#ffffff'); d.addColorStop(0.22, color); d.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = d; g.fillRect(0, 0, 64, 64); r3.glow.set(color, c);
+    }
+    return r3.glow.get(color);
+  }
+  function r3Spark(x, y, r, color, alpha = 1, halo = false) {
+    const c = r3Glow(color), a = Math.min(1, alpha);
+    r3Push((g) => { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= a; g.drawImage(c, x - r, y - r, r * 2, r * 2); }, halo);
+  }
+  function r3Line(x1, y1, x2, y2, color, w = 1.2, dash = null, off = 0) {
+    r3Push((g) => { if (dash) { g.setLineDash(dash); g.lineDashOffset = -off; } g.lineCap = 'round'; g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
+  }
+  function r3Circle(x, y, r, color, w = 1.5) { r3Push((g) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, Math.PI * 2); g.stroke(); }); }
+  function r3Bar(x, y, w, f, color) { r3Push((g) => { g.fillStyle = 'rgba(8,10,30,0.8)'; g.fillRect(x - w / 2, y, w, 2.4); g.fillStyle = color; g.fillRect(x - w / 2 + 0.5, y + 0.5, (w - 1) * clamp(f, 0, 1), 1.4); }, false); }
+  // Vaisseau : il s'incline dans ses virages (neuf inclinaisons calculées, deux longueurs de flamme).
+  function r3Ship(x, y, alpha) {
+    const now = performance.now(), dt = Math.min(0.1, (now - r3.at) / 1000);
+    if (r3.px === null || dt >= 0.1) r3.px = x;
+    if (dt > 0) { const v = clamp((x - r3.px) / dt / 240, -1, 1); r3.roll += (v * 4 - r3.roll) * Math.min(1, dt * 11); }
+    r3.px = x; r3.at = now;
+    return r3Draw('vaisseau', 4 + clamp(Math.round(r3.roll), -4, 4) + (Math.floor(now / 60) % 2 ? 9 : 0), x, y, { alpha });
+  }
+  // Tir du joueur : trait de plasma, pointe claire vers l'avant.
+  function r3Bolt(b, ang) {
+    const col = R3_FAMC[b.fam || 'none'] || R3_FAMC.none, c = r3Glow(col);
+    r3Push((g) => {
+      g.globalCompositeOperation = 'lighter'; g.translate(b.x, b.y); g.rotate(ang);
+      g.drawImage(c, -6, -13, 12, 34); g.fillStyle = col; g.beginPath(); g.ellipse(0, 2, 2.1, 9, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, 0, 1.1, 6.5, 0, 0, Math.PI * 2); g.fill();
+    });
+  }
+  // Tir ennemi : bille vernie, liseré sombre qui la garde lisible sur les explosions.
+  function r3Orb(b, slowed) {
+    const R = b.r + 1.6, col = slowed ? '#7fd8ff' : '#ff3fa4', x = b.x, y = b.y;
+    r3Spark(x, y, R * 2.3, col, 0.7, true);
+    r3Push((g) => {
+      const d = g.createRadialGradient(x - R * 0.3, y - R * 0.35, 0, x, y, R);
+      d.addColorStop(0, '#ffffff'); d.addColorStop(0.35, slowed ? '#d8f6ff' : '#ffc0e0'); d.addColorStop(0.72, col); d.addColorStop(1, slowed ? '#1c5a86' : '#7a1050');
+      g.fillStyle = '#1a0418'; g.beginPath(); g.arc(x, y, R + 0.9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = d; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+    });
+  }
+  // Zone annoncée puis rayon : même emprise que la version pixel.
+  function r3Hazard(h) {
+    const ray = h.kind === 'ray', L = ray ? rayLen(h) : W, w = ray ? h.w : h.h, x0 = ray ? h.x0 : 0, y0 = ray ? h.y0 : h.y + h.h / 2, ang = ray ? h.a : 0;
+    const p = h.warn > 0 ? 1 - h.warn / h.warnMax : 0, col = h.color, now = performance.now(), hot = h.warn <= 0, thin = hot ? Math.min(1, h.fire / 0.12) : 1;
+    r3Push((g) => {
+      g.translate(x0, y0); g.rotate(ang);
+      const d = g.createLinearGradient(0, -w / 2, 0, w / 2);
+      if (!hot) {
+        d.addColorStop(0, hexA(col, 0.26 + 0.16 * p)); d.addColorStop(0.5, hexA(col, 0.03 + 0.12 * p)); d.addColorStop(1, hexA(col, 0.26 + 0.16 * p));
+        g.fillStyle = d; g.fillRect(0, -w / 2, L, w);
+        g.strokeStyle = h.flashT > 0 ? '#ffffff' : col; g.lineWidth = 1.6; g.setLineDash([9, 6]); g.lineDashOffset = -now / 25;
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, s * w / 2); g.lineTo(L, s * w / 2); g.stroke(); }
+        g.setLineDash([]); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath();
+        if (ray) { g.moveTo(0, 0); g.lineTo(L * p, 0); } else { g.moveTo(L / 2 * (1 - p), 0); g.lineTo(L / 2 * (1 + p), 0); }
+        g.stroke();
+      } else {
+        const fl = 0.9 + 0.1 * Math.sin(now / 18), c = 0.24 * thin;
+        d.addColorStop(0, hexA(col, 0.55)); d.addColorStop(0.5 - c - 0.1, hexA(col, 0.95)); d.addColorStop(0.5 - c, '#ffd6ec'); d.addColorStop(0.5, '#ffffff'); d.addColorStop(0.5 + c, '#ffd6ec'); d.addColorStop(0.5 + c + 0.1, hexA(col, 0.95)); d.addColorStop(1, hexA(col, 0.55));
+        g.globalAlpha *= fl; g.fillStyle = d; g.fillRect(0, -w / 2, L, w);
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = hexA('#ffffff', 0.35); g.lineWidth = 1.5; // filets d'énergie
+        for (const s of [-1, 1]) { g.beginPath(); for (let u = 0; u <= L; u += 8) g.lineTo(u, s * Math.sin(u / 26 - now / 45 * s) * w * 0.32); g.stroke(); }
+      }
+    }, hot); // l'annonce ne rayonne pas : elle doit rester bien distincte du tir
+  }
+  // Décor : nébuleuse lisse, planète en 3D, étoiles et grille néon.
+  function r3Background() {
+    const h2 = PH * 2, now = performance.now();
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = WORLD_BASE[1]; ctx.fillRect(0, 0, W, h2);
+    const th = 800, oy = nebula.y * 0.6 % th;
+    if (r3Has('fond')) for (let y = oy - th; y < h2; y += th) ctx.drawImage(r3.img.fond, 0, y, W, th + 0.5);
+    if (r3Has('planete')) ctx.drawImage(r3.img.planete, W * 0.58, 150 + Math.sin(now / 24000) * 14, 270, 270);
+    for (const s of stars) {
+      if (s.ph === undefined) { s.ph = Math.random() * 6.3; s.hc = Math.floor(Math.random() * 4); }
+      const c = r3Glow(HD_STAR_C[s.hc] || '#c8d2ff'), r = [1.3, 2.2, 3.6][s.layer];
+      ctx.globalAlpha = [0.5, 0.7, 0.95][s.layer] * (0.7 + 0.3 * Math.sin(now / 420 + s.ph));
+      ctx.drawImage(c, s.x * W - r, s.y * h2 - r * (s.layer === 2 ? 1.8 : 1), r * 2, r * 2 * (s.layer === 2 ? 1.8 : 1));
+    }
+    const y0 = nebula.horizon * 2, ph = (now / 5000) % 1, g = ctx.createLinearGradient(0, y0, 0, h2);
+    g.addColorStop(0, 'rgba(70,110,255,0.05)'); g.addColorStop(1, 'rgba(70,130,255,0.42)');
+    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 0.9; ctx.beginPath();
+    for (let i = -8; i <= 8; i++) { ctx.moveTo(W / 2 + i * 18, y0); ctx.lineTo(W / 2 + i * 90, h2); }
+    for (let k = 0; k < 8; k++) { const y = y0 + (h2 - y0) * ((k + ph) / 8) ** 1.8; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+    if (!r3.vig || r3.vig.h !== h2) {
+      const c = mkCanvas(90, Math.round(h2 / 4)), v = c.getContext('2d'), d = v.createRadialGradient(45, h2 / 8, h2 / 16, 45, h2 / 8, h2 * 3 / 16);
+      d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(0,0,0,0.5)'); v.fillStyle = d; v.fillRect(0, 0, 90, c.height); r3.vig = { c, h: h2 };
+    }
+    ctx.drawImage(r3.vig.c, 0, 0, W, h2);
+  }
+
 
   // ---------------------------------------------------------------------------
   // Fond HD du monde 1 (version d'essai) : nébuleuse, étoiles et grille sur la grille ×3, sous le calque du fond.
@@ -7363,6 +7508,8 @@
     const sw = ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? (warp && warp.sw) || ouroBg : null; // pas sur les écrans d'après partie ; Ouroboros : le décor de la fin du passage
     if (!nebula.cur) setWorld(nebula.world || 1);
     bx.globalAlpha = 1;
+    r3.bg = !sw && nebula.fade <= 0 && r3On();
+    if (r3.bg) { hdBg.on = false; bx.clearRect(0, 0, PW, PH); return; } // décor en 3D (essai) : dessiné par compose()
     if (!sw && drawBackgroundHD()) { // fond HD du monde 1 (essai) : le calque du fond ne garde que la vignette
       bx.clearRect(0, 0, PW, PH);
       drawSqualeShade();
@@ -7414,6 +7561,7 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const h2 = PH * 2;
     ctx.imageSmoothingEnabled = false;
+    if (r3.bg) { r3Background(); ctx.imageSmoothingEnabled = false; }
     if (hdBg.on) ctx.drawImage(hdBg.c, 0, 0, W, h2); // fond HD du monde 1 (essai), sous le calque du fond
     ctx.drawImage(layer.bg, 0, 0, W, h2);
     if (ouro && ouro.drawn) ctx.drawImage(layer.ouro, 0, 0, layer.ouro.width * 2 / OURO_K, layer.ouro.height * 2 / OURO_K); // le serpent, net, sous le premier plan
@@ -7423,6 +7571,7 @@
       b.g.clearRect(0, 0, b.c.width, b.c.height);
       b.g.drawImage(src, 0, 0, b.c.width, b.c.height);
       if (b === layer.blur[0] && hdUsed) b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); // les sprites HD brillent aussi
+      if (b === layer.blur[0] && r3.q.length) r3Play(b.g, b.c.width / W, true);
       if (b !== layer.blur[0]) { // la moyenne dilue les petits sprites : on ravive le halo
         b.g.globalCompositeOperation = 'lighter';
         b.g.drawImage(b.c, 0, 0);
@@ -7437,8 +7586,9 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     if (hdUsed) ctx.drawImage(layer.hd, 0, 0, W, h2); // sprites HD, sous les tirs et les effets
+    if (r3.q.length) { r3Play(ctx, scale, false); ctx.imageSmoothingEnabled = false; }
     ctx.drawImage(layer.fg, 0, 0, W, h2);
-    if (perf.quality) {
+    if (perf.quality && !r3.bg) { // pas de trame CRT sur le rendu 3D
       ctx.fillStyle = scanPattern;
       ctx.fillRect(0, 0, W, H);
     }
@@ -10551,6 +10701,7 @@
 
   // Lance, le vaisseau du joueur : double réacteur qui crachote, feux d'aile qui clignotent.
   function drawLance(x, y, k = 1, alpha = 1, name = 'lance') { // name : sprite du skin de Gagarine Y-1
+    if (k === 1 && name === 'lance' && r3On() && r3Ship(x, y, alpha)) return;
     if (k === 1 && name === 'lance' && hdDraw('gagarine', Math.floor(performance.now() / 70) % 3, x / 2, y / 2, alpha)) return;
     fx.globalAlpha = alpha;
     const s = sprite(name);
@@ -10561,6 +10712,7 @@
 
   // Essaim (drone) : ailes qui battent, un gros œil qui suit le joueur et cligne parfois.
   function drawEssaim(e, variant) {
+    if (!e.armored && r3On() && r3Draw('essaim', e.t % 3.4 < 0.13 ? 18 : (lookDir(e.x, e.y)[0] + 1) * 6 + Math.floor(e.t * 22) % 6, e.x, e.y, { variant })) return;
     if (hdDraw(e.armored === 'ambre' ? 'essaim_ambre' : e.armored ? 'essaim_violet' : 'essaim', e.t % 3.4 < 0.13 ? 2 : Math.floor(e.t * 9) % 2, e.x / 2, e.y / 2, 1, variant)) return;
     const s = sprite(Math.floor(e.t * 9) % 2 ? 'essaimA' : 'essaimB', variant || e.armored || '');
     const [ox, oy] = blit(s, e.x, e.y);
@@ -10580,6 +10732,7 @@
   // Frelon (kamikaze) : yeux en colère, flammes dentelées, il tremble de nervosité.
   function drawFrelon(e, variant) {
     const jitter = Math.random() < 0.3 ? (Math.random() < 0.5 ? -2 : 2) : 0;
+    if (r3On() && r3Draw('frelon', Math.floor(performance.now() / 45) % 6, e.x + jitter / 2, e.y, { variant })) return;
     if (hdDraw('frelon', Math.floor(Math.random() * 3), (e.x + jitter) / 2, e.y / 2, 1, variant)) return;
     const [ox, oy] = blit(sprite('frelon', variant), e.x + jitter, e.y);
     for (let i = 0; i < 4; i++) {
@@ -10592,6 +10745,13 @@
   // et un laser pointillé montre la ligne de tir.
   function drawSentinelle(e, variant) {
     const charging = e.charge > 0;
+    if (r3On() && r3Has('sentinelle')) {
+      if (charging && player && variant !== 'flash') r3Line(e.x, e.y, player.x, player.y, e.charge < 0.2 ? '#ff9ad0' : 'rgba(255,63,164,0.6)', 1.4, [5, 5], performance.now() / 20);
+      r3Draw('sentinelle', hdLook(e.x, e.y) + (charging ? 9 : 0), e.x, e.y, { variant });
+      if (e.hp < e.maxHp) r3Bar(e.x, e.y - 21, 30, e.hp / e.maxHp, '#b06bff');
+      e.barAt = [Math.round(e.x / 2 - 7.5), Math.round(e.y / 2 - 10.5), 15];
+      return;
+    }
     if (charging && player && variant !== 'flash') {
       const late = e.charge < 0.2;
       pxLine(e.x / 2, e.y / 2, player.x / 2, player.y / 2, late ? NP.m : NP.M, 2, Math.floor(performance.now() / 50));
@@ -10651,6 +10811,13 @@
   // et ses tentacules extérieurs s'écartent jusqu'aux bords exacts de la colonne.
   function drawMeduse(e) {
     const s = bossCtx(e), { x, y, t } = s, col = tint(s);
+    if (r3On() && r3Has('meduse')) { // douze images au repos, six l'œil grand ouvert
+      const open = s.tele || s.firing || s.rage;
+      if (s.tele) r3Spark(e.x, e.y - 12, 14 + s.warnP * 26, '#ff4fa3', s.warnP, true); // elle se charge
+      r3Draw('meduse', open ? 12 + Math.floor(t * (s.rage ? 10 : 6)) % 6 : Math.floor(t * 7) % 12, e.x, e.y, { variant: s.flash ? 'flash' : '' });
+      if (s.tele) r3Spark(e.x, e.y - 12, 3 + s.warnP * 9, '#ffb0dc', 1, true);
+      return;
+    }
     if (hdDraw('meduse', s.tele || s.firing || s.rage ? 6 : Math.floor(t * 8) % 6, x, y, 1, s.flash ? 'flash' : '')) {
       if (s.tele) pxEllipse(x, y + 3, 1 + s.warnP * 2.5, 1 + s.warnP * 1.5, '#ffffff');
       return;
@@ -12955,6 +13122,7 @@
       if (h.style === 'thread' && h.warn <= 0) { drawThreadFire(h); continue; }
       if (h.style === 'zap' && h.warn <= 0) { drawZapFire(h); continue; }
       if (h.noHit && h.warn <= 0) continue;
+      if (r3On()) { r3Hazard(h); continue; }
       // Zone en coordonnées basse résolution : polygone (rayon orienté ou bande pleine largeur),
       // bords, jauge (de l'origine vers le bout pour un rayon, du centre vers les bords pour une bande).
       let poly, edges, gauge;
@@ -13028,6 +13196,7 @@
     const tw = performance.now() / 90;
     for (const g of gems) {
       fx.globalAlpha = 0.75 + 0.25 * Math.sin(tw + g.x);
+      if (r3On() && r3Draw('objet', (g.r > 5 ? 8 : 0) + Math.floor(tw * 1.4 + g.x) % 8, g.x, g.y, { k: g.r > 5 ? 0.95 : 0.7 })) continue;
       blit(sprite(g.r > 5 ? 'gemB' : 'gem'), g.x, g.y);
     }
     fx.globalAlpha = 1;
@@ -13064,6 +13233,7 @@
     };
     for (const b of bullets) {
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+      if (b.kind !== 'ice' && r3On()) { r3Bolt(b, Math.atan2(uy, ux) + Math.PI / 2); continue; }
       if (b.kind === 'ice' ? hdDraw('eventail', 0, b.x / 2, b.y / 2) : hdDrawRot('canon_' + (b.fam || 'none'), b.fam === 'plasma' || b.fam === 'foudre' ? Math.floor(Math.random() * 3) : 0, b.x / 2, b.y / 2, Math.atan2(uy, ux) + Math.PI / 2, 6)) continue;
       if (b.kind === 'ice') { // Éventail : losange de givre, traînée bleue
         const cx = Math.round(b.x / 2), cy = Math.round(b.y / 2);
@@ -13085,6 +13255,7 @@
     for (const m of missiles) {
       const [body, tip, fin] = MBODY[m.fam] || MBODY.plasma;
       const sp = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / sp, uy = m.vy / sp, nx = -uy, ny = ux;
+      if (r3On() && r3Draw('objet', 21 + Math.max(0, ['plasma', 'glace', 'foudre'].indexOf(m.fam)), m.x, m.y, { ang: Math.atan2(uy, ux) + Math.PI / 2, k: 0.9 })) continue;
       if (hdDrawRot('missile_' + (MBODY[m.fam] ? m.fam : 'plasma'), Math.floor(Math.random() * 3), m.x / 2, m.y / 2, Math.atan2(uy, ux) + Math.PI / 2, 13)) continue;
       const cx = m.x / 2, cy = m.y / 2;
       const dot = (a, b, col, s = 1) => {
@@ -13118,6 +13289,7 @@
       } else if (b.kind === 'gaz' || b.kind === 'fronde' || b.kind === 'bloc' || b.kind === 'copeau') drawBullet4(b);
       else if (b.kind === 'cyan4' || b.kind === 'rouge4' || b.kind === 'brandon' || b.kind === 'eclat4' || b.kind === 'trait4' || b.kind === 'banq' || b.kind === 'eru4' || b.kind === 'disc5') drawBulletT4(b);
       else {
+        if (b.kind !== 'refl' && r3On()) { r3Orb(b, b.slowed < 1); continue; }
         const k = b.kind === 'refl' ? 'refl' : b.r >= 6 ? 'ebulL' : 'ebul';
         if (!hdDraw(k, (Math.floor(performance.now() / 110) + Math.round(b.x)) % 3, b.x / 2, b.y / 2, 1, b.slowed < 1 ? 'ice' : '')) blit(sprite(k, b.slowed < 1 ? 'ice' : ''), b.x, b.y);
       }
@@ -13162,6 +13334,7 @@
       if (state === 'playing' && !warp && !hz && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
         const top = player.model === 'froleur' ? 19 : SHIP_FX[sk.ship].flash;
+        if (r3On()) r3Spark(player.x, player.y - top + 3, 9, '#3af2ff', 1, true); else
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
       }
       // Un hexagone par charge de bouclier, à la couleur de sa famille
@@ -13173,7 +13346,8 @@
           const a = j * Math.PI / 3 + Math.PI / 6;
           pts.push([player.x / 2 + Math.cos(a) * R, player.y / 2 + 0.5 + Math.sin(a) * R]);
         }
-        pxPoly(pts, col);
+        if (r3On()) r3Push((g) => { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); for (const [a, b] of pts) g.lineTo(a * 2, b * 2); g.closePath(); g.stroke(); });
+        else pxPoly(pts, col);
       };
       if (!hz) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol); // dans l'∞, plus de boucliers (v4.0.34)
       if (!hz && sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
@@ -13216,6 +13390,7 @@
           continue;
         }
         const dv = o.mode === 'dive' && Math.floor(performance.now() / 60) % 2;
+        if (r3On() && r3Draw('objet', 16 + Math.max(0, ['base', 'plasma', 'glace', 'foudre', 'laser'].indexOf(esFam || 'base')), o.x, o.y, { k: 0.85, ang: performance.now() / 900, variant: dv ? 'flash' : '' })) continue;
         if (hdDraw('drone_' + (esFam || 'base'), hdFrame(esFam === 'foudre' ? 60 : 140), o.x / 2, o.y / 2, 1, dv ? 'flash' : '')) continue;
         blit(sprite('orb', esFam || ''), o.x, o.y, esFam === 'glace' ? 2 : 1);
         if (dv) blit(sprite('orb', 'flash'), o.x, o.y, 1);
@@ -13308,16 +13483,19 @@
       if (r.flat) { // onde couchée dans le plan d'un disque (trou noir de l'Ouroboros) : ellipse d'un pixel
         const rx = r.r / 2, ry = rx * r.flat, n = Math.max(24, Math.round(rx * 2.4)); fx.fillStyle = r.color || '#c07bff';
         for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; fx.fillRect(Math.round(r.x / 2 + Math.cos(a) * rx), Math.round(r.y / 2 + Math.sin(a) * ry), 2, 1); }
-      } else pxCircle(r.x / 2, r.y / 2, r.r / 2, r.color || '#ff8c42');
+      } else if (r3On()) r3Circle(r.x, r.y, r.r, r.color || '#ff8c42', 2.2);
+      else pxCircle(r.x / 2, r.y / 2, r.r / 2, r.color || '#ff8c42');
     }
     for (const p of pops) {
       fx.globalAlpha = 1;
       const f = Math.min(5, Math.floor((1 - p.life / p.max) * 6));
+      if (r3On()) { const q = 1 - p.life / p.max, R0 = p.big ? 62 : 34; r3Spark(p.x, p.y, R0 * (0.45 + 0.55 * q), p.color, 1.1 - q, true); fx.globalAlpha = 1 - q; r3Circle(p.x, p.y, R0 * 0.85 * Math.sqrt(q), '#ffffff', 2.4 * (1 - q) + 0.2); continue; }
       const c = popFrame(p.color, p.big, f);
       fx.drawImage(c, Math.round(p.x / 2 - c.width / 2), Math.round(p.y / 2 - c.height / 2));
     }
     for (const p of particles) {
       fx.globalAlpha = Math.max(0, p.life / p.max);
+      if (r3On()) { r3Spark(p.x, p.y, p.size * 2, p.color); continue; }
       fx.fillStyle = p.color;
       const s = p.size > 2.6 ? 2 : 1;
       fx.fillRect(Math.round(p.x / 2 - s / 2), Math.round(p.y / 2 - s / 2), s, s);
@@ -15275,6 +15453,7 @@
     drawBackground();
     fx.setTransform(1, 0, 0, 1, 0, 0);
     fx.clearRect(0, 0, PW, PH);
+    r3.q.length = 0;
     if (hdUsed) { hdX.clearRect(0, 0, layer.hd.width, layer.hd.height); hdUsed = false; }
     drawPlanetGlow();
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
