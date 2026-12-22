@@ -6108,6 +6108,8 @@
   // ---------------------------------------------------------------------------
   const HD_URL = (() => { try { return new URLSearchParams(location.search).get('hd') !== '0'; } catch (e) { return true; } })();
   const hdOn = () => HD_URL && settings.graphics === 'hd'; // réglage « Graphismes » des Options
+  // ?sprites=0 : fonds HD, mais vaisseaux, ennemis, tirs et boss d'origine (néon pixel).
+  const HD_SPRITES = HD_URL && (() => { try { return new URLSearchParams(location.search).get('sprites') !== '0'; } catch (e) { return true; } })();
   const HD_K = 3;
   const HD_FILES = {
     gagarine: ['gagarine_f0', 'gagarine_f1', 'gagarine_f2'],
@@ -6146,12 +6148,12 @@
   // Point d'ancrage de chaque dessin (en pixels HD) : le centre du sprite d'origine (le centre de l'image s'il n'est pas donné).
   const HD_ANCHOR = { gagarine: [22.5, 21], hydre: [25.5, 16.5], ailier: [10.5, 6], essaim: [19.5, 18], frelon: [16.5, 21], sentinelle: [22.5, 22.5], meduse: [60.5, 39], cuirasse: [81, 56] };
   const hdImg = {};
-  if (HD_URL) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
+  if (HD_SPRITES) for (const [k, list] of Object.entries(HD_FILES)) hdImg[k] = list.map((f) => { const im = new Image(); im.src = 'hd/' + f + '.png'; return im; });
   let hdX = null, hdMainFx = null, hdUsed = false;
   const hdTintCache = new Map();
   // Le dessin HD ne vaut que sur le premier plan du jeu (pas dans la baie du hangar ni sur le calque de surcharge).
   function hdReady(key, i) {
-    if (!hdOn() || !hdX || fx !== hdMainFx) return null;
+    if (!HD_SPRITES || !hdOn() || !hdX || fx !== hdMainFx) return null;
     const im = hdImg[key] && hdImg[key][i];
     return im && im.complete && im.naturalWidth ? im : null;
   }
