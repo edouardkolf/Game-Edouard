@@ -2246,11 +2246,11 @@
   const BROY_SPEED = 340;   // vitesse du bloc lancé
   const BROY_DIVE = 0.9, BROY_HOIST = 1.6; // le câble descend dans l'anneau, puis remonte le bloc
   function ringPoint(x0, yMin, yMax, avoid, spread = 90) {
-    const R = ring4.ridx;
+    const cx = PW + RING4.dx, cy = PH * RING4.cy, on = (x, y) => { const r = Math.hypot(x / 2 - cx, y / 2 - cy) / RING4.Rp; return r > RING4.rin && r < RING4.rout; };
     for (let k = 0; k < 60; k++) {
       const x = clamp(x0 + rand(-spread, spread), 30, W - 30), y = rand(yMin, Math.max(yMin + 1, yMax));
       if (avoid && Math.hypot(x - player.x, y - player.y) < 110) continue;
-      if (!R || k > 40 || R[Math.floor(y / 2) * PW + Math.floor(x / 2)] >= 0) return [x, y];
+      if (k > 40 || on(x, y)) return [x, y];
     }
     return [clamp(x0, 30, W - 30), (yMin + yMax) / 2];
   }
@@ -6527,6 +6527,7 @@
   function drawBackgroundHD() {
     hdBg.on = false; hdW.on = 0;
     if (!hdOn() || !HD_BG) return false;
+    if (nebula.world === 4) return HD_BG23 >= 4 && drawBg4HD();
     if (nebula.fade > 0) { // passage vers le monde 2 : fondu entre les deux fonds HD (la dernière image du monde 1 est gardée)
       if (nebula.world !== 2 || nebula.prevWorld !== 1 || !hdBg.c) return false;
       if (!hdBg.old) { hdBg.old = mkCanvas(hdBg.c.width, hdBg.c.height); hdBg.old.getContext('2d').drawImage(hdBg.c, 0, 0); }
@@ -6612,18 +6613,19 @@
   const HD_FOND = {
     2: ['poussiere', 'planete', 'eclats', 'lueur', 'cailloux', 'rochers'],
     3: ['chair', 'veines', 'cage', 'coeur', 'coeur_lueur', 'coeur_ombre', 'oeufs'],
+    4: ['anneau', 'geante', 'ciel', 'bruit', 'palette'], // matières du shader (drawBg4HD)
   };
-  const hdFond = { 2: {}, 3: {}, asked: {}, ok: {} };
+  const hdFond = { 2: {}, 3: {}, 4: {}, asked: {}, ok: {} };
   function hdFondLoad(w) {
     if (hdFond.asked[w]) return;
     hdFond.asked[w] = true;
     Promise.all(HD_FOND[w].map((n) => {
       const im = hdFond[w][n] = new Image();
-      im.src = 'hd/fond/m' + w + '_' + n + '.png';
+      im.src = 'hd/fond/m' + w + '_' + n + (w === 4 && n !== 'palette' ? '.webp' : '.png');
       return im.decode();
-    })).then(() => { hdFond.ok[w] = true; }, () => { setTimeout(() => { hdFond.asked[w] = false; }, 5000); }); // hors ligne : on réessaie plus tard
+    })).then(() => { hdFond.ok[w] = true; if (w === 4) setTimeout(gl4Init, 200); }, () => { setTimeout(() => { hdFond.asked[w] = false; }, 5000); }); // hors ligne : on réessaie plus tard
   }
-  if (HD_BG23 >= 4 && HD_URL) setTimeout(() => { if (hdOn()) { hdFondLoad(2); hdFondLoad(3); } }, 1500); // après le chargement du jeu
+  if (HD_BG23 >= 4 && HD_URL) setTimeout(() => { if (hdOn()) { hdFondLoad(2); hdFondLoad(3); hdFondLoad(4); } }, 1500); // après le chargement du jeu
   const hdFondOn = (w) => HD_BG23 >= 4 && hdOn() && !!hdFond.ok[w];
   const hdRgb = new Map();
   const rgbOf = (h) => { let c = hdRgb.get(h); if (!c) { c = hexRgb(h); hdRgb.set(h, c); } return c; };
@@ -7202,6 +7204,237 @@
     if (HD_BG23 >= 4) { if (w === 2) drawBg2R(g, now); else drawBg3R(g, now); }
     else if (w === 2) drawBg2HD(g, now); else drawBg3HD(g, now);
     hdBg.on = true;
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Monde 4, fond HD : calculé à chaque image par la carte graphique (WebGL 2), parce que tout y bouge : les bandes de
+  // l'anneau glissent chacune à sa vitesse, et le trou noir courbe la lumière de ce qui passe derrière lui.
+  // Les matières (anneau, géante, ciel, bruit) sont des images de hd/fond/ ; m4_palette ramène le tout à une palette tramée.
+  // Même géométrie que drawRing4 (RING4, bh4Pos, BH4). Sans WebGL 2, ou image manquante : le fond d'origine sert.
+  // ---------------------------------------------------------------------------
+  const RING4_BANDS = [400, 411, 424, 433, 449, 462, 470, 485, 498, 507, 523, 540, 549, 566, 580, 594, 607, 623, 636, 650, 663, 676, 690, 702, 711, 724, 744]; // bords des bandes, en pixels HD (les mêmes que dans monde4.py)
+  const GL4_FRAG = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform sampler2D tRing, tGiant, tSky, tNoise, tPal, tOff;
+uniform vec2 uC, uH; uniform float uHs, uHr, uE, uSt, uT, uY, uTide, uRaw;
+out vec4 frag;
+const float PI = 3.14159265, R = 330.;
+float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+vec3 nz(vec2 p) { return texture(tNoise, p).rgb; }
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+// Étoiles : une par case au plus, nettes, qui scintillent
+vec3 starL(vec2 p, float cell, float dens, float z) {
+  vec2 id = floor(p / cell); float h = hash(id + 17.3 * cell);
+  if (h > dens) return vec3(0.);
+  vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) * .8 + .1) * cell, d = abs(p - id * cell - o);
+  float b = h / dens, w = .6 + .4 * sin(uT * (1. + 3. * b) + b * 40.);
+  vec3 c = mix(vec3(.62, .74, 1.), vec3(1., .84, .68), step(.7, fract(b * 7.)));
+  float core = step(max(d.x, d.y), z * (b < .12 ? 1. : .55)), cross = b < .05 ? step(min(d.x, d.y), .5) * step(max(d.x, d.y), 3.) * .45 : 0.;
+  return c * (core * (.25 + .75 * b * b + (b < .12 ? .6 : 0.)) + cross) * w;
+}
+vec3 sky(vec2 p) {
+  vec3 c = texture(tSky, (p + vec2(0., -uY * .10)) / 760.).rgb; c = c * c * 1.7;
+  vec2 g = p - uH - vec2(20., -14.); g = rot(.62) * g; // une galaxie juste derrière le trou noir : la lentille l'étire en arc, puis en anneau
+  float a = atan(g.y * 2.6, g.x), l = length(g * vec2(1., 2.6));
+  float arm = .55 + .45 * sin(a * 2. + log(l + 4.) * 4.2);
+  c += (vec3(.55, .60, 1.) * exp(-l / 26.) * arm + vec3(1., .86, .66) * exp(-l / 7.)) * .85;
+  c += starL(p + vec2(0., -uY * .35), 26., .5, 1.) * .8 + starL(p + vec2(9., -uY * .9), 61., .5, 1.6);
+  return c;
+}
+vec3 heat(float t) { // du rouge sombre au blanc doré
+  t = max(t, 0.);
+  return vec3(1.25 * t, .62 * t * t, .17 * t * t * t) * 1.15;
+}
+// Le disque, vu au rayon r (en rayons de Schwarzschild) et à l'angle a : deux couches de bruit qui se relaient pour que
+// la rotation différentielle ne les étire pas sans fin.
+float gas(float r, float a) {
+  float w = 5.2 * pow(r, -1.5), s = 0., T = 9., l = log(r);
+  for (int k = 0; k < 2; k++) {
+    float p = fract(uT / T + float(k) * .5), an = a - w * T * (p - .5) - uT * .16;
+    vec2 u = vec2(an / (2. * PI), l * .55 + float(k) * .37);
+    float n = nz(vec2(u.x * 2., u.y * 2.2)).r * .55 + nz(vec2(u.x * 5., u.y * 7.)).g * .45;
+    s += n * (1. - abs(2. * p - 1.));
+  }
+  return s;
+}
+void main() {
+  vec2 P = vec2(gl_FragCoord.x, uHs - gl_FragCoord.y), q = P - uC, e = P - uH;
+  float d = length(e), r = length(q);
+  float grow = clamp((uSt - 4.) / 6., 0., 1.), gd = grow * grow * (3. - 2. * grow);
+  ivec2 ip = ivec2(P);
+  int bx4 = ip.x & 3, by4 = ip.y & 3;
+  int m = (((bx4 ^ by4) & 1) << 3) | ((by4 & 1) << 2) | ((((bx4 ^ by4) >> 1) & 1) << 1) | ((by4 >> 1) & 1);
+  float bay = (float(m) + .5) / 16. - .5;
+
+  // --- le ciel, dévié par le trou noir
+  float f = 1. - uE * uE / max(d * d, 1.);
+  vec3 col = vec3(0.);
+  float mag = min(1.6, .75 + .5 * exp(-pow((d - uE) / (uE * .35 + 2.), 2.)));
+  if (d > uHr) col = sky(uH + e * f) * mag;
+  // fil de lumière au bord de l'horizon
+  col += vec3(.55, .66, 1.) * .55 * exp(-pow((d - uHr - 1.5) / 1.3, 2.)) * step(2., uHr) * (1. - gd * .6);
+
+  // --- matière arrachée : le gaz vert de la géante et la poussière de l'anneau s'enroulent vers le trou noir
+  float hotLight = 0.;
+  vec2 toC = normalize(uC - uH);
+  float aG = atan(toC.y, toC.x), pull = clamp((uSt - 4.) / 6., 0., 1.);
+  if (uSt > 4. && d < 190.) {
+    float rEnd = max(uHr * 1.7, 9.);
+    for (int k = 0; k < 2; k++) {
+      float d0 = k == 0 ? 108. : 165., a0 = k == 0 ? aG : aG + PI;
+      vec2 s = e; s.y /= mix(1., .55, gd * smoothstep(d0, rEnd, d));
+      float ds = length(s), u = pow(clamp((d0 - ds) / (d0 - rEnd), 0., 1.), 1.2);
+      float da = atan(s.y, s.x) - a0 - u * (3.1 + 2.6 * gd); da -= 2. * PI * floor(da / (2. * PI) + .5);
+      float wd = mix(k == 0 ? 34. : 60., 13. + 12. * gd, sqrt(u)) * (.45 + .55 * pull), x = da * ds / wd;
+      vec3 n1 = nz(vec2(u * .6 - uT * .030, x * .27 + float(k) * .4)), n2 = nz(vec2(u * 1.7 - uT * .085, x * .62 + float(k) * .7));
+      float den = exp(-x * x * 1.3) * smoothstep(.52, .98, n1.g * .5 + n2.g * .6) * smoothstep(0., k == 0 ? .08 : .30, u) * pull * 1.5;
+      float fine = .55 + .9 * n2.r;
+      vec3 cold = k == 0 ? vec3(.20, .62, .20) : vec3(.62, .50, .36);
+      vec3 c = mix(cold, heat(.72 + .5 * gd), smoothstep(.35, .95, u)) * fine;
+      col = mix(col, c * (.35 + .85 * u), clamp(den, 0., .92));
+    }
+  }
+
+  // --- le trou noir et son disque : on suit le rayon de lumière dans l'espace courbe
+  float rs = uHr / 2.598, dOut = mix(4.2, 11.5, gd);
+  if (uSt > 4.4 && d < rs * (dOut + 1.5)) {
+    vec2 b = rot(-.30) * e / rs;
+    vec3 p = vec3(b, -14.), v = vec3(0., 0., 1.), nrm = vec3(0., cos(.20), -sin(.20));
+    vec3 h = cross(p, v); float h2 = dot(h, h), side = dot(p, nrm), T = 1.; vec3 acc = vec3(0.);
+    bool cap = false; int n = 0;
+    for (int i = 0; i < 110; i++) {
+      float rr = length(p);
+      if (rr < 1.02) { cap = true; break; }
+      if (rr > 15. && dot(p, v) > 0.) break;
+      float dt = clamp(rr * .13, .045, 1.1);
+      vec3 a = -1.5 * h2 * p / pow(rr, 5.);
+      vec3 vn = v + a * dt * .5, pn = p + vn * dt; float rn = length(pn);
+      v = vn - 1.5 * h2 * pn / pow(rn, 5.) * dt * .5;
+      float sn = dot(pn, nrm);
+      if (sn * side < 0. && n++ < 3) {
+        vec3 c = mix(p, pn, side / (side - sn)); float rc = length(c);
+        if (rc > 2.3 && rc < dOut) {
+          float an = atan(dot(c, cross(nrm, vec3(1., 0., 0.))), c.x), in1 = smoothstep(2.3, 3.1, rc), out1 = 1. - smoothstep(dOut * .45, dOut, rc);
+          float g = gas(rc, an), beta = .62 / sqrt(rc) * 1.35, dop = 1. / (1. + beta * sin(an) * -1.); // le côté qui vient vers nous brille plus
+          float den = clamp((g * 3.0 - 1.0) * in1 * out1 * 1.4, 0., 1.);
+          float tp = 1.22 * pow(3. / rc, 1.0) * (.02 + 1.75 * g) * pow(dop, 1.5) * mix(.6, 1., gd);
+          acc += T * heat(tp) * den; T *= 1. - den * .82;
+          if (T < .04) break;
+        }
+      }
+      p = pn; side = sn;
+    }
+    col = (cap ? vec3(0.) : col) * T + acc;
+  }
+
+  // --- l'anneau, devant : aspiré en tourbillon près du trou noir, qui y a creusé un vide
+  float glowR = 150. * (.35 + .65 * gd), fire = gd * exp(-d / glowR) * 2.2;
+  float eat = clamp((uSt - 1.) / 9., 0., 1.);
+  vec2 er = rot(-.95 * eat * exp(-d * d / (90. * 90. * (.3 + .7 * eat)))) * e, qr = uH + er * (1. + .10 * eat * exp(-d / 60.)) - uC;
+  float rq = length(qr), row = rq - 400.;
+  if (row > 0. && row < 344.) {
+    float off = texelFetch(tOff, ivec2(int(row), 0), 0).r;
+    vec4 t = texture(tRing, vec2(atan(-qr.y, -qr.x) / PI + off, row / 344.));
+    float rin = uE * .85 + 4., rout = uE * 2.1 + 16., nn = nz(e / 260. + .3).r - .5;
+    float open = smoothstep(rin, rout, d + nn * uE * 1.3);
+    float al = t.a * open;
+    vec3 c = t.rgb * t.rgb; // linéaire
+    c = c * .46 + c * vec3(1.6, .55, .20) * fire * .75; // discret : les tirs orange doivent rester lisibles
+    col = mix(col, c, al);
+  }
+
+  // --- la géante, de nuit : croissant en contre-jour, nuages éclairés par l'anneau, orages
+  float cc = dot(q, normalize(uH - uC)) / max(r, 1.), tip = pow(max(cc, 0.), 6.), Rb = R * (1. + uTide * (.02 * cc * cc + .14 * tip));
+  float fray = uTide * max(0., (cc - .9) / .1) * 30. * (nz(e / 150. + vec2(uT * .012, 0.)).g * .6 + nz(e / 60. - uT * .02).r * .5);
+  float edge = Rb - r - fray;
+  float lx = max(0., dot(q / max(r, 1.), normalize(vec2(-.96, -.27))));
+  col += vec3(.16, .52, .17) * exp(min(edge, 0.) / 9.) * lx * lx * .42; // brume autour du croissant
+  if (edge > -1.) {
+    vec2 qn = q * (R / Rb); float rn = min(length(qn), R - .5), x = rn / R, z = sqrt(max(0., 1. - x * x));
+    float th = atan(qn.y, qn.x), alb = texture(tGiant, vec2(th / (2. * PI) + uT * .0011, (rn - 200.) / 132.)).r;
+    vec3 n = vec3(qn / R, z);
+    float lit = dot(n, normalize(vec3(-.47, -.13, -.86)));
+    float day = smoothstep(.0, .47, lit); day *= day;
+    vec3 gc = mix(vec3(.012, .070, .045), vec3(.10, .34, .13), smoothstep(.15, .62, alb)); gc = mix(gc, vec3(.50, .74, .36), smoothstep(.60, 1., alb) * .7);
+    vec3 c = gc * (day * 1.5 + .055 * smoothstep(-.9, -.1, lit) + .035);
+    c += vec3(.45, 1., .38) * pow(clamp(1. - edge / 15., 0., 1.), 2.6) * smoothstep(0., .40, lit) * 1.15; // l'atmosphère, en contre-jour
+    c += (gc + .03) * vec3(3.6, 1.1, .25) * gd * exp(-max(0., d - 60.) / 46.) * .8; // la lumière du disque
+    float slot = floor(uT * .45), hs = hash(vec2(slot, 4.)); // un orage de temps en temps, sous les nuages
+    vec2 fp = q - vec2(-cos(hs * 1.1 - .55), sin(hs * 1.1 - .55)) * (238. + 60. * hash(vec2(slot, 9.)));
+    float fl = step(.45, hash(vec2(slot, 2.))) * step(.5, hash(vec2(floor(uT * 13.), 5.))) * step(fract(uT * .45), .22);
+    c += vec3(.30, .95, .75) * fl * exp(-dot(fp, fp) / 420.) * (.25 + 1.2 * alb * alb) * (1. - day);
+    col = mix(col, c, smoothstep(-1., uTide * tip * 14., edge));
+  }
+  col += vec3(1., .34, .08) * gd * .16 * exp(-d / 62.) * step(uHr, d);
+
+  // --- palette et trame
+  col = max(vec3(0.), mix(vec3(dot(col, vec3(.3, .55, .15))), col, 1.22));
+  col = pow(clamp(col * (1. + col * .10) / (1. + col * .62), 0., 1.), vec3(1. / 2.2));
+  if (uRaw > .5) { frag = vec4(col, 1.); return; }
+  float mx = max(col.r, max(col.g, col.b));
+  vec3 l = clamp(col + bay * .055 * (.35 + 1.2 * pow(mx, .7)), 0., 1.) * 31.; ivec3 li = ivec3(l + .5);
+  frag = vec4(texelFetch(tPal, ivec2(li.b * 32 + li.r, li.g), 0).rgb, 1.);
+}`;
+  const gl4 = { c: null, g: null, ready: false, off: new Float32Array(344), st: 0, last: 0, raw: 0, sum: 0, n: 0 };
+  function gl4Init() {
+    if (gl4.c) return gl4.ready;
+    const c = gl4.c = mkCanvas(4, 4), g = gl4.g = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+    if (!g) return false;
+    c.addEventListener('webglcontextlost', () => { gl4.ready = false; }); // le fond d'origine reprend la main
+    const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); return s; };
+    const p = g.createProgram(), fs = sh(g.FRAGMENT_SHADER, GL4_FRAG);
+    g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }'));
+    g.attachShader(p, fs); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) { console.warn('fond du monde 4 :', g.getShaderInfoLog(fs) || g.getProgramInfoLog(p)); return false; }
+    g.useProgram(p);
+    gl4.u = {}; for (const n of ['uC', 'uH', 'uHs', 'uHr', 'uE', 'uSt', 'uT', 'uY', 'uTide', 'uRaw']) gl4.u[n] = g.getUniformLocation(p, n);
+    g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
+    ['anneau', 'geante', 'ciel', 'bruit', 'palette', null].forEach((n, i) => { // une unité de texture par matière
+      g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      const near = n === 'palette' || !n, F = near ? g.NEAREST : g.LINEAR;
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, F); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, F);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, n === 'ciel' || n === 'bruit' ? g.REPEAT : g.CLAMP_TO_EDGE);
+      if (n) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, hdFond[4][n]);
+      g.uniform1i(g.getUniformLocation(p, ['tRing', 'tGiant', 'tSky', 'tNoise', 'tPal', 'tOff'][i]), i);
+    });
+    return (gl4.ready = g.getError() === 0);
+  }
+  // Passage vers le monde 5 (calculé en basse résolution) : le décor d'origine apparaît par-dessus le fond HD, qui continue dessous.
+  function fadeBg4HD(sw) {
+    if (!gl4.ready || !(warp && warp.sw === sw) || sw.t > 1.6 || !hdOn() || !drawBg4HD()) return;
+    bx.save(); bx.globalCompositeOperation = 'destination-out'; bx.globalAlpha = 1 - sw5Smooth(sw.t / 1.6);
+    bx.fillStyle = '#000'; bx.fillRect(0, 0, PW, PH); bx.restore();
+  }
+  function drawBg4HD() {
+    hdFondLoad(4);
+    if (!urlTest.fond || !hdFondOn(4) || ring4.variant !== 'B' || !gl4Init()) return false;
+    const K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now(), { g, u, c, off } = gl4;
+    if (!hdBg.c || hdBg.c.width !== Wd || hdBg.c.height !== Hd) { hdBg.c = mkCanvas(Wd, Hd); hdBg.g = hdBg.c.getContext('2d'); hdBg.key = ''; }
+    hdW.on = 4; hdBg.on = true;
+    const dt = now - (gl4.seen || now); gl4.seen = now;
+    if (dt > 0 && dt < 400 && (gl4.sum += dt, ++gl4.n >= 120)) { // carte graphique dépassée (moins de 25 images/s sur 120 images) : retour au fond d'origine
+      if (gl4.sum / gl4.n > 40 && !gl4.keep) { gl4.ready = false; hdW.on = 0; hdBg.on = false; return false; }
+      gl4.sum = gl4.n = 0;
+    }
+    gl4.odd = !gl4.odd;
+    if (!perf.quality && gl4.odd && now - gl4.last < 60) return true; // téléphone lent : une image sur deux
+    if (c.width !== Wd || c.height !== Hd) { c.width = Wd; c.height = Hd; g.viewport(0, 0, Wd, Hd); }
+    // le trou noir grossit en douceur d'une vague à l'autre
+    const st = stage4(), gap = st - gl4.st;
+    gl4.st = Math.abs(gap) > 1.5 || now - gl4.last > 1000 ? st : gl4.st + clamp(gap, -1, 1) * Math.min(1, (now - gl4.last) / 1400);
+    gl4.last = now;
+    const s = gl4.st, i = Math.min(9, Math.floor(s)), at = (T) => T[i] + (T[i + 1] - T[i]) * (s - i), [hx, hy] = bh4Pos('B');
+    for (let b = 0; b < RING4_BANDS.length - 1; b++) { // chaque bande glisse à sa vitesse (plus vite près de la géante)
+      const a = RING4_BANDS[b], z = RING4_BANDS[b + 1], rm = (a + z) / 2, k = (1.85 * RING4.Rp * K / rm) ** 1.5;
+      off.fill((nebula.y * 1.6 * K * k / (Math.PI * rm)) % 1, a - 400, z - 400);
+    }
+    g.activeTexture(g.TEXTURE5); g.texImage2D(g.TEXTURE_2D, 0, g.R32F, 344, 1, 0, g.RED, g.FLOAT, off);
+    g.uniform2f(u.uC, (PW + RING4.dx) * K, PH * RING4.cy * K); g.uniform2f(u.uH, hx * K, hy * K);
+    g.uniform1f(u.uHs, Hd); g.uniform1f(u.uHr, at(BH4.r) * K); g.uniform1f(u.uE, at(BH4.E) * K); g.uniform1f(u.uSt, s);
+    g.uniform1f(u.uT, now / 1000 % 5400); g.uniform1f(u.uY, nebula.y % 45600); g.uniform1f(u.uTide, at(TIDE4)); g.uniform1f(u.uRaw, gl4.raw);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    hdBg.g.globalAlpha = 1; hdBg.g.drawImage(c, 0, 0);
     return true;
   }
 
@@ -8216,8 +8449,8 @@
     // sortie du Léviathan : la lueur de la géante reste cachée sous la chair jusqu'à ce qu'on ait plongé
     const veil = warp && warp.lev ? (warp.phase === 'reveal' ? clamp((warp.lev.z - 4) / 8, 0, 1) : 0) : 1;
     const sw = nebula.world === 4 && ['playing', 'paused', 'levelup', 'gameover', 'settings'].includes(state) ? (warp && warp.sw) || ouroBg : null;
-    if (sw) { fx.globalAlpha = hzBgK(); if (fx.globalAlpha > 0) fx.drawImage(sw.gc, 0, 0); fx.globalAlpha = 1; } // passage vers le monde 5 : croissant de la géante et matière chauffée, calculés avec le décor
-    else if (nebula.world === 4 && ring4.glow && veil > 0) { // croissant de la géante du monde 4
+    if (sw) { fx.globalAlpha = hzBgK() * (gl4.ready && warp && warp.sw === sw ? sw5Smooth(sw.t / 1.6) : 1); if (fx.globalAlpha > 0) fx.drawImage(sw.gc, 0, 0); fx.globalAlpha = 1; } // passage vers le monde 5 : croissant de la géante et matière chauffée, calculés avec le décor
+    else if (nebula.world === 4 && ring4.glow && veil > 0 && hdW.on !== 4) { // croissant de la géante du monde 4
       fx.globalAlpha = (1 - nebula.fade) * 0.35 * veil;
       fx.drawImage(ring4.glow, 0, 0);
       fx.globalAlpha = (1 - nebula.fade) * 0.3 * veil; // matière chauffée autour du trou noir
@@ -8270,7 +8503,7 @@
     if (nebula.world === 3) drawFleshBack();
     if (nebula.spine) tile(nebula.spine, 1 - nebula.fade, RIB_SCROLL * 2);
     if (nebula.world === 3) { drawFleshFront(); drawHeartbeat(); }
-    if (nebula.world === 4) { if (sw) { hot4.length = 0; drawSwallow5Back(sw); } else if (urlTest.fond) drawRing4(1 - nebula.fade); else { hot4.length = 0; ring4.key = ''; } } // passage vers le monde 5 ; ?fond=0 : test de fluidité
+    if (nebula.world === 4) { if (sw) { hot4.length = 0; drawSwallow5Back(sw); fadeBg4HD(sw); } else if (urlTest.fond) drawRing4(1 - nebula.fade); else { hot4.length = 0; ring4.key = ''; } } // passage vers le monde 5 ; ?fond=0 : test de fluidité
     drawSqualeShade();
     const grid = nebula.grid || (nebula.fade > 0 ? nebula.prevGrid : null);
     if (grid) {
@@ -9780,7 +10013,10 @@
     for (let k = 0; k < 2; k++) for (let i = 0; i <= LEV_N; i++) jit[k].push(rand(-1, 1));
     for (let k = 0; k < 6; k++) strands.push({ u: 0.18 + k / 6 * 0.64 + rand(-0.04, 0.04), brk: rand(5, 20), sag: rand(1, 3) });
     // La chair est figée telle qu'à l'écran ; derrière elle, le vrai décor du monde 4, qu'on voit par la plaie
-    const snap = mkCanvas(PW, PH); snap.getContext('2d').drawImage(layer.bg, 0, 0);
+    const hd = hdBg.on, snap = mkCanvas(PW * (hd ? HD_K : 1), PH * (hd ? HD_K : 1)), sg = snap.getContext('2d');
+    sg.imageSmoothingEnabled = false;
+    if (hd) sg.drawImage(hdBg.c, 0, 0);
+    sg.drawImage(layer.bg, 0, 0, snap.width, snap.height);
     setWorld(4); nebula.fade = 0;
     w.lev = { C, jit, strands, nextBeat: 0, pulse: 0, open: 0, z: 1, tt: 0, snap };
   }
@@ -9841,7 +10077,8 @@
   function drawLev4(w) {
     const L = w.lev, keep = fx;
     if (!L.snap || L.z > 40) return;
-    fx = bx;
+    fx = hdBg.on ? hdBg.g : bx; // fond HD : la chair et la plaie se posent sur son calque
+    if (hdBg.on) { fx.save(); fx.setTransform(HD_K, 0, 0, HD_K, 0, 0); fx.globalAlpha = 1; }
     try {
       // la chair, agrandie autour du vaisseau quand il plonge, percée par la plaie
       const hole = woundPts(L);
@@ -9851,7 +10088,7 @@
       fx.clip('evenodd');
       fx.imageSmoothingEnabled = false;
       fx.translate(L.C.x, L.C.y); fx.scale(L.z, L.z); fx.translate(-L.C.x, -L.C.y);
-      fx.drawImage(L.snap, 0, 0);
+      fx.drawImage(L.snap, 0, 0, PW, PH);
       fx.restore();
       if (w.phase === 'quake') { // chaque battement rougit la chair
         const q = Math.min(1, w.t / LEV_QUAKE);
@@ -9875,7 +10112,7 @@
           pxLine(a[0], a[1], a[0] + h, a[1] + st.sag * k, '#b0303e'); pxLine(b[0], b[1], b[0] - h, b[1] + st.sag * k, '#b0303e');
         }
       }
-    } finally { fx = keep; }
+    } finally { if (hdBg.on) fx.restore(); fx = keep; }
   }
 
   // Monde 5 : la géante avalée (vague 40, après la Torchère). Ni saut ni changement de décor : celui du monde 4 continue
@@ -16702,6 +16939,7 @@
         debugHold = true;
         return this.passage5State();
       },
+      gl4(raw) { if (raw === 'png') return hdBg.c.toDataURL('image/png'); if (raw === 'garder') gl4.keep = true; else if (raw != null) gl4.raw = raw; return { on: hdW.on === 4, ready: gl4.ready, st: gl4.st }; }, // fond HD du monde 4 : 1 : sans palette, 'png' : image, 'garder' : jamais de repli si c'est lent
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint
       // Maquettes v2.6.1 (menaces latérales du monde 4) : mockS(id, f, opts) ; opts : x, y (vaisseau), et réglages de la scène ; mockS() éteint
