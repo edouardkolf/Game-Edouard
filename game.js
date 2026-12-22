@@ -7213,7 +7213,7 @@
   // Les matières (anneau, géante, ciel, bruit) sont des images de hd/fond/ ; m4_palette ramène le tout à une palette tramée.
   // Même géométrie que drawRing4 (RING4, bh4Pos, BH4). Sans WebGL 2, ou image manquante : le fond d'origine sert.
   // ---------------------------------------------------------------------------
-  const RING4_BANDS = [400, 411, 424, 433, 449, 462, 470, 485, 498, 507, 523, 540, 549, 566, 580, 594, 607, 623, 636, 650, 663, 676, 690, 702, 711, 724, 744]; // bords des bandes, en pixels HD (les mêmes que dans monde4.py)
+  const RING4_BANDS = [400, 411, 424, 433, 449, 462, 470, 485, 498, 507, 523, 540, 549, 566, 580, 594, 636, 650, 663, 676, 690, 702, 711, 724, 744]; // bords des bandes, en pixels HD (les mêmes que dans monde4.py)
   const GL4_FRAG = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D tRing, tGiant, tSky, tNoise, tPal, tOff;
@@ -7234,7 +7234,7 @@ vec3 starL(vec2 p, float cell, float dens, float z) {
   return c * (core * (.25 + .75 * b * b + (b < .12 ? .6 : 0.)) + cross) * w;
 }
 vec3 sky(vec2 p) {
-  vec3 c = texture(tSky, (p + vec2(0., -uY * .10)) / 760.).rgb; c = c * c * 1.7;
+  vec3 c = texture(tSky, (p + vec2(0., -uY * .10)) / 1024.).rgb; c = c * c * .42; c = max(vec3(0.), mix(vec3(dot(c, vec3(.33))), c, 1.7));
   vec2 g = p - uH - vec2(20., -14.); g = rot(.62) * g; // une galaxie juste derrière le trou noir : la lentille l'étire en arc, puis en anneau
   float a = atan(g.y * 2.6, g.x), l = length(g * vec2(1., 2.6));
   float arm = .55 + .45 * sin(a * 2. + log(l + 4.) * 4.2);
@@ -7267,106 +7267,125 @@ void main() {
   int m = (((bx4 ^ by4) & 1) << 3) | ((by4 & 1) << 2) | ((((bx4 ^ by4) >> 1) & 1) << 1) | ((by4 >> 1) & 1);
   float bay = (float(m) + .5) / 16. - .5;
 
-  // --- le ciel, dévié par le trou noir
-  float f = 1. - uE * uE / max(d * d, 1.);
-  vec3 col = vec3(0.);
-  float mag = min(1.6, .75 + .5 * exp(-pow((d - uE) / (uE * .35 + 2.), 2.)));
-  if (d > uHr) col = sky(uH + e * f) * mag;
-  // fil de lumière au bord de l'horizon
-  col += vec3(.55, .66, 1.) * .55 * exp(-pow((d - uHr - 1.5) / 1.3, 2.)) * step(2., uHr) * (1. - gd * .6);
-
-  // --- matière arrachée : le gaz vert de la géante et la poussière de l'anneau s'enroulent vers le trou noir
-  float hotLight = 0.;
-  vec2 toC = normalize(uC - uH);
-  float aG = atan(toC.y, toC.x), pull = clamp((uSt - 4.) / 6., 0., 1.);
-  if (uSt > 4. && d < 190.) {
-    float rEnd = max(uHr * 1.7, 9.);
-    for (int k = 0; k < 2; k++) {
-      float d0 = k == 0 ? 108. : 165., a0 = k == 0 ? aG : aG + PI;
-      vec2 s = e; s.y /= mix(1., .55, gd * smoothstep(d0, rEnd, d));
-      float ds = length(s), u = pow(clamp((d0 - ds) / (d0 - rEnd), 0., 1.), 1.2);
-      float da = atan(s.y, s.x) - a0 - u * (3.1 + 2.6 * gd); da -= 2. * PI * floor(da / (2. * PI) + .5);
-      float wd = mix(k == 0 ? 34. : 60., 13. + 12. * gd, sqrt(u)) * (.45 + .55 * pull), x = da * ds / wd;
-      vec3 n1 = nz(vec2(u * .6 - uT * .030, x * .27 + float(k) * .4)), n2 = nz(vec2(u * 1.7 - uT * .085, x * .62 + float(k) * .7));
-      float den = exp(-x * x * 1.3) * smoothstep(.52, .98, n1.g * .5 + n2.g * .6) * smoothstep(0., k == 0 ? .08 : .30, u) * pull * 1.5;
-      float fine = .55 + .9 * n2.r;
-      vec3 cold = k == 0 ? vec3(.20, .62, .20) : vec3(.62, .50, .36);
-      vec3 c = mix(cold, heat(.72 + .5 * gd), smoothstep(.35, .95, u)) * fine;
-      col = mix(col, c * (.35 + .85 * u), clamp(den, 0., .92));
-    }
-  }
-
-  // --- le trou noir et son disque : on suit le rayon de lumière dans l'espace courbe
-  float rs = uHr / 2.598, dOut = mix(4.2, 11.5, gd);
-  if (uSt > 4.4 && d < rs * (dOut + 1.5)) {
-    vec2 b = rot(-.30) * e / rs;
-    vec3 p = vec3(b, -14.), v = vec3(0., 0., 1.), nrm = vec3(0., cos(.20), -sin(.20));
-    vec3 h = cross(p, v); float h2 = dot(h, h), side = dot(p, nrm), T = 1.; vec3 acc = vec3(0.);
-    bool cap = false; int n = 0;
-    for (int i = 0; i < 110; i++) {
-      float rr = length(p);
-      if (rr < 1.02) { cap = true; break; }
-      if (rr > 15. && dot(p, v) > 0.) break;
-      float dt = clamp(rr * .13, .045, 1.1);
-      vec3 a = -1.5 * h2 * p / pow(rr, 5.);
-      vec3 vn = v + a * dt * .5, pn = p + vn * dt; float rn = length(pn);
-      v = vn - 1.5 * h2 * pn / pow(rn, 5.) * dt * .5;
-      float sn = dot(pn, nrm);
-      if (sn * side < 0. && n++ < 3) {
-        vec3 c = mix(p, pn, side / (side - sn)); float rc = length(c);
-        if (rc > 2.3 && rc < dOut) {
-          float an = atan(dot(c, cross(nrm, vec3(1., 0., 0.))), c.x), in1 = smoothstep(2.3, 3.1, rc), out1 = 1. - smoothstep(dOut * .45, dOut, rc);
-          float g = gas(rc, an), beta = .62 / sqrt(rc) * 1.35, dop = 1. / (1. + beta * sin(an) * -1.); // le côté qui vient vers nous brille plus
-          float den = clamp((g * 3.0 - 1.0) * in1 * out1 * 1.4, 0., 1.);
-          float tp = 1.22 * pow(3. / rc, 1.0) * (.02 + 1.75 * g) * pow(dop, 1.5) * mix(.6, 1., gd);
-          acc += T * heat(tp) * den; T *= 1. - den * .82;
-          if (T < .04) break;
-        }
-      }
-      p = pn; side = sn;
-    }
-    col = (cap ? vec3(0.) : col) * T + acc;
-  }
-
-  // --- l'anneau, devant : aspiré en tourbillon près du trou noir, qui y a creusé un vide
   float glowR = 150. * (.35 + .65 * gd), fire = gd * exp(-d / glowR) * 2.2;
-  float eat = clamp((uSt - 1.) / 9., 0., 1.);
-  vec2 er = rot(-.95 * eat * exp(-d * d / (90. * 90. * (.3 + .7 * eat)))) * e, qr = uH + er * (1. + .10 * eat * exp(-d / 60.)) - uC;
-  float rq = length(qr), row = rq - 400.;
-  if (row > 0. && row < 344.) {
-    float off = texelFetch(tOff, ivec2(int(row), 0), 0).r;
-    vec4 t = texture(tRing, vec2(atan(-qr.y, -qr.x) / PI + off, row / 344.));
-    float rin = uE * .85 + 4., rout = uE * 2.1 + 16., nn = nz(e / 260. + .3).r - .5;
-    float open = smoothstep(rin, rout, d + nn * uE * 1.3);
-    float al = t.a * open;
-    vec3 c = t.rgb * t.rgb; // linéaire
-    c = c * .46 + c * vec3(1.6, .55, .20) * fire * .75; // discret : les tirs orange doivent rester lisibles
-    col = mix(col, c, al);
-  }
+  vec2 toC = normalize(uC - uH);
 
-  // --- la géante, de nuit : croissant en contre-jour, nuages éclairés par l'anneau, orages
-  float cc = dot(q, normalize(uH - uC)) / max(r, 1.), tip = pow(max(cc, 0.), 6.), Rb = R * (1. + uTide * (.02 * cc * cc + .14 * tip));
-  float fray = uTide * max(0., (cc - .9) / .1) * 30. * (nz(e / 150. + vec2(uT * .012, 0.)).g * .6 + nz(e / 60. - uT * .02).r * .5);
-  float edge = Rb - r - fray;
-  float lx = max(0., dot(q / max(r, 1.), normalize(vec2(-.96, -.27))));
-  col += vec3(.16, .52, .17) * exp(min(edge, 0.) / 9.) * lx * lx * .42; // brume autour du croissant
-  if (edge > -1.) {
+  // On part du premier plan : ce qui est caché derrière ne se calcule pas (le plus gros de l'écran).
+  // --- la géante, de nuit : nuages en relief, croissant en contre-jour, orages, lumière du disque sur les sommets
+  float cc = dot(q, -toC) / max(r, 1.), tip = pow(max(cc, 0.), 6.), Rb = R * (1. + uTide * (.02 * cc * cc + .14 * tip));
+  float fray = 0.;
+  if (abs(r - Rb) < 60. && uTide > 0.) fray = uTide * max(0., (cc - .9) / .1) * 30. * (nz(e / 150. + vec2(uT * .012, 0.)).g * .6 + nz(e / 60. - uT * .02).r * .5);
+  float edge = Rb - r - fray, aG = edge > -1. ? smoothstep(-1., uTide * tip * 14., edge) : 0.;
+  vec3 cG = vec3(0.);
+  if (aG > 0.) {
     vec2 qn = q * (R / Rb); float rn = min(length(qn), R - .5), x = rn / R, z = sqrt(max(0., 1. - x * x));
-    float th = atan(qn.y, qn.x), alb = texture(tGiant, vec2(th / (2. * PI) + uT * .0011, (rn - 200.) / 132.)).r;
+    float th = atan(qn.y, qn.x);
+    vec2 uv = vec2(th / (2. * PI) + uT * .0011, (rn - 200.) / 132.);
+    float alb = texture(tGiant, uv).r, bu = alb - texture(tGiant, uv + vec2(0., 3.5 / 132.)).r; // relief : face au soleil (au bord), le nuage s'éclaire
+    float bh = alb - texture(tGiant, uv + vec2(sign(dot(-toC, vec2(-q.y, q.x))) * 5. / 2048., 1.5 / 132.)).r; // et face au trou noir
     vec3 n = vec3(qn / R, z);
-    float lit = dot(n, normalize(vec3(-.47, -.13, -.86)));
-    float day = smoothstep(.0, .47, lit); day *= day;
-    vec3 gc = mix(vec3(.012, .070, .045), vec3(.10, .34, .13), smoothstep(.15, .62, alb)); gc = mix(gc, vec3(.50, .74, .36), smoothstep(.60, 1., alb) * .7);
-    vec3 c = gc * (day * 1.5 + .055 * smoothstep(-.9, -.1, lit) + .035);
-    c += vec3(.45, 1., .38) * pow(clamp(1. - edge / 15., 0., 1.), 2.6) * smoothstep(0., .40, lit) * 1.15; // l'atmosphère, en contre-jour
-    c += (gc + .03) * vec3(3.6, 1.1, .25) * gd * exp(-max(0., d - 60.) / 46.) * .8; // la lumière du disque
+    float lit = dot(n, normalize(vec3(-.55, -.17, -.82)));
+    float day = smoothstep(-.12, .50, lit); day *= day * clamp(1. + bu * 2.6, .25, 2.);
+    vec3 gc = mix(vec3(.010, .055, .070), vec3(.045, .30, .20), smoothstep(.10, .55, alb)); // creux sarcelle, nuages émeraude, sommets menthe
+    gc = mix(gc, vec3(.42, .82, .46), smoothstep(.55, .95, alb) * .85);
+    cG = gc * (day * 1.15 + .040 * smoothstep(-1., -.1, lit) * clamp(1. + bu * 2.2, .3, 2.) + .016);
+    cG += vec3(.36, 1., .52) * pow(clamp(1. - edge / 13., 0., 1.), 2.4) * smoothstep(0., .42, lit) * .95; // l'atmosphère, en contre-jour
+    float top = smoothstep(.25, .95, alb + bh * 1.6);
+    cG += vec3(1.25, .40, .09) * top * gd * exp(-max(0., d - 58.) / 44.) * .42; // le disque n'accroche que les sommets
     float slot = floor(uT * .45), hs = hash(vec2(slot, 4.)); // un orage de temps en temps, sous les nuages
     vec2 fp = q - vec2(-cos(hs * 1.1 - .55), sin(hs * 1.1 - .55)) * (238. + 60. * hash(vec2(slot, 9.)));
     float fl = step(.45, hash(vec2(slot, 2.))) * step(.5, hash(vec2(floor(uT * 13.), 5.))) * step(fract(uT * .45), .22);
-    c += vec3(.30, .95, .75) * fl * exp(-dot(fp, fp) / 420.) * (.25 + 1.2 * alb * alb) * (1. - day);
-    col = mix(col, c, smoothstep(-1., uTide * tip * 14., edge));
+    cG += vec3(.38, .80, 1.) * fl * exp(-dot(fp, fp) / 420.) * (.15 + 1.4 * alb * alb) * (1. - min(day, 1.));
   }
-  col += vec3(1., .34, .08) * gd * .16 * exp(-d / 62.) * step(uHr, d);
+
+  // --- l'anneau : aspiré en tourbillon près du trou noir, qui y a creusé un vide
+  float eat = clamp((uSt - 1.) / 9., 0., 1.), aR = 0.; vec3 cR = vec3(0.);
+  if (aG < .99) {
+    vec2 qr = q;
+    if (d < 330.) { vec2 er = rot(-.95 * eat * exp(-d * d / (90. * 90. * (.3 + .7 * eat)))) * e; qr = uH + er * (1. + .10 * eat * exp(-d / 60.)) - uC; }
+    float rq = length(qr), row = rq - 400.;
+    if (row > 0. && row < 344.) {
+      float off = texelFetch(tOff, ivec2(int(row), 0), 0).r, an = atan(-qr.y, -qr.x) / PI;
+      vec4 t = texture(tRing, vec2(an + off, row / 344.));
+      float open = smoothstep(uE * .85 + 4., uE * 2.1 + 16., d + (nz(e / 260. + .3).r - .5) * uE * 1.3);
+      aR = t.a * open;
+      vec3 c = t.rgb * t.rgb;
+      float veil = nz(vec2(an * 3. + off * 3., row / 900.)).r; // grandes ombres en travers des bandes (les « rayons » de Saturne)
+      float sun = .82 + .30 * dot(qr / rq, vec2(-.80, -.60));
+      c = max(vec3(0.), mix(vec3(dot(c, vec3(.33))), c, 1.45)) * vec3(1., .97, 1.10); // un peu de couleur dans la glace
+      c *= .20 * sun * (.62 + .76 * smoothstep(.30, .68, veil));
+      cR = c + c * vec3(1.7, .55, .20) * fire * 1.0; // discret : les tirs orange doivent rester lisibles
+    }
+  }
+
+  // --- derrière : le ciel dévié, la matière arrachée, le trou noir et son disque
+  vec3 col = vec3(0.);
+  if (aG < .99 && aR < .985) {
+    float f = 1. - uE * uE / max(d * d, 1.);
+    float mag = min(1.6, .75 + .5 * exp(-pow((d - uE) / (uE * .35 + 2.), 2.)));
+    if (d > uHr) col = sky(uH + e * f) * mag;
+    col += vec3(.55, .66, 1.) * .55 * exp(-pow((d - uHr - 1.5) / 1.3, 2.)) * step(2., uHr) * (1. - gd * .6); // fil de lumière au bord de l'horizon
+    if (uSt > 4. && d < 190.) { // le gaz vert de la géante et la poussière de l'anneau s'enroulent vers le trou noir
+      float aP = atan(toC.y, toC.x), rEnd = max(uHr * 1.7, 9.);
+      for (int k = 0; k < 2; k++) {
+        float d0 = k == 0 ? 108. : 165., a0 = k == 0 ? aP : aP + PI;
+        vec2 s = e; s.y /= mix(1., .55, gd * smoothstep(d0, rEnd, d));
+        float ds = length(s), u = pow(clamp((d0 - ds) / (d0 - rEnd), 0., 1.), 1.2);
+        float da = atan(s.y, s.x) - a0 - u * (3.1 + 2.6 * gd); da -= 2. * PI * floor(da / (2. * PI) + .5);
+        float wd = mix(k == 0 ? 34. : 60., 13. + 12. * gd, sqrt(u)) * (.45 + .55 * grow), x = da * ds / wd;
+        vec3 n1 = nz(vec2(u * .6 - uT * .030, x * .27 + float(k) * .4)), n2 = nz(vec2(u * 1.7 - uT * .085, x * .62 + float(k) * .7));
+        float body = exp(-x * x * 1.3) * smoothstep(0., k == 0 ? .08 : .30, u) * grow;
+        float den = body * smoothstep(.50, .96, n1.g * .5 + n2.g * .6) * 1.6, w = smoothstep(.30, .90, u);
+        vec3 cold = k == 0 ? vec3(.10, .72, .36) : vec3(.66, .52, .50);
+        vec3 c = mix(cold, heat(.80 + .5 * gd), w) * (.50 + 1.0 * n2.r);
+        col = mix(col, c * (.40 + .95 * u), clamp(den, 0., .94));
+        vec2 g1 = vec2(u * 46. - uT * 1.9, x * 5. + float(k) * 9.); // des blocs entiers dans le courant, qui s'embrasent en tombant
+        vec2 id = floor(g1), fr = abs(fract(g1) - .5); float h = hash(id + 3.);
+        if (h > .80) col += mix(k == 0 ? vec3(.55, 1., .6) : vec3(1., .86, .72), vec3(2.2, 1.0, .35), w) * step(max(fr.x * 2.6 * (1. - .4 * u), fr.y * 1.2), .30) * body * (h - .7) * 3.;
+      }
+    }
+    float rs = uHr / 2.598, dOut = mix(4.2, 13., gd);
+    if (uSt > 4.4 && d < rs * (dOut + 1.5)) { // on suit le rayon de lumière dans l'espace courbe
+      vec2 b = rot(-.30) * e / rs;
+      vec3 p = vec3(b, -15.), v = vec3(0., 0., 1.), nrm = vec3(0., cos(.20), -sin(.20));
+      vec3 h = cross(p, v); float h2 = dot(h, h), side = dot(p, nrm), T = 1.; vec3 acc = vec3(0.);
+      bool cap = false; int n = 0;
+      for (int i = 0; i < 100; i++) {
+        float rr = length(p);
+        if (rr < 1.02) { cap = true; break; }
+        if (rr > 16. && dot(p, v) > 0.) break;
+        float dt = clamp(rr * .13, .045, 1.3);
+        vec3 a = -1.5 * h2 * p / pow(rr, 5.);
+        vec3 vn = v + a * dt * .5, pn = p + vn * dt; float rn = length(pn);
+        v = vn - 1.5 * h2 * pn / pow(rn, 5.) * dt * .5;
+        float sn = dot(pn, nrm);
+        if (sn * side < 0. && n++ < 3) {
+          vec3 c = mix(p, pn, side / (side - sn)); float rc = length(c);
+          if (rc > 2.3 && rc < dOut) {
+            float an = atan(dot(c, cross(nrm, vec3(1., 0., 0.))), c.x), in1 = smoothstep(2.3, 3.1, rc), out1 = 1. - smoothstep(dOut * .40, dOut, rc);
+            float g = gas(rc, an), beta = .84 / sqrt(rc), dop = 1. / (1. - beta * sin(an)); // le côté qui vient vers nous brille plus
+            float sp = 0.; // deux paquets de matière plus chauds, qui tournent : on les voit passer derrière puis par-dessus l'ombre
+            for (int k = 0; k < 2; k++) {
+              float r0 = k == 0 ? 4.6 : 7.2, ph = an - uT * (k == 0 ? .95 : .50) - float(k) * 2.4; ph -= 2. * PI * floor(ph / (2. * PI) + .5);
+              sp += exp(-pow((rc - r0 - ph * .25) / .75, 2.)) * exp(-ph * ph * (ph > 0. ? 14. : 1.6));
+            }
+            float ring = .80 + .35 * sin(rc * 5.2 + g * 3.); // sillons
+            float den = clamp((g * 3. - 1. + sp * .7) * in1 * out1 * 1.4, 0., 1.);
+            float tp = 1.28 * pow(3. / rc, .95) * (.02 + 1.75 * g) * ring * pow(dop, 1.5) * mix(.6, 1., gd) + sp * .42 * gd;
+            acc += T * heat(tp) * den; T *= 1. - den * .82;
+            if (T < .04) break;
+          }
+        }
+        p = pn; side = sn;
+      }
+      col = (cap ? vec3(0.) : col) * T + acc;
+    }
+  }
+  col = mix(col, cR, aR);
+  col += vec3(1., .36, .10) * gd * (.10 * exp(-d / 62.) + .22 * exp(-d / 24.)) * smoothstep(uHr, uHr * 1.5, d) * (1. - aG); // la lueur du disque
+  float lx = max(0., dot(q / max(r, 1.), normalize(vec2(-.96, -.27))));
+  col += vec3(.10, .50, .30) * exp(min(edge, 0.) / 9.) * lx * lx * .30; // brume autour du croissant
+  col = mix(col, cG, aG);
 
   // --- palette et trame
   col = max(vec3(0.), mix(vec3(dot(col, vec3(.3, .55, .15))), col, 1.22));
