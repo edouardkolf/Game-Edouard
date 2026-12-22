@@ -6594,7 +6594,7 @@
   // (itération 2 : planète rugueuse et plus chaude, os plus clairs sous une membrane ; itération 3 : lave au fond de failles,
   // rugosité plus faible et variable selon les régions).
   // ---------------------------------------------------------------------------
-  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 3 : +v || 0; } catch (e) { return 3; } })(); // 3 : itération 3 ; 2 et 1 : les précédentes
+  const HD_BG23 = (() => { try { const v = new URLSearchParams(location.search).get('fond23'); return v === null ? 4 : +v || 0; } catch (e) { return 4; } })(); // 4 : images calculées d'avance (hd/fond/) ; 3 à 1 : itérations précédentes
   const hdW = { key: '', on: 0 };
   // Image à remplir pixel par pixel ; put avec alpha optionnel (0 à 255).
   function hdPix(w, h) {
@@ -6605,6 +6605,24 @@
       done() { g.putImageData(img, 0, 0); return c; },
     };
   }
+  // Itération 4 : décors en relief calculés d'avance (scripts Python du dossier partagé, outils-demo/fond/rendu) et livrés
+  // en images dans hd/fond/. Rien à calculer au lancement ; tant qu'une image manque, le fond d'origine sert.
+  const HD_FOND = {
+    2: ['poussiere', 'planete', 'eclats', 'lueur', 'cailloux', 'rochers'],
+    3: ['chair', 'veines', 'cage', 'coeur', 'coeur_lueur', 'coeur_ombre', 'oeufs'],
+  };
+  const hdFond = { 2: {}, 3: {}, asked: {}, ok: {} };
+  function hdFondLoad(w) {
+    if (hdFond.asked[w]) return;
+    hdFond.asked[w] = true;
+    Promise.all(HD_FOND[w].map((n) => {
+      const im = hdFond[w][n] = new Image();
+      im.src = 'hd/fond/m' + w + '_' + n + '.png';
+      return im.decode();
+    })).then(() => { hdFond.ok[w] = true; }, () => { setTimeout(() => { hdFond.asked[w] = false; }, 5000); }); // hors ligne : on réessaie plus tard
+  }
+  if (HD_BG23 >= 4 && HD_URL) setTimeout(() => { if (hdOn()) { hdFondLoad(2); hdFondLoad(3); } }, 1500); // après le chargement du jeu
+  const hdFondOn = (w) => HD_BG23 >= 4 && hdOn() && !!hdFond.ok[w];
   const hdRgb = new Map();
   const rgbOf = (h) => { let c = hdRgb.get(h); if (!c) { c = hexRgb(h); hdRgb.set(h, c); } return c; };
   // Liseré chaud sur un rocher : les pixels dont le voisin (dx, dy) est vide prennent la couleur col.
@@ -7068,14 +7086,120 @@
     g.globalAlpha = hb * 0.4; g.fillStyle = '#1e0306'; g.fillRect(0, 0, Wd, Hd);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
+  // Monde 2, itération 4 : la planète éclatée en plaques (éclats sur un calque à part, qui flottent), sa lueur, deux couches de rochers.
+  function drawBg2R(g, now) {
+    const K = HD_K, F = hdFond[2], Wd = PW * K, Hd = PH * K, sec = now / 1000;
+    g.globalAlpha = 1;
+    hdTile(g, F.poussiere, nebula.y / 2 * K);
+    hdStars(g, HD_STAR_W, now, true);
+    const py = Math.round(PH * 0.25) * K - 262 + planetDrift() * K;
+    g.drawImage(F.planete, 0, py);
+    g.drawImage(F.eclats, Math.round(3 + 3 * Math.sin(sec * 0.35)), py + Math.round(3 * Math.sin(sec * 0.52)));
+    g.globalCompositeOperation = 'lighter'; // le noyau respire, avec un léger vacillement
+    g.globalAlpha = 0.52 + 0.12 * Math.sin(sec * 1.1) + 0.03 * Math.sin(sec * 7.3) * Math.sin(sec * 3.1);
+    g.imageSmoothingEnabled = true; g.drawImage(F.lueur, 0, py, Wd, 560); g.imageSmoothingEnabled = false;
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    hdTile(g, F.cailloux, nebula.y * 0.8 * K);
+    const cx = 300, cy = py + 250; // braises soufflées par la plaie, vers la droite
+    for (const m of hdW.motes) {
+      const t = (sec * 0.05 * m.v + m.x) % 1, a = -0.55 + m.y * 1.3;
+      const x = Math.floor(cx + Math.cos(a) * t * 330 + Math.sin(sec + m.ph) * 5), y = Math.floor(cy + Math.sin(a) * t * 330 - t * t * 60);
+      g.globalAlpha = Math.min(1, t * 8) * (1 - t) * (0.6 + 0.4 * Math.sin(sec * 5 + m.ph * 4));
+      g.fillStyle = t < 0.3 ? '#ffd27a' : t < 0.6 ? '#ff8a2a' : '#c23a12';
+      const z = m.s > 0.6 ? 2 : 1; g.fillRect(x, y, z, z);
+    }
+    g.globalAlpha = 1;
+    hdTile(g, F.rochers, nebula.y * 1.3 * K);
+  }
+  // Monde 3, itération 4 : paroi de chair, veines où le battement se propage depuis le cœur, cœur (5 images de contraction), cage d'os.
+  const HEART_X = 356, HEART_Y = 0.31; // centre du cœur : x en pixels ×3, y en part de l'écran
+  function drawBg3R(g, now) {
+    const K = HD_K, F = hdFond[3], Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = Math.min(1, heartbeat(sec));
+    const off = Math.floor(nebula.y / 2 * K), hy = Math.round(PH * HEART_Y * K) + planetDrift() * K, hx0 = HEART_X - 190, hy0 = hy - 340;
+    g.globalAlpha = 1;
+    hdTile(g, F.chair, off);
+    g.globalCompositeOperation = 'lighter';
+    const th = F.veines.height, n = 12, sh = Math.ceil(Hd / n);
+    for (let i = 0; i < n; i++) { // par tranches : plus loin du cœur, plus tard
+      const y = i * sh, beat = heartbeat(sec + 1.5 - Math.abs(y + sh / 2 - hy) / Hd * 0.75);
+      g.globalAlpha = Math.min(1, 0.1 + beat * 0.55);
+      const sy = (((y - off) % th) + th) % th, h1 = Math.min(sh, th - sy);
+      g.drawImage(F.veines, 0, sy, Wd, h1, 0, y, Wd, h1);
+      if (h1 < sh) g.drawImage(F.veines, 0, 0, Wd, sh - h1, 0, y + h1, Wd, sh - h1);
+    }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.imageSmoothingEnabled = true; g.drawImage(F.coeur_ombre, hx0 - 14, hy0 + 26, 360, 480); g.imageSmoothingEnabled = false;
+    g.drawImage(F.coeur, Math.min(4, Math.floor(hb * 4.99)) * 360, 0, 360, 480, hx0, hy0, 360, 480);
+    g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true;
+    g.globalAlpha = 0.12 + 0.55 * hb; g.drawImage(F.coeur_lueur, hx0, hy0, 360, 480);
+    g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
+    for (const s of stars) { // particules en suspension
+      if (s.layer === 0) continue;
+      const x = Math.floor(s.x * Wd), y = Math.floor(s.y * Hd);
+      if (s.layer === 1) { g.globalAlpha = 0.6; g.fillStyle = '#7e2c2e'; g.fillRect(x, y, 2, 2); }
+      else { g.globalAlpha = 0.25; g.fillStyle = '#9a4a40'; g.fillRect(x - 1, y - 1, 4, 4); g.globalAlpha = 0.7; g.fillStyle = '#c07060'; g.fillRect(x, y, 2, 2); }
+    }
+    const keepB = bx;
+    g.save(); g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1;
+    bx = g; drawFleshBack(); bx = keepB; // épaves
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+    hdTile(g, F.cage, ribScroll() * K);
+    g.setTransform(K, 0, 0, K, 0, 0);
+    bx = g; drawFleshFront(); bx = keepB; // œufs, guêpes
+    g.restore();
+    g.globalAlpha = 1;
+  }
+  // Amas d'œufs de l'itération 4 : mêmes œufs et mêmes mouvements que drawEggCluster, avec les images de hd/fond/m3_oeufs.png.
+  function drawEggsR(g, k, now) {
+    const im = hdFond[3].oeufs, breathe = k.motion > 0.5 ? Math.sin(now * 2.2 + k.seed) * (k.motion - 0.4) : 0;
+    const put = (x, y, rx, ry, f) => g.drawImage(im, f * 26, 0, 26, 32, Math.round((x - rx * 1.25) * 3) / 3, Math.round((y - ry * 1.2) * 3) / 3, Math.round(rx * 7.5) / 3, Math.round(ry * 7.2) / 3);
+    g.globalAlpha = 0.5; g.fillStyle = '#1a0308';
+    for (const e of k.eggs) { g.beginPath(); g.ellipse(k.x + e.dx + 1, k.y + e.dy + 1.6, e.rx + 1.4, e.ry + 1.2, 0, 0, 7); g.fill(); } // ombre et membrane
+    g.globalAlpha = 1;
+    k.eggs.forEach((e, i) => {
+      let ox = 0, oy = breathe;
+      const live = i < k.live && !e.broken;
+      if (live) {
+        const f = 1.6 + k.motion * 5, amp = 0.7 + k.motion;
+        if (Math.sin(now * f + e.ph) > 0.55 - k.motion * 0.6) ox = Math.sin(now * f * 3.1 + e.ph) * amp;
+        if (k.motion > 0.35 && Math.sin(now * f * 0.7 + e.ph * 2) > 0.6) oy += Math.cos(now * f * 2.3 + e.ph) * amp;
+      }
+      put(k.x + e.dx + ox, k.y + e.dy + oy, e.rx, e.ry, e.broken ? 4 : live ? Math.floor(now * (2 + k.motion * 5) + e.ph) & 3 : Math.floor(e.ph) & 3);
+    });
+  }
+  // Épave agrandie ×3 en lissant les diagonales (Scale3x), un peu assombrie et rougie par la chair autour ; calculée une fois.
+  function wreckHD(c) {
+    const w = c.width, h = c.height, src = c.getContext('2d').getImageData(0, 0, w, h), s = new Uint32Array(src.data.buffer), P = hdPix(w * 3, h * 3);
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : s[y * w + x]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const A = at(x - 1, y - 1), B = at(x, y - 1), C = at(x + 1, y - 1), D = at(x - 1, y), E = at(x, y), F = at(x + 1, y), G = at(x - 1, y + 1), H9 = at(x, y + 1), I = at(x + 1, y + 1);
+      let o = [E, E, E, E, E, E, E, E, E];
+      if (B !== H9 && D !== F) {
+        o = [D === B ? D : E, (D === B && E !== C) || (B === F && E !== A) ? B : E, B === F ? F : E,
+          (D === B && E !== G) || (D === H9 && E !== A) ? D : E, E, (B === F && E !== I) || (H9 === F && E !== C) ? F : E,
+          D === H9 ? D : E, (D === H9 && E !== I) || (H9 === F && E !== G) ? H9 : E, H9 === F ? F : E];
+      }
+      o.forEach((v, i) => {
+        const a = v >>> 24; if (!a) return;
+        const X = x * 3 + (i % 3), Y = y * 3 + Math.floor(i / 3), k = 0.86 - 0.3 * Y / (h * 3) + (BAYER[Y & 3][X & 3] / 16 - 0.5) * 0.1; // plus clair en haut
+        P.put(X, Y, [(v & 255) * k + 10, ((v >> 8) & 255) * k * 0.86, ((v >> 16) & 255) * k * 0.86 + 3], a);
+      });
+    }
+    return P.done();
+  }
   function drawBg23HD() {
     if (!HD_BG23) return false;
+    if (HD_BG23 >= 4) { hdFondLoad(nebula.world); if (!hdFondOn(nebula.world)) return false; }
     const w = nebula.world, K = HD_K, Wd = PW * K, Hd = PH * K;
     if (!hdBg.c || hdBg.c.width !== Wd || hdBg.c.height !== Hd) { hdBg.c = mkCanvas(Wd, Hd); hdBg.g = hdBg.c.getContext('2d'); hdBg.key = ''; }
-    hdWorldReady(w);
+    if (HD_BG23 < 4) hdWorldReady(w);
+    else if (!hdW.motes) hdW.motes = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), ph: Math.random() * 6.3, s: Math.random() }));
     const g = hdBg.g, now = performance.now();
-    if (w === 2) drawBg2HD(g, now); else drawBg3HD(g, now);
-    hdW.on = w; hdBg.on = true;
+    g.imageSmoothingEnabled = false;
+    hdW.on = w;
+    if (HD_BG23 >= 4) { if (w === 2) drawBg2R(g, now); else drawBg3R(g, now); }
+    else if (w === 2) drawBg2HD(g, now); else drawBg3HD(g, now);
+    hdBg.on = true;
     return true;
   }
 
@@ -7466,6 +7590,7 @@
     return { eggs, live: motion > 0 ? Math.max(1, Math.round(n * motion)) : 0, motion, span: 4 + n * 0.6 };
   }
   function drawEggCluster(k, now) {
+    if (hdW.on === 3 && hdFondOn(3)) { drawEggsR(bx, k, now); return; }
     const keep = fx; fx = bx; // les primitives pixel dessinent ici dans le fond (pas de halo)
     const a = 1 - nebula.fade;
     fx.globalAlpha = a * 0.8;
@@ -7575,7 +7700,8 @@
     for (const e of k.eggs) e.dy += e.dx * slope;
     k.eggs.sort((p, q) => p.dy - q.dy);
     const sc = ribScroll(), want = y === null ? -26 : y; // côte la plus proche de la hauteur voulue
-    const ry = Math.round(ribY(s) + 3 + RIB_SP * Math.round((want - sc - ribY(s) - 3) / RIB_SP)); // l'amas pend sous l'os
+    const big = hdFondOn(3), sp = big ? RIB_SP * 2 : RIB_SP, dy = big ? 5.5 * (1 - 0.66 * s) + 1 : 3; // fond HD : des côtes deux fois plus grosses, une sur deux
+    const ry = Math.round(ribY(s) + dy + sp * Math.round((want - sc - ribY(s) - dy) / sp)); // l'amas pend sous l'os
     eggClusters.push({ ...k, x: Math.round(ribX(s)), off: ry, y: sc + ry, seed: Math.random() * 9 });
   }
   function planFlesh(n) {
@@ -7607,7 +7733,8 @@
     bx.rotate(w.rot);
     bx.scale(w.flip, 1);
     bx.globalAlpha = 0.85 * (1 - nebula.fade);
-    bx.drawImage(w.c, -Math.round(w.c.width / 2), -Math.round(w.c.height / 2));
+    if (hdW.on === 3 && hdFondOn(3)) bx.drawImage(w.hd || (w.hd = wreckHD(w.c)), -Math.round(w.c.width / 2), -Math.round(w.c.height / 2), w.c.width, w.c.height);
+    else bx.drawImage(w.c, -Math.round(w.c.width / 2), -Math.round(w.c.height / 2));
     if (w.t % 1.7 < 0.16) { // feu de position qui clignote encore
       bx.globalAlpha = 0.9 * (1 - nebula.fade);
       bx.fillStyle = '#ff9a1e';
