@@ -47,6 +47,8 @@ window.BOSS4HD = (() => {
   class Paint {
     constructor(w, h, ox = w >> 1, oy = h >> 1) { this.w = w; this.h = h; this.ox = ox; this.oy = oy; this.d = new Uint32Array(w * h); }
     set(x, y, c) { x = Math.floor(x) + this.ox; y = Math.floor(y) + this.oy; if (c && x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = pack(c); }
+    glow(x, y, c, a) { x = Math.floor(x) + this.ox; y = Math.floor(y) + this.oy; const i = y * this.w + x; if (c && x >= 0 && y >= 0 && x < this.w && y < this.h && !this.d[i]) this.d[i] = ((pack(c) & 0xffffff) | a << 24) >>> 0; } // pixel translucide, seulement là où rien n'est peint
+    halo(c, alphas) { for (const a of alphas) { const src = this.d.slice(), w = this.w; for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!src[i] && ((x && src[i - 1]) || (x < w - 1 && src[i + 1]) || (y && src[i - w]) || (y < this.h - 1 && src[i + w]))) this.d[i] = ((pack(c) & 0xffffff) | a << 24) >>> 0; } } return this; } // lueur : une couche par valeur d'alpha
     has(x, y) { x += this.ox; y += this.oy; return x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[y * this.w + x] !== 0; }
     each([bx0, by0, bx1, by1], fn) {
       const x0 = Math.max(-this.ox, Math.floor(bx0) - 1), x1 = Math.min(this.w - this.ox, Math.ceil(bx1) + 1), y0 = Math.max(-this.oy, Math.floor(by0) - 1), y1 = Math.min(this.h - this.oy, Math.ceil(by1) + 1);
@@ -395,8 +397,9 @@ window.BOSS4HD = (() => {
 
   // Tout peindre d'avance, un peu à chaque image (sinon la première apparition d'un sprite ferait sauter une image).
   let todo = null;
+  const extra = []; // plans d'autres fichiers (neon.js)
   function plan() {
-    const L = [], n = (k) => Array.from({ length: k }, (_, i) => i), add = (f, ...a) => L.push(() => f(...a));
+    const L = extra.flatMap((f) => f()), n = (k) => Array.from({ length: k }, (_, i) => i), add = (f, ...a) => L.push(() => f(...a));
     for (const st of [false, true, 'broyeuse']) {
       add(grinderBack, st); n(CROWN_F).forEach((f) => add(grinderCrown, f, st)); n(CONE_F).forEach((f) => add(grinderCones, f, st));
       n(9).forEach((l) => [0, 1, 3].forEach((d) => add(eye, 10, l, st, d)));
@@ -421,7 +424,8 @@ window.BOSS4HD = (() => {
   }
 
   return {
-    warm, RAMP, acc, heart, gas, TEETH, CROWN_F, CONE_F, DIRS, cache, grinderBack, grinderCrown, grinderCones, eye, flame, probe,
+    Paint, circle, poly, box, lit, bayer, mod, bake, // réutilisés par neon.js
+    warm, extra, RAMP, acc, heart, gas, TEETH, CROWN_F, CONE_F, DIRS, cache, grinderBack, grinderCrown, grinderCones, eye, flame, probe,
     deck, tower, torchFlame, strut, dock, iris, coreEye, crane, cutter, barrel, turret, refinery, nozzle,
     dir: (a) => mod(Math.round(a / TAU * DIRS), DIRS),
   };

@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v5.0.1 : générique de fin après la victoire contre l'Ouroboros (neuf Claude, deux Gemini, Claude et Edouard Kolf)
 (() => {
-  const VERSION = 'v5.0.1.1'; // version d'essai : graphismes HD
+  const VERSION = 'v5.0.1.2'; // version d'essai : graphismes HD
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -2716,6 +2716,13 @@
     }
   }
   function edgeWarn4(g, T, blink) { // bord annoncé : bande clignotante et chevrons qui avancent vers l'intérieur
+    if (nOn()) {
+      const p = g.pos / 2, [ex, ey, ux, uy] = g.side === 'L' ? [0, p, 1, 0] : g.side === 'R' ? [PW, p, -1, 0] : [p, PH, 0, -1], nx = -uy, ny = ux, on = 2 - Math.floor(T * 6) % 3;
+      const Q = (d, j) => [ex + ux * d + nx * j, ey + uy * d + ny * j];
+      nFill([Q(0, -13), Q(6, -9), Q(6, 9), Q(0, 13)], nDither('#4b9ad6', 7)); nLine(...Q(0.7, -13), ...Q(0.7, 13), blink ? '#ffffff' : '#86d0ff', 4);
+      for (let k = 0; k < 3; k++) { const d = 5 + k * 6 + ((T * 14) % 6); for (const [c, w] of [['#143c66', 6], [k === on ? '#ffffff' : '#86d0ff', 3]]) for (const s of [-1, 1]) nLine(...Q(d, 0), ...Q(d - 3.4, s * 3.8), c, w); }
+      return;
+    }
     const p = g.pos / 2, col = blink ? '#ffffff' : '#9fd8ff';
     const [ex, ey, ux, uy] = g.side === 'L' ? [0, p, 1, 0] : g.side === 'R' ? [PW - 1, p, -1, 0] : [p, PH - 1, 0, -1], nx = -uy, ny = ux;
     fx.fillStyle = col;
@@ -6059,6 +6066,7 @@
   function drawShipFx(name, x, y, alpha = 1) {
     const hk = name === 'chevron' ? 'hydre' : name === 'chevronAilier' ? 'ailier' : '';
     if (hk && hdDraw(hk, Math.floor(performance.now() / 70) % 3, x / 2, y / 2, alpha)) return;
+    if (nShipOn(name)) { nShip(name, x / 2, y / 2, alpha); return; }
     const s = sprite(name);
     fx.globalAlpha = alpha;
     paintShip(fx, name, Math.round(x / 2 - s.width / 2), Math.round(y / 2 - s.height / 2), 1);
@@ -6078,6 +6086,7 @@
     });
     fx.fillStyle = g;
     fx.fillRect(cx - M, cy - M, M * 2, M * 2);
+    if (nOn()) { fx.globalAlpha = 0.5; nArcs(cx, cy, R, '#4dc8ff', 36, null, performance.now() / 4000, 2, 0.55); fx.globalAlpha = 1; } // bord du cœur, en arcs fins
   }
 
   // Rotation exacte par quarts de tour (les sardines ont 8 directions : 2 dessins × 4 rotations).
@@ -6311,6 +6320,110 @@
       for (let k = 0; k < 4; k++) { const q = (n * (0.8 + k * 0.13) + k * 0.29) % 1; b4Px(x, y, 2, 2, q > 0.7 ? '#ffffff' : G[5], -14 + k * 5, 3 - q * 6); }
       for (let k = 0; k < 6; k++) { const q = (n * 0.8 + k / 6) % 1, s = 2 + Math.round(q * 3); b4Px(x + 8, y, s, s, q < 0.25 ? G[5] : q < 0.55 ? G[3] : G[1], q * 9 * side, -q * 26); } // évent
     }
+  }
+
+  // Tirs, rayons, glace, explosions et ennemis du monde 4 en HD (neon.js), sur la même grille ×3 et le même calque.
+  // Coordonnées en pixels du premier plan, tailles en pixels fins. Coupés par ?hd=0 et par ?sprites=0 (dessins d'origine).
+  const NX = window.NEONHD;
+  const nOn = () => !!NX && HD_SPRITES && hdOn() && !!hdX && (fx === hdMainFx || fx === overX) && !r3On();
+  // Effets posés d'ordinaire par-dessus les ennemis : le calque HD passe sous le premier plan, donc sous un boss resté en gros
+  // pixels ; face à lui, ils gardent leur dessin d'origine pour rester visibles.
+  const HD_GLOW = 0.42; // part du calque HD dans le halo
+  const nTop = () => nOn() && !ouro && !(activeBoss && !activeBoss.dead && !['laser', 'barrage', 'broyeuse', 'torchere'].includes(activeBoss.pattern));
+  const nAt = (x, y) => { const m = fx.getTransform(); return [Math.round((x + m.e) * HD_K), Math.round((y + m.f) * HD_K)]; };
+  const nQ = (a) => Math.round(a / (Math.PI / 32)) * (Math.PI / 32); // 64 directions : les pixels tournés ne scintillent pas
+  function nLine(x0, y0, x1, y1, col, w = 2, dash = 0, phase = 0) { // trait net de w pixels, par segments ; dash : tirets
+    const [ax, ay] = nAt(x0, y0), [bx, by] = nAt(x1, y1), dx = bx - ax, dy = by - ay, n = Math.max(Math.abs(dx), Math.abs(dy), 1), flat = Math.abs(dx) >= Math.abs(dy), o = w >> 1;
+    hdX.fillStyle = col; hdX.globalAlpha = fx.globalAlpha; hdUsed = true;
+    let i0 = -1, px = 0, py = 0;
+    for (let i = 0; i <= n + 1; i++) {
+      const x = Math.round(ax + dx * i / n), y = Math.round(ay + dy * i / n), on = i <= n && (!dash || (i + phase) % (dash * 2) < dash);
+      if (i0 >= 0 && (!on || (flat ? y !== py : x !== px))) { // fin d'un segment droit
+        const ex = Math.round(ax + dx * (i - 1) / n), ey = Math.round(ay + dy * (i - 1) / n);
+        if (flat) hdX.fillRect(Math.min(px, ex), py - o, Math.abs(ex - px) + 1, w); else hdX.fillRect(px - o, Math.min(py, ey), w, Math.abs(ey - py) + 1);
+        i0 = -1;
+      }
+      if (on && i0 < 0) { i0 = i; px = x; py = y; }
+    }
+    hdX.globalAlpha = 1;
+  }
+  function nRing(x, y, r, col, w = 2, ry = r) { // anneau plein d'épaisseur w ; r en pixels du premier plan
+    const [cx, cy] = nAt(x, y), R = r * HD_K, Ry = ry * HD_K; if (R < 1) return;
+    hdX.fillStyle = col; hdX.globalAlpha = fx.globalAlpha; hdUsed = true; hdX.beginPath();
+    for (let j = -Math.ceil(Ry); j < Ry; j++) {
+      const v = j + 0.5, a = 1 - (v / Ry) ** 2; if (a <= 0) continue;
+      const X = Math.round(R * Math.sqrt(a)), b = Ry > w ? 1 - (v / (Ry - w)) ** 2 : 0, I = b > 0 && R > w ? Math.round((R - w) * Math.sqrt(b)) : 0;
+      if (I) { hdX.rect(cx - X, cy + j, X - I, 1); hdX.rect(cx + I, cy + j, X - I, 1); } else hdX.rect(cx - X, cy + j, X * 2, 1);
+    }
+    hdX.fill(); hdX.globalAlpha = 1;
+  }
+  const nDisc = (x, y, rx, ry, col) => nRing(x, y, rx, col, 9999, ry);
+  function nArcs(x, y, r, col, n, on, turn, w = 2, len = 0.6) { // cercle en n arcs courts qui tournent (on(k) : allumé ?)
+    const R = r * HD_K, st = Math.max(1, Math.round(R * Math.PI * 2 / n * len / 2)), [cx, cy] = nAt(x, y);
+    hdX.globalAlpha = fx.globalAlpha; hdUsed = true;
+    for (let k = 0; k < n; k++) {
+      const c = on ? on(k) : col; if (!c) continue; hdX.fillStyle = c;
+      for (let j = 0; j < st; j++) { const a = turn + (k + j * len / st) / n * Math.PI * 2; hdX.fillRect(Math.round(cx + Math.cos(a) * R - w / 2), Math.round(cy + Math.sin(a) * R - w / 2), w, w); }
+    }
+    hdX.globalAlpha = 1;
+  }
+  function nPath(pts) { hdX.beginPath(); for (const [x, y] of pts) { const [a, b] = nAt(x, y); hdX.lineTo(a, b); } hdX.closePath(); }
+  function nFill(pts, style, alpha = 1) { nPath(pts); hdX.fillStyle = style; hdX.globalAlpha = alpha * fx.globalAlpha; hdUsed = true; hdX.fill(); hdX.globalAlpha = 1; }
+  // Rayon : tronçons répétés de (x0, y0) dans la direction ang, sur L pixels du premier plan ; w : épaisseur fine ; sp : vitesse du plasma.
+  function nBeam(x0, y0, ang, L, w, col, alpha = 1, sp = 260) {
+    const im = NX.beam(col, w), [X, Y] = nAt(x0, y0), n = Math.round(L * HD_K), P = NX.BEAM_L, off = P - 1 - Math.floor(performance.now() / 1000 * sp) % P;
+    hdX.save(); hdX.imageSmoothingEnabled = false; hdX.globalAlpha = alpha * fx.globalAlpha; hdUsed = true; hdX.translate(X, Y); hdX.rotate(ang);
+    for (let u = 0, o = off; u < n;) { const l = Math.min(P - o, n - u); hdX.drawImage(im, o, 0, l, im.height, u, -im.oy, l, im.height); u += l; o = 0; }
+    hdX.restore();
+  }
+  // Glace : `sz` donne la silhouette (big, mid, small), k l'échelle ; peinte à sa taille réelle, seules les tailles de transition sont réduites.
+  function nIce(sz, shape, fr32, x, y, k = 1, mode = '') { // (x, y) en unités logiques
+    const r = ICE_SIZES[sz].r / 2, B0 = k <= 1.05 ? 1 : k <= 1.45 ? 1.4 : 2.2, im = NX.ice(r, Math.round(r * 3 * B0), shape, ((Math.floor(fr32) % NX.ICE_N) + NX.ICE_N) % NX.ICE_N, mode);
+    b4Put(im, x / 2, y / 2, { k: Math.abs(k / B0 - 1) < 0.08 ? 1 : k / B0 });
+  }
+  function nBolt(x0, y0, x1, y1, col, amp = 4) { // éclair : gaine colorée, cœur blanc, une fourche
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.round(L / 9)), nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1), P = [[x0, y0]];
+    for (let k = 1; k <= n; k++) { const q = k / n, o = k < n ? rand(-amp, amp) : 0; P.push([x0 + (x1 - x0) * q + nx * o, y0 + (y1 - y0) * q + ny * o]); }
+    const c = NX.tones(col), f = P[1 + Math.floor(Math.random() * (n - 1))], a0 = fx.globalAlpha;
+    fx.globalAlpha = a0 * 0.45; for (let k = 0; k < n; k++) nLine(...P[k], ...P[k + 1], c[4], 6);
+    fx.globalAlpha = a0; if (f) nLine(f[0], f[1], f[0] + rand(-7, 7), f[1] + rand(-7, 7), c[4], 2);
+    for (let k = 0; k < n; k++) nLine(...P[k], ...P[k + 1], c[5], 3); for (let k = 0; k < n; k++) nLine(...P[k], ...P[k + 1], '#ffffff', 1);
+  }
+  const nPat = new Map();
+  function nDither(col, lv) { // trame ordonnée fine, un cran = 1/16
+    const id = col + lv; let p = nPat.get(id);
+    if (!p) { const c = mkCanvas(4, 4), g = c.getContext('2d'); g.fillStyle = col; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (BAYER[y][x] < lv) g.fillRect(x, y, 1, 1); p = hdX.createPattern(c, 'repeat'); nPat.set(id, p); }
+    return p;
+  }
+  // Zone annoncée puis tir, pour un rayon ou une bande : couloir tramé, bords en tirets doublés, jauge qui avance ; puis le rayon.
+  function nHazard(h) {
+    const ray = h.kind === 'ray', L = (ray ? rayLen(h) : W) / 2, a = ray ? h.a : 0, x0 = ray ? h.x0 / 2 : 0, y0 = (ray ? h.y0 : h.y + h.h / 2) / 2, hw = (ray ? h.w : h.h) / 4, c = Math.cos(a), sn = Math.sin(a);
+    const P = (u, v) => [x0 + c * u - sn * v, y0 + sn * u + c * v];
+    if (h.warn > 0) {
+      const p = 1 - h.warn / h.warnMax, col = h.flashT > 0 ? '#ffffff' : h.color, ph = Math.floor(h.warn * 60);
+      nFill([P(0, -hw), P(L, -hw), P(L, hw), P(0, hw)], nDither(h.color, 3 + Math.floor(p * 5)), 0.5);
+      for (const s of [-1, 1]) { nLine(...P(0, s * hw), ...P(L, s * hw), col, 2, 9, ph); fx.globalAlpha = 0.45; nLine(...P(0, s * (hw - 1.4)), ...P(L, s * (hw - 1.4)), h.color, 1); fx.globalAlpha = 1; }
+      if (p > 0.01) {
+        const g = ray ? [[0, L * p]] : [[L / 2, L / 2 * (1 - p)], [L / 2, L / 2 * (1 + p)]];
+        for (const [u0, u1] of g) { nLine(...P(u0, 0), ...P(u1, 0), h.color, 4); nLine(...P(u0, 0), ...P(u1, 0), '#ffffff', 2); const e = P(u1, 0); b4Px(e[0], e[1], 5, 5, '#ffffff'); }
+      }
+    } else {
+      const w = hw * 2 * HD_K * Math.min(1, 0.35 + h.fire / 0.12 * 0.65);
+      nBeam(x0, y0, a, L, Math.round(w / 4) * 4, h.color, Math.floor(h.fire * 30) % 2 ? 1 : 0.88, 700);
+      if (ray) b4Put(NX.burst(h.color, Math.max(8, Math.min(26, Math.round(w * 0.6 / 4) * 4)), Math.floor(performance.now() / 50) % 4), x0, y0);
+    }
+  }
+  function nShip(name, x, y, alpha) { // skins sans dessin HD propre : le sprite d'origine affiné
+    const s = sprite(name), d = SHIP_FX[name], now = performance.now(), im = NX.refine(name, s, d.fire[2]), L = x - s.width / 2, T = y - s.height / 2;
+    for (const f of d.flames) b4Put(NX.jet(d.fire, f.w * 3, Math.floor(Math.random() * 4)), L + f.x + f.w / 2, T + (f.y != null ? f.y : s.height), { alpha });
+    b4Put(im, x, y, { alpha });
+    if (Math.floor(now / 320) % 2) for (const [lx, ly] of d.lights) { fx.globalAlpha = alpha; b4Px(L + lx + 0.5, T + ly + 0.5, 3, 3, '#ffffff'); fx.globalAlpha = 1; }
+  }
+  // Un vaisseau retourné ou étiré (passage vers le monde 5, chute dans l'horizon) garde son dessin d'origine : le calque HD ne suit que la secousse.
+  const nUpright = () => { const m = fx.getTransform(); return m.a === 1 && m.d === 1; };
+  const nShipOn = (name) => nOn() && !!SHIP_FX[name] && nUpright();
+  function nTrail(x, y, ux, uy, n, step, cols, w = 4) { // traînée de grains qui s'amincissent
+    for (let k = n; k >= 1; k--) { const j = (NX.noise(k, Math.floor(performance.now() / 60)) - 0.5) * k * 0.5, s = Math.max(2, Math.round(w * (1 - k / (n + 2)))); b4Px(x - ux * k * step - uy * j, y - uy * k * step + ux * j, s, s, cols[Math.min(cols.length - 1, Math.floor((k - 1) / n * cols.length))]); }
   }
 
   // ---------------------------------------------------------------------------
@@ -8661,7 +8774,9 @@ void main() {
       b.g.globalCompositeOperation = 'source-over';
       b.g.clearRect(0, 0, b.c.width, b.c.height);
       b.g.drawImage(src, 0, 0, b.c.width, b.c.height);
-      if (b === layer.blur[0] && hdUsed) b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); // les sprites HD brillent aussi
+      if (b === layer.blur[0] && hdUsed) { // les sprites HD brillent aussi ; moins fort, car leurs cœurs blancs plus nombreux noieraient le dessin dans le halo
+        b.g.globalAlpha = NX && HD_SPRITES ? HD_GLOW : 1; b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1;
+      }
       if (b === layer.blur[0] && r3.q.length) r3Play(b.g, b.c.width / W, true);
       if (b !== layer.blur[0]) { // la moyenne dilue les petits sprites : on ravive le halo
         b.g.globalCompositeOperation = 'lighter';
@@ -11798,6 +11913,7 @@ void main() {
   function drawLance(x, y, k = 1, alpha = 1, name = 'lance') { // name : sprite du skin de Gagarine Y-1
     if (k === 1 && name === 'lance' && r3On() && r3Ship(x, y, alpha)) return;
     if (k === 1 && name === 'lance' && hdDraw('gagarine', Math.floor(performance.now() / 70) % 3, x / 2, y / 2, alpha)) return;
+    if (k === 1 && nShipOn(name)) { nShip(name, x / 2, y / 2, alpha); return; }
     fx.globalAlpha = alpha;
     const s = sprite(name);
     const ox = Math.round(x / 2 - s.width * k / 2), oy = Math.round(y / 2 - s.height * k / 2);
@@ -12674,6 +12790,12 @@ void main() {
   }
   function drawGlacon(e, variant) {
     const fr = ((Math.floor(e.spin / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    if (nOn()) {
+      const R = ICE_SIZES[e.size].r / 2; nIce(e.size, e.shape, e.spin / (Math.PI * 2) * NX.ICE_N, e.x, e.y, 1, variant === 'flash' ? 'f' : variant === 'ice' ? 'c' : '');
+      if (variant !== 'flash' && e.size !== 'small') { const q = (e.t * 0.6 + e.shape * 0.3) % 2; if (q < 0.3) { const a = -2.6 + q * 4, X = e.x / 2 + Math.cos(a) * R * 0.8, Y = e.y / 2 + Math.sin(a) * R * 0.8; b4Px(X, Y, 9, 1, '#ffffff'); b4Px(X, Y, 1, 9, '#ffffff'); b4Px(X, Y, 3, 3, '#ffffff'); } } // éclat qui court sur une arête
+      if (e.size === 'big' && !e.herd) hpBar(Math.round(e.x / 2 - 5), Math.round(e.y / 2 - R) - 1, 10, e, '#bfe4ff');
+      return;
+    }
     const [ox, oy] = blit(iceFrame(e.size, e.shape, fr, variant === 'flash', variant === 'ice'), e.x, e.y);
     if (e.size === 'big' && Math.floor(e.t * 3 + e.shape) % 5 === 0 && variant !== 'flash') { // éclat qui court sur une arête
       fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(e.x / 2 - 3 + ((e.t * 9) % 6)), Math.round(e.y / 2 - ICE_SIZES.big.r / 2 * 0.7), 1, 1);
@@ -12687,6 +12809,11 @@ void main() {
     const flash = variant === 'flash', ice = variant === 'ice';
     const cx = e.x / 2, cy = e.y / 2;
     const rx = 9, ry = 5.5;
+    if (nOn()) {
+      for (const side of [-1, 1]) for (let k = 0; k < 3; k++) { const wx = cx + side * (13 + k * 2.4), wy = cy + 3 + k * 2 + Math.sin(e.t * 5 + k) * 0.6; nLine(wx - 1.3, wy, wx + 1.3, wy - side * 0.6, k ? '#5a6c90' : '#a8b8d8', 2); } // sillage dans l'anneau
+      b4Put(NX.berger(hdLook(e.x, e.y), (e.t % 3.4) < 0.12, flash ? 'flash' : ice ? 'ice' : ''), cx, cy);
+      e.barAt = null; hpBar(Math.round(cx - 7), Math.round(cy - ry - 1), 15, e, NP.n); return;
+    }
     pxEllipse(cx, cy, rx, ry, flash ? '#ffffff' : '#8c7d62');
     if (!flash) {
       pxEllipse(cx - 1, cy - 1.5, rx - 2, ry - 2.5, '#b8ab8e');
@@ -12711,6 +12838,13 @@ void main() {
     const sw = e.swell >= 0 ? Math.min(1, e.swell / BULLE_T) : 0;
     const blinkOn = sw > 0 && Math.floor(e.swell * (3 + sw * 12)) % 2 === 0;
     const edge = hitFx ? '#ffffff' : blinkOn ? '#eaffc8' : sw > 0.5 ? '#c6f2a4' : '#78c066';
+    if (nOn()) {
+      nBubble(cx, cy, R, e.t * 0.8, sw > 0.45 && (blinkOn || sw > 0.8)); if (hitFx) nRing(cx, cy, R * 1.03, '#ffffff', 3);
+      if (sw > 0.3) for (let k = 0; k < Math.floor(sw * 6); k++) { // fissures de lumière qui gagnent la membrane
+        const a = k * 2.4 + 0.4, m = [cx + Math.cos(a + 0.2) * R * 0.72, cy + Math.sin(a + 0.2) * R * 0.72]; nLine(cx + Math.cos(a) * R * 0.98, cy + Math.sin(a) * R * 0.98, ...m, '#ffffff', 2); nLine(...m, cx + Math.cos(a) * R * (0.7 - sw * 0.3), cy + Math.sin(a) * R * (0.7 - sw * 0.3), '#ffffff', 1);
+      }
+      e.barAt = [Math.round(cx - 5), Math.round(cy - R - 3), 11]; return;
+    }
     const N = Math.max(18, Math.round(R * 6)), pts = [];
     for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2, rr = R * (1 + 0.1 * Math.sin(a * 3 + e.t * 3) + 0.06 * Math.sin(a * 5 - e.t * 4.4));
@@ -12741,12 +12875,22 @@ void main() {
       for (let i = 0; i + 1 < pts.length; i += 2) {
         const k = (i >> 1) - ph;
         if (((k % 3) + 3) % 3) continue;
+        if (nOn()) { nLine(pts[i] / 2, pts[i + 1] / 2, ...(i + 3 < pts.length ? [pts[i + 2] / 2, pts[i + 3] / 2] : [pts[i] / 2, pts[i + 1] / 2]), '#6a1c0a', 5); nLine(pts[i] / 2, pts[i + 1] / 2, ...(i + 3 < pts.length ? [pts[i + 2] / 2, pts[i + 3] / 2] : [pts[i] / 2, pts[i + 1] / 2]), blink ? '#ffe14d' : '#ff9a1e', 3); continue; }
         fx.fillStyle = blink ? '#ffe14d' : '#ff9a1e';
         fx.fillRect(Math.round(pts[i] / 2) - 1, Math.round(pts[i + 1] / 2) - 1, 2, 2);
       }
       const [tx, ty] = e.target; // le point visé : petit viseur
-      fx.fillStyle = '#ffb43a';
-      for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fx.fillRect(Math.round(tx / 2 + ax * 4), Math.round(ty / 2 + ay * 4), 1, 1);
+      if (nOn()) nSight(tx / 2, ty / 2, '#ffb43a', 5);
+      else fx.fillStyle = '#ffb43a';
+      if (!nOn()) for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fx.fillRect(Math.round(tx / 2 + ax * 4), Math.round(ty / 2 + ay * 4), 1, 1);
+    }
+    if (nOn()) {
+      const L = 8, at = (d) => [cx + Math.cos(e.armA - d) * L, cy + Math.sin(e.armA - d) * L * 0.7], p = at(0);
+      if (charge > 0.3) for (let k = 5; k >= 1; k--) b4Px(...at(k * 0.2), 5 - (k >> 1), 5 - (k >> 1), k < 3 ? '#ffa82e' : '#b23c0c');
+      b4Put(NX.slinger(hdLook(e.x, e.y), flash ? 'flash' : ice ? 'ice' : '', charge > 0.5 ? 1 : 0), cx, cy);
+      nLine(cx, cy, p[0], p[1], '#131938', 5); nLine(cx, cy, p[0], p[1], '#ffe08a', 2, 3); // bras
+      b4Put(NX.stone(Math.floor(e.t * 10) % 8, ice), p[0], p[1]);
+      e.barAt = null; hpBar(Math.round(cx - 6), Math.round(cy - 8), 12, e, NP.o); return;
     }
     pxEllipse(cx, cy, 4.5, 4.5, dark);
     pxEllipse(cx - 0.5, cy - 0.5, 3, 3, body);
@@ -12797,13 +12941,21 @@ void main() {
   }
   function dotted(pts, col, t, step = 3) { // pointillé qui défile, en coordonnées logiques
     let acc = 0;
+    const hd = nOn(), dk = hd && NX.tones(col)[2];
     for (let i = 0; i + 1 < pts.length; i++) {
       const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0);
-      for (let s = (step * 2 - (acc + t * 40) % (step * 2)); s < L; s += step * 2) { fx.fillStyle = col; fx.fillRect(Math.round((x0 + (x1 - x0) * s / L) / 2) - 1, Math.round((y0 + (y1 - y0) * s / L) / 2) - 1, 2, 2); }
+      for (let s = (step * 2 - (acc + t * 40) % (step * 2)); s < L; s += step * 2) {
+        if (hd) { const q = Math.min(L, s + step * 0.9), a = [(x0 + (x1 - x0) * s / L) / 2, (y0 + (y1 - y0) * s / L) / 2], b = [(x0 + (x1 - x0) * q / L) / 2, (y0 + (y1 - y0) * q / L) / 2]; nLine(...a, ...b, dk, 5); nLine(...a, ...b, col, 3); continue; }
+        fx.fillStyle = col; fx.fillRect(Math.round((x0 + (x1 - x0) * s / L) / 2) - 1, Math.round((y0 + (y1 - y0) * s / L) / 2) - 1, 2, 2); }
       acc += L;
     }
   }
-  function viseur(x, y, col) { fx.fillStyle = col; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { fx.fillRect(Math.round(x / 2 + a * 5), Math.round(y / 2 + b * 5), 1, 1); fx.fillRect(Math.round(x / 2 + a * 4), Math.round(y / 2 + b * 4), 1, 1); } }
+  function nSight(x, y, col, r = 5.5) { // viseur : quatre crochets qui se resserrent, croix au centre
+    const p = r + Math.sin(performance.now() / 90) * 0.8, dk = NX.tones(col)[2];
+    for (const [c, w] of [[dk, 4], [col, 2]]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) { nLine(x + sx * p, y + sy * p, x + sx * (p - 2.6), y + sy * p, c, w); nLine(x + sx * p, y + sy * p, x + sx * p, y + sy * (p - 2.6), c, w); }
+    b4Px(x, y, 7, 1, col); b4Px(x, y, 1, 7, col); b4Px(x, y, 3, 3, '#ffffff');
+  }
+  function viseur(x, y, col) { if (nOn()) { nSight(x / 2, y / 2, col); return; } fx.fillStyle = col; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { fx.fillRect(Math.round(x / 2 + a * 5), Math.round(y / 2 + b * 5), 1, 1); fx.fillRect(Math.round(x / 2 + a * 4), Math.round(y / 2 + b * 4), 1, 1); } }
   // Trajectoire de la Carambole : un rebond sur un bord (miroir), qui passe par le vaisseau.
   function caramboleLine(bx, by, px, py, side) {
     const wx = side < 0 ? 8 : W - 8, mx = 2 * wx - px; // vaisseau reflété dans le bord
@@ -12816,7 +12968,7 @@ void main() {
     const x = e.x / 2, y = e.y / 2, d = e.depth || 0, t = e.t, blink = Math.floor(t * 6) % 2;
     if (e.blockK > 0.04) { // le petit bloc remonte sous elle
       fx.globalAlpha = 0.25 + 0.75 * e.blockK;
-      blit(iceFrame('small', e.side > 0 ? 2 : 0, Math.floor(t * 8) % 16, false, false), e.x, e.y + 14, 1.3 * e.blockK);
+      if (nOn()) nIce('small', e.side > 0 ? 2 : 0, t * 16, e.x, e.y + 14, 1.3 * e.blockK); else blit(iceFrame('small', e.side > 0 ? 2 : 0, Math.floor(t * 8) % 16, false, false), e.x, e.y + 14, 1.3 * e.blockK);
       fx.globalAlpha = 1;
     }
     const hd = b4On();
@@ -12875,7 +13027,7 @@ void main() {
         if (g.k < 0.04) { if (blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(g.tipX / 2), Math.round(g.tipY / 2) + 1, 1, 1); } } // reflet du bloc au fond
         else {
           fx.globalAlpha = 0.25 + 0.75 * g.k; // il sort de l'ombre de l'anneau
-          ice(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
+          if (nOn()) nIce('big', 1, t * 16, g.tipX, g.tipY, 1.4 * g.k); else ice(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
           fx.globalAlpha = 1;
         }
       }
@@ -12883,7 +13035,7 @@ void main() {
     if (g && e.phase === 'aim') { // le bloc dans les pinces, secoué par la couronne
       const x0 = e.x, y0 = e.y + 28;
       if (!hd) for (let s = 0; s < g.tipY - 26 - y0; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(x0 / 2), Math.round((y0 + s) / 2), 1, 1); }
-      ice(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
+      if (nOn()) nIce('big', 1, t * 48, g.tipX + (blink ? 1 : -1), g.tipY, 1.4); else ice(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
     }
     const bo = e.boulet;
     if (bo) { // Boulet : arc annoncé en double pointillé, câble jusqu'au grappin, bloc mordu au bord
@@ -12894,7 +13046,7 @@ void main() {
         viseur(bo.P[0], bo.P[1], '#d8f2ff');
         msCable(Dx, Dy, Dx + (A[0] + bo.side * 14 - Dx) * bo.k, Dy + (A[1] - Dy) * bo.k);
         if (bo.k >= 1) {
-          blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), A[0] + (blink ? 1 : -1), A[1], 1.4); // le bloc mordu, secoué
+          if (nOn()) nIce('big', 1, t * 48, A[0] + (blink ? 1 : -1), A[1], 1.4); else blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), A[0] + (blink ? 1 : -1), A[1], 1.4); // le bloc mordu, secoué
           if (hd) b4Hook(A[0] / 2, A[1] / 2 - 9); else { fx.fillStyle = '#ffb02e'; fx.fillRect(Math.round(A[0] / 2) - 1, Math.round(A[1] / 2) - 9, 3, 2); } // grappin
         }
         msChevrons(A[0] - bo.side * 18, A[1], -bo.side, 0, 2, blink ? '#ffffff' : '#76b8e4');
@@ -13066,6 +13218,15 @@ void main() {
   }
   function cometTail(x, y, hist, sc, dim) { // traîne : voile bleu transparent, large à la tête, effilé vers l'arrière
     const n = Math.min(hist.length, 12); if (n < 2) return;
+    if (nOn()) { // voile en trois couches, du bord bleu nuit au cœur clair
+      const P = [[x / 2, y / 2]], a0 = fx.globalAlpha; for (let i = 0; i < n; i++) P.push([hist[i][0] / 2, hist[i][1] / 2]);
+      for (const [style, k, a, m] of [['#2768a2', 1, 0.3, n], [nDither('#86d0ff', 8), 0.75, 0.55, n], ['#86d0ff', 0.42, 0.5, n * 0.75], ['#ffffff', 0.16, 0.7, n * 0.5]]) {
+        const L = [], R = [], N = Math.round(m);
+        for (let i = 0; i <= N; i++) { const p = P[i], q = P[Math.min(n, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1, w = 5 * sc * k * (1 - i / N) ** 0.8; L.push([p[0] - dy / l * w, p[1] + dx / l * w]); R.push([p[0] + dy / l * w, p[1] - dx / l * w]); }
+        fx.globalAlpha = a0 * a * (dim > 0.5 ? 0.6 : 1); nFill(L.concat(R.reverse()), style);
+      }
+      fx.globalAlpha = a0; return;
+    }
     const P = [[x / 2, y / 2]]; for (let i = 0; i < n; i++) P.push([hist[i][0] / 2, hist[i][1] / 2]);
     for (const [col, k, a] of [['#3e7eb0', 1, 0.3], ['#76b8e4', 0.5, 0.28]]) {
       const L = [], R = [];
@@ -13081,6 +13242,7 @@ void main() {
   function drawCometBody(x, y, hist, sc, dim) { // dim : 0 dans le plan du jeu, 1 dans le décor (plus sombre, sans éclat)
     cometTail(x, y, hist, sc, dim); // plus de points blancs dans la queue (retour du joueur) : la traîne seule
     const X = x / 2, Y = y / 2;
+    if (nOn()) { const r = Math.max(4, Math.round((dim > 0.5 ? 10 : 15) * sc)); fx.globalAlpha = dim > 0.5 ? 0.7 : 1; b4Put(NX.comet(r, Math.floor(performance.now() / 80) % 4), X, Y); fx.globalAlpha = 1; return; }
     if (dim > 0.5) { pxEllipse(X, Y, 3.5 * sc, 3.5 * sc, '#3e7eb0'); pxEllipse(X, Y, 2.4 * sc, 2.4 * sc, '#9fe8ff'); fx.fillStyle = '#d8f2ff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); return; }
     pxEllipse(X, Y, 5 * sc, 5 * sc, '#3e7eb0'); pxEllipse(X - 0.5, Y - 0.5, 3.8 * sc, 3.8 * sc, '#9fe8ff'); pxEllipse(X - 1, Y - 1, 2 * sc, 2 * sc, '#ffffff');
   }
@@ -13093,6 +13255,12 @@ void main() {
     for (let i = 0; i < n; i++) {
       const q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1;
       L.push([(P[i][0] - dy / m * hw) / 2, (P[i][1] + dx / m * hw) / 2]); R.push([(P[i][0] + dy / m * hw) / 2, (P[i][1] - dx / m * hw) / 2]);
+    }
+    if (nOn()) {
+      nFill(L.concat(R.slice().reverse()), nDither('#9fe8ff', 3 + Math.floor(k * 5)), 0.22);
+      const ph = Math.floor((c.warn - c.t) * 60); fx.globalAlpha = 0.5 + 0.4 * k;
+      for (const E of [L, R]) for (let i = 0; i + 1 < n; i++) nLine(E[i][0], E[i][1], E[i + 1][0], E[i + 1][1], '#9fe8ff', 2, 8, ph);
+      fx.globalAlpha = 1; dotted(P, blink ? '#ffffff' : '#9fe8ff', t, 5); return;
     }
     fx.globalAlpha = 0.14;
     pxFillPoly(L.concat(R.slice().reverse()), ditherPattern('#9fe8ff', 2 + Math.floor(k * 4)));
@@ -13107,7 +13275,8 @@ void main() {
       const k = c.t / c.warn, [ex, ey] = cometXY(c, c.a0), X = clamp(ex, 0, W) / 2, Y = clamp(ey, 0, H) / 2;
       cometBand(c, k, blink, t);
       const rr = 4 + 8 * k;
-      pxEllipse(X, Y, rr + 2, rr + 2, '#2a4a70'); pxEllipse(X, Y, rr, rr, blink ? '#9fe8ff' : '#3e7eb0'); pxEllipse(X, Y, rr * 0.5, rr * 0.5, '#ffffff');
+      if (nOn()) { nDisc(X, Y, rr + 3, rr + 3, nDither('#2768a2', 8)); nRing(X, Y, rr + 1, '#86d0ff', 2); b4Put(NX.comet(Math.round(rr * 2.4), Math.floor(t * 12) % 4), X, Y); }
+      else { pxEllipse(X, Y, rr + 2, rr + 2, '#2a4a70'); pxEllipse(X, Y, rr, rr, blink ? '#9fe8ff' : '#3e7eb0'); pxEllipse(X, Y, rr * 0.5, rr * 0.5, '#ffffff'); }
       const [vx, vy] = cometXY(c, c.th0); viseur(vx, vy, blink ? '#ffffff' : '#9fe8ff');
       return;
     }
@@ -13117,6 +13286,7 @@ void main() {
   function drawImpacts4() { // décor : comètes qui plongent sous nous, puis impact sur la géante
     for (const c of threats) if (c.id === 'comet' && c.fly && c.depth > 0.5) drawCometBody(c.x, c.y, c.hist, 0.75 - 0.4 * smooth01((c.depth - 0.5) * 2 + c.sink / 3), 1);
     for (const d of divers4) if (d.t >= 0 && d.x != null) drawCometBody(d.x, d.y, d.hist, 0.85 - 0.4 * d.k, 1);
+    const ringI = nOn() ? nRing : pxCircle, discI = nOn() ? nDisc : pxEllipse;
     for (const m of impacts4) {
       const X = m.x / 2, Y = m.y / 2, t = m.t;
       let col, r;
@@ -13125,11 +13295,11 @@ void main() {
       else if (t < 1.1) { col = '#ffe14d'; r = 4; }
       else if (t < 1.9) { col = '#ff9a1e'; r = 4 - (t - 1.1) * 1.5; }
       else { col = '#5dff8a'; r = 2.8 - (t - 1.9) * 1.2; }
-      if (t > 0.15 && t < 1.4) { const q = (t - 0.15) / 1.25; fx.globalAlpha = 1 - q; pxCircle(X, Y, 3 + 16 * q, t < 0.5 ? '#ffffff' : '#ffe14d'); fx.globalAlpha = 1; } // onde de choc
-      if (t > 1.9) { const q = (t - 1.9) / (IMPACT4_T - 1.9); fx.globalAlpha = 0.6 * (1 - q); pxCircle(X, Y, 6 + 10 * q, '#1e8a44'); fx.globalAlpha = 1 - q; } // nuages qui se referment
-      if (t >= 1.1 && t < 1.9) pxEllipse(X, Y, r + 1, r + 1, '#a84a08');
-      pxEllipse(X, Y, Math.max(0.5, r), Math.max(0.5, r), col);
-      if (t >= 0.15 && t < 1.1) { fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(X), Math.round(Y), 1, 1); }
+      if (t > 0.15 && t < 1.4) { const q = (t - 0.15) / 1.25; fx.globalAlpha = 1 - q; ringI(X, Y, 3 + 16 * q, t < 0.5 ? '#ffffff' : '#ffe14d'); fx.globalAlpha = 1; } // onde de choc
+      if (t > 1.9) { const q = (t - 1.9) / (IMPACT4_T - 1.9); fx.globalAlpha = 0.6 * (1 - q); ringI(X, Y, 6 + 10 * q, '#1e8a44'); fx.globalAlpha = 1 - q; } // nuages qui se referment
+      if (t >= 1.1 && t < 1.9) discI(X, Y, r + 1, r + 1, '#a84a08');
+      discI(X, Y, Math.max(0.5, r), Math.max(0.5, r), col);
+      if (t >= 0.15 && t < 1.1) discI(X, Y, 0.7, 0.7, '#ffffff');
       fx.globalAlpha = 1;
     }
   }
@@ -13138,8 +13308,13 @@ void main() {
     for (const h of threats) {
       if (h.id === 'collision') {
         const u = Math.min(1, h.t / h.T), [cx, cy] = h.C, r = (40 - 18 * u) / 2;
+        if (nOn()) { // cible : anneau épais, couronne d'arcs qui tourne, quatre pointes
+          const X = cx / 2, Y = cy / 2; nRing(X, Y, r + 1, '#8e1438', 6); nRing(X, Y, r, blink ? '#ffffff' : '#ff3d6e', 3); nArcs(X, Y, r + 3.5, '#ff3d6e', 12, null, t * 2, 2, 0.5);
+          for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { nLine(X + a * (r - 4), Y + b * (r - 4), X + a * (r + 5), Y + b * (r + 5), '#8e1438', 6); nLine(X + a * (r - 4), Y + b * (r - 4), X + a * (r + 5), Y + b * (r + 5), '#ff8fab', 2); }
+        } else {
         pxCircle(cx / 2, cy / 2, r, blink ? '#ffffff' : '#ff3d6e'); pxCircle(cx / 2, cy / 2, r + 2, '#8e1438');
         for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pxLine(cx / 2 + a * (r - 3), cy / 2 + b * (r - 3), cx / 2 + a * (r + 4), cy / 2 + b * (r + 4), '#ff3d6e');
+        }
         for (const P of [h.A, h.B]) {
           const x = P[0] + (cx - P[0]) * u, y = P[1] + (cy - P[1]) * u, L = Math.hypot(cx - P[0], cy - P[1]);
           msBlock(x, y, 'big', (cx - P[0]) / L, (cy - P[1]) / L, Math.floor(t * 10));
@@ -13151,6 +13326,7 @@ void main() {
   // Éclat de glace : gros, avec un halo bleu pour bien se voir sur l'anneau. Depuis la v2.8, tous les petits tirs
   // clairs du monde 4 (copeaux de la Broyeuse, éclats de la grue et de l'Éruption) sont dessinés ainsi.
   function debris4(b) {
+    if (nOn()) { b4Put(NX.shard(Math.abs(Math.round(b.vx * 3 + b.vy)) % 6), b.x / 2, b.y / 2, { ang: nQ(Math.atan2(b.vy, b.vx)) }); return; }
     const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
     fx.fillStyle = '#2a4a70'; fx.fillRect(Math.round(X - ux * 3), Math.round(Y - uy * 3), 2, 2);
     pxEllipse(X, Y, 2.6, 2.6, '#3e7eb0'); fx.fillStyle = '#9fe8ff'; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(X, Y - 1, 1, 2);
@@ -13158,6 +13334,7 @@ void main() {
   // Morceau du disque d'accrétion (onde de l'Ouroboros) : braise brûlante à traînée, lisible sur le fond noir.
   const DISC5_C = [['#ffffff', '#ffb050', '#a0401a'], ['#fff0c0', '#ff8a3a', '#7a2a12'], ['#ffffff', '#ffd27a', '#b0561c']];
   function discShard5(b) {
+    if (nOn()) { b4Put(NX.fireball(NX.tones(DISC5_C[b.hue || 0][1]), Math.floor(performance.now() / 70 + b.x) % 6, 7, 20), b.x / 2, b.y / 2, { ang: nQ(Math.atan2(b.vy, b.vx)) }); return; }
     const X = Math.round(b.x / 2), Y = Math.round(b.y / 2), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, C = DISC5_C[b.hue || 0];
     for (let k = 4; k >= 1; k--) { fx.fillStyle = k > 2 ? C[2] : C[1]; fx.fillRect(Math.round(X - ux * k * 2), Math.round(Y - uy * k * 2), 2, 2); }
     pxEllipse(X, Y, 2.6, 2.6, C[2]); fx.fillStyle = C[1]; fx.fillRect(X - 1, Y - 1, 3, 3); fx.fillStyle = C[0]; fx.fillRect(X, Y - 1, 1, 2);
@@ -13171,12 +13348,14 @@ void main() {
   let mockS = null;
   function msBlock(x, y, sz, ux, uy, fr = 3) { // bloc lancé, avec sa traînée de givre (comme la Carambole)
     const X = x / 2, Y = y / 2;
+    if (nOn()) { nTrail(X, Y, ux, uy, 16, 1.6, ['#ffffff', '#c9efff', '#86d0ff', '#4b9ad6', '#143c66'], 9); nIce(sz, 1, fr * 2, x, y, sz === 'big' ? 1.4 : 1.3); return; }
     for (let k = 1; k <= 7; k++) { fx.fillStyle = k < 3 ? '#d8f2ff' : k < 5 ? '#76b8e4' : '#2a4a70'; fx.fillRect(Math.round(X - ux * k * 3), Math.round(Y - uy * k * 3), 2, 2); }
     blit(iceFrame(sz, 1, fr % 16, false, false), x, y, sz === 'big' ? 1.4 : 1.3);
   }
   function msChevrons(x, y, dx, dy, n, col) { // flèches d'annonce au bord de l'écran (coordonnées logiques)
     for (let i = 0; i < n; i++) {
       const cx = x / 2 + dx * i * 5, cy = y / 2 + dy * i * 5, px = -dy, py = dx;
+      if (nOn()) { const on = Math.floor(performance.now() / 110) % n === i; for (const [c, w] of [[NX.tones(col)[2], 6], [on ? '#ffffff' : col, 3]]) for (const s of [-1, 1]) nLine(cx - dx * 3 + px * 3 * s, cy - dy * 3 + py * 3 * s, cx, cy, c, w); continue; }
       pxLine(cx - dx * 3 + px * 3, cy - dy * 3 + py * 3, cx, cy, col);
       pxLine(cx - dx * 3 - px * 3, cy - dy * 3 - py * 3, cx, cy, col);
     }
@@ -13208,7 +13387,7 @@ void main() {
     pxEllipse(X, Y, 5, 5, '#7a1e10'); pxEllipse(X, Y, 4, 4, '#b8401a'); pxEllipse(X - 1, Y - 1, 2.5, 2.5, '#ff6a1a'); pxEllipse(X - 1, Y - 1, 1, 1, '#ffb43a');
     fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(X) - 1, Math.round(Y) - 2, 1, 1);
   }
-  function msIce(x, y, sz, fr = 0) { blit(iceFrame(sz, fr % 3, fr % 16, false, false), x, y, 1); }
+  function msIce(x, y, sz, fr = 0) { if (nOn()) { nIce(sz, fr % 3, fr * 2, x, y); return; } blit(iceFrame(sz, fr % 3, fr % 16, false, false), x, y, 1); }
   function setupMockS() { // placements figés selon f (le Berger et la Broyeuse sont de vrais ennemis)
     enemies = enemies.filter((o) => !o.mockS);
     if (!mockS) return;
@@ -13536,8 +13715,20 @@ void main() {
   const seg4 = (T, a, b) => ease4((T - a) / (b - a));
   function ship4(x, y) { if (player) { player.x = x * 2; player.y = y * 2; } }
   function link4(x, y, cx, cy, col, t) { for (let s = 0; s < 1; s += 0.06) { if ((s * 17 + t * 3) % 1 < 0.5) continue; fx.fillStyle = col; fx.fillRect(Math.round(cx + (x - cx) * s), Math.round(cy + (y - cy) * s), 1, 1); } }
-  function shot4(x, y, col) { pxEllipse(x, y, 1.5, 1.5, col); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function shot4(x, y, col) {
+    if (nOn()) { b4Put(NX.orb(col, 7, Math.floor(performance.now() / 90 + x) % 4), x, y); return; }
+    pxEllipse(x, y, 1.5, 1.5, col); fx.fillStyle = '#ffffff'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); }
   function suction4(cx, cy, t, k, cols) { // traînées de glace aspirées en spirale vers le puits, anneaux qui se resserrent
+    if (nOn()) {
+      for (let i = 0; i < 90; i++) {
+        if ((i % 10) / 10 > k) continue;
+        const q = (t * 0.55 + i / 90 * 7.31) % 1, a = i * 2.39996 + q * 2.6, r = 16 + 140 * (1 - q) * (0.55 + (i % 5) * 0.12), at = (j) => { const rr = r + j * (2 + q * 3), aa = a - j * 0.05; return [cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr * 0.9]; };
+        nLine(...at(1.2), ...at(3.6), cols[2], 2); nLine(...at(0), ...at(1.4), cols[1], 3); const h = at(0); b4Px(h[0], h[1], q > 0.6 ? 4 : 3, q > 0.6 ? 4 : 3, cols[0]);
+      }
+      const a0 = fx.globalAlpha;
+      for (const r0 of [40, 68]) { const r = r0 - (t * 18) % 26; fx.globalAlpha = a0 * k; nArcs(cx, cy, r, cols[1], 16, null, t * 1.5, 2, 0.55); }
+      fx.globalAlpha = a0; return;
+    }
     for (let i = 0; i < 90; i++) {
       if ((i % 10) / 10 > k) continue;
       const q = (t * 0.55 + i / 90 * 7.31) % 1, a = i * 2.39996 + q * 2.6, r = 16 + 140 * (1 - q) * (0.55 + (i % 5) * 0.12);
@@ -13777,7 +13968,9 @@ void main() {
     }
     if (ATK4[sc0]) drawAttack4(sc0, ((performance.now() - m.t0) / 1000) % ATK4[sc0][1], t, cx, cy, coreCol);
   }
+  function nBubble(x, y, r, t, hot) { b4Put(NX.bubble(Math.max(6, Math.round(r * HD_K / 2) * 2), Math.floor(t * 9) % 8, hot ? 1 : 0), x, y); }
   function bubble4(x, y, r, t) { // bulle de gaz : membrane verte, remous, reflet (coordonnées de la couche basse résolution)
+    if (nOn()) { nBubble(x, y, r, t); return; }
     const ry = r * (1 + 0.08 * Math.sin(t * 9)), rx = r * (1 - 0.06 * Math.sin(t * 9));
     pxEllipse(x, y, rx, ry, '#24461f');
     for (let k = 0; k < 6; k++) { const a = t * 2 + k * 1.7, d = r * 0.55 * ((k * 0.37 + t * 0.3) % 1); fx.fillStyle = k % 2 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 1); }
@@ -13791,12 +13984,24 @@ void main() {
     const w = u - b.fl;
     if (w < b.sw) {
       const late = w > b.sw * 0.6;
+      if (nOn()) { // cercle de danger : fond tramé, bord double, jauge qui se referme
+        const q = w / b.sw, c = late ? (blink ? '#ffffff' : '#ffe14d') : '#9be08a';
+        fx.globalAlpha = 0.45; nDisc(tx, ty, R, R, nDither(late ? '#8c8a20' : '#28682c', 5 + Math.floor(q * 4))); fx.globalAlpha = 1;
+        nArcs(tx, ty, R, c, 24, null, t * 0.6, 3, 0.6); nRing(tx, ty, R * (1 - q * 0.62), c, 1);
+        nBubble(tx + (late ? (blink ? 1 : -1) * 0.5 : 0), ty, 6 + q * 5, t, late && blink); return;
+      }
       for (let y = -R; y <= R; y += 2) for (let x = -R + ((y / 2) & 1); x <= R; x += 2) if (Math.hypot(x, y) < R && ((x * 3 + y * 5) & 7) === 0) { fx.fillStyle = '#1e3424'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
       for (let k = 0; k < 48; k += 2) { const a = k / 48 * Math.PI * 2 + t * 0.6; fx.fillStyle = late ? (blink ? '#ffffff' : '#ffe14d') : '#9be08a'; fx.fillRect(Math.round(tx + Math.cos(a) * R), Math.round(ty + Math.sin(a) * R), 1, 1); }
       bubble4(tx + (late ? (blink ? 1 : -1) : 0), ty, 6 + w / b.sw * 5, t);
       return;
     }
     const f = w - b.sw;
+    if (nOn()) {
+      if (f < 0.7) b4Put(NX.blast(R * HD_K, Math.min(9, Math.floor(f / 0.07))), tx, ty);
+      if (f < 0.25) nRing(tx, ty, R + 1 + f * 24, '#ffffff', Math.max(1, 4 - Math.round(f * 12)));
+      if (f > 0.4 && f < 1.4) for (let k = 0; k < 14; k++) { const v = f - 0.4, a = k * 2.4, r = 6 + v * 24 + (k % 3) * 4; if (k / 14 < v * 0.9) continue; const z = 2.4 - v; nDisc(tx + Math.cos(a) * r, ty + Math.sin(a) * r * 0.7 - v * 14, z, z, nDither(k % 2 ? '#3a4a5a' : '#28682c', 10)); }
+      return;
+    }
     if (f < 0.55) {
       if (f < 0.1) pxCircle(tx, ty, R + 2, '#ffffff');
       for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y) / R; if (d > 1) continue; const n = Math.sin(x * 0.9 + t * 17) + Math.cos(y * 1.1 + t * 13) + (1 - d) * 2 - f * 2.6 + Math.sin((x - y) * 0.5 + t * 9); if (n < 0.3) continue; fx.fillStyle = n > 2.6 ? '#ffffff' : n > 1.9 ? '#eaffc8' : n > 1.2 ? '#9be08a' : '#3e7034'; fx.fillRect(Math.round(tx + x), Math.round(ty + y), 1, 1); }
@@ -13825,15 +14030,20 @@ void main() {
     if (p) {
       const cols = p.er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
       if (p.k > 0.02) suction4(cx, cy, t, p.k, cols);
-      for (let i = 0; i < 4; i++) { const a = t * (2 + (p.k || 0) * 8) + i * Math.PI / 2; fx.fillStyle = rage ? NP.r : NP.c; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); }
+      if (nOn()) nArcs(cx, cy, 14, rage ? NP.r : NP.c, 4, null, t * (2 + (p.k || 0) * 8), 3, 0.35);
+      else for (let i = 0; i < 4; i++) { const a = t * (2 + (p.k || 0) * 8) + i * Math.PI / 2; fx.fillStyle = rage ? NP.r : NP.c; fx.fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 1, 1); }
       if (p.s.edges) for (const g of p.s.edges) if (p.T >= g.t0 && p.T < g.t0 + g.tw) edgeWarn4(g, p.T, blink); // glace des bords, annoncée
       if (p.er && p.s.lanes && !p.s.burst) { // les trois couloirs de l'Éruption, annoncés
-        pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
-        for (const a of p.s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
+        if (nOn()) { // bords des couloirs, et la lave qui monte dedans
+          nRing(cx, cy, 16 + (blink ? 1 : 0), NP.r, 3);
+          for (const a of p.s.lanes) { const at = (r, o) => [cx + Math.cos(a + o) * r, cy + Math.sin(a + o) * r]; nFill([at(20, -0.1), at(300, -0.1), at(300, 0.1), at(20, 0.1)], nDither(NP.r, 4), 0.55); for (const sg of [-1, 1]) nLine(...at(20, sg * 0.1), ...at(300, sg * 0.1), blink ? '#ffffff' : '#ff8fab', 2, 9, 1000 - Math.floor(t * 60) % 18); }
+        } else pxCircle(cx, cy, 16 + (blink ? 1 : 0), NP.r);
+        if (!nOn()) for (const a of p.s.lanes) for (const sg of [-1, 1]) for (let r = 20; r < 300; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#ffd0e6'; fx.fillRect(Math.round(cx + Math.cos(a + sg * 0.1) * r), Math.round(cy + Math.sin(a + sg * 0.1) * r), 1, 1); }
       }
     }
-    if (e.gulp > 0) pxCircle(cx, cy, 8 + (0.25 - e.gulp) * 40, '#ffffff');
-    if (e.flare > 0) { const r = 2 + (0.15 - e.flare) * 30; pxEllipse(cx + 30, cy - 40, r * 0.7, r * 0.7, '#eaffc8'); pxCircle(cx + 30, cy - 40, Math.round(r) + 1, '#9be08a'); } // la torchère crache
+    if (e.gulp > 0) (nOn() ? nRing : pxCircle)(cx, cy, 8 + (0.25 - e.gulp) * 40, '#ffffff');
+    if (e.flare > 0 && nOn()) b4Put(NX.burst(raging(e) ? NP.r : '#9be08a', 20, Math.floor(t * 20) % 4), cx + 30, cy - 42);
+    else if (e.flare > 0) { const r = 2 + (0.15 - e.flare) * 30; pxEllipse(cx + 30, cy - 40, r * 0.7, r * 0.7, '#eaffc8'); pxCircle(cx + 30, cy - 40, Math.round(r) + 1, '#9be08a'); } // la torchère crache
     for (const b of e.bubs || []) drawBubble4(b, e.clock, t, blink);
   }
   function drawMod4(m) {
@@ -13865,15 +14075,34 @@ void main() {
     const q = clamp((u - TA - T4_BQ.TH) / (TB - TA - T4_BQ.TH), 0, 1), k = (Math.exp(3 * q) - 1) / (Math.exp(3) - 1), sc = Math.max(0.15, 2.2 * k), yb = hy + 38 + (by - hy - 38) * ease4(q);
     const jx = aiming ? (blink ? 1 : -1) * (u > TB + (TC - TB) * 0.55 ? 2 : 1) : 0;
     cable4(hx, hy + 6, hx + jx, yb - 11.5 * sc);
-    fx.globalAlpha = 0.25 + 0.75 * k; blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && u > TC - 0.2 && blink, false), (hx + jx) * 2, yb * 2, sc); fx.globalAlpha = 1;
+    fx.globalAlpha = 0.25 + 0.75 * k;
+    if (nOn()) nIce('big', 1, t * (aiming ? 40 : 6), (hx + jx) * 2, yb * 2, sc, aiming && u > TC - 0.2 && blink ? 'f' : '');
+    else blit(iceFrame('big', 1, Math.floor(t * (aiming ? 20 : 3)) % 16, aiming && u > TC - 0.2 && blink, false), (hx + jx) * 2, yb * 2, sc);
+    fx.globalAlpha = 1;
     if (aiming && L.gap != null) {
       const c = (u - TB) / (TC - TB);
+      if (nOn()) {
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, l = 22 * Math.min(1, c * (1 + (i % 3) * 0.3)), m = [hx + jx + Math.cos(a + 0.25) * l * 0.55, yb + Math.sin(a + 0.25) * l * 0.55], z = [hx + jx + Math.cos(a) * l, yb + Math.sin(a) * l]; for (const [k2, w] of [['#4b9ad6', 4], ['#ffffff', 2]]) { nLine(hx + jx, yb, ...m, k2, w); nLine(...m, ...z, k2, w); } }
+        const at = (r, o) => [hx + Math.cos(L.gap + o) * r, by + Math.sin(L.gap + o) * r]; // le vide, seul passage sûr
+        nFill([at(30, -0.17), at(320, -0.17), at(320, 0.17), at(30, 0.17)], nDither('#5dff8a', 2 + Math.floor(c * 3)), 0.5);
+        for (const sg of [-1, 1]) nLine(...at(30, sg * 0.17), ...at(320, sg * 0.17), blink ? '#ffffff' : '#9fd8ff', 2, 8, Math.floor(t * 40)); return;
+      }
       for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, l = 22 * Math.min(1, c * (1 + (i % 3) * 0.3)); pxLine(hx + jx, yb, hx + jx + Math.cos(a) * l, yb + Math.sin(a) * l, '#ffffff'); }
       for (const sg of [-1, 1]) { const a = L.gap + sg * 0.17; for (let r = 30; r < 320; r += 4) { fx.fillStyle = blink ? '#ffffff' : '#9fd8ff'; fx.fillRect(Math.round(hx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r), 1, 1); } }
     }
   }
   function cut4(dx, dy, s, T, t, blink) { // la Coupe : coin annoncé (aller-retour), puis le faisceau
     const L = 340;
+    if (nOn()) {
+      if (s.c != null && T < s.w0) {
+        const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1), at = (a, r) => [dx + Math.cos(a) * r, dy + Math.sin(a) * r];
+        nFill([at(lo, 12), at(lo, L), at((lo + hi) / 2, L * 1.1), at(hi, L), at(hi, 12)], nDither('#d8265c', 3), 0.6);
+        for (const a of [s.a0, s.a1]) { nLine(...at(a, 12), ...at(a, L), '#5c0c30', 5, 9, 1000 - Math.floor(t * 50) % 18); nLine(...at(a, 12), ...at(a, L), blink ? '#ffffff' : '#ff3d6e', 2, 9, 1000 - Math.floor(t * 50) % 18); }
+        for (let k = 0; k < 3; k++) { const ph = (t * 0.8 + k / 3) % 1, a = s.a0 + (s.a1 - s.a0) * (ph < 0.5 ? ph * 2 : 2 - ph * 2); for (const r of [55, 110, 165]) { nLine(...at(a - 0.05, r), ...at(a + 0.05, r), '#ff8fab', 4); nLine(...at(a - 0.05, r), ...at(a + 0.05, r), '#ffffff', 2); } }
+      }
+      if (s.a != null) { const F = Math.floor(t * 24); nBeam(dx + Math.cos(s.a) * 12, dy + Math.sin(s.a) * 12, s.a, L, 15, '#ff3d6e', 1, 900); b4Put(NX.burst('#ff3d6e', 16, F % 4), dx + Math.cos(s.a) * 13, dy + Math.sin(s.a) * 13); }
+      return;
+    }
     if (s.c != null && T < s.w0) {
       for (const a of [s.a0, s.a1]) for (let r = 12; r < L; r += 4) { fx.fillStyle = blink ? '#ff3d6e' : '#8e1438'; fx.fillRect(Math.round(dx + Math.cos(a) * r), Math.round(dy + Math.sin(a) * r), 2, 2); }
       const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1);
@@ -13887,6 +14116,12 @@ void main() {
   }
   function drawBulletT4(b) { // tirs de la Torchère et de ses modules
     const x = b.x / 2, y = b.y / 2, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, cold = b.slowed < 1;
+    if (nOn()) {
+      const ang = nQ(Math.atan2(uy, ux)), F = Math.floor(performance.now() / 70);
+      if (b.kind === 'brandon') { b4Put(NX.fireball(cold ? NX.ICE : NX.GAS, F % 6), x, y, { ang }); return; } // boule de gaz de la torchère
+      if (b.kind === 'trait4') { b4Put(NX.bolt(cold ? NP.b : '#ff3d6e', 30, 8), x, y, { ang }); return; }
+      if (b.kind === 'banq') { b.fr = (b.fr || 0) + (b.spin || 0) / 60; nTrail(x, y, ux, uy, 11, 1.4, ['#c9efff', '#86d0ff', '#4b9ad6', '#143c66'], 6); nIce('mid', b.sh || 0, b.fr * 2, b.x, b.y); return; }
+    }
     if (b.kind === 'cyan4' || b.kind === 'rouge4') shot4(x, y, cold ? NP.b : b.kind === 'cyan4' ? NP.c : NP.r);
     else if (b.kind === 'brandon') { // boule de gaz de la torchère
       for (let j = 1; j <= 4; j++) { fx.fillStyle = j < 3 ? '#78c066' : '#3e7034'; fx.fillRect(Math.round(x - ux * (j * 2 + 1)) - (j < 3), Math.round(y - uy * (j * 2 + 1)) - (j < 3), j < 3 ? 2 : 1, j < 3 ? 2 : 1); }
@@ -13902,6 +14137,13 @@ void main() {
   }
   function drawBullet4(b) {
     const x = Math.round(b.x / 2), y = Math.round(b.y / 2);
+    if (nOn() && b.kind !== 'copeau') {
+      const now = performance.now(), sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, cold = b.slowed < 1;
+      if (b.kind === 'gaz') b4Put(cold ? NX.orb(NP.b, 7, Math.floor(now / 90) % 4) : NX.bubble(8, Math.floor(now / 90 + b.x) % 8), b.x / 2, b.y / 2);
+      else if (b.kind === 'bloc') msBlock(b.x, b.y, b.sz, ux, uy, Math.floor(now / 25) / 2);
+      else { nTrail(b.x / 2, b.y / 2, ux, uy, 9, 1.1, cold ? ['#c9efff', '#4b9ad6', '#143c66'] : ['#ffe08a', '#ffa82e', '#f0741a', '#b23c0c', '#6a1c0a'], 6); b4Put(NX.stone(Math.floor(now / 60) % 8, cold), b.x / 2, b.y / 2); }
+      return;
+    }
     if (b.kind === 'gaz') { // bulle de gaz lente : anneau vert, cœur clair
       pxCircle(x, y, 2, b.slowed < 1 ? NP.b : '#78c066');
       fx.fillStyle = '#eaffc8'; fx.fillRect(x - 1, y - 1, 1, 1);
@@ -14230,6 +14472,7 @@ void main() {
       if (h.style === 'zap' && h.warn <= 0) { drawZapFire(h); continue; }
       if (h.noHit && h.warn <= 0) continue;
       if (r3On()) { r3Hazard(h); continue; }
+      if (nOn()) { nHazard(h); continue; }
       // Zone en coordonnées basse résolution : polygone (rayon orienté ou bande pleine largeur),
       // bords, jauge (de l'origine vers le bout pour un rayon, du centre vers les bords pour une bande).
       let poly, edges, gauge;
@@ -14304,13 +14547,17 @@ void main() {
     for (const g of gems) {
       fx.globalAlpha = 0.75 + 0.25 * Math.sin(tw + g.x);
       if (r3On() && r3Draw('objet', (g.r > 5 ? 8 : 0) + Math.floor(tw * 1.4 + g.x) % 8, g.x, g.y, { k: g.r > 5 ? 0.95 : 0.7 })) continue;
-      blit(sprite(g.r > 5 ? 'gemB' : 'gem'), g.x, g.y);
+      if (nOn()) b4Put(NX.gem(g.r > 5, Math.floor(tw * 0.9 + g.x) % 8), g.x / 2, g.y / 2); else blit(sprite(g.r > 5 ? 'gemB' : 'gem'), g.x, g.y);
     }
     fx.globalAlpha = 1;
     // Zones au sol : flaque de feu (Plasma), zone de givre (Glace)
     for (const f of fields) {
       fx.globalAlpha = Math.min(1, f.t / 0.4) * 0.8;
-      pxCircle(f.x / 2, f.y / 2, f.r / 2, f.fam === 'plasma' ? NP.o : '#bff6ff');
+      if (nOn()) {
+        const c = f.fam === 'plasma' ? NP.o : '#bff6ff', a0 = fx.globalAlpha;
+        fx.globalAlpha = a0 * 0.4; nDisc(f.x / 2, f.y / 2, f.r / 2, f.r / 2, nDither(c, 5)); fx.globalAlpha = a0;
+        nRing(f.x / 2, f.y / 2, f.r / 2, c, 2); nArcs(f.x / 2, f.y / 2, f.r / 2 - 2, '#ffffff', 8, null, performance.now() / 900, 2, 0.35);
+      } else pxCircle(f.x / 2, f.y / 2, f.r / 2, f.fam === 'plasma' ? NP.o : '#bff6ff');
       if (Math.random() < 0.5) {
         const a = rand(0, Math.PI * 2), d = rand(0, f.r);
         particles.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, vx: 0, vy: f.fam === 'plasma' ? -40 : 10, life: 0.35, max: 0.35, color: f.fam === 'plasma' ? '#ff9a1e' : '#bff6ff', size: 2 });
@@ -14320,7 +14567,10 @@ void main() {
     // Rayons orbitaux (Secondaire Laser) : bords en pointillés pendant l'annonce, puis colonne pleine
     for (const b of beams) {
       const x0 = (b.x - b.w / 2) / 2, x1 = (b.x + b.w / 2) / 2;
-      if (b.warn > 0) {
+      if (nOn()) {
+        if (b.warn > 0) { const ph = Math.floor(performance.now() / 20); for (const x of [x0, x1]) nLine(x, 0, x, H / 2, NP.g, 2, 8, ph); }
+        else nBeam(b.x / 2, 0, Math.PI / 2, H / 2, Math.round(b.w * 1.5), NP.g, Math.min(1, b.fire / 0.15), 900);
+      } else if (b.warn > 0) {
         const ph = Math.floor(performance.now() / 60);
         pxLine(x0, 0, x0, H / 2, NP.g, 3, ph);
         pxLine(x1, 0, x1, H / 2, NP.g, 3, ph);
@@ -14404,7 +14654,10 @@ void main() {
     // Éclairs (Foudre) et traits (Laser)
     for (const l of lines) {
       fx.globalAlpha = Math.max(0, l.life / l.max);
-      if (l.jag) {
+      if (nTop()) {
+        if (l.jag) nBolt(l.x1 / 2, l.y1 / 2, l.x2 / 2, l.y2 / 2, l.color);
+        else { nLine(l.x1 / 2, l.y1 / 2, l.x2 / 2, l.y2 / 2, l.color, 4); nLine(l.x1 / 2, l.y1 / 2, l.x2 / 2, l.y2 / 2, '#ffffff', 2); b4Put(NX.burst(l.color, 7, Math.floor(performance.now() / 40) % 4), l.x2 / 2, l.y2 / 2); }
+      } else if (l.jag) {
         let px = l.x1 / 2, py = l.y1 / 2;
         for (let k = 1; k <= 3; k++) {
           const nx = (l.x1 + (l.x2 - l.x1) * k / 3) / 2 + (k < 3 ? rand(-4, 4) : 0);
@@ -14433,7 +14686,8 @@ void main() {
           fx.globalAlpha = 1;
         } else drawShipFx(sk.wing, w.x, w.y, (blink ? 0.3 : 0.9) * (hz ? hz.sh : 1));
       }
-      if (player.model === 'froleur') { fx.globalAlpha = (blink ? 0.3 : 1) * (hz ? hz.sh : 1); fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
+      if (player.model === 'froleur' && nOn() && nUpright()) { const id = SAUCERS[sk.saucer] ? sk.saucer : 'crane', D = SAUCERS[id], Q = 2 * Math.PI / D.lights, ph = player.spin || 0; b4Put(NX.saucer(id, Math.floor(((ph % Q) + Q) % Q / Q * 24), Math.min(5, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes')))), D), player.x / 2, player.y / 2, { alpha: (blink ? 0.3 : 1) * (hz ? hz.sh : 1) }); }
+      else if (player.model === 'froleur') { fx.globalAlpha = (blink ? 0.3 : 1) * (hz ? hz.sh : 1); fx.drawImage(saucerSprite(player.spin || 0, Math.ceil(5 * player.rush / rushCap(metaLvl('reflexes'))), sk.saucer), Math.round(player.x / 2 - SAUCER_N / 2), Math.round(player.y / 2 - SAUCER_N / 2)); fx.globalAlpha = 1; }
       else if (player.model === 'escadrille') drawShipFx(sk.ship, player.x, player.y, (blink ? 0.3 : 1) * (hz ? hz.sh : 1));
       else drawLance(player.x, player.y, 1, (blink ? 0.3 : 1) * (hz ? hz.sh : 1), sk.ship);
       if (flip !== 1 || (hz && hz.ss > 0)) fx.restore();
@@ -14441,7 +14695,9 @@ void main() {
       if (state === 'playing' && !warp && !hz && player.fireCd > player.fireRate * 0.55) {
         fx.fillStyle = '#ffffff';
         const top = player.model === 'froleur' ? 19 : SHIP_FX[sk.ship].flash;
-        if (r3On()) r3Spark(player.x, player.y - top + 3, 9, '#3af2ff', 1, true); else
+        if (r3On()) r3Spark(player.x, player.y - top + 3, 9, '#3af2ff', 1, true);
+        else if (nOn()) b4Put(NX.burst(famOf('canon') ? FAM_BY_ID[famOf('canon')].color : '#3af2ff', 8, Math.floor(performance.now() / 40) % 4), player.x / 2, (player.y - top) / 2);
+        else
         fx.fillRect(Math.round(player.x / 2) - 1, Math.round((player.y - top) / 2) - 1, 2, 2);
       }
       // Un hexagone par charge de bouclier, à la couleur de sa famille
@@ -14454,7 +14710,13 @@ void main() {
           pts.push([player.x / 2 + Math.cos(a) * R, player.y / 2 + 0.5 + Math.sin(a) * R]);
         }
         if (r3On()) r3Push((g) => { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); for (const [a, b] of pts) g.lineTo(a * 2, b * 2); g.closePath(); g.stroke(); });
-        else pxPoly(pts, col);
+        else if (nOn()) { // hexagone : arête épaisse, sommets lumineux, éclat qui court
+          const run = (performance.now() / 260 + i) % 6, k = Math.floor(run), q = run - k, A = pts[k], C = pts[(k + 1) % 6], a0 = fx.globalAlpha;
+          fx.globalAlpha = a0 * 0.35; for (let j = 0; j < 6; j++) nLine(...pts[j], ...pts[(j + 1) % 6], col, 5);
+          fx.globalAlpha = a0; for (let j = 0; j < 6; j++) nLine(...pts[j], ...pts[(j + 1) % 6], col, 2);
+          for (const [a, b] of pts) b4Px(a, b, 4, 4, '#ffffff');
+          nLine(A[0] + (C[0] - A[0]) * q * 0.7, A[1] + (C[1] - A[1]) * q * 0.7, A[0] + (C[0] - A[0]) * (q * 0.7 + 0.3), A[1] + (C[1] - A[1]) * (q * 0.7 + 0.3), '#ffffff', 2);
+        } else pxPoly(pts, col);
       };
       if (!hz) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol); // dans l'∞, plus de boucliers (v4.0.34)
       if (!hz && sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
@@ -14467,7 +14729,8 @@ void main() {
         const R = haloR(sh) / 2, ph = performance.now() / 2600;
         fx.globalAlpha = 0.6;
         fx.fillStyle = '#bff6ff';
-        for (let j = 0; j < 40; j++) {
+        if (nOn()) { nArcs(player.x / 2, player.y / 2, R, '#bff6ff', 24, null, ph, 2, 0.7); for (let j = 0; j < 6; j++) { const a = ph * 2 + j * Math.PI / 3; b4Px(player.x / 2 + Math.cos(a) * R, player.y / 2 + Math.sin(a) * R, 1, 7, '#ffffff'); b4Px(player.x / 2 + Math.cos(a) * R, player.y / 2 + Math.sin(a) * R, 7, 1, '#ffffff'); } }
+        else for (let j = 0; j < 40; j++) {
           if (j % 5 === 4) continue; // arcs en pointillés
           const a = ph + j * Math.PI * 2 / 40;
           fx.fillRect(Math.round(player.x / 2 + Math.cos(a) * R), Math.round(player.y / 2 + Math.sin(a) * R), 1, 1);
@@ -14477,6 +14740,7 @@ void main() {
       const esFam = hz ? null : famOf('escort'); // dans l'∞, plus de drones
       if (esFam === 'foudre') { // Relais : l'arc qui relie les drones
         for (const [a, b] of relaySegments()) {
+          if (nTop()) { nBolt(a.x / 2, a.y / 2, b.x / 2, b.y / 2, NP.y, 3); continue; }
           const mx = (a.x + b.x) / 4 + rand(-3, 3), my = (a.y + b.y) / 4 + rand(-3, 3);
           pxLine(a.x / 2, a.y / 2, mx, my, NP.y);
           pxLine(mx, my, b.x / 2, b.y / 2, '#ffffff');
@@ -14485,7 +14749,7 @@ void main() {
       if (esFam === 'glace') { // Cristaux : une traînée de givre relie le vaisseau au premier cristal
         fx.globalAlpha = 0.35;
         let prev = player;
-        for (const o of (hz ? [] : player.drones)) { pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
+        for (const o of (hz ? [] : player.drones)) { if (nOn()) nLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 2, 3, Math.floor(performance.now() / 60)); else pxLine(prev.x / 2, prev.y / 2, o.x / 2, o.y / 2, '#bff6ff', 1, 0); prev = o; }
         fx.globalAlpha = 1;
       }
       for (const o of (hz ? [] : player.drones)) {
@@ -14511,6 +14775,12 @@ void main() {
     // Fusion : colonnes de feu au sol, langues orange qui vacillent
     for (const c of fireCols) {
       const x0 = Math.round((c.x - c.w / 2) / 2), w = Math.max(2, Math.round(c.w / 2)), y0 = Math.max(0, Math.round(c.top / 2)), y1 = Math.round(c.bottom / 2);
+      if (nOn()) {
+        fx.globalAlpha = Math.min(1, c.t / 0.5) * 0.7;
+        nFill([[x0, y0], [x0 + w, y0], [x0 + w, y1], [x0, y1]], nDither(NP.O, 9));
+        for (let k = 0; k < 7; k++) b4Put(NX.puff(2 + k % 3, k % 4), x0 + Math.random() * w, y0 + Math.random() * Math.max(1, y1 - y0));
+        continue;
+      }
       fx.globalAlpha = 0.35 * Math.min(1, c.t / 0.5);
       fx.fillStyle = NP.O; fx.fillRect(x0, y0, w, y1 - y0);
       fx.globalAlpha = 0.8 * Math.min(1, c.t / 0.5);
@@ -14520,6 +14790,12 @@ void main() {
     // Rideau de vapeur : nuage pâle en damier, qui s'efface
     for (const v of vapors) {
       const cx = Math.round(v.x / 2), cy = Math.round(v.y / 2), r = Math.round(v.r / 2);
+      if (nOn()) { // volutes tramées qui tournent
+        fx.globalAlpha = 0.6 * Math.min(1, v.t / 0.6);
+        for (let k = 0; k < 6; k++) { const a = now / 1400 + k * 1.05, d = r * (k ? 0.5 : 0), q = r * (0.42 + 0.08 * Math.sin(now / 300 + k)); nDisc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, q, q, nDither(k % 2 ? '#ffd0f4' : '#e8f0ff', 7)); }
+        nArcs(cx, cy, r, '#ffd0f4', 14, null, -now / 1600, 2, 0.55);
+        continue;
+      }
       fx.globalAlpha = 0.55 * Math.min(1, v.t / 0.6);
       fx.fillStyle = '#e8f0ff';
       for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && ((x + y + Math.floor(now / 160)) & 1)) fx.fillRect(cx + x, cy + y, 1, 1);
@@ -14530,16 +14806,23 @@ void main() {
     // Rayon de la mort : colonne verte d'un cinquième d'écran, cœur blanc et liseré rose
     if (player && superFx.death > 0) {
       const x0 = Math.round((player.x - W / 10) / 2), w = Math.round(W / 10), y1 = Math.round((player.y - 14) / 2), a = Math.min(1, superFx.death / 0.3);
+      if (nOn()) {
+        const cx = player.x / 2; nBeam(cx, y1, -Math.PI / 2, y1, w * 3, NP.g, a, 1100);
+        for (const s of [-1, 1]) nLine(cx + s * w / 2, 0, cx + s * w / 2, y1, PINK, 3);
+        b4Put(NX.burst(NP.g, 24, Math.floor(now / 40) % 4), cx, y1, { alpha: a });
+      } else {
       fx.globalAlpha = 0.45 * a; fx.fillStyle = NP.G; fx.fillRect(x0, 0, w, y1);
       fx.globalAlpha = 0.85 * a; fx.fillStyle = NP.g; fx.fillRect(x0 + 3, 0, w - 6, y1);
       fx.fillStyle = '#ffffff'; fx.fillRect(x0 + Math.round(w / 2) - 3 + (Math.random() < 0.5 ? 1 : 0), 0, 6, y1);
       fx.fillStyle = PINK; fx.fillRect(x0, 0, 1, y1); fx.fillRect(x0 + w - 1, 0, 1, y1);
+      }
       fx.globalAlpha = 1;
     }
     // Tempête : anneau d'arcs qui crépite autour du vaisseau
     if (player && superFx.storm > 0) {
       const r = Math.round(W / 6);
-      for (let k = 0; k < 14; k++) {
+      if (nOn()) for (let k = 0; k < 7; k++) { const a = Math.random() * Math.PI * 2, b = a + rand(0.25, 0.6), x = player.x / 2, y = player.y / 2; nBolt(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95, x + Math.cos(b) * r * 0.95, y + Math.sin(b) * r * 0.95, k % 3 ? NP.y : PINK, 3); }
+      else for (let k = 0; k < 14; k++) {
         const a = Math.random() * Math.PI * 2, rr = r * (0.85 + Math.random() * 0.15);
         fx.fillStyle = Math.random() < 0.3 ? '#ffffff' : Math.random() < 0.5 ? NP.y : PINK;
         fx.fillRect(Math.round(player.x / 2 + Math.cos(a) * rr), Math.round(player.y / 2 + Math.sin(a) * rr), 1, 1);
@@ -14548,6 +14831,16 @@ void main() {
     if (player && state !== 'gameover') for (const c of [player, ...player.wings].flatMap((o) => o.beamCols || [])) {
       const y1 = Math.round((c.y0 - 16) / 2);
       const top = Math.max(0, Math.round(c.top / 2)), x = Math.round(c.x / 2), wob = Math.sin(now / 45 + c.x) > 0.6 ? 1 : 0;
+      if (nOn()) { // faisceau : plasma qui remonte, éclair à la bouche, éclaboussure au point touché
+        const F = Math.floor(now / 45), X = c.x / 2;
+        nBeam(X, y1, -Math.PI / 2, y1 - top, wob ? 15 : 13, NP.g, 1, 620);
+        b4Put(NX.burst(NP.g, 10, F % 4), X, y1);
+        if (top > 0) {
+          b4Put(NX.burst(NP.g, 13, (F + 1) % 4), X, top);
+          for (let k = 0; k < 4; k++) { const s = k % 2 ? 2 : 3; b4Px(X + rand(-7, 7), top + rand(-1, 6), s, s, k ? NP.g : '#ffffff'); }
+        }
+        continue;
+      }
       fx.globalAlpha = 0.5 + 0.12 * Math.sin(now / 30);
       fx.fillStyle = NP.G; fx.fillRect(x - 2 - wob, top, 5 + 2 * wob, y1 - top);
       fx.globalAlpha = 0.85;
@@ -14560,6 +14853,7 @@ void main() {
     // Lance-flammes : blanc-jaune et dense près de la buse, puis orange, rouge et pâle au bout du jet
     for (const f of flames) {
       const u = f.life / f.max;
+      if (nOn()) { fx.globalAlpha = Math.min(1, 0.3 + u * 1.2); b4Put(NX.puff(clamp(Math.floor((1 - u) * 6), 0, 5), Math.floor(Math.abs(f.vx) + now / 60) % 4), f.x / 2, f.y / 2); continue; }
       fx.globalAlpha = Math.min(1, 0.15 + u * 1.1);
       fx.fillStyle = u > 0.82 ? '#fff6c0' : u > 0.6 ? NP.y : u > 0.32 ? NP.o : u > 0.15 ? '#c2410c' : NP.R;
       const z = u > 0.55 ? 2 : 1;
@@ -14569,6 +14863,7 @@ void main() {
     // Onde de froid : crête de cristaux dentelée, voile givré derrière
     for (const w of frostWaves) {
       const x0 = Math.round((w.x - w.w / 2) / 2), n = Math.round(w.w / 2), y = Math.round(w.y / 2);
+      if (nOn()) { const m = Math.max(1, Math.round(n / 4)); for (let i = 0; i < m; i++) b4Put(NX.frost(Math.abs(i * 2 + Math.floor(w.y / 9)) % 3), w.x / 2 - m * 2 + i * 4, w.y / 2 + Math.abs(i + 0.5 - m / 2) * 0.35); continue; }
       fx.globalAlpha = 0.28; fx.fillStyle = NP.b; fx.fillRect(x0, y + 1, n, 3);
       fx.globalAlpha = 1;
       for (let i = 0; i < n; i++) {
@@ -14579,14 +14874,26 @@ void main() {
     }
     // Essaim d'étincelles : tête blanche qui crépite, traînée jaune en zigzag
     for (const k of sparks) {
+      if (nOn()) {
+        let p = k; k.trail.forEach((q, i) => { nLine(p.x / 2, p.y / 2, q.x / 2, q.y / 2, i < 2 ? NP.y : '#c89a18', i < 2 ? 3 : 2); p = q; });
+        b4Px(k.x / 2, k.y / 2, 5, 5, NP.y); b4Px(k.x / 2, k.y / 2, 3, 3, '#ffffff'); if (Math.random() < 0.5) { b4Px(k.x / 2, k.y / 2, 9, 1, '#ffffff'); b4Px(k.x / 2, k.y / 2, 1, 9, '#ffffff'); }
+        continue;
+      }
       k.trail.forEach((q, i) => { fx.fillStyle = i < 2 ? NP.y : NP.Y; fx.fillRect(Math.round(q.x / 2), Math.round(q.y / 2), 1, 1); });
       fx.fillStyle = Math.random() < 0.5 ? '#ffffff' : NP.y; fx.fillRect(Math.round(k.x / 2), Math.round(k.y / 2), 1, 1);
     }
   }
 
   function drawEffects() {
+    const hdE = nTop();
     for (const r of rings) {
       fx.globalAlpha = Math.max(0, r.life / 0.3);
+      if (hdE && !r.flat) { // onde : front clair et épais, sillage à la couleur, qui s'affinent
+        const q = Math.min(1, r.life / 0.3), c = r.color || '#ff8c42'; fx.globalAlpha = Math.min(1, q * 1.6);
+        nRing(r.x / 2, r.y / 2, r.r / 2, c, 2 + Math.round(q * 3)); nRing(r.x / 2, r.y / 2, r.r / 2, NX.tones(c)[5], 1 + Math.round(q));
+        fx.globalAlpha = q * 0.4; if (r.r > 16) nRing(r.x / 2, r.y / 2, r.r / 2 - 3.5, c, 1);
+        continue;
+      }
       if (r.flat) { // onde couchée dans le plan d'un disque (trou noir de l'Ouroboros) : ellipse d'un pixel
         const rx = r.r / 2, ry = rx * r.flat, n = Math.max(24, Math.round(rx * 2.4)); fx.fillStyle = r.color || '#c07bff';
         for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; fx.fillRect(Math.round(r.x / 2 + Math.cos(a) * rx), Math.round(r.y / 2 + Math.sin(a) * ry), 2, 1); }
@@ -14595,6 +14902,7 @@ void main() {
     }
     for (const p of pops) {
       fx.globalAlpha = 1;
+      if (hdE) { b4Put(NX.pop(p.color, !!p.big, clamp(Math.floor((1 - p.life / p.max) * NX.POP_N), 0, NX.POP_N - 1)), p.x / 2, p.y / 2); continue; }
       const f = Math.min(5, Math.floor((1 - p.life / p.max) * 6));
       if (r3On()) { const q = 1 - p.life / p.max, R0 = p.big ? 62 : 34; r3Spark(p.x, p.y, R0 * (0.45 + 0.55 * q), p.color, 1.1 - q, true); fx.globalAlpha = 1 - q; r3Circle(p.x, p.y, R0 * 0.85 * Math.sqrt(q), '#ffffff', 2.4 * (1 - q) + 0.2); continue; }
       const c = popFrame(p.color, p.big, f);
@@ -14603,6 +14911,12 @@ void main() {
     for (const p of particles) {
       fx.globalAlpha = Math.max(0, p.life / p.max);
       if (r3On()) { r3Spark(p.x, p.y, p.size * 2, p.color); continue; }
+      if (hdE) { // étincelle : tête claire, courte traîne dans le sens du vol
+        const k = p.life / p.max, z = Math.max(2, Math.round(p.size * (0.7 + k * 0.6))), v = Math.hypot(p.vx, p.vy);
+        if (v > 30) { const q = Math.min(3, v / 60) / v; b4Px(p.x / 2 - p.vx * q, p.y / 2 - p.vy * q, z - 1, z - 1, p.color); }
+        b4Px(p.x / 2, p.y / 2, z, z, p.color); if (k > 0.55 && z > 2) b4Px(p.x / 2, p.y / 2, z - 2, z - 2, '#ffffff');
+        continue;
+      }
       fx.fillStyle = p.color;
       const s = p.size > 2.6 ? 2 : 1;
       fx.fillRect(Math.round(p.x / 2 - s / 2), Math.round(p.y / 2 - s / 2), s, s);

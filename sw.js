@@ -1,11 +1,12 @@
 // Service worker : réseau d'abord (pour recevoir les mises à jour), cache en secours (pour jouer hors ligne).
-const CACHE = 'nebuleuse-v5.0.1.1';
+const CACHE = 'nebuleuse-v5.0.1.2';
 const ASSETS = [
   './',
   './index.html',
   './game.js',
   './icons.js',
   './boss4hd.js',
+  './neon.js',
   './fonts/press-start-2p.woff2',
   './fonts/jersey-10.woff2',
   './manifest.webmanifest',
