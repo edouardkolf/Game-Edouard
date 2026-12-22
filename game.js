@@ -1,7 +1,7 @@
 'use strict';
 // Nébuleuse — v5.0.1 : générique de fin après la victoire contre l'Ouroboros (neuf Claude, deux Gemini, Claude et Edouard Kolf)
 (() => {
-  const VERSION = 'v5.0.1.2'; // version d'essai : graphismes HD
+  const VERSION = 'v5.0.1.3'; // version d'essai : graphismes HD
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -4203,6 +4203,7 @@
     ev.preventDefault();
     initAudio();
     const p = toLogical(ev);
+    if (renduShown() && inRect(p, renduBtn())) { setRetro(!retro); sfx('click'); return; }
     if (state === 'settings') { settingsTap(p); return; }
     if (state === 'profiles') { profilesTap(p); return; }
     if (state === 'difficulty') { difficultyTap(p); return; }
@@ -5574,6 +5575,11 @@
     m.t += dtMs; m.n += 1; m.worst = Math.max(m.worst, dtMs); if (dtMs > 20) m.slow += 1;
     if (m.t >= 1000) { m.shown = { fps: Math.round(m.n * 1000 / m.t), worst: Math.round(m.worst), slow: m.slow }; m.t = 0; m.n = 0; m.worst = 0; m.slow = 0; }
   }
+  function drawRendu() { // pastille d'essai : rendu fin ou rétro
+    const b = renduBtn();
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    text(retro ? '⇄ RÉTRO (B)' : '⇄ FIN', b.x + b.w / 2, b.y + b.h / 2, 11, retro ? '#ffe14d' : '#3af2ff', 'center', '700');
+  }
   function drawFps() {
     const m = fpsMeter.shown;
     const line = (m ? m.fps + ' img/s · pire ' + m.worst + ' ms · sauts ' + m.slow : '…') + (urlTest.fond ? '' : ' · SANS FOND') + (perf.quality ? '' : ' · QUALITÉ RÉDUITE');
@@ -6119,7 +6125,23 @@
   const hdOn = () => HD_URL && settings.graphics === 'hd'; // réglage « Graphismes » des Options
   // ?sprites=0 : fonds HD, mais vaisseaux, ennemis, tirs et boss d'origine (néon pixel).
   const HD_SPRITES = HD_URL && (() => { try { return new URLSearchParams(location.search).get('sprites') !== '0'; } catch (e) { return true; } })();
-  const HD_K = 3;
+  // Grille fine des décors et des dessins HD : 1 pixel = 2/3 d'unité. Toutes les tailles « en pixels fins » s'y rapportent.
+  const FIN_K = 3;
+  // Rendu des vaisseaux, boss, tirs et effets : fin (grille ×3) ou rétro (essai « version B », grille ×2 : 1 pixel = 1 unité, entre
+  // le fin et le pixel d'origine de 2 unités ; palette courte du jeu d'origine, halo d'avant). Les décors restent fins.
+  // ?rendu=retro : rétro au départ ; avec ?rendu ou le compteur d'images, une pastille en bas à gauche passe de l'un à l'autre.
+  const RENDU_URL = (() => { try { return new URLSearchParams(location.search).get('rendu'); } catch (e) { return null; } })();
+  let retro = RENDU_URL === 'retro' && HD_SPRITES;
+  let HD_K = retro ? 2 : FIN_K; // grille du calque layer.hd
+  const hdZ = (v) => v * HD_K / FIN_K; // mesure en pixels fins → pixels du calque
+  const hdPw = (w) => (retro ? Math.max(1, Math.ceil(w * 2 / 3)) : w); // épaisseur : arrondie au-dessus, un trait rétro reste franc
+  const hdIm = (im) => (retro && window.NEONHD ? window.NEONHD.retro(im) : im);
+  function setRetro(on) {
+    retro = !!on && HD_SPRITES; HD_K = retro ? 2 : FIN_K;
+    if (layer.hd) { layer.hd.width = PW * HD_K; layer.hd.height = PH * HD_K; }
+  }
+  const renduBtn = () => ({ x: 0, y: H - 46, w: 84, h: 26 });
+  const renduShown = () => HD_SPRITES && (RENDU_URL !== null || urlTest.fps);
   const HD_FILES = {
     gagarine: ['gagarine_f0', 'gagarine_f1', 'gagarine_f2'],
     hydre: ['hydre_f0', 'hydre_f1', 'hydre_f2'],
@@ -6163,6 +6185,7 @@
   // Le dessin HD ne vaut que sur le premier plan du jeu (pas dans la baie du hangar ni sur le calque de surcharge).
   function hdReady(key, i) {
     if (!HD_SPRITES || !hdOn() || !hdX || fx !== hdMainFx) return null;
+    if (retro && /^drone/.test(key)) return null; // trop petits pour la réduction : la croix lumineuse d'origine
     const im = hdImg[key] && hdImg[key][i];
     return im && im.complete && im.naturalWidth ? im : null;
   }
@@ -6187,7 +6210,7 @@
     if (!im) return false;
     const [ax, ay] = HD_ANCHOR[key] || [im.naturalWidth / 2, im.naturalHeight / 2], m = fx.getTransform();
     hdX.globalAlpha = alpha * fx.globalAlpha;
-    hdX.drawImage(hdTinted(key, i, im, variant), Math.round((x + m.e) * HD_K - ax), Math.round((y + m.f) * HD_K - ay));
+    hdX.drawImage(hdIm(hdTinted(key, i, im, variant)), Math.round((x + m.e) * HD_K - hdZ(ax)), Math.round((y + m.f) * HD_K - hdZ(ay)));
     hdX.globalAlpha = 1;
     hdUsed = true;
     return true;
@@ -6197,13 +6220,13 @@
     if (Math.abs(ang) < 0.04) { const im = hdReady(key, i); if (!im) return false; if (ay >= 0) { HD_ANCHOR[key] = [im.naturalWidth / 2, ay]; } return hdDraw(key, i, x, y, alpha, variant); }
     const im = hdReady(key, i);
     if (!im) return false;
-    const m = fx.getTransform(), c = hdTinted(key, i, im, variant);
+    const m = fx.getTransform(), c = hdIm(hdTinted(key, i, im, variant));
     hdX.save();
     hdX.imageSmoothingEnabled = false;
     hdX.globalAlpha = alpha * fx.globalAlpha;
     hdX.translate(Math.round((x + m.e) * HD_K), Math.round((y + m.f) * HD_K));
     hdX.rotate(ang);
-    hdX.drawImage(c, -Math.round(im.naturalWidth / 2), -Math.round(ay >= 0 ? ay : im.naturalHeight / 2));
+    hdX.drawImage(c, -Math.round(hdZ(im.naturalWidth / 2)), -Math.round(hdZ(ay >= 0 ? ay : im.naturalHeight / 2)));
     hdX.restore();
     hdUsed = true;
     return true;
@@ -6216,6 +6239,7 @@
   const b4On = () => !!B4 && B4_URL && hdOn() && !!hdX && (fx === hdMainFx || fx === overX);
   // Image de boss4hd.js posée par son point d'ancrage ; (x, y) en pixels du premier plan, k : échelle, ang : rotation, w : largeur gardée.
   function b4Put(im, x, y, { k = 1, ang = 0, alpha = 1, w = im.width } = {}) {
+    if (retro) { im = hdIm(im); w = Math.min(im.width, Math.round(hdZ(w))); }
     const m = fx.getTransform(), g = hdX, X = Math.round((x + m.e) * HD_K), Y = Math.round((y + m.f) * HD_K);
     g.globalAlpha = alpha * fx.globalAlpha; hdUsed = true;
     if (k === 1 && !ang) g.drawImage(im, 0, 0, w, im.height, X - im.ox, Y - im.oy, w, im.height);
@@ -6226,7 +6250,7 @@
     g.globalAlpha = 1;
   }
   function b4Px(x, y, w, h, col, dx = 0, dy = 0) { // rectangle de w × h pixels fins centré en (x, y), décalé de (dx, dy) pixels fins
-    const m = fx.getTransform();
+    const m = fx.getTransform(); w = hdPw(w); h = hdPw(h); dx = hdZ(dx); dy = hdZ(dy);
     hdX.globalAlpha = fx.globalAlpha; hdX.fillStyle = col; hdUsed = true;
     hdX.fillRect(Math.round((x + m.e) * HD_K + dx - w / 2), Math.round((y + m.f) * HD_K + dy - h / 2), w, h); hdX.globalAlpha = 1;
   }
@@ -6237,7 +6261,7 @@
   }
   const B4_CAB = ['#e6f0ff', '#9db2e2', '#5f74b0', '#3a4a86', '#273262', '#1a2246'];
   function b4Cable(x0, y0, x1, y1, deep = 0) { // chaîne d'acier ; deep : elle s'enfonce dans l'anneau (maillons tassés et sombres au bout)
-    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) * HD_K / 4));
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) * FIN_K / 4));
     for (let i = 0; i <= n; i++) {
       const q = i / n, f = deep ? Math.sin(q * Math.PI / 2) : q, c = Math.min(4, Math.floor(q * deep * 4)), v = i % 2;
       b4Px(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, v ? 1 : 3, 3, B4_CAB[c + v]);
@@ -6268,14 +6292,14 @@
     if (flash) b4Flash(x, y, 17);
   }
   function b4Flash(x, y, r) { // touché : anneau blanc fin
-    const m = fx.getTransform(), n = Math.round(r * 5); hdX.fillStyle = '#ffffff'; hdUsed = true;
+    const m = fx.getTransform(), n = Math.round(r * 5); r = hdZ(r); hdX.fillStyle = '#ffffff'; hdUsed = true;
     for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; hdX.fillRect(Math.round((x + m.e) * HD_K + Math.cos(a) * r - 1), Math.round((y + m.f) * HD_K + Math.sin(a) * r - 1), 2, 2); }
   }
   // La Torchère : bras d'acier, tour et flamme, pont, pinces d'amarrage, cœur à iris.
   const B4_DOCK = [[-26, -15], [26, -15], [0, 30]];
   function b4Strut(cx, cy, x, y, t, col) { // le courant du module remonte le bras jusqu'au cœur : c'est lui qui tient le bouclier
     const L = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx);
-    b4Put(B4.strut(), cx, cy, { ang: a, w: Math.min(260, Math.round(L * HD_K)) });
+    b4Put(B4.strut(), cx, cy, { ang: a, w: Math.min(260, Math.round(L * FIN_K)) });
     for (let k = 0; k < 7; k++) { const q = 1 - (t * 0.7 + k / 7) % 1, r = 24 + (L - 24) * q; b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4, 4, col); b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, '#ffffff'); }
   }
   function b4Station(e, cx, cy, t, enraged) {
@@ -6296,7 +6320,7 @@
     if (hole < 24) b4Put(B4.iris(hole, hole ? 0 : Math.floor(F * 0.35 / (Math.PI / 3) * 20) % 20, rage), cx, cy);
     if (guard) { // bouclier : hexagone de traits qui tourne autour du cœur fermé
       const r0 = 33 + Math.round(Math.sin(F * 4)), S6 = Math.PI / 3;
-      for (let k = 0; k < 132; k++) { if ((k + Math.floor(F * 20)) % 11 > 6) continue; const a = k / 132 * Math.PI * 2, u = ((a % S6) + S6) % S6, r = r0 * Math.cos(S6 / 2) / Math.cos(u - S6 / 2) / HD_K; b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, (k + Math.floor(F * 20)) % 11 === 6 ? '#ffffff' : R[4]); }
+      for (let k = 0; k < 132; k++) { if ((k + Math.floor(F * 20)) % 11 > 6) continue; const a = k / 132 * Math.PI * 2, u = ((a % S6) + S6) % S6, r = r0 * Math.cos(S6 / 2) / Math.cos(u - S6 / 2) / FIN_K; b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, (k + Math.floor(F * 20)) % 11 === 6 ? '#ffffff' : R[4]); }
     }
   }
   // Modules : grue, découpe (canon et tourelle orientés), raffinerie (gaz qui bouillonne).
@@ -6328,11 +6352,12 @@
   const nOn = () => !!NX && HD_SPRITES && hdOn() && !!hdX && (fx === hdMainFx || fx === overX) && !r3On();
   // Effets posés d'ordinaire par-dessus les ennemis : le calque HD passe sous le premier plan, donc sous un boss resté en gros
   // pixels ; face à lui, ils gardent leur dessin d'origine pour rester visibles.
-  const HD_GLOW = 0.42; // part du calque HD dans le halo
+  const HD_GLOW = 0.42; // part du calque HD fin dans le halo (rétro : tout, comme avant)
   const nTop = () => nOn() && !ouro && !(activeBoss && !activeBoss.dead && !['laser', 'barrage', 'broyeuse', 'torchere'].includes(activeBoss.pattern));
   const nAt = (x, y) => { const m = fx.getTransform(); return [Math.round((x + m.e) * HD_K), Math.round((y + m.f) * HD_K)]; };
   const nQ = (a) => Math.round(a / (Math.PI / 32)) * (Math.PI / 32); // 64 directions : les pixels tournés ne scintillent pas
   function nLine(x0, y0, x1, y1, col, w = 2, dash = 0, phase = 0) { // trait net de w pixels, par segments ; dash : tirets
+    w = hdPw(w); dash = hdPw(dash) * !!dash; phase = Math.round(hdZ(phase));
     const [ax, ay] = nAt(x0, y0), [bx, by] = nAt(x1, y1), dx = bx - ax, dy = by - ay, n = Math.max(Math.abs(dx), Math.abs(dy), 1), flat = Math.abs(dx) >= Math.abs(dy), o = w >> 1;
     hdX.fillStyle = col; hdX.globalAlpha = fx.globalAlpha; hdUsed = true;
     let i0 = -1, px = 0, py = 0;
@@ -6348,7 +6373,7 @@
     hdX.globalAlpha = 1;
   }
   function nRing(x, y, r, col, w = 2, ry = r) { // anneau plein d'épaisseur w ; r en pixels du premier plan
-    const [cx, cy] = nAt(x, y), R = r * HD_K, Ry = ry * HD_K; if (R < 1) return;
+    const [cx, cy] = nAt(x, y), R = r * HD_K, Ry = ry * HD_K; if (R < 1) return; w = hdPw(w);
     hdX.fillStyle = col; hdX.globalAlpha = fx.globalAlpha; hdUsed = true; hdX.beginPath();
     for (let j = -Math.ceil(Ry); j < Ry; j++) {
       const v = j + 0.5, a = 1 - (v / Ry) ** 2; if (a <= 0) continue;
@@ -6359,7 +6384,7 @@
   }
   const nDisc = (x, y, rx, ry, col) => nRing(x, y, rx, col, 9999, ry);
   function nArcs(x, y, r, col, n, on, turn, w = 2, len = 0.6) { // cercle en n arcs courts qui tournent (on(k) : allumé ?)
-    const R = r * HD_K, st = Math.max(1, Math.round(R * Math.PI * 2 / n * len / 2)), [cx, cy] = nAt(x, y);
+    w = hdPw(w); const R = r * HD_K, st = Math.max(1, Math.round(R * Math.PI * 2 / n * len / 2)), [cx, cy] = nAt(x, y);
     hdX.globalAlpha = fx.globalAlpha; hdUsed = true;
     for (let k = 0; k < n; k++) {
       const c = on ? on(k) : col; if (!c) continue; hdX.fillStyle = c;
@@ -6371,6 +6396,13 @@
   function nFill(pts, style, alpha = 1) { nPath(pts); hdX.fillStyle = style; hdX.globalAlpha = alpha * fx.globalAlpha; hdUsed = true; hdX.fill(); hdX.globalAlpha = 1; }
   // Rayon : tronçons répétés de (x0, y0) dans la direction ang, sur L pixels du premier plan ; w : épaisseur fine ; sp : vitesse du plasma.
   function nBeam(x0, y0, ang, L, w, col, alpha = 1, sp = 260) {
+    if (retro) { // rayon d'avant : aplats, cœur blanc qui palpite
+      const [X, Y] = nAt(x0, y0), n = Math.round(L * HD_K), h = Math.max(3, hdPw(w) | 1), c = Math.max(1, (Math.round(h * (Math.floor(performance.now() / 70) % 2 ? 0.4 : 0.28)) - 1) | 1), q = (h - 1) / 2, e = (c - 1) / 2;
+      hdX.save(); hdX.globalAlpha = alpha * fx.globalAlpha; hdUsed = true; hdX.translate(X, Y); hdX.rotate(ang);
+      hdX.fillStyle = col; hdX.fillRect(0, -q, n, h);
+      if (h > 12) { hdX.fillStyle = NX.tones(col)[2]; for (const y of [-Math.round((q + e) / 2), Math.round((q + e) / 2)]) hdX.fillRect(0, y, n, 1); }
+      hdX.fillStyle = '#ffffff'; hdX.fillRect(0, -e, n, c); hdX.restore(); return;
+    }
     const im = NX.beam(col, w), [X, Y] = nAt(x0, y0), n = Math.round(L * HD_K), P = NX.BEAM_L, off = P - 1 - Math.floor(performance.now() / 1000 * sp) % P;
     hdX.save(); hdX.imageSmoothingEnabled = false; hdX.globalAlpha = alpha * fx.globalAlpha; hdUsed = true; hdX.translate(X, Y); hdX.rotate(ang);
     for (let u = 0, o = off; u < n;) { const l = Math.min(P - o, n - u); hdX.drawImage(im, o, 0, l, im.height, u, -im.oy, l, im.height); u += l; o = 0; }
@@ -6408,7 +6440,7 @@
         for (const [u0, u1] of g) { nLine(...P(u0, 0), ...P(u1, 0), h.color, 4); nLine(...P(u0, 0), ...P(u1, 0), '#ffffff', 2); const e = P(u1, 0); b4Px(e[0], e[1], 5, 5, '#ffffff'); }
       }
     } else {
-      const w = hw * 2 * HD_K * Math.min(1, 0.35 + h.fire / 0.12 * 0.65);
+      const w = hw * 2 * FIN_K * Math.min(1, 0.35 + h.fire / 0.12 * 0.65);
       nBeam(x0, y0, a, L, Math.round(w / 4) * 4, h.color, Math.floor(h.fire * 30) % 2 ? 1 : 0.88, 700);
       if (ray) b4Put(NX.burst(h.color, Math.max(8, Math.min(26, Math.round(w * 0.6 / 4) * 4)), Math.floor(performance.now() / 50) % 4), x0, y0);
     }
@@ -6592,7 +6624,7 @@
     };
   }
   function makeNebulaHD(it) {
-    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
+    const K = FIN_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
     const c = mkCanvas(Wd, Th), g = c.getContext('2d'), img = g.createImageData(Wd, Th), d = img.data;
     const hue = WORLD_HUES[0];
     let seed = 7919; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
@@ -6651,7 +6683,7 @@
     };
   }
   function makeSky3() {
-    const K = HD_K, Wd = PW * K, Th = Math.ceil(PH / 4) * 4 * K, cy = Math.max(2, Math.round(Th / 270));
+    const K = FIN_K, Wd = PW * K, Th = Math.ceil(PH / 4) * 4 * K, cy = Math.max(2, Math.round(Th / 270));
     const oct = (seed, px, n) => { // bruit fractal, périodique en hauteur
       const f = []; let sum = 0;
       for (let k = 0; k < n; k++) { const m = 2 ** k, w = 0.55 ** k; f.push([hdNoise(seed + k * 97, px * m + 1, cy * px / 2 * m), px * m, cy * px / 2 * m, w]); sum += w; }
@@ -6719,7 +6751,7 @@
     const key = PW + 'x' + PH + ':' + HD_BG;
     if (hdBg.key === key) return true;
     hdBg.key = key; if (HD_BG === 3) makeSky3(); else hdBg.neb = makeNebulaHD(HD_BG); hdBg.gridY = -1;
-    hdBg.c = mkCanvas(PW * HD_K, PH * HD_K); hdBg.g = hdBg.c.getContext('2d');
+    hdBg.c = mkCanvas(PW * FIN_K, PH * FIN_K); hdBg.g = hdBg.c.getContext('2d');
     return true;
   }
   const HD_STAR_C = ['#9fb4ff', '#ffffff', '#ffe3b0', '#bfe8ff'];
@@ -6764,7 +6796,7 @@
     if (nebula.world === 2 || nebula.world === 3) return drawBg23HD(); // mondes 2 et 3 : voir plus bas
     if (nebula.world !== 1 || !nebula.grid) return false;
     hdBgReady();
-    const g = hdBg.g, K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now();
+    const g = hdBg.g, K = FIN_K, Wd = PW * K, Hd = PH * K, now = performance.now();
     g.globalAlpha = 1; g.fillStyle = WORLD_BASE[1]; g.fillRect(0, 0, Wd, Hd);
     const neb = hdBg.neb, th = neb.height;
     const roll = (c, k) => { for (let y = Math.floor((nebula.y / 2 * K * k) % th) - th; y < Hd; y += th) g.drawImage(c, 0, y); };
@@ -6900,7 +6932,7 @@
   }
   const ROCK_HD = ['#080405', '#0e080a', '#150d10', '#1c1215', '#251a1c', '#2e2224'];
   function makeDust2HD() {
-    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K, P = hdPix(Wd, Th);
+    const K = FIN_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K, P = hdPix(Wd, Th);
     const rnd = seeded(4242); // mêmes nuages et mêmes cailloux que le fond d'origine
     const blobs = [];
     for (let i = 0; i < 5; i++) blobs.push({ x: rnd() * Wd, y: rnd() * Th, r: (35 + rnd() * 60) * K });
@@ -6933,7 +6965,7 @@
     return c;
   }
   function makeRocks2HD() {
-    const K = HD_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
+    const K = FIN_K, th = Math.ceil(PH / 4) * 4, Wd = PW * K, Th = th * K;
     const c = mkCanvas(Wd, Th), g = c.getContext('2d'), rnd = seeded(991);
     for (let i = 0; i < 9; i++) {
       const r = makeRockHD((3 + rnd() * 6) * K, 501 + i * 977, ROCK_HD, '#5a2c1c');
@@ -6944,7 +6976,7 @@
   }
   // La planète éventrée, même plan que makePlanet, calculée sur la grille ×3 ; cadrée sur sa bande (y0, hauteur).
   function makePlanetHD() {
-    const P = PLANET, K = HD_K, rnd = seeded(P.seed);
+    const P = PLANET, K = FIN_K, rnd = seeded(P.seed);
     const R = P.R * K, cx = Math.round(PW * P.cx) * K, cy = Math.round(PH * P.cy) * K;
     const bx0 = cx + Math.cos(P.bite.a) * P.bite.d * R, by0 = cy + Math.sin(P.bite.a) * P.bite.d * R, br = P.bite.r * R;
     const inner = 0.8 * R;
@@ -7122,7 +7154,7 @@
   }
   const HD_STAR_W = ['#ffd6ae', '#ffffff', '#ffb894', '#d8ccff'];
   function hdStars(g, cols, now, warm) {
-    const K = HD_K, Wd = PW * K, Hd = PH * K;
+    const K = FIN_K, Wd = PW * K, Hd = PH * K;
     for (const s of stars) {
       const x = Math.floor(s.x * Wd), y = Math.floor(s.y * Hd);
       if (s.hc === undefined) { s.hc = Math.floor(Math.random() * 4); s.ph = Math.random() * 6.3; s.cross = Math.random() < 0.3; }
@@ -7140,7 +7172,7 @@
     g.globalAlpha = 1;
   }
   function drawBg2HD(g, now) {
-    const K = HD_K, Wd = PW * K, Hd = PH * K, sec = now / 1000;
+    const K = FIN_K, Wd = PW * K, Hd = PH * K, sec = now / 1000;
     g.globalAlpha = 1; g.fillStyle = WORLD_BASE[2]; g.fillRect(0, 0, Wd, Hd);
     hdTile(g, hdW.dust, nebula.y / 2 * K);
     hdStars(g, HD_STAR_W, now, true);
@@ -7162,7 +7194,7 @@
   // ----- Monde 3 -----
   // Chair : nuages d'origine + replis (bruit) + fibres verticales ; veines (mêmes tracés) affinées, avec leur lueur à part.
   function makeFlesh3HD() {
-    const K = HD_K, th = 260, Wd = PW * K, Th = th * K;
+    const K = FIN_K, th = 260, Wd = PW * K, Th = th * K;
     const rnd = seeded(5151), blobs = [];
     for (let i = 0; i < 8; i++) blobs.push({ x: rnd() * Wd, y: rnd() * Th, r: (35 + rnd() * 70) * K });
     const P = hdPix(Wd, Th), Gl = hdPix(Wd, Th);
@@ -7219,7 +7251,7 @@
   const BONE_HD = ['#100405', '#180909', '#22100d', '#2c1813', '#38201a', '#462a21', '#56362a', '#664434'];
   const BONE_HD2 = ['#1c0a08', '#33190f', '#4e2c1c', '#6a422a', '#86603e', '#a07c56', '#b89670', '#ceb08a'];
   function makeSpine3HD() {
-    const K = HD_K, sp = RIB_SP, th = sp * 10, Wd = PW * K, Th = th * K;
+    const K = FIN_K, sp = RIB_SP, th = sp * 10, Wd = PW * K, Th = th * K;
     const P = hdPix(Wd, Th), nz = hdNoise(521, 60, 60), it2 = HD_BG23 >= 2, RAMP = it2 ? BONE_HD2 : BONE_HD;
     const edge = new Float32Array(Wd * Th).fill(-1), lumA = new Float32Array(Wd * Th); // pour la membrane : place dans l'os (0 au centre, 1 au bord)
     const put = (x, y, lum, e = 0.5) => {
@@ -7282,7 +7314,7 @@
     return P.done();
   }
   function drawBg3HD(g, now) {
-    const K = HD_K, Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = heartbeat(sec), a = 1 - nebula.fade;
+    const K = FIN_K, Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = heartbeat(sec), a = 1 - nebula.fade;
     g.globalAlpha = 1; g.fillStyle = WORLD_BASE[3]; g.fillRect(0, 0, Wd, Hd);
     const off = nebula.y / 2 * K;
     hdTile(g, hdW.flesh, off);
@@ -7317,7 +7349,7 @@
   }
   // Monde 2, itération 4 : la planète éclatée en plaques (éclats sur un calque à part, qui flottent), sa lueur, deux couches de rochers.
   function drawBg2R(g, now) {
-    const K = HD_K, F = hdFond[2], Wd = PW * K, Hd = PH * K, sec = now / 1000;
+    const K = FIN_K, F = hdFond[2], Wd = PW * K, Hd = PH * K, sec = now / 1000;
     g.globalAlpha = 1;
     hdTile(g, F.poussiere, nebula.y / 2 * K);
     hdStars(g, HD_STAR_W, now, true);
@@ -7343,7 +7375,7 @@
   // Monde 3, itération 4 : paroi de chair, veines où le battement se propage depuis le cœur, cœur (5 images de contraction), cage d'os.
   const HEART_X = 356, HEART_Y = 0.31; // centre du cœur : x en pixels ×3, y en part de l'écran
   function drawBg3R(g, now) {
-    const K = HD_K, F = hdFond[3], Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = Math.min(1, heartbeat(sec));
+    const K = FIN_K, F = hdFond[3], Wd = PW * K, Hd = PH * K, sec = now / 1000, hb = Math.min(1, heartbeat(sec));
     const off = Math.floor(nebula.y / 2 * K), hy = Math.round(PH * HEART_Y * K) + planetDrift() * K, hx0 = HEART_X - 190, hy0 = hy - 340;
     g.globalAlpha = 1;
     hdTile(g, F.chair, off);
@@ -7419,7 +7451,7 @@
   function drawBg23HD() {
     if (!HD_BG23) return false;
     if (HD_BG23 >= 4) { hdFondLoad(nebula.world); if (!hdFondOn(nebula.world)) return false; }
-    const w = nebula.world, K = HD_K, Wd = PW * K, Hd = PH * K;
+    const w = nebula.world, K = FIN_K, Wd = PW * K, Hd = PH * K;
     if (!hdBg.c || hdBg.c.width !== Wd || hdBg.c.height !== Hd) { hdBg.c = mkCanvas(Wd, Hd); hdBg.g = hdBg.c.getContext('2d'); hdBg.key = ''; }
     if (HD_BG23 < 4) hdWorldReady(w);
     else if (!hdW.motes) hdW.motes = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), ph: Math.random() * 6.3, s: Math.random() }));
@@ -7653,7 +7685,7 @@ void main() {
   function drawBg4HD() {
     hdFondLoad(4);
     if (!urlTest.fond || !hdFondOn(4) || ring4.variant !== 'B' || !gl4Init()) return false;
-    const K = HD_K, Wd = PW * K, Hd = PH * K, now = performance.now(), { g, u, c, off } = gl4;
+    const K = FIN_K, Wd = PW * K, Hd = PH * K, now = performance.now(), { g, u, c, off } = gl4;
     if (!hdBg.c || hdBg.c.width !== Wd || hdBg.c.height !== Hd) { hdBg.c = mkCanvas(Wd, Hd); hdBg.g = hdBg.c.getContext('2d'); hdBg.key = ''; }
     hdW.on = 4; hdBg.on = true;
     const dt = now - (gl4.seen || now); gl4.seen = now;
@@ -8775,7 +8807,7 @@ void main() {
       b.g.clearRect(0, 0, b.c.width, b.c.height);
       b.g.drawImage(src, 0, 0, b.c.width, b.c.height);
       if (b === layer.blur[0] && hdUsed) { // les sprites HD brillent aussi ; moins fort, car leurs cœurs blancs plus nombreux noieraient le dessin dans le halo
-        b.g.globalAlpha = NX && HD_SPRITES ? HD_GLOW : 1; b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1;
+        b.g.globalAlpha = NX && HD_SPRITES && !retro ? HD_GLOW : 1; b.g.drawImage(layer.hd, 0, 0, b.c.width, b.c.height); b.g.globalAlpha = 1;
       }
       if (b === layer.blur[0] && r3.q.length) r3Play(b.g, b.c.width / W, true);
       if (b !== layer.blur[0]) { // la moyenne dilue les petits sprites : on ravive le halo
@@ -10259,7 +10291,7 @@ void main() {
     for (let k = 0; k < 2; k++) for (let i = 0; i <= LEV_N; i++) jit[k].push(rand(-1, 1));
     for (let k = 0; k < 6; k++) strands.push({ u: 0.18 + k / 6 * 0.64 + rand(-0.04, 0.04), brk: rand(5, 20), sag: rand(1, 3) });
     // La chair est figée telle qu'à l'écran ; derrière elle, le vrai décor du monde 4, qu'on voit par la plaie
-    const hd = hdBg.on, snap = mkCanvas(PW * (hd ? HD_K : 1), PH * (hd ? HD_K : 1)), sg = snap.getContext('2d');
+    const hd = hdBg.on, snap = mkCanvas(PW * (hd ? FIN_K : 1), PH * (hd ? FIN_K : 1)), sg = snap.getContext('2d');
     sg.imageSmoothingEnabled = false;
     if (hd) sg.drawImage(hdBg.c, 0, 0);
     sg.drawImage(layer.bg, 0, 0, snap.width, snap.height);
@@ -10324,7 +10356,7 @@ void main() {
     const L = w.lev, keep = fx;
     if (!L.snap || L.z > 40) return;
     fx = hdBg.on ? hdBg.g : bx; // fond HD : la chair et la plaie se posent sur son calque
-    if (hdBg.on) { fx.save(); fx.setTransform(HD_K, 0, 0, HD_K, 0, 0); fx.globalAlpha = 1; }
+    if (hdBg.on) { fx.save(); fx.setTransform(FIN_K, 0, 0, FIN_K, 0, 0); fx.globalAlpha = 1; }
     try {
       // la chair, agrandie autour du vaisseau quand il plonge, percée par la plaie
       const hole = woundPts(L);
@@ -13968,7 +14000,7 @@ void main() {
     }
     if (ATK4[sc0]) drawAttack4(sc0, ((performance.now() - m.t0) / 1000) % ATK4[sc0][1], t, cx, cy, coreCol);
   }
-  function nBubble(x, y, r, t, hot) { b4Put(NX.bubble(Math.max(6, Math.round(r * HD_K / 2) * 2), Math.floor(t * 9) % 8, hot ? 1 : 0), x, y); }
+  function nBubble(x, y, r, t, hot) { b4Put(NX.bubble(Math.max(6, Math.round(r * FIN_K / 2) * 2), Math.floor(t * 9) % 8, hot ? 1 : 0), x, y); }
   function bubble4(x, y, r, t) { // bulle de gaz : membrane verte, remous, reflet (coordonnées de la couche basse résolution)
     if (nOn()) { nBubble(x, y, r, t); return; }
     const ry = r * (1 + 0.08 * Math.sin(t * 9)), rx = r * (1 - 0.06 * Math.sin(t * 9));
@@ -13997,7 +14029,7 @@ void main() {
     }
     const f = w - b.sw;
     if (nOn()) {
-      if (f < 0.7) b4Put(NX.blast(R * HD_K, Math.min(9, Math.floor(f / 0.07))), tx, ty);
+      if (f < 0.7) b4Put(NX.blast(R * FIN_K, Math.min(9, Math.floor(f / 0.07))), tx, ty);
       if (f < 0.25) nRing(tx, ty, R + 1 + f * 24, '#ffffff', Math.max(1, 4 - Math.round(f * 12)));
       if (f > 0.4 && f < 1.4) for (let k = 0; k < 14; k++) { const v = f - 0.4, a = k * 2.4, r = 6 + v * 24 + (k % 3) * 4; if (k / 14 < v * 0.9) continue; const z = 2.4 - v; nDisc(tx + Math.cos(a) * r, ty + Math.sin(a) * r * 0.7 - v * 14, z, z, nDither(k % 2 ? '#3a4a5a' : '#28682c', 10)); }
       return;
@@ -14853,6 +14885,10 @@ void main() {
     // Lance-flammes : blanc-jaune et dense près de la buse, puis orange, rouge et pâle au bout du jet
     for (const f of flames) {
       const u = f.life / f.max;
+      if (retro && nOn()) { // braises carrées, un peu plus fines que celles d'origine
+        fx.globalAlpha = Math.min(1, 0.15 + u * 1.1); const z = u > 0.7 ? 6 : u > 0.32 ? 4 : 3;
+        b4Px(f.x / 2, f.y / 2, z, z, u > 0.82 ? '#fff6c0' : u > 0.6 ? NP.y : u > 0.32 ? NP.o : u > 0.15 ? '#c2410c' : NP.R); continue;
+      }
       if (nOn()) { fx.globalAlpha = Math.min(1, 0.3 + u * 1.2); b4Put(NX.puff(clamp(Math.floor((1 - u) * 6), 0, 5), Math.floor(Math.abs(f.vx) + now / 60) % 4), f.x / 2, f.y / 2); continue; }
       fx.globalAlpha = Math.min(1, 0.15 + u * 1.1);
       fx.fillStyle = u > 0.82 ? '#fff6c0' : u > 0.6 ? NP.y : u > 0.32 ? NP.o : u > 0.15 ? '#c2410c' : NP.R;
@@ -16880,7 +16916,7 @@ void main() {
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawWarpBack();
     if (ouro) { ouro.drawn = inRun; if (inRun) drawOuro(); }
-    if (inRun && wave > 30 && b4On()) B4.warm(2); // monde 4 : boss HD peints d'avance, 2 ms par image
+    if (inRun && wave > 30 && b4On()) B4.warm(2, hdIm); // monde 4 : boss HD peints d'avance, 2 ms par image
     if (inRun) drawEntities();
     if (onTitle) { const b = titleButtons(); drawLance(W / 2, (b.diff.y + b.diff.h + b.play.y) / 2 + 4 + Math.sin(performance.now() / 500) * 5, 2); } // entre le niveau et DÉCOLLAGE
     drawEffects();
@@ -16968,6 +17004,7 @@ void main() {
     }
     if (skinSide) drawSkinSide();
     if (urlTest.fps) drawFps();
+    if (renduShown()) drawRendu();
   }
   // Debug : skins d'un modèle côte à côte (base à gauche), par-dessus l'écran en cours (debug.skinSide).
   function drawSkinSide() {
@@ -17397,6 +17434,7 @@ void main() {
         debugHold = true;
         return this.passage5State();
       },
+      rendu(v) { if (v !== undefined) setRetro(v === 'retro'); return retro ? 'retro' : 'fin'; }, // rendu des dessins HD : 'retro' ou 'fin'
       gl4(raw) { if (raw === 'png') return hdBg.c.toDataURL('image/png'); if (raw === 'garder') gl4.keep = true; else if (raw != null) gl4.raw = raw; return { on: hdW.on === 4, ready: gl4.ready, st: gl4.st }; }, // fond HD du monde 4 : 1 : sans palette, 'png' : image, 'garder' : jamais de repli si c'est lent
       ring4(variant = 'B', stage = null) { ring4.variant = variant; ring4.stage = stage; ring4.key = ''; return { variant, stage }; },
       // Maquettes du boss du monde 4 : mockD(1|2, 'idle'|'p1'|'exit'|'p2'|'rage'|'mods') ; mockD() éteint

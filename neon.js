@@ -360,5 +360,75 @@ window.NEONHD = (() => {
     [['big', 10], ['mid', 7], ['small', 4.5]].forEach(([, r]) => [0, 1, 2].forEach((s) => n(ICE_N).forEach((f) => L.push(() => ice(r, Math.round(r * 3), s, f)))));
     return L;
   });
-  return { tones, ICE, GAS, HOT, BEAM_L, BEAM_G, ICE_N, POP_N, PUFF_N, beam, burst, ice, shard, orb, bolt, fireball, stone, bubble, blast, pop, puff, frost, gem, saucer, refine, jet, berger, slinger, comet, noise };
+  // ---- Rendu rétro : un dessin fin ramené aux deux tiers, dans la palette courte du jeu d'origine ----
+  // Chaque pixel prend la couleur la plus présente (les vives comptent double : liserés et lampes restent), sans trame ni
+  // petit détail sombre ; pas de contour noir ; plus de lueur translucide, c'est le halo de l'image qui la donne. Palette fixe : les images d'une animation s'accordent.
+  const RETRO_PAL = ['#04050d', '#14061c', '#131938', '#2e3c76', '#5f74b0', '#9db2e2', '#ffffff', '#3af2ff', '#0a86b8', '#ff3fa4', '#9a1e66',
+    '#ff3d6e', '#8e1438', '#ff9a1e', '#a84a08', '#5c2c08', '#ffe14d', '#8a6a10', '#c07bff', '#5a2aa0', '#5dff8a', '#1e8a44', '#17472a',
+    '#8ec5ff', '#2a5aa0', '#ffd0e6', '#8a96ff', '#2c348a', '#e6dcc2', '#8c7d62'].map((h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; });
+  // Teinte sombre → vive, pour le bord des vaisseaux et des ennemis.
+  const RETRO_RIM = new Map([['#0a86b8', '#3af2ff'], ['#9a1e66', '#ff3fa4'], ['#8e1438', '#ff3d6e'], ['#a84a08', '#ff9a1e'], ['#8a6a10', '#ffe14d'], ['#5a2aa0', '#c07bff'], ['#1e8a44', '#5dff8a'], ['#17472a', '#5dff8a'], ['#2a5aa0', '#8ec5ff'], ['#2c348a', '#8a96ff'], ['#8c7d62', '#e6dcc2']]
+    .map((p) => p.map((h) => { const n = parseInt(h.slice(1), 16); return RETRO_PAL.findIndex(([r, g, b]) => (r << 16 | g << 8 | b) === n); })));
+  const retroW = RETRO_PAL.map(([r, g, b]) => 1 + Math.max(r, g, b) / 255 * 0.9), retroNear = new Map(), retroCache = new WeakMap();
+  function nearest(r, g, b) { // écart « redmean », proche de l'œil
+    const id = r << 16 | g << 8 | b; let k = retroNear.get(id);
+    if (k === undefined) {
+      let best = Infinity;
+      RETRO_PAL.forEach(([R, G, B], i) => { if (R === 0xe6 && (r < b + 14 || g > r)) return; const m = (r + R) / 2, d = (2 + m / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - m) / 256) * (b - B) ** 2; if (d < best) { best = d; k = i; } });
+      retroNear.set(id, k);
+    }
+    return k;
+  }
+  function retro(im) {
+    let c = retroCache.get(im);
+    if (c) return c;
+    const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, ox = im.ox || 0, oy = im.oy || 0;
+    c = document.createElement('canvas'); c.ox = Math.round(ox * 2 / 3); c.oy = Math.round(oy * 2 / 3);
+    const sx = ox - c.ox * 1.5, sy = oy - c.oy * 1.5; // l'ancre tombe sur un bord de pixel
+    const W = c.width = Math.max(1, Math.ceil((w - sx) / 1.5)), H = c.height = Math.max(1, Math.ceil((h - sy) / 1.5)), g = c.getContext('2d');
+    retroCache.set(im, c);
+    let src;
+    try { const t = document.createElement('canvas'); t.width = w; t.height = h; const q = t.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0); src = q.getImageData(0, 0, w, h).data; } catch (e) { g.drawImage(im, 0, 0, W, H); return c; }
+    const neon = !im.ox && !im.oy; // vaisseaux, ennemis et drones (images de hd/) : bord vif, comme les sprites d'origine
+    if (!neon) { // contour noir des dessins peints (INK) : retiré
+      const gone = [], clear = (i, j) => i < 0 || j < 0 || i >= w || j >= h || !src[(j * w + i) * 4 + 3];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (src[k + 3] === 255 && src[k] === 4 && src[k + 1] === 5 && src[k + 2] === 13 && (clear(i - 1, j) || clear(i + 1, j) || clear(i, j - 1) || clear(i, j + 1))) gone.push(k + 3); }
+      for (const k of gone) src[k] = 0;
+    }
+    const N = RETRO_PAL.length, votes = new Float32Array(N), out = new Int8Array(W * H).fill(-1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const x0 = sx + x * 1.5, y0 = sy + y * 1.5; let solid = 0;
+      votes.fill(0);
+      for (let j = Math.max(0, Math.floor(y0)); j < Math.min(h, y0 + 1.5); j++) for (let i = Math.max(0, Math.floor(x0)); i < Math.min(w, x0 + 1.5); i++) {
+        const k = (j * w + i) * 4; if (src[k + 3] < 200) continue;
+        const a = (Math.min(i + 1, x0 + 1.5) - Math.max(i, x0)) * (Math.min(j + 1, y0 + 1.5) - Math.max(j, y0)), n = nearest(src[k], src[k + 1], src[k + 2]);
+        solid += a; votes[n] += a * retroW[n];
+      }
+      if (solid < 1) continue;
+      let b = 0; for (let n = 1; n < N; n++) if (votes[n] > votes[b]) b = n;
+      out[y * W + x] = b;
+    }
+    const at = (o, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : o[y * W + x]), flat = out.slice(), cnt = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // petits détails sombres (joints, rivets, trame) fondus dans l'aplat voisin
+      const v = out[y * W + x]; if (v < 0 || retroW[v] > 1.8) continue;
+      cnt.fill(0); let best = v; const alone = at(out, x - 1, y) !== v && at(out, x + 1, y) !== v && at(out, x, y - 1) !== v && at(out, x, y + 1) !== v; // damier de trame
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const q = at(out, x + i, y + j); if (q >= 0 && (i || j)) cnt[q] += 1; }
+      if (alone) cnt[v] = 0; else if (cnt[v] > 2) continue;
+      for (let n = 0; n < N; n++) if (cnt[n] > cnt[best]) best = n;
+      if (!alone || best < v || cnt[best] > 4) flat[y * W + x] = best;
+    }
+    const edge = (o, x, y) => at(o, x - 1, y) < 0 || at(o, x + 1, y) < 0 || at(o, x, y - 1) < 0 || at(o, x, y + 1) < 0;
+    let bare = flat;
+    if (neon) for (const lim of [3, 2]) { const o = bare; bare = o.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (o[y * W + x] >= 0 && o[y * W + x] < lim && edge(o, x, y)) bare[y * W + x] = -1; } // pas de contour noir : la forme touche son halo
+    const d = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let v = bare[y * W + x]; if (v < 0) continue;
+      if (neon && RETRO_RIM.has(v) && edge(bare, x, y)) v = RETRO_RIM.get(v);
+      const [r, gg, b] = RETRO_PAL[v]; d.data.set([r, gg, b, 255], (y * W + x) * 4);
+    }
+    g.putImageData(d, 0, 0);
+    return c;
+  }
+
+  return { tones, ICE, GAS, HOT, BEAM_L, BEAM_G, ICE_N, POP_N, PUFF_N, retro, beam, burst, ice, shard, orb, bolt, fireball, stone, bubble, blast, pop, puff, frost, gem, saucer, refine, jet, berger, slinger, comet, noise };
 })();

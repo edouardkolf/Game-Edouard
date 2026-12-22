@@ -416,10 +416,10 @@ window.BOSS4HD = (() => {
     }
     return L.reverse();
   }
-  function warm(ms) { // rend false quand tout est prêt
+  function warm(ms, then) { // rend false quand tout est prêt ; then : suite donnée à chaque image peinte (rendu rétro)
     if (!todo) todo = plan();
     const t0 = performance.now();
-    while (todo.length && performance.now() - t0 < ms) todo.pop()();
+    while (todo.length && performance.now() - t0 < ms) { const c = todo.pop()(); if (then && c && c.width) then(c); }
     return todo.length > 0;
   }
 
