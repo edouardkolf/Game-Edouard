@@ -9,6 +9,7 @@ Langue : tout est en français (UI, commentaires, commits). Garder le ton et l'o
 |---|---|
 | `game.js` | **Tout le jeu** (~13 400 lignes) dans une seule IIFE `(() => { … })()` |
 | `icons.js` | Tracés des icônes de pouvoirs (chargé avant `game.js`) |
+| `boss4hd.js` | Essai HD : la Broyeuse, ses sondes, la Torchère et ses modules peints pixel par pixel sur la grille ×3 (`window.BOSS4HD`, chargé avant `game.js`) ; images en cache, peintes d'avance par `warm(ms)` dès la vague 31. Posées sur `layer.hd` par les fonctions `b4…` de `game.js` (section « Graphismes HD »), couleurs d'état `b4State` (rage, surcharge sans filtre). `?boss4=0` : dessins d'origine |
 | `index.html` | Canvas + chargement des scripts + enregistrement du service worker |
 | `sw.js` | Service worker (réseau d'abord, cache de secours) ; liste `ASSETS` à tenir à jour |
 | `audio/` | `music.mp3` (thème principal), `boss.mp3` ; monde 3 : `music3.mp3`, `boss3.mp3` ; monde 4 : `music4.mp3`, `boss4.mp3` ; monde 5 : `music5.mp3` (de la chute de la Torchère à l'arrivée de l'Ouroboros), `boss5.mp3` (Ouroboros) |

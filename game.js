@@ -6201,6 +6201,118 @@
   }
   const hdFrame = (ms) => Math.floor(performance.now() / ms) % 3;
 
+  // Boss du monde 4 en HD (boss4hd.js) : la Broyeuse, ses sondes, la Torchère et ses modules, sur la même grille ×3.
+  // Affichés même avec ?sprites=0 (le reste garde alors ses sprites d'origine) ; ?boss4=0 : dessins d'origine, pour comparer.
+  const B4 = window.BOSS4HD, B4_URL = (() => { try { return HD_URL && new URLSearchParams(location.search).get('boss4') !== '0'; } catch (e) { return true; } })();
+  const b4On = () => !!B4 && B4_URL && hdOn() && !!hdX && (fx === hdMainFx || fx === overX);
+  // Image de boss4hd.js posée par son point d'ancrage ; (x, y) en pixels du premier plan, k : échelle, ang : rotation, w : largeur gardée.
+  function b4Put(im, x, y, { k = 1, ang = 0, alpha = 1, w = im.width } = {}) {
+    const m = fx.getTransform(), g = hdX, X = Math.round((x + m.e) * HD_K), Y = Math.round((y + m.f) * HD_K);
+    g.globalAlpha = alpha * fx.globalAlpha; hdUsed = true;
+    if (k === 1 && !ang) g.drawImage(im, 0, 0, w, im.height, X - im.ox, Y - im.oy, w, im.height);
+    else {
+      g.save(); g.imageSmoothingEnabled = false; g.translate(X, Y); if (ang) g.rotate(ang);
+      g.drawImage(im, 0, 0, w, im.height, Math.round(-im.ox * k), Math.round(-im.oy * k), Math.round(w * k), Math.round(im.height * k)); g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  function b4Px(x, y, w, h, col, dx = 0, dy = 0) { // rectangle de w × h pixels fins centré en (x, y), décalé de (dx, dy) pixels fins
+    const m = fx.getTransform();
+    hdX.globalAlpha = fx.globalAlpha; hdX.fillStyle = col; hdUsed = true;
+    hdX.fillRect(Math.round((x + m.e) * HD_K + dx - w / 2), Math.round((y + m.f) * HD_K + dy - h / 2), w, h); hdX.globalAlpha = 1;
+  }
+  function b4Ice(c, x, y, k = 1) { // bloc de glace du jeu, posé sur le calque HD pour passer sous les pinces
+    const m = fx.getTransform(), w = Math.round(c.width * k) * HD_K, h = Math.round(c.height * k) * HD_K;
+    hdX.save(); hdX.imageSmoothingEnabled = false; hdX.globalAlpha = fx.globalAlpha; hdUsed = true;
+    hdX.drawImage(c, Math.round((x / 2 + m.e) * HD_K - w / 2), Math.round((y / 2 + m.f) * HD_K - h / 2), w, h); hdX.restore();
+  }
+  const B4_CAB = ['#e6f0ff', '#9db2e2', '#5f74b0', '#3a4a86', '#273262', '#1a2246'];
+  function b4Cable(x0, y0, x1, y1, deep = 0) { // chaîne d'acier ; deep : elle s'enfonce dans l'anneau (maillons tassés et sombres au bout)
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) * HD_K / 4));
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, f = deep ? Math.sin(q * Math.PI / 2) : q, c = Math.min(4, Math.floor(q * deep * 4)), v = i % 2;
+      b4Px(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, v ? 1 : 3, 3, B4_CAB[c + v]);
+    }
+  }
+  function b4Hook(x, y, dark = 0) { // grappin
+    const R = B4.RAMP.amber; b4Px(x, y, 5, 3, dark > 0.7 ? R[2] : '#ffffff', 0, -2);
+    if (dark < 0.85) for (const s of [-1, 1]) { b4Px(x, y, 2, 5, R[dark > 0.45 ? 3 : 4], s * 4, 1); b4Px(x, y, 2, 2, R[dark > 0.45 ? 3 : 5], s * 3, 5); }
+  }
+  // Couleurs d'un boss : rage, puis surcharge (sa propre couleur, qui clignote pendant qu'il se régénère, de plus en plus stable).
+  function b4State(e, rage) {
+    if (!e.over) return rage;
+    return e.regen > 0 && Math.sin(e.regen * 18) > 1 - 2 * e.regen / OVER_REGEN ? rage : e.pattern;
+  }
+  // La Broyeuse : berceau et pinces, couronne de dents, tricône à contresens, œil qui suit le vaisseau.
+  function b4Grinder(x, y, t, rage, aim) {
+    const spin = t * (rage ? 5 : 2.4), T = Math.PI * 2, F = Math.floor(performance.now() / 55), j = aim ? (F % 2 ? 0.34 : -0.34) : 0;
+    for (const s of [-1, 1]) b4Put(B4.flame((F + (s > 0 ? 2 : 0)) % 4, 10, rage ? 22 : 16, B4.RAMP.cyan), x + s * 44 / 3, y - 46 / 3);
+    b4Put(B4.grinderBack(rage), x, y);
+    b4Put(B4.grinderCrown(Math.floor(spin / (T / B4.TEETH) * B4.CROWN_F) % B4.CROWN_F, rage), x + j, y);
+    b4Put(B4.grinderCones(B4.CONE_F - 1 - Math.floor(spin * 0.6 / (T / 3) * B4.CONE_F) % B4.CONE_F, rage), x + j, y);
+    b4Put(B4.eye(10, hdLook(x * 2, y * 2), rage, t % 4.3 < 0.12 ? 3 : aim || rage ? 1 : 0), x, y);
+  }
+  function b4Probe(x, y, e, flash) {
+    const rage = !!(e.owner && raging(e.owner)), d = e.depth || 0;
+    b4Put(B4.probe(Math.floor(e.t * 4 / (Math.PI / 4) * 8) % 8, false), x, y, { k: 1 - d * 0.75, alpha: 1 - d * 0.75 });
+    if (d < 0.35) b4Put(B4.eye(5, hdLook(e.x, e.y), rage, 0), x, y);
+    if (flash) b4Flash(x, y, 17);
+  }
+  function b4Flash(x, y, r) { // touché : anneau blanc fin
+    const m = fx.getTransform(), n = Math.round(r * 5); hdX.fillStyle = '#ffffff'; hdUsed = true;
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; hdX.fillRect(Math.round((x + m.e) * HD_K + Math.cos(a) * r - 1), Math.round((y + m.f) * HD_K + Math.sin(a) * r - 1), 2, 2); }
+  }
+  // La Torchère : bras d'acier, tour et flamme, pont, pinces d'amarrage, cœur à iris.
+  const B4_DOCK = [[-26, -15], [26, -15], [0, 30]];
+  function b4Strut(cx, cy, x, y, t, col) { // le courant du module remonte le bras jusqu'au cœur : c'est lui qui tient le bouclier
+    const L = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx);
+    b4Put(B4.strut(), cx, cy, { ang: a, w: Math.min(260, Math.round(L * HD_K)) });
+    for (let k = 0; k < 7; k++) { const q = 1 - (t * 0.7 + k / 7) % 1, r = 24 + (L - 24) * q; b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4, 4, col); b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, '#ffffff'); }
+  }
+  function b4Station(e, cx, cy, t, enraged) {
+    const rage = b4State(e, enraged);
+    const F = performance.now() / 1000, open = iris4(e), guard = !torchOpen(e), broken = e.broken || {}, R = B4.heart(rage), G = B4.gas(rage);
+    for (const m of mods4(e)) if (!m.away && m.depth < 0.6) b4Strut(cx, cy, m.x / 2, m.y / 2, t, rage ? NP.r : MODC[m.kind]);
+    b4Put(B4.tower(rage), cx, cy);
+    for (let k = 0; k < 7; k++) { const q = (F * 0.5 + k / 7) % 1, s = q < 0.5 ? 4 : 2; b4Px(cx + 31 + q * 12 + Math.sin(F * 2 + k) * 2, cy - 56 - q * 13, s, s, G[q < 0.35 ? 2 : 1]); } // fumée tirée par le vent de l'anneau
+    b4Put(B4.torchFlame(Math.floor(F * 14) % 12, rage), cx + 30, cy - 42);
+    b4Put(B4.deck(rage), cx, cy);
+    B4_DOCK.forEach(([dx, dy], k) => {
+      const br = broken[MOD4[k]]; b4Put(B4.dock(k, br ? 'broken' : 'open', rage), cx + dx, cy + dy);
+      if (br) for (let i = 0; i < 6; i++) { const q = (F * 1.9 + i * 0.37 + k * 0.2) % 1, a = Math.atan2(dy, dx) + Math.sin(i * 7) * 0.9, r = 2 + q * 9; if (q < 0.6) b4Px(cx + dx + Math.cos(a) * r, cy + dy + Math.sin(a) * r + q * q * 4, q < 0.3 ? 3 : 2, 2, q < 0.2 ? '#ffffff' : q < 0.4 ? '#ffe14d' : '#e07c12'); } // moignon arraché : étincelles
+    });
+    [1, 2, 4, 5].forEach((k) => { const a = Math.PI / 2 + k * Math.PI / 3, on = Math.floor(F * 3 + k * 0.5) % 2, c = on ? (rage ? R[4] : '#ffffff') : '#273262'; b4Px(cx + Math.cos(a) * 27.5, cy + Math.sin(a) * 25, 3, 3, c); });
+    if (open > 0.02) b4Put(B4.coreEye(hdLook(cx * 2, cy * 2), rage), cx, cy);
+    const hole = Math.round(open * 12) * 2;
+    if (hole < 24) b4Put(B4.iris(hole, hole ? 0 : Math.floor(F * 0.35 / (Math.PI / 3) * 20) % 20, rage), cx, cy);
+    if (guard) { // bouclier : hexagone de traits qui tourne autour du cœur fermé
+      const r0 = 33 + Math.round(Math.sin(F * 4)), S6 = Math.PI / 3;
+      for (let k = 0; k < 132; k++) { if ((k + Math.floor(F * 20)) % 11 > 6) continue; const a = k / 132 * Math.PI * 2, u = ((a % S6) + S6) % S6, r = r0 * Math.cos(S6 / 2) / Math.cos(u - S6 / 2) / HD_K; b4Px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, (k + Math.floor(F * 20)) % 11 === 6 ? '#ffffff' : R[4]); }
+    }
+  }
+  // Modules : grue, découpe (canon et tourelle orientés), raffinerie (gaz qui bouillonne).
+  function b4Module(kind, x, y, t, side, free, depth, rage) {
+    const F = Math.floor(performance.now() / 60), col = rage ? NP.r : MODC[kind], o = { k: 1 - depth * 0.8, alpha: 1 - depth * 0.85 }, far = depth > 0.15;
+    if (free && !far) for (const s of [-1, 1]) { const nx = x + s * (kind === 'decoupe' ? 4 : 6), ny = y - (kind === 'decoupe' ? 26 : 18) / 3; b4Put(B4.flame((F + (s > 0 ? 2 : 0)) % 4, 8, 12, B4.RAMP.cyan), nx, ny - 2); b4Put(B4.nozzle(), nx, ny); }
+    if (kind === 'grue') {
+      b4Put(B4.crane(side, rage), x, y, o);
+      if (!far) { const [dx] = lookDir(x * 2, y * 2); b4Px(x, y, 5, 5, col, dx * 4, -4); b4Px(x, y, 2, 2, '#ffffff', dx * 4 - 1, -5); }
+    } else if (kind === 'decoupe') {
+      b4Put(B4.cutter(rage), x, y, o);
+      if (far) return;
+      const px = player ? player.x / 2 : x, py = player ? player.y / 2 : y + 50, tx = x + 7, ty = y - 6;
+      b4Put(B4.barrel(B4.dir(decoupeAim != null ? decoupeAim : Math.atan2(py - y, px - x)), rage, F % 10 < 5 ? 1 : 0), x, y);
+      b4Put(B4.turret(B4.dir(Math.atan2(py - ty, px - tx)), rage), tx, ty);
+    } else {
+      b4Put(B4.refinery(rage), x, y, o);
+      if (far) return;
+      const G = rage ? B4.RAMP.red : B4.RAMP.green, n = performance.now() / 1000;
+      for (let k = 0; k < 18; k++) { const h = 3 + Math.round(Math.sin(n * 5 + k * 0.8) * 1.4 + Math.sin(n * 3 - k * 0.5)); b4Px(x, y, 1, h, G[4], -16 + k, 4 - h / 2); } // surface qui remue
+      for (let k = 0; k < 4; k++) { const q = (n * (0.8 + k * 0.13) + k * 0.29) % 1; b4Px(x, y, 2, 2, q > 0.7 ? '#ffffff' : G[5], -14 + k * 5, 3 - q * 6); }
+      for (let k = 0; k < 6; k++) { const q = (n * 0.8 + k / 6) % 1, s = 2 + Math.round(q * 3); b4Px(x + 8, y, s, s, q < 0.25 ? G[5] : q < 0.55 ? G[3] : G[1], q * 9 * side, -q * 26); } // évent
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Monde 1 en 3D (essai, ?3d=1 ou #3d) : modèles Blender rendus en planches (3d/), dessinés à la résolution réelle
   // de l'écran. Les fonctions de dessin du jeu empilent des opérations dans `r3.q` (unités logiques) ; compose() les
@@ -12331,11 +12443,12 @@ void main() {
     const main = fx;
     overX.setTransform(1, 0, 0, 1, 0, 0);
     overX.clearRect(0, 0, PW, PH);
-    fx = overX;
+    fx = overX; fx.setTransform(main.getTransform()); // les dessins HD (boss4hd.js) suivent la secousse d'écran ; ils ont leurs propres couleurs de surcharge
     try { drawBoss(e); } finally { fx = main; }
     const k = e.regen > 0 ? 1 - e.regen / OVER_REGEN : 1;
     const bright = e.regen > 0 ? 1 + 0.8 * Math.abs(Math.sin(e.regen * 9)) : 1;
     fx.save();
+    fx.setTransform(1, 0, 0, 1, 0, 0); // la secousse est déjà dans le calque
     fx.filter = `hue-rotate(${Math.round(overOf(e).hue * k)}deg) saturate(1.3) brightness(${bright.toFixed(2)})`;
     fx.drawImage(layer.over, 0, 0);
     fx.restore();
@@ -12647,7 +12760,8 @@ void main() {
   // ----- Broyeuse, mini-boss du monde 4 (vague 35) -----
   // Broyeuse : une machine de mineurs ronde, couronne de dents qui tourne (plus vite en rage),
   // un hublot orange pour œil, deux pinces qui tiennent le bloc de glace sous elle.
-  function drawForeuse(cx, cy, t, rage) {
+  function drawForeuse(cx, cy, t, rage, aim = false) {
+    if (b4On()) { b4Grinder(cx, cy, t, rage, aim); return; }
     const R = 12, spin = t * (rage ? 5 : 2.4);
     for (const s of [-1, 1]) { // pinces : bras articulés épais, griffes orange autour du bloc
       for (let w = 0; w < 3; w++) pxLine(cx + s * (6 + w), cy + 7, cx + s * (11 + w), cy + 14, w === 1 ? '#8d9ab2' : '#3a4258');
@@ -12705,13 +12819,17 @@ void main() {
       blit(iceFrame('small', e.side > 0 ? 2 : 0, Math.floor(t * 8) % 16, false, false), e.x, e.y + 14, 1.3 * e.blockK);
       fx.globalAlpha = 1;
     }
-    if (d > 0.7) { fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
+    const hd = b4On();
+    if (hd) b4Probe(x, y, e, variant === 'flash');
+    if (d > 0.7) { if (hd) return; fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
     if (d > 0.35) {
+      if (hd) return;
       pxEllipse(x, y, 3, 3, '#2a3044');
       for (let k = 0; k < 4; k++) { const a = t * 4 + k * Math.PI / 2; fx.fillStyle = '#6a7690'; fx.fillRect(Math.round(x + Math.cos(a) * 4), Math.round(y + Math.sin(a) * 4), 1, 1); }
       fx.fillStyle = '#a84a08'; fx.fillRect(Math.round(x), Math.round(y), 1, 1);
       return;
     }
+    if (!hd) {
     const R = 5, spin = t * 4, flash = variant === 'flash';
     for (const sd of [-1, 1]) pxLine(x + sd * 3, y + 4, x + sd * 4, y + 7, '#8d9ab2'); // pinces
     for (let k = 0; k < 6; k++) { // dents
@@ -12722,6 +12840,7 @@ void main() {
     for (let k = 0; k < 12; k++) { const a = spin + k / 12 * Math.PI * 2; fx.fillStyle = k % 2 ? '#ffb02e' : '#1c2232'; fx.fillRect(Math.round(x + Math.cos(a) * 3.5), Math.round(y + Math.sin(a) * 3.5), 1, 1); }
     const [dx, dy] = lookDir(e.x, e.y);
     fx.fillStyle = NP.o; fx.fillRect(Math.round(x - 1 + dx * 0.5), Math.round(y - 1 + dy * 0.5), 2, 2);
+    }
     if (e.hp < e.maxHp) { // vie : barre sous la sonde
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - 6), Math.round(y - 11), 13, 1);
       fx.fillStyle = e.def.color; fx.fillRect(Math.round(x - 6), Math.round(y - 11), Math.max(0, Math.round(13 * e.hp / e.maxHp)), 1);
@@ -12737,33 +12856,34 @@ void main() {
       if (p.split) for (const br of p.branches) dotted(br, blink ? '#ffb43a' : '#a84a08', t, 6);
       viseur(p.P[2][0], p.P[2][1], '#d8f2ff');
     }
-    const g = e.grab;
+    const g = e.grab, hd = b4On(), ice = hd ? b4Ice : blit;
     if (g && e.phase !== 'aim') { // câble en perspective : maillons de plus en plus serrés et sombres vers le fond de l'anneau
       const x0 = e.x, y0 = e.y + 28, CAB = ['#b8c4d8', '#8d9ab2', '#4a5468', '#2a3044', '#1c2232'], n = 18, d = g.depth;
       const ey = g.tipY - (e.phase === 'hoist' ? 26 * g.k : 0); // le câble s'arrête au sommet du bloc (glace translucide)
-      for (let i = 0; i <= n; i++) {
+      if (hd) { if (ey > y0) b4Cable(x0 / 2, y0 / 2, g.tipX / 2, ey / 2, Math.max(0.05, d)); }
+      else for (let i = 0; i <= n; i++) {
         const q = i / n, f = Math.sin(q * Math.PI / 2); // raccourci : les maillons se tassent en s'éloignant
         const c = Math.min(4, Math.floor(q * d * 3.99) + (i % 2)), cy = y0 + (ey - y0) * f;
         if (cy > y0 - 1) { fx.fillStyle = CAB[c]; fx.fillRect(Math.round((x0 + (g.tipX - x0) * f) / 2), Math.round(cy / 2), 1, 1); }
       }
       if (e.phase === 'dive' || g.k < 0.15) { // grappin : rétrécit et s'éteint en profondeur
         const w = d > 0.85 ? 0 : d > 0.45 ? 1 : 2;
-        fx.fillStyle = d > 0.7 ? '#7a3a08' : '#ffb02e';
-        fx.fillRect(Math.round(g.tipX / 2) - w, Math.round(g.tipY / 2) - 1, w * 2 + 1, 1);
+        if (hd) b4Hook(g.tipX / 2, g.tipY / 2, d); else fx.fillStyle = d > 0.7 ? '#7a3a08' : '#ffb02e';
+        if (!hd) fx.fillRect(Math.round(g.tipX / 2) - w, Math.round(g.tipY / 2) - 1, w * 2 + 1, 1);
       }
       if (e.phase === 'hoist') {
         if (g.k < 0.04) { if (blink) { fx.fillStyle = '#76b8e4'; fx.fillRect(Math.round(g.tipX / 2), Math.round(g.tipY / 2) + 1, 1, 1); } } // reflet du bloc au fond
         else {
           fx.globalAlpha = 0.25 + 0.75 * g.k; // il sort de l'ombre de l'anneau
-          blit(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
+          ice(iceFrame('big', 1, Math.floor(t * 8) % 16, false, false), g.tipX, g.tipY, 1.4 * g.k);
           fx.globalAlpha = 1;
         }
       }
     }
     if (g && e.phase === 'aim') { // le bloc dans les pinces, secoué par la couronne
       const x0 = e.x, y0 = e.y + 28;
-      for (let s = 0; s < g.tipY - 26 - y0; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(x0 / 2), Math.round((y0 + s) / 2), 1, 1); }
-      blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
+      if (!hd) for (let s = 0; s < g.tipY - 26 - y0; s += 5) { fx.fillStyle = (s / 5) % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round(x0 / 2), Math.round((y0 + s) / 2), 1, 1); }
+      ice(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), g.tipX + (blink ? 1 : -1), g.tipY, 1.4);
     }
     const bo = e.boulet;
     if (bo) { // Boulet : arc annoncé en double pointillé, câble jusqu'au grappin, bloc mordu au bord
@@ -12775,15 +12895,15 @@ void main() {
         msCable(Dx, Dy, Dx + (A[0] + bo.side * 14 - Dx) * bo.k, Dy + (A[1] - Dy) * bo.k);
         if (bo.k >= 1) {
           blit(iceFrame('big', 1, Math.floor(t * 24) % 16, false, false), A[0] + (blink ? 1 : -1), A[1], 1.4); // le bloc mordu, secoué
-          fx.fillStyle = '#ffb02e'; fx.fillRect(Math.round(A[0] / 2) - 1, Math.round(A[1] / 2) - 9, 3, 2); // grappin
+          if (hd) b4Hook(A[0] / 2, A[1] / 2 - 9); else { fx.fillStyle = '#ffb02e'; fx.fillRect(Math.round(A[0] / 2) - 1, Math.round(A[1] / 2) - 9, 3, 2); } // grappin
         }
         msChevrons(A[0] - bo.side * 18, A[1], -bo.side, 0, 2, blink ? '#ffffff' : '#76b8e4');
       } else if (e.phase === 'swing' && bo.blk && !bo.blk.dead) {
         msCable(Dx, Dy, bo.blk.x, bo.blk.y);
-        fx.fillStyle = '#ff9a1e'; fx.fillRect(Math.round(bo.blk.x / 2) - 1, Math.round(bo.blk.y / 2) - 9, 3, 2);
+        if (hd) b4Hook(bo.blk.x / 2, bo.blk.y / 2 - 9); else { fx.fillStyle = '#ff9a1e'; fx.fillRect(Math.round(bo.blk.x / 2) - 1, Math.round(bo.blk.y / 2) - 9, 3, 2); }
       } else if (e.phase === 'retract') { const k = e.phaseT / 0.4, [ex, ey] = bo.arc[bo.arc.length - 1]; msCable(Dx, Dy, Dx + (ex - Dx) * k * 0.5, Dy + (ey - Dy) * k * 0.5); }
     }
-    drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), rage);
+    drawForeuse(x, y, t * (e.phase === 'aim' ? 2.2 : 1), b4On() ? b4State(e, rage) : rage, e.phase === 'aim');
   }
   // ----- Menaces naturelles du monde 4 (v2.7) : elles viennent d'ailleurs que de devant, avec une annonce courte -----
   // Carambolage : deux gros blocs entrent par les côtés et se percutent sur le vaisseau (cible rouge), puis 24 éclats
@@ -13062,6 +13182,7 @@ void main() {
     }
   }
   function msCable(x0, y0, x1, y1) { // câble tendu : maillons alternés
+    if (b4On()) { b4Cable(x0 / 2, y0 / 2, x1 / 2, y1 / 2); return; }
     const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 5));
     for (let i = 0; i <= n; i++) { const q = i / n; fx.fillStyle = i % 2 ? '#8d9ab2' : '#3a4258'; fx.fillRect(Math.round((x0 + (x1 - x0) * q) / 2), Math.round((y0 + (y1 - y0) * q) / 2), 1, 1); }
   }
@@ -13217,6 +13338,7 @@ void main() {
   const MODC = { grue: '#ffe14d', decoupe: '#ff3d6e', raffinerie: '#78c066' }; // une couleur par module : on lit son métier de loin
   const CAB4 = ['#b8c4d8', '#8d9ab2', '#4a5468', '#2a3044', '#1c2232'];
   function cable4(x0, y0, x1, y1) { // câble qui plonge dans l'anneau : maillons tassés et sombres vers le fond
+    if (b4On()) { b4Cable(x0, y0, x1, y1, 1); return; }
     const n = 14;
     for (let i = 0; i <= n; i++) {
       const q = i / n, f = Math.sin(q * Math.PI / 2), c = Math.min(4, Math.floor(q * 4.99));
@@ -13262,6 +13384,7 @@ void main() {
   }
   // Module : la grue (bloc de glace au crochet), la découpe (canon à lentille), la raffinerie (cuve de gaz). side : côté de la station.
   function drawModule4(kind, x, y, t, side, free, depth = 0, rage = false) {
+    if (b4On()) { b4Module(kind, x, y, t, side, free, depth, rage); return; }
     const col = MODC[kind], blink = Math.floor(t * 6) % 2, dark = { grue: '#8a6a10', decoupe: '#8e1438', raffinerie: '#3e7034' }[kind];
     if (depth > 0.7) { fx.fillStyle = blink ? '#4a5468' : '#2a3044'; fx.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
     if (depth > 0.3) { pxEllipse(x, y, 4, 4, '#2a3044'); fx.fillStyle = dark; fx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); return; }
@@ -13695,9 +13818,10 @@ void main() {
   function drawTorchere(e) {
     const t = e.clock || 0, cx = e.x / 2, cy = e.y / 2, blink = Math.floor(t * 8) % 2, rage = raging(e), p = e.pump;
     const broken = e.broken || {};
-    drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: iris4(e), guard: !torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
+    if (b4On()) b4Station(e, cx, cy, t, rage);
+    else drawStation4({ look: 2, scene: 'boss', cx, cy, rage, open: iris4(e), guard: !torchOpen(e), sock: MOD4.map((k) => (broken[k] ? 'broken' : 'open')),
       struts: () => { for (const m of mods4(e)) if (!m.away && m.depth < 0.6) strut4(cx, cy, m.x / 2, m.y / 2); } });
-    if (e.flash > 0.05) pxCircle(cx, cy, 13, '#ffffff'); // le cœur touché
+    if (e.flash > 0.05) { if (b4On()) b4Flash(cx, cy, 29); else pxCircle(cx, cy, 13, '#ffffff'); } // le cœur touché
     if (p) {
       const cols = p.er ? ['#ffffff', '#ff7a9a', NP.R] : ['#ffffff', '#9fd8ff', '#3e7eb0'];
       if (p.k > 0.02) suction4(cx, cy, t, p.k, cols);
@@ -13721,7 +13845,7 @@ void main() {
     decoupeAim = m.kind === 'decoupe' && a ? (s.a != null ? s.a : s.c != null && T < s.w0 ? s.a0 : null) : null;
     drawModule4(m.kind, x, y, t, sd, true, m.depth, m.over4 || e.form === 2);
     decoupeAim = null;
-    if (m.flash > 0) pxCircle(x, y + 1, 9, '#ffffff');
+    if (m.flash > 0) { if (b4On()) b4Flash(x, y, 20); else pxCircle(x, y + 1, 9, '#ffffff'); }
     if (m.hp < m.maxHp && m.depth < 0.3) { // ses PV, sous lui
       const w = 16, f = Math.max(0, m.hp / m.maxHp);
       fx.fillStyle = NP.d; fx.fillRect(Math.round(x - w / 2), Math.round(y + 11), w, 1);
@@ -16442,6 +16566,7 @@ void main() {
     if (shake > 0) fx.setTransform(1, 0, 0, 1, Math.round(rand(-shake, shake) * 0.3), Math.round(rand(-shake, shake) * 0.3));
     if (inRun) drawWarpBack();
     if (ouro) { ouro.drawn = inRun; if (inRun) drawOuro(); }
+    if (inRun && wave > 30 && b4On()) B4.warm(2); // monde 4 : boss HD peints d'avance, 2 ms par image
     if (inRun) drawEntities();
     if (onTitle) { const b = titleButtons(); drawLance(W / 2, (b.diff.y + b.diff.h + b.play.y) / 2 + 4 + Math.sin(performance.now() / 500) * 5, 2); } // entre le niveau et DÉCOLLAGE
     drawEffects();
