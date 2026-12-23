@@ -1,7 +1,7 @@
 'use strict';
-// Nébuleuse — v5.0.1 : générique de fin après la victoire contre l'Ouroboros (neuf Claude, deux Gemini, Claude et Edouard Kolf)
+// Nébuleuse — v5.1.0 : armes, drones et boucliers rééquilibrés (rayon qui chauffe, Brisure de la Glace, brûlure qui monte avec le niveau)
 (() => {
-  const VERSION = 'v5.0.1';
+  const VERSION = 'v5.1.0';
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
@@ -462,13 +462,21 @@
   // Dégâts de base des canons v2.0 (× puissance), calés au banc d'essai contre la v1.6 (voir près de updateCanon).
   // Éclairs et rayons en plus qui frappent la même cible ne font qu'un quart : la forme sert d'abord contre les vagues.
   const FLAME_DPS = 10, FAN_DMG = 0.75, ZAP_DMG = 1.7, BEAM_DPS = 7, SAME_TARGET = 0.25;
+  // Équilibrage v5.1 (demande d'Edouard) : le laser perdait face à la foudre dès qu'on esquive, la brûlure ne pesait rien,
+  // la glace n'avait pas d'avantage à elle.
+  const BEAM_HEAT = 0.35, HEAT_UP = 1.5, HEAT_DOWN = 3;       // Faisceau : +35 % en 1,5 s sur la cible, perdus en 3 s hors cible
+  const burnDps = (s) => 0.8 * slotP(s) * (1 + 0.6 * (s.lvl - 1)); // Lance-flammes : la brûlure monte plus vite que le reste (×4 au niveau 6)
+  const SHATTER = 2, SHATTER_BOSS = 2, SHATTER_R = 55, SHATTER_CD = 1; // Brisure (Glace) : dégâts à 4 Givre (× puissance), × sur un boss, rayon, délai par ennemi
+  const DIVE_DMG = 4, PRISM_DMG = 2.1;                         // Escorte : explosion des Braises, trait des Prismes
+  const RELAY_GAP = 30;                                        // Relais : écart entre deux drones de la barrière
+  const STASE_N = 25, MIRROR_N = 6;                            // Stase, Miroir : tirs ralentis ou renvoyés pour regagner une charge
   const missileCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   const shieldCap = (l) => 1 + Math.floor((l - 1) / 2);
   const droneCount = (l) => Math.min(4, 1 + Math.floor(l / 2));
   // Effets permanents des boucliers et cadence des Braises (v1.6).
   // Rareté et niveau multiplient la grandeur qui fait le pouvoir (via slotP : ×1 en Commun niv 1, ×3,5 en Épique niv 6) ;
   // les planchers ne sont jamais atteints avant Épique niv 6, pour que chaque niveau compte.
-  const shieldRegenT = (s) => Math.max(8, Math.round(36 / slotP(s)));    // Couronne solaire : délai pour rallumer une charge (36 → 10 s)
+  const shieldRegenT = (s) => Math.max(12, Math.round(54 / slotP(s)));   // Couronne solaire : délai pour rallumer une charge (54 → 15 s)
   const haloR = (s) => Math.round(65 * Math.sqrt(slotP(s)));             // Stase : surface du halo × slotP (rayon 65 → 122)
   const rodCd = (s) => Math.max(0.4, 1.8 / slotP(s));                    // Paratonnerre : un tir abattu toutes les rodCd s (1,8 → 0,5)
   const GRAZE_R = 34;                                        // Miroir : un tir qui passe à moins de 34 sans toucher
@@ -487,11 +495,11 @@
     // Canon (v1.7) : chaque famille a sa forme et son rôle (voir l'équilibre plus bas, près de updateCanon).
     'canon.plasma': { name: 'Lance-flammes',
       stats: (s) => [['dps', 'Dégâts/s de près', num(FLAME_DPS * slotP(s))], ['full', 'Plein régime', pct(FLAME_FULL[canonTier(s.lvl)] / FLAME_R), 'du jet'],
-        ['burn', 'Brûlure/s', num(0.8 * slotP(s))]],
-      text: (s, h) => `Long jet de flammes : ${h('dps')} dégâts/s sur ${h('full')}, moins au bout. Brûle de près (${h('burn')}/s)` },
+        ['burn', 'Brûlure/s', num(burnDps(s))]],
+      text: (s, h) => `Long jet de flammes : ${h('dps')} dégâts/s sur ${h('full')}, moins au bout. Brûle tout ce qu'il touche (${h('burn')}/s)` },
     'canon.glace': { name: 'Éventail de givre',
-      stats: (s) => [['n', 'Éclats par salve', FAN_N[canonTier(s.lvl)]], ['dmg', 'Dégâts par éclat', num(FAN_DMG * slotP(s))], ['frz', 'Gel', secs(0.6 * slotP(s))]],
-      text: (s, h) => `Salve de ${h('n')} éclats qui traversent 1 ennemi : ${h('dmg')} dégâts et 1 Givre chacun, gel de ${h('frz')} à 4 Givre` },
+      stats: (s) => [['n', 'Éclats par salve', FAN_N[canonTier(s.lvl)]], ['dmg', 'Dégâts par éclat', num(FAN_DMG * slotP(s))], ['brk', 'Brisure', num(SHATTER * slotP(s))]],
+      text: (s, h) => `${h('n')} éclats perforants : ${h('dmg')} dégâts et 1 Givre. À 4 Givre : Brisure de ${h('brk')} en zone (×2 sur un boss), puis gel` },
     'canon.foudre': { name: 'Décharge',
       stats: (s) => [['n', 'Éclairs', canonTier(s.lvl) + 1], ['dmg', 'Dégâts par éclair', num(ZAP_DMG * slotP(s))]],
       text: (s, h) => (canonTier(s.lvl)
@@ -500,8 +508,8 @@
     'canon.laser': { name: 'Faisceau',
       stats: (s) => [['n', 'Rayons', canonTier(s.lvl) + 1], ['dps', 'Dégâts/s par rayon', num(BEAM_DPS * slotP(s))]],
       text: (s, h) => (canonTier(s.lvl)
-        ? `${h('n')} rayons continus : ${h('dps')} dégâts/s (un quart en plus sur une même cible), traversent tout, posent de la Fissure`
-        : `${h('n')} rayon continu droit devant (${h('dps')} dégâts/s) : traverse tout et pose de la Fissure. Lent contre une vague`) },
+        ? `${h('n')} rayons perforants : ${h('dps')} dégâts/s, un quart par rayon en plus. +35 % en 1,5 s de visée. Posent de la Fissure`
+        : `${h('n')} rayon perforant droit devant : ${h('dps')} dégâts/s, +35 % en 1,5 s de visée. Pose de la Fissure`) },
     'second.plasma': { name: 'Missiles thermiques',
       stats: (s) => [['n', 'Missiles', missileCount(s.lvl)], ['dmg', 'Dégâts d\'explosion', num(3 * lvlF(s.lvl) + 1.5 * slotP(s))], ['burn', 'Brûlure/s', num(0.8 * slotP(s))]],
       text: (s, h) => `${h('n')} ${plu(missileCount(s.lvl), 'missile', 'missiles')} toutes les 1,6 s : explosion de ${h('dmg')} dégâts en zone, flaque de feu 2 s (${h('burn')}/s)` },
@@ -521,25 +529,25 @@
       text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} ; une charge perdue se rallume en ${h('t')}. Coup absorbé : onde de feu de ${h('dmg')} dégâts` },
     'shield.glace': { name: 'Stase',
       stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['r', 'Halo', pct(2 * haloR(s) / W), 'de l\'écran'], ['frz', 'Tirs figés', secs(1.2 * slotP(s))]],
-      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Halo de ${h('r')} qui ralentit les tirs ; coup absorbé : tirs figés ${h('frz')}` },
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')}. Halo de ${h('r')} qui ralentit les tirs (+1 charge tous les ${STASE_N}). Absorbé : tirs figés ${h('frz')}` },
     'shield.foudre': { name: 'Paratonnerre',
       stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['cd', 'Délai de la foudre', secs(rodCd(s))], ['k', 'Ennemis foudroyés', 4 + s.rar], ['dmg', 'Dégâts de la foudre', num(5 * slotP(s))]],
       text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Abat un tir proche toutes les ${h('cd')} ; coup absorbé : ${h('k')} ennemis foudroyés (${h('dmg')})` },
     'shield.laser': { name: 'Miroir',
       stats: (s) => [['n', 'Coups absorbés', shieldCap(s.lvl)], ['dmg', 'Dégâts par trait', num(2 * slotP(s))], ['k', 'Traits renvoyés', 5 + 2 * s.rar]],
-      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')} par 5 vagues. Un tir qui te frôle repart en trait laser (${h('dmg')} dégâts) ; coup absorbé : ${h('k')} traits` },
+      text: (s, h) => `Absorbe ${h('n')} ${plu(shieldCap(s.lvl), 'coup', 'coups')}. Tir frôlé : renvoyé en laser (${h('dmg')} dégâts), ${MIRROR_N} rendent une charge. Coup absorbé : ${h('k')} traits` },
     // Escorte : chaque famille a sa façon de bouger et d'agir (v1.6) ; seuls les Prismes restent en orbite fixe.
     'escort.plasma': { name: 'Braises',
-      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['cd', 'Délai entre plongeons', secs(diveCd(droneCount(s.lvl)))], ['dmg', 'Dégâts d\'explosion', num(3 * slotP(s))]],
+      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['cd', 'Délai entre plongeons', secs(diveCd(droneCount(s.lvl)))], ['dmg', 'Dégâts d\'explosion', num(DIVE_DMG * slotP(s))]],
       text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en orbite ; toutes les ${h('cd')}, l'un plonge sur un ennemi et explose en feu (${h('dmg')} dégâts), puis se reforme` },
     'escort.glace': { name: 'Cristaux',
-      stats: (s) => [['n', 'Cristaux', droneCount(s.lvl)], ['dmg', 'Dégâts par éclat', num(0.7 * slotP(s))]],
-      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'cristal suit', 'cristaux suivent')} ta trajectoire et ${plu(droneCount(s.lvl), 'tire', 'tirent')} des éclats de givre (${h('dmg')} dégâts) ; ${plu(droneCount(s.lvl), 'il bloque', 'ils bloquent')} les tirs` },
+      stats: (s) => [['n', 'Cristaux', droneCount(s.lvl)], ['dmg', 'Dégâts par éclat', num(0.7 * slotP(s))], ['brk', 'Brisure', num(SHATTER * slotP(s))]],
+      text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'cristal te suit et vise', 'cristaux te suivent et visent')} l'ennemi proche (${h('dmg')} dégâts, 1 Givre). À 4 Givre : Brisure de ${h('brk')} en zone` },
     'escort.foudre': { name: 'Relais',
       stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['dmg', 'Dégâts de l\'arc', num(2.5 * slotP(s))], ['k', 'Ennemis frappés au loin', 1 + s.rar]],
       text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en barrière : l'arc arrête les tirs, blesse (${h('dmg')} dégâts) et frappe ${h('k')} ${plu(1 + s.rar, 'ennemi', 'ennemis')} au loin toutes les 1,4 s` },
     'escort.laser': { name: 'Prismes',
-      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['dmg', 'Dégâts par trait', num(1.6 * slotP(s))]],
+      stats: (s) => [['n', 'Drones', droneCount(s.lvl)], ['dmg', 'Dégâts par trait', num(PRISM_DMG * slotP(s))]],
       text: (s, h) => `${h('n')} ${plu(droneCount(s.lvl), 'drone', 'drones')} en orbite : chacun tire un trait laser toutes les 1,1 s (${h('dmg')} dégâts)` },
   };
   // Texte d'une carte : description complète (nouveau pouvoir, échange) ou ce que change le niveau suivant.
@@ -2857,7 +2865,7 @@
   function startSurcharge(e) {
     const o = overOf(e);
     e.over = true; e.regen = OVER_REGEN; e.hp = 1;
-    e.burn = 0; e.burnDps = 0; e.fis = 0; e.frost = 0; e.burst = 0;
+    e.burn = 0; e.burnDps = 0; e.fis = 0; e.frost = 0; e.heat = 0; e.burst = 0;
     e.def = { ...e.def, color: o.color };
     hazards = hazards.filter((h) => h.owner !== e);
     bossFx = [];
@@ -3129,17 +3137,29 @@
     e.burnDps = e.burn > 0 ? Math.max(e.burnDps, dps) : dps;
     e.burn = 2;
   }
-  // Givre (Glace) : −15 % de vitesse par cumul (tirs compris), jusqu'à 4 ; à 4, gel (jamais pour les boss).
-  function applyFrost(e, n, freezeT) {
+  // Givre (Glace) : −15 % de vitesse par cumul (tirs compris), jusqu'à 4. À 4 : Brisure, la glace éclate
+  // (dégâts à l'ennemi, moitié aux voisins, ×2 sur un boss, au plus une par seconde et par ennemi), puis gel (jamais pour les boss).
+  // p : puissance du pouvoir (rareté × niveau).
+  function applyFrost(e, n, p) {
     if (e.dead || e.guarded || e.frozen > 0) return;
     e.frost = Math.min(4, e.frost + n);
     e.frostT = 2.5;
-    if (e.frost >= 4 && !e.boss) {
-      e.frozen = freezeT;
-      e.frost = 0;
-      rings.push({ x: e.x, y: e.y, r: e.r * 0.6, max: e.r + 8, life: 0.25, color: '#bff6ff' });
-      superAdd('glace', 1); // Zéro absolu : chaque gel charge la jauge
-    }
+    if (e.frost < 4) return;
+    if (!e.boss) superAdd('glace', 1); // Zéro absolu : chaque gel charge la jauge
+    if (!(e.shatterT > runTime)) shatter(e, SHATTER * p * player.dmgMult);
+    if (e.dead || e.boss) return;
+    e.frozen = 0.6 * p;
+    e.frost = 0;
+    rings.push({ x: e.x, y: e.y, r: e.r * 0.6, max: e.r + 8, life: 0.25, color: '#bff6ff' });
+  }
+  function shatter(e, dmg) {
+    e.shatterT = runTime + SHATTER_CD;
+    const near = enemies.filter((o) => o !== e && !o.dead && dist2(o, e) < (SHATTER_R + o.r) ** 2);
+    rings.push({ x: e.x, y: e.y, r: 6, max: SHATTER_R, life: 0.25, color: '#7ff6ff' });
+    explode(e.x, e.y, '#bff6ff', 8, 170);
+    damageEnemy(e, dmg * (e.boss ? SHATTER_BOSS : 1));
+    if (e.boss) e.frost = 0; // après les dégâts : un ennemi tué par la Brisure meurt givré (Rideau de vapeur)
+    for (const o of near) damageEnemy(o, dmg * 0.5);
   }
   // Fissure (Laser) : +4 % de dégâts subis par cumul, jusqu'à 10 (20 avec Focalisation) ; s'efface après 3 s.
   function applyFissure(e, n) {
@@ -3477,7 +3497,7 @@
       const s = player.slots[choices[0].cat];
       runPicks.push({ level: 'boss', wave, t: Math.round(runTime), offered: [cardKey(choices[0])], picked: c.kind === 'swap' ? cardKey(c) : 'keep',
         from: s.fam + ' ' + RARITIES[s.rar].id + s.lvl });
-      if (c.kind === 'swap') { s.fam = c.fam; applyPowers(); }
+      if (c.kind === 'swap') { s.fam = c.fam; if (choices[0].cat === 'shield') player.shieldN = 0; applyPowers(); }
       sfx(c.kind === 'swap' ? 'pick' : 'click');
       exchangeMode = false;
       choices = [];
@@ -3498,7 +3518,7 @@
       else score += 250;
     } else if (c.kind === 'new') player.slots[c.cat] = { fam: c.fam, rar: c.rar, lvl: 1 };
     else if (c.kind === 'level') player.slots[c.cat].lvl += 1;
-    else if (c.kind === 'swap') player.slots[c.cat].fam = c.fam;
+    else if (c.kind === 'swap') { player.slots[c.cat].fam = c.fam; if (c.cat === 'shield') player.shieldN = 0; }
     else if (c.kind === 'talent' || c.kind === 'duo' || c.kind === 'super') player.talents[c.id] = true;
     else if (c.kind === 'mod') player.powers[c.id] = lvl(c.id) + 1;
     applyPowers();
@@ -3721,7 +3741,7 @@
       missileCd: 1, beamCd: 1, prismCd: 1, orbAngle: 0,
       drones: [], trail: [],                                   // Escorte : état de chaque drone, trajectoire (Cristaux)
       diveCd: 1.5, crystalCd: 0.5, relayZapCd: 1,              // Braises, Cristaux, Relais
-      shieldCharges: 0, shieldRegen: 0, rodCd: 0.5,            // Couronne solaire, Paratonnerre
+      shieldCharges: 0, shieldRegen: 0, shieldN: 0, rodCd: 0.5, // Couronne solaire, Stase et Miroir (tirs comptés), Paratonnerre
       xpMult: 1 + 0.1 * metaLvl('training'),
       model: modelOwned(save.model) ? save.model : 'intercepteur',  // modèle (v2.9)
       rush: 0, rushT: 0, spin: 0, grazes: 0, wings: [],            // Frôleur : Adrénaline, rotation des feux ; Escadrille : ailiers
@@ -9375,7 +9395,7 @@
     } else if (s.fam === 'glace') { // Stase
       stasis = 1.2 * p;
       rings.push({ x: player.x, y: player.y, r: 10, max: 160, life: 0.3, color: '#bff6ff' });
-      for (const e of enemies) if (e.y > 0) applyFrost(e, 2, 0.6 * p);
+      for (const e of enemies) if (e.y > 0) applyFrost(e, 2, p);
     } else if (s.fam === 'foudre') { // Paratonnerre
       const near = enemies.filter((e) => !e.dead && e.y > -5).sort((a, b) => dist2(a, player) - dist2(b, player));
       for (const t of near.slice(0, 4 + s.rar)) zap(player.x, player.y, t, 5 * p * d);
@@ -9410,7 +9430,7 @@
   // Effet de la famille d'un tir quand il touche e.
   function bulletEffect(b, e) {
     if (b.fam === 'plasma') applyBurn(e, 0.8 * b.p * player.dmgMult);
-    else if (b.fam === 'glace') applyFrost(e, 1, 0.6 * b.p);
+    else if (b.fam === 'glace') applyFrost(e, 1, b.p);
     else if (b.fam === 'foudre' && b.arcs > 0) arcChain(e.x, e.y, b.arcs, 0.4 * b.p * player.dmgMult, b.hits);
     else if (b.fam === 'laser') { applyFissure(e, 1); prismSplit(e, b.dmg); fusionPatch(e.x, e.y); }
   }
@@ -9521,7 +9541,7 @@
           blast(m.x, m.y, 45, 1.5 * m.p * d, '#ff9a1e', 0.8 * m.p * d);
           fields.push({ fam: 'plasma', x: m.x, y: m.y, r: 40, t: 2, max: 2, p: m.p });
         } else if (m.fam === 'glace') { // Ogives cryo
-          applyFrost(e, 2, 0.6 * m.p);
+          applyFrost(e, 2, m.p);
           fields.push({ fam: 'glace', x: m.x, y: m.y, r: 50 + 10 * m.rar, t: 2.5, max: 2.5, p: m.p, tick: 0.5 });
         } else if (m.fam === 'foudre') { // Missiles Tesla
           arcChain(m.x, m.y, 2 + m.rar, 2 * m.p * d, [e]);
@@ -9540,7 +9560,7 @@
       for (const e of enemies) {
         if (e.dead || (e.x - f.x) ** 2 + (e.y - f.y) ** 2 > (f.r + e.r) ** 2) continue;
         if (f.fam === 'plasma') applyBurn(e, 0.8 * f.p * player.dmgMult);
-        else if (f.tick <= 0) applyFrost(e, 1, 0.6 * f.p);
+        else if (f.tick <= 0) applyFrost(e, 1, f.p);
       }
       if (f.fam === 'glace' && f.tick <= 0) f.tick = 0.5;
     }
@@ -9559,7 +9579,7 @@
           if (e.dead || e.orbCd > 0 || !hit(o, e)) continue;
           damageEnemy(e, 1.5 * d * lvlF(es.lvl));
           if (es.fam === 'plasma') applyBurn(e, p * d);           // Braises
-          else if (es.fam === 'glace') applyFrost(e, 2, 0.6 * p); // Cristaux
+          else if (es.fam === 'glace') applyFrost(e, 2, p); // Cristaux
           e.orbCd = 0.35;
           explode(o.x, o.y, col, 4, 100);
         }
@@ -9592,16 +9612,17 @@
           if (Math.random() < 0.8) particles.push({ x: o.x, y: o.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.3, max: 0.3, color: Math.random() < 0.5 ? '#ff9a1e' : '#ffe14d', size: 2.5 });
           const touched = enemies.some((e) => !e.dead && !e.hidden && hit(o, e));
           if (touched || o.t > 1.4 || o.y < -30 || o.x < -30 || o.x > W + 30) {
-            if (touched || o.t > 1.4) blast(o.x, o.y, 42 + 8 * es.rar, 3 * p * d, '#ff9a1e', p * d);
+            if (touched || o.t > 1.4) blast(o.x, o.y, 42 + 8 * es.rar, DIVE_DMG * p * d, '#ff9a1e', p * d);
             o.mode = 'reform'; o.t = 1.4; // se reforme sur l'orbite
           }
         }
-      } else if (es.fam === 'glace') { // Cristaux : éclats de givre tirés droit devant
+      } else if (es.fam === 'glace') { // Cristaux : éclats de givre tirés vers l'ennemi le plus proche (droit devant s'il n'y en a pas)
         player.crystalCd -= dt;
         if (player.crystalCd <= 0 && enemies.length) {
           player.crystalCd = 0.75;
           for (const o of player.drones) {
-            bullets.push({ x: o.x, y: o.y - 8, vx: 0, vy: -480, r: 3, dmg: 0.7 * p * d, hits: new Set(), // rareté et niveau : dégâts
+            const t = nearestEnemy(o.x, o.y, 500), a = t && t.y < o.y ? Math.atan2(t.y - o.y + 8, t.x - o.x) : -Math.PI / 2;
+            bullets.push({ x: o.x, y: o.y - 8, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 3, dmg: 0.7 * p * d, hits: new Set(), // rareté et niveau : dégâts
               fam: 'glace', p, pierce: 0, arcs: 0 });
           }
         }
@@ -9630,9 +9651,9 @@
             const t = nearestEnemy(o.x, o.y, 260);
             if (!t) continue;
             lines.push({ x1: o.x, y1: o.y, x2: t.x, y2: t.y, life: 0.12, max: 0.12, color: '#5dff8a' });
-            damageEnemy(t, 1.6 * p * d);
+            damageEnemy(t, PRISM_DMG * p * d);
             applyFissure(t, 1);
-            prismSplit(t, 1.6 * p * d);
+            prismSplit(t, PRISM_DMG * p * d);
             fusionPatch(t.x, t.y);
           }
         }
@@ -9740,7 +9761,7 @@
         if (fw < -e.r || dd - e.r > FLAME_R || lat > 10 + 0.2 * Math.max(0, fw) + e.r || ribBetween(e.x, e.y, sh)) continue;
         const k = dd <= full ? 1 : 1 - 0.45 * Math.min(1, (dd - full) / (FLAME_R - full));
         damageEnemy(e, FLAME_DPS / 10 * k * p * d);
-        if (dd < 130) applyBurn(e, 0.8 * p * d);
+        applyBurn(e, burnDps(s) * d); // sur tout le jet
       }
     } else if (s.fam === 'glace') { // Éventail de givre
       if (sh.fireCd > 0) return;
@@ -9790,11 +9811,12 @@
         if (e.dead || e.hidden || e.y > sh.y || e.y < -e.r) continue;
         const n = sh.beamCols.filter((c) => Math.abs(e.x - c.x) < e.r + 3 && e.y + e.r > c.top).length;
         if (!n) continue;
-        damageEnemy(e, BEAM_DPS / 10 * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants au quart
+        e.lit = 0.1 * rf + 0.05; // sous le rayon : il chauffe (e.heat, avec les minuteurs d'état de update)
+        damageEnemy(e, BEAM_DPS / 10 * (1 + BEAM_HEAT * (e.heat || 0)) * (1 + SAME_TARGET * (n - 1)) * p * d); // une grosse cible prend 2 ou 3 rayons, les suivants au quart
         prismSplit(e, 2 * p * d);
         e.beamFis = (e.beamFis || 0) + 0.1 * rf;
         if (e.beamFis >= 0.3) { e.beamFis -= 0.3; applyFissure(e, 1); }
-        if (Math.random() < 0.5) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : NP.g, size: 2 });
+        if (Math.random() < 0.5 + 0.5 * (e.heat || 0)) particles.push({ x: e.x + rand(-3, 3), y: e.y + e.r * 0.5, vx: rand(-60, 60), vy: rand(20, 80), life: 0.25, max: 0.25, color: Math.random() < 0.5 ? '#ffffff' : (e.heat || 0) > 0.9 ? NP.y : NP.g, size: 2 }); // plus d'étincelles, puis jaunes, quand la cible est chaude
       }
     }
   }
@@ -9910,7 +9932,7 @@
         if (e.dead || e.hidden || w.hit.has(e) || Math.abs(e.y - w.y) > e.r + 6 || Math.abs(e.x - w.x) > w.w / 2 + e.r) continue;
         w.hit.add(e);
         damageEnemy(e, w.p * player.dmgMult);
-        applyFrost(e, 2, 0.6 * w.p);
+        applyFrost(e, 2, w.p);
       }
     }
     frostWaves = frostWaves.filter((w) => w.y > -12);
@@ -9935,6 +9957,19 @@
     sparks = sparks.filter((k) => !k.dead);
   }
 
+  // Une charge du bouclier revient.
+  function shieldBack(color) {
+    player.shieldCharges += 1;
+    rings.push({ x: player.x, y: player.y, r: 26, max: 8, life: 0.3, color });
+    explode(player.x, player.y, color, 10, 120);
+    sfx('shield');
+  }
+  // Stase et Miroir : n tirs ralentis ou renvoyés rendent une charge perdue.
+  function shieldCount(n, color) {
+    if (player.shieldCharges >= player.shieldLvl) { player.shieldN = 0; return; }
+    if (++player.shieldN >= n) { player.shieldN = 0; shieldBack(color); }
+  }
+
   // Effet permanent de la famille du bouclier (en plus de l'effet quand un coup est absorbé).
   function updateShieldPassive(dt) {
     const s = player.slots.shield;
@@ -9945,10 +9980,7 @@
         player.shieldRegen += dt;
         if (player.shieldRegen >= shieldRegenT(s)) {
           player.shieldRegen = 0;
-          player.shieldCharges += 1;
-          rings.push({ x: player.x, y: player.y, r: 26, max: 8, life: 0.3, color: '#ff9a1e' });
-          explode(player.x, player.y, '#ff9a1e', 10, 120);
-          sfx('shield');
+          shieldBack('#ff9a1e');
         }
       } else player.shieldRegen = 0;
     } else if (s.fam === 'foudre') { // Paratonnerre : la foudre abat le tir le plus proche, puis saute sur un ennemi
@@ -9972,6 +10004,7 @@
         if (q < GRAZE_R * GRAZE_R) { b.grazed = true; continue; }
         if (!b.grazed) continue;
         b.mirrored = true;
+        shieldCount(MIRROR_N, '#5dff8a');
         const t = nearestEnemy(player.x, player.y, 520);
         explode(b.x, b.y, '#5dff8a', 4, 90);
         if (!t) continue;
@@ -10008,7 +10041,7 @@
         const q = tr[Math.min(tr.length - 1, (i + 1) * TRAIL_GAP)];
         tx = q.x; ty = q.y;
       } else if (fam === 'foudre') {
-        tx = player.x + (n === 1 ? 0 : (i - (n - 1) / 2) * 34);
+        tx = player.x + (n === 1 ? 0 : (i - (n - 1) / 2) * RELAY_GAP);
         ty = player.y - 70 + Math.sin(player.orbAngle * 0.8 + i * 1.3) * 4;
       } else {
         const a = player.orbAngle + i * Math.PI * 2 / n;
@@ -10172,6 +10205,7 @@
     const halo = famOf('shield') === 'glace' ? haloR(player.slots.shield) : 0;
     const shotK = runDiff.shot; // niveau 1 : tirs ennemis deux fois moins rapides
     for (const b of enemyBullets) {
+      if (halo && !b.stased && !b.dead && dist2(b, player) < halo * halo) { b.stased = true; shieldCount(STASE_N, '#7ff6ff'); }
       b.slowed = stasis > 0 ? 0 : fields.some((f) => f.fam === 'glace' && (b.x - f.x) ** 2 + (b.y - f.y) ** 2 < f.r * f.r) ? 0.4
         : halo && dist2(b, player) < halo * halo ? 0.55 : 1; // halo de la Stase
       if (b.chill > 0) { b.chill -= dt; b.slowed = Math.min(b.slowed, 0.4); } // Onde de froid
@@ -10210,6 +10244,9 @@
 
     // Minuteurs des effets d'état
     for (const e of enemies) {
+      // Faisceau : la cible chauffe sous le rayon et refroidit deux fois moins vite : une esquive ne remet pas tout à zéro
+      if (e.lit > 0) { e.lit -= dt; e.heat = Math.min(1, (e.heat || 0) + dt / HEAT_UP); }
+      else if (e.heat > 0) e.heat = Math.max(0, e.heat - dt / HEAT_DOWN);
       if (e.frostT > 0 && (e.frostT -= dt) <= 0) e.frost = 0;
       if (e.frozen > 0) e.frozen -= dt;
       if (e.fisT > 0 && (e.fisT -= dt) <= 0) e.fis = 0;
@@ -12862,8 +12899,10 @@
         pxPoly(pts, col);
       };
       if (!hz) for (let i = 0; i < player.shieldCharges; i++) hexAt(i, shCol); // dans l'∞, plus de boucliers (v4.0.34)
-      if (!hz && sh && sh.fam === 'plasma' && player.shieldRegen > 0) { // Couronne solaire : la charge qui se rallume
-        const k = player.shieldRegen / shieldRegenT(sh);
+      const back = !sh || player.shieldCharges >= player.shieldLvl ? 0 : sh.fam === 'plasma' ? player.shieldRegen / shieldRegenT(sh)
+        : sh.fam === 'glace' ? player.shieldN / STASE_N : sh.fam === 'laser' ? player.shieldN / MIRROR_N : 0;
+      if (!hz && back > 0) { // la charge qui revient (Couronne solaire, Stase, Miroir)
+        const k = Math.min(1, back);
         fx.globalAlpha = 0.15 + 0.45 * k * (0.75 + 0.25 * Math.sin(performance.now() / 90));
         hexAt(player.shieldCharges, shCol);
         fx.globalAlpha = 1;
